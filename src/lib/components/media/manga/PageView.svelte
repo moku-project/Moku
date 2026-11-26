@@ -529,24 +529,69 @@
   let lastTrackedPage    = 0;
   let lastTrackedChapter = "";
 
+  // Each chapter's last flat index, so marking read doesn't rescan every page.
+  const chunkEnds = $derived.by(() => {
+    const out: { chapterId: string; last: number }[] = [];
+    let n = 0;
+    for (const chunk of stripChunks) {
+      n += chunk.urls.length;
+      if (chunk.urls.length) out.push({ chapterId: chunk.chapterId, last: n - 1 });
+    }
+    return out;
+  });
+
+  let slotList: HTMLCollectionOf<HTMLElement> | null = null;
+  let slotListFor: HTMLElement | null = null;
+  let scrollRaf = 0;
+  let lastCenterIdx = -1;
+  const reportedRead = new Set<string>();
+
+  $effect(() => {
+    void stripChunks;
+    reportedRead.clear();
+    lastCenterIdx = -1;
+  });
+
+  $effect(() => () => { if (scrollRaf) cancelAnimationFrame(scrollRaf); });
+
+  // Coalesced to one pass per frame; scroll events fire far more often than that.
   function handleScroll() {
+    if (scrollRaf) return;
+    scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; measureScroll(); });
+  }
+
+  function measureScroll() {
     if (style !== "longstrip" || !containerEl || !flatPages.length) return;
 
     const containerRect = containerEl.getBoundingClientRect();
     const readY         = containerRect.top + containerEl.clientHeight * READ_LINE_PCT;
 
-    const slots = containerEl.querySelectorAll<HTMLElement>(".strip-slot");
-    let centerFlatIdx = 0;
-    let bestDist      = Infinity;
+    if (slotListFor !== containerEl) {
+      slotList    = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
+      slotListFor = containerEl;
+    }
+    const slots = slotList!;
+    const count = Math.min(slots.length, flatPages.length);
+    if (!count) return;
 
-    slots.forEach((slot, idx) => {
-      const rect = slot.getBoundingClientRect();
-      const mid  = (rect.top + rect.bottom) / 2;
-      const dist = Math.abs(mid - readY);
-      if (dist < bestDist) { bestDist = dist; centerFlatIdx = idx; }
-    });
+    // Slots are stacked in order, so binary search for the first one reaching the read line.
+    let lo = 0, hi = count - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (slots[mid].getBoundingClientRect().bottom < readY) lo = mid + 1;
+      else hi = mid;
+    }
+    let centerFlatIdx = lo;
+    if (lo > 0) {
+      const a = slots[lo].getBoundingClientRect();
+      const b = slots[lo - 1].getBoundingClientRect();
+      if (Math.abs((b.top + b.bottom) / 2 - readY) < Math.abs((a.top + a.bottom) / 2 - readY)) centerFlatIdx = lo - 1;
+    }
 
-    onCenterIdxChange(centerFlatIdx);
+    if (centerFlatIdx !== lastCenterIdx) {
+      lastCenterIdx = centerFlatIdx;
+      onCenterIdxChange(centerFlatIdx);
+    }
 
     const page = flatPages[centerFlatIdx];
     if (!page) return;
@@ -559,20 +604,13 @@
       onChapterChange(page.chapterId);
     }
 
-    for (const chunk of stripChunks) {
-      const lastLocalIdx = chunk.urls.length - 1;
-      let flatLastIdx = -1;
-      for (let i = 0; i < flatPages.length; i++) {
-        if (flatPages[i].chapterId === chunk.chapterId && flatPages[i].localIndex === lastLocalIdx) {
-          flatLastIdx = i;
-          break;
-        }
-      }
-      if (flatLastIdx < 0) continue;
-      const lastSlot = slots[flatLastIdx];
-      if (!lastSlot) continue;
-      const lastRect = lastSlot.getBoundingClientRect();
-      if (lastRect.bottom < readY) onMarkRead(chunk.chapterId);
+    for (const end of chunkEnds) {
+      if (end.last > centerFlatIdx + 1) break;
+      if (reportedRead.has(end.chapterId)) continue;
+      const lastSlot = slots[end.last];
+      if (!lastSlot || lastSlot.getBoundingClientRect().bottom >= readY) continue;
+      reportedRead.add(end.chapterId);
+      onMarkRead(end.chapterId);
     }
 
     const scrollBottom = containerEl.scrollTop + containerEl.clientHeight;

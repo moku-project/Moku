@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick }              from "svelte";
+  import { tick, untrack }     from "svelte";
   import { readerState }       from "$lib/state/mangaReader.svelte";
   import { settingsState }     from "$lib/state/settings.svelte";
   import { getCachedAspect, clearResolvedUrl } from "$lib/components/media/manga/lib/pageLoader";
@@ -28,16 +28,25 @@
   const LOAD_RADIUS   = 5;
   const UNLOAD_RADIUS = 10;
 
-  let _loadedSet:   Set<number>            = new Set();
-  let _resolvedSrc: Record<number, string> = {};
-  let _version      = $state(0);
-
-  const loadedSet   = { has: (i: number) => _loadedSet.has(i) };
-  const resolvedSrc = { get: (i: number) => _resolvedSrc[i] as string | undefined };
+  // Loaded index to its page url, so eviction never reads a url from a strip that has since changed.
+  let _loaded = new Map<number, string>();
+  // Per-key proxy: a page resolving re-renders only its own slot, not every slot in the strip.
+  let resolved  = $state<Record<number, string>>({});
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
   const aspectMap = new Map<number, number>();
+
+  let slotList: HTMLCollectionOf<HTMLElement> | null = null;
+  let slotListFor: HTMLElement | null = null;
+  function slotAt(idx: number): HTMLElement | undefined {
+    if (!containerEl) return undefined;
+    if (slotListFor !== containerEl) {
+      slotList    = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;
+      slotListFor = containerEl;
+    }
+    return slotList![idx];
+  }
 
   // keyed by page url so eviction reaches the shared caches
   function scheduleRevoke(pageUrl: string) {
@@ -50,57 +59,51 @@
   }
 
   function loadPage(idx: number) {
-    if (_loadedSet.has(idx)) return;
+    if (_loaded.has(idx)) return;
     const page = flatPages[idx];
     if (!page) return;
-    _loadedSet.add(idx);
+    _loaded.set(idx, page.url);
+    const loaded = _loaded;
     const priority = (page.localIndex < 8 && page.chapterId === flatPages[0]?.chapterId) ? 8 - page.localIndex : 0;
     resolveUrl(page.url, priority).then(src => {
-      if (_loadedSet.has(idx)) {
-        _resolvedSrc[idx] = src;
-        _version++;
-      } else {
-        scheduleRevoke(page.url);
-      }
+      if (loaded === _loaded && _loaded.get(idx) === page.url) resolved[idx] = src;
+      else scheduleRevoke(page.url);
     });
   }
 
   function unloadPage(idx: number) {
-    if (!_loadedSet.has(idx)) return;
-    _loadedSet.delete(idx);
+    const url = _loaded.get(idx);
+    if (url === undefined) return;
+    _loaded.delete(idx);
     const aspect = aspectMap.get(idx);
-    if (aspect !== undefined && containerEl) {
-      const slot = containerEl.querySelectorAll<HTMLElement>(".strip-slot")[idx];
-      slot?.style.setProperty("--aspect", String(aspect));
+    if (aspect !== undefined) slotAt(idx)?.style.setProperty("--aspect", String(aspect));
+    if (resolved[idx] !== undefined) {
+      delete resolved[idx];
+      scheduleRevoke(url);
     }
-    if (_resolvedSrc[idx]) {
-      delete _resolvedSrc[idx];
-      scheduleRevoke(flatPages[idx].url);
-    }
-    _version++;
   }
 
   let recalcTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // Touches only loaded pages and the window, so cost stays flat however many chapters are appended.
   function recalcWindow(center: number) {
-    const lo      = center - LOAD_RADIUS;
-    const hi      = center + LOAD_RADIUS;
+    const lo      = Math.max(0, center - LOAD_RADIUS);
+    const hi      = Math.min(flatPages.length - 1, center + LOAD_RADIUS);
     const evictLo = center - UNLOAD_RADIUS;
     const evictHi = center + UNLOAD_RADIUS;
-    for (let i = 0; i < flatPages.length; i++) {
-      if (i >= lo && i <= hi)              loadPage(i);
-      else if (i < evictLo || i > evictHi) unloadPage(i);
+    for (const i of [..._loaded.keys()]) {
+      if (i < evictLo || i > evictHi || i >= flatPages.length) unloadPage(i);
     }
+    for (let i = lo; i <= hi; i++) loadPage(i);
   }
 
   function scheduleRecalc(center: number) {
     if (recalcTimer) return;
-    recalcTimer = setTimeout(() => { recalcTimer = null; recalcWindow(center); }, 50);
+    recalcTimer = setTimeout(() => { recalcTimer = null; recalcWindow(centerIdx); }, 50);
   }
 
-  $effect(() => { void _version; });
-  $effect(() => { recalcWindow(centerIdx); });
-  $effect(() => { void flatPages.length; tick().then(() => recalcWindow(centerIdx)); });
+  $effect(() => { const c = centerIdx; untrack(() => recalcWindow(c)); });
+  $effect(() => { void flatPages.length; tick().then(() => recalcWindow(untrack(() => centerIdx))); });
 
   let lastChapterId = "";
   $effect(() => {
@@ -108,12 +111,16 @@
     try { chapterId = readerState.activeChapter?.id ?? ""; } catch { return; }
     if (chapterId === lastChapterId) return;
     lastChapterId = chapterId;
-    _loadedSet    = new Set<number>();
-    _resolvedSrc  = {};
-    centerIdx     = 0;
-    _version++;
-    aspectMap.clear();
+    untrack(() => {
+      for (const [i, url] of _loaded) if (resolved[i] !== undefined) scheduleRevoke(url);
+      _loaded   = new Map<number, string>();
+      resolved   = {};
+      centerIdx  = 0;
+      aspectMap.clear();
+    });
   });
+
+  $effect(() => () => { if (recalcTimer) clearTimeout(recalcTimer); });
 
 
   export function notifyScrollCenter(idx: number) {
@@ -127,7 +134,7 @@
     recalcWindow(idx);
     await tick();
     if (!containerEl) return;
-    const slot = containerEl.querySelectorAll<HTMLElement>(".strip-slot")[idx];
+    const slot = slotAt(idx);
     if (slot) slot.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
@@ -326,10 +333,9 @@
 {/if}
 
 {#each flatPages as page, gi (page.chapterId + ":" + page.localIndex)}
-  {@const src      = _version >= 0 ? resolvedSrc.get(gi) : undefined}
-  {@const isLoaded = _version >= 0 ? loadedSet.has(gi) : false}
+  {@const src = resolved[gi]}
   <div class="strip-slot" data-local-page={page.localIndex + 1} data-chapter={page.chapterId} style={getCachedAspect(page.url) != null ? `--aspect:${getCachedAspect(page.url)}` : undefined}>
-    {#if isLoaded && src}
+    {#if src}
       <img
         {src}
         alt={t("reader.stripPageAlt", { chapter: page.chapterName, page: page.localIndex + 1 })}

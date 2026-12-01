@@ -1,9 +1,9 @@
-import { platformService }  from '$lib/platform-service'
-import { settingsState }    from '$lib/state/settings.svelte'
-import type { Manga }       from '$lib/types/manga'
-import { t }              from '$lib/i18n/index.svelte'
-import type { Chapter }     from '$lib/types/chapter'
-import type { DiscordPresence } from '$lib/platform-adapters/types'
+import { platformService }  from '#lib/platform-service/index.ts'
+import { settingsState }    from '#lib/state/settings.svelte.ts'
+import type { Manga }       from '#lib/types/manga.ts'
+import { t }              from '#lib/i18n/index.svelte.ts'
+import type { Chapter }     from '#lib/types/chapter.ts'
+import type { DiscordPresence } from '#lib/platform-adapters/types.ts'
 
 const REPO_URL = 'https://github.com/moku-project/Moku'
 

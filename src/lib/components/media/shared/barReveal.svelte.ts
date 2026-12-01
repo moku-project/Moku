@@ -1,6 +1,6 @@
-import { settingsState } from "$lib/state/settings.svelte";
-import { mediaViewState } from "$lib/state/mediaView.svelte";
-import { chromeState } from "$lib/state/chrome.svelte";
+import { settingsState } from "#lib/state/settings.svelte.ts";
+import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+import { chromeState } from "#lib/state/chrome.svelte.ts";
 
 interface BarRevealOptions {
   edgePx?: number;

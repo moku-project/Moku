@@ -3,17 +3,17 @@
   import {
     X, MagnifyingGlass, ArrowSquareOut, CircleNotch, GearSix, ArrowsClockwise,
   } from "phosphor-svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { app } from "$lib/state/app.svelte";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import { trackerState, statusesFor } from "$lib/state/trackers.svelte";
-  import { trackingState } from "$lib/state/tracking.svelte";
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ModalBlur from "$lib/components/shared/ui/ModalBlur.svelte";
-  import TrackerLogo from "$lib/components/tracking/TrackerLogo.svelte";
-  import type { Manga } from "$lib/types";
-  import type { TrackLink, TrackSearchResult } from "$lib/server-adapters/types";
-  import { t } from "$lib/i18n/index.svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { app } from "#lib/state/app.svelte.ts";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
+  import { trackingState } from "#lib/state/tracking.svelte.ts";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ModalBlur from "#lib/components/shared/ui/ModalBlur.svelte";
+  import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
+  import type { Manga } from "#lib/types/index.ts";
+  import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     mediaId:   string;

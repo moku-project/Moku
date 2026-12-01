@@ -1,12 +1,12 @@
-import { readerState } from "$lib/state/mangaReader.svelte";
-import { DEFAULT_MANGA_PREFS } from "$lib/types/settings";
-import { seriesState, seriesKey, seriesAliases } from "$lib/state/series.svelte";
-import { loadLibrary, libraryState }        from "$lib/state/library.svelte";
-import { cache, CACHE_KEYS }               from "$lib/core/cache/queryCache";
-import { readTriggersAutomation }           from "$lib/state/automation.svelte";
-import { settingsState }                    from "$lib/state/settings.svelte";
-import { tsunagu }                          from "$lib/server-adapters/tsunagu";
-import type { MangaPrefs }                  from "$lib/types/settings";
+import { readerState } from "#lib/state/mangaReader.svelte.ts";
+import { DEFAULT_MANGA_PREFS } from "#lib/types/settings.ts";
+import { seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
+import { loadLibrary, libraryState }        from "#lib/state/library.svelte.ts";
+import { cache, CACHE_KEYS }               from "#lib/core/cache/queryCache.ts";
+import { readTriggersAutomation }           from "#lib/state/automation.svelte.ts";
+import { settingsState }                    from "#lib/state/settings.svelte.ts";
+import { tsunagu }                          from "#lib/server-adapters/tsunagu/index.ts";
+import type { MangaPrefs }                  from "#lib/types/settings.ts";
 
 export function getMangaPrefs(mangaId?: string): MangaPrefs {
   const id = mangaId ?? seriesKey(readerState.activeManga);

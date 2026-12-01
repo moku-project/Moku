@@ -2,10 +2,10 @@
   import { tick } from 'svelte'
   import { fade } from 'svelte/transition'
   import { goto } from '$app/navigation'
-  import { settingsState } from '$lib/state/settings.svelte'
-  import { app } from '$lib/state/app.svelte'
-  import { tourState, TOUR_STEPS, nextTourStep, endTour } from '$lib/state/onboarding.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
+  import { app } from '#lib/state/app.svelte.ts'
+  import { tourState, TOUR_STEPS, nextTourStep, endTour } from '#lib/state/onboarding.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const step   = $derived(TOUR_STEPS[tourState.step])
   const isLast = $derived(tourState.step === TOUR_STEPS.length - 1)

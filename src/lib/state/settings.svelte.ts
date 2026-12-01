@@ -1,6 +1,6 @@
-import type { Settings }    from '$lib/types/settings'
-import { DEFAULT_SETTINGS } from '$lib/types/settings'
-import { saveSettings }     from '$lib/core/persistence/persist'
+import type { Settings }    from '#lib/types/settings.ts'
+import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
+import { saveSettings }     from '#lib/core/persistence/persist.ts'
 
 export const settingsState = $state({
   settings: { ...DEFAULT_SETTINGS } as Settings,

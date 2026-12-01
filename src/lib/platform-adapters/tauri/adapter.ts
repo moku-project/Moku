@@ -12,7 +12,7 @@ import type {
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
   UpdateProgress, MigrateProgress,
-} from '$lib/platform-adapters/types'
+} from '#lib/platform-adapters/types.ts'
 
 const DISCORD_APP_ID = '1487894643613106298'
 

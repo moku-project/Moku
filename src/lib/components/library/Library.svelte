@@ -1,26 +1,26 @@
 <script lang="ts">
-  import { tsunagu }      from '$lib/server-adapters/tsunagu'
-  import { libraryState, loadLibrary, loadFolders } from '$lib/state/library.svelte'
-  import { trackerState } from '$lib/state/trackers.svelte'
-  import type { LibrarySortOption, LibraryContentFilter, LibraryStatusFilter } from '$lib/state/library.svelte'
-  import { addToast }           from '$lib/state/notifications.svelte'
-  import { updateSettings, settingsState } from '$lib/state/settings.svelte'
-  import { readerState } from '$lib/state/mangaReader.svelte'
+  import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
+  import { libraryState, loadLibrary, loadFolders } from '#lib/state/library.svelte.ts'
+  import { trackerState } from '#lib/state/trackers.svelte.ts'
+  import type { LibrarySortOption, LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
+  import { addToast }           from '#lib/state/notifications.svelte.ts'
+  import { updateSettings, settingsState } from '#lib/state/settings.svelte.ts'
+  import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { goto }               from '$app/navigation'
-  import { seriesHref, seriesState } from '$lib/state/series.svelte'
-  import LibraryToolbar  from '$lib/components/library/LibraryToolbar.svelte'
-  import LibraryGrid     from '$lib/components/library/LibraryGrid.svelte'
-  import ContextMenu, { type MenuEntry } from '$lib/components/shared/ui/ContextMenu.svelte'
+  import { seriesHref, seriesState } from '#lib/state/series.svelte.ts'
+  import LibraryToolbar  from '#lib/components/library/LibraryToolbar.svelte'
+  import LibraryGrid     from '#lib/components/library/LibraryGrid.svelte'
+  import ContextMenu, { type MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
 
-  import type { Manga } from '$lib/types'
-  import type { Folder, LibraryEntry } from '$lib/server-adapters/types'
+  import type { Manga } from '#lib/types/index.ts'
+  import type { Folder, LibraryEntry } from '#lib/server-adapters/types.ts'
   import {
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
     PencilSimple, Star, Eye, EyeSlash,
   } from 'phosphor-svelte'
-  import { openMangaFolder } from '$lib/core/filesystem'
-  import { t } from '$lib/i18n/index.svelte'
+  import { openMangaFolder } from '#lib/core/filesystem.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const SIDEBAR_W      = 52
   const TITLEBAR_H     = 36

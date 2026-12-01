@@ -1,4 +1,4 @@
-import { authHeaders } from '$lib/state/auth.svelte'
+import { authHeaders } from '#lib/state/auth.svelte.ts'
 
 export class GraphQLError extends Error {
 	code?: string

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import logoUrl                                    from '$lib/assets/moku-icon-splash.svg'
-  import { onboardingState, completeOnboarding, skipOnboarding, startTour } from '$lib/state/onboarding.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import logoUrl                                    from '#lib/assets/moku-icon-splash.svg'
+  import { onboardingState, completeOnboarding, skipOnboarding, startTour } from '#lib/state/onboarding.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 </script>
 
 {#if onboardingState.open}

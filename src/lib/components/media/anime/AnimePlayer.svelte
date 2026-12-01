@@ -8,26 +8,26 @@
   } from "phosphor-svelte";
   import type HlsType from "hls.js";
   import type { MediaPlayerClass } from "dashjs";
-  import { seriesState, setPreviewManga, seriesKey } from "$lib/state/series.svelte";
-  import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { pageServerUrl } from "$lib/core/cache/pageCache";
-  import { animePlayerState } from "$lib/state/animePlayer.svelte";
-  import { mediaViewState } from "$lib/state/mediaView.svelte";
-  import { chapterNav } from "$lib/components/media/shared/useChapterNav";
-  import { throttledProgressReporter } from "$lib/components/media/shared/progress";
-  import { trackHistory } from "$lib/components/media/shared/historyTracking.svelte";
-  import { markChapterRead } from "$lib/components/media/manga/lib/chapterActions";
-  import { resolveEpisodeSource, resolveSkipTimestamps, type SkipMarker } from "$lib/components/media/anime/lib/episodeSource";
-  import { pickSavedSource } from "$lib/components/media/anime/lib/sourcePref";
-  import type { AssRenderer } from "$lib/components/media/anime/lib/assSubs";
-  import { VideoUpscaler, type UpscaleMode } from "$lib/core/video/upscaler";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import { setReading, clearReading } from "$lib/core/discord";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
-  import mokuIcon from "$lib/assets/moku-icon.svg?raw";
-  import MediaChrome from "$lib/components/media/shared/MediaChrome.svelte";
-  import MediaSlider from "$lib/components/media/shared/MediaSlider.svelte";
+  import { seriesState, setPreviewManga, seriesKey } from "#lib/state/series.svelte.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+  import { animePlayerState } from "#lib/state/animePlayer.svelte.ts";
+  import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+  import { chapterNav } from "#lib/components/media/shared/useChapterNav.ts";
+  import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
+  import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
+  import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
+  import { resolveEpisodeSource, resolveSkipTimestamps, type SkipMarker } from "#lib/components/media/anime/lib/episodeSource.ts";
+  import { pickSavedSource } from "#lib/components/media/anime/lib/sourcePref.ts";
+  import type { AssRenderer } from "#lib/components/media/anime/lib/assSubs.ts";
+  import { VideoUpscaler, type UpscaleMode } from "#lib/core/video/upscaler.ts";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { setReading, clearReading } from "#lib/core/discord.ts";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import mokuIcon from "#lib/assets/moku-icon.svg?raw";
+  import MediaChrome from "#lib/components/media/shared/MediaChrome.svelte";
+  import MediaSlider from "#lib/components/media/shared/MediaSlider.svelte";
 
   const nav        = chapterNav();
   const aps        = animePlayerState;
@@ -390,7 +390,7 @@
     aps.activeSubtitle = a.lang;
 
     try {
-      const { assToVtt } = await import("$lib/components/media/anime/lib/assToVtt");
+      const { assToVtt } = await import("#lib/components/media/anime/lib/assToVtt.ts");
       const vtt = assToVtt(a.content);
       const cueCount = (vtt.match(/-->/g) || []).length;
       slog(`applyAss: assToVtt -> ${vtt.length} chars, ${cueCount} cues, head=${JSON.stringify(vtt.slice(0, 120))}`);
@@ -423,7 +423,7 @@
     }
 
     try {
-      const { mountAss } = await import("$lib/components/media/anime/lib/assSubs");
+      const { mountAss } = await import("#lib/components/media/anime/lib/assSubs.ts");
       if (!videoEl) return;
       assRenderer = mountAss(videoEl, a.content, slog);
       assRenderer.ready

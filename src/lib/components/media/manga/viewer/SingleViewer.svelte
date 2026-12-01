@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { readerState } from "$lib/state/mangaReader.svelte";
-  import type { PeelGeometry } from "$lib/components/media/manga/lib/pagePeel";
-  import { t } from "$lib/i18n/index.svelte";
+  import { readerState } from "#lib/state/mangaReader.svelte.ts";
+  import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     imgCls:       string;

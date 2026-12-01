@@ -1,5 +1,5 @@
 import * as mammoth from "mammoth";
-import { pageServerUrl } from "$lib/core/cache/pageCache";
+import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
 
 export async function renderDocxChapter(mediaId: string, chapterId: string): Promise<string> {
   const base = pageServerUrl();

@@ -1,6 +1,6 @@
-import type { Manga, Source } from "$lib/types";
-import type { Settings }      from "$lib/types";
-import { t, currentLocale } from "$lib/i18n/index.svelte";
+import type { Manga, Source } from "#lib/types/index.ts";
+import type { Settings }      from "#lib/types/index.ts";
+import { t, currentLocale } from "#lib/i18n/index.svelte.ts";
 
 export function timeAgo(ts: number): string {
   const diff = Date.now() - ts, m = Math.floor(diff / 60000);

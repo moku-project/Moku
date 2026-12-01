@@ -1,7 +1,7 @@
 import { gql, baseUrl } from './gql'
-import type { ContentType, Extension } from '$lib/server-adapters/types'
-import { canonicalLang } from '$lib/core/lang'
-import { authHeaders } from '$lib/state/auth.svelte'
+import type { ContentType, Extension } from '#lib/server-adapters/types.ts'
+import { canonicalLang } from '#lib/core/lang.ts'
+import { authHeaders } from '#lib/state/auth.svelte.ts'
 
 const EXT_FIELDS = `
 	id repositoryId packageName name displayName version contentType lang iconUrl

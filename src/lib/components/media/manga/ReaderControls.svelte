@@ -5,17 +5,17 @@
     Bookmark, Download, GearSix, Sliders,
     ArrowsOut, ArrowsIn,
   } from "phosphor-svelte";
-  import { readerState, ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "$lib/state/mangaReader.svelte";
-  import { tsunagu }           from "$lib/server-adapters/tsunagu";
-  import { platformService }   from "$lib/platform-service";
+  import { readerState, ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
+  import { tsunagu }           from "#lib/server-adapters/tsunagu/index.ts";
+  import { platformService }   from "#lib/platform-service/index.ts";
   import { fly }               from "svelte/transition";
   import { cubicOut, cubicIn } from "svelte/easing";
   import { onDestroy }         from "svelte";
-  import type { Chapter }      from "$lib/types";
+  import type { Chapter }      from "#lib/types/index.ts";
   import type { Snippet }      from "svelte";
-  import type { ReaderSettings } from "$lib/state/mangaReader.svelte";
-  import ChapterPicker         from "$lib/components/media/shared/ChapterPicker.svelte";
-  import { t }                 from "$lib/i18n/index.svelte";
+  import type { ReaderSettings } from "#lib/state/mangaReader.svelte.ts";
+  import ChapterPicker         from "#lib/components/media/shared/ChapterPicker.svelte";
+  import { t }                 from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     displayChapter:       Chapter | null;

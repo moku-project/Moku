@@ -1,6 +1,6 @@
 <script lang="ts">
   import { PuzzlePiece } from "phosphor-svelte";
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
 
   interface Props {
     src?:   string | null;

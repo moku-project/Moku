@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { page }        from "$app/stores";
+  import { page }        from "$app/state";
   import { goto }        from "$app/navigation";
-  import { readerState } from "$lib/state/mangaReader.svelte";
-  import { seriesState, resolveMediaId }  from "$lib/state/series.svelte";
-  import { tsunagu }      from "$lib/server-adapters/tsunagu";
-  import MediaViewer     from "$lib/components/media/MediaViewer.svelte";
-  import { t }           from "$lib/i18n/index.svelte";
+  import { readerState } from "#lib/state/mangaReader.svelte.ts";
+  import { seriesState, resolveMediaId }  from "#lib/state/series.svelte.ts";
+  import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
+  import MediaViewer     from "#lib/components/media/MediaViewer.svelte";
+  import { t }           from "#lib/i18n/index.svelte.ts";
 
-  const mediaId   = $derived($page.params.mediaId);
-  const chapterId = $derived($page.params.chapterId);
+  const mediaId   = $derived(page.params.mediaId);
+  const chapterId = $derived(page.params.chapterId);
 
   let booted = $state(false);
   let error  = $state<string | null>(null);
@@ -33,7 +33,7 @@
         const realId = await resolveMediaId(mId);
         if (cancelled) return;
         if (realId !== mId) {
-          goto(`/media/${encodeURIComponent(realId)}/${encodeURIComponent(cId)}`, { replaceState: true });
+          goto(`/media/${encodeURIComponent(realId)}/${encodeURIComponent(cId)}`, { replace: true });
           return;
         }
 

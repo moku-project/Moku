@@ -243,7 +243,7 @@ pub async fn start(app: AppHandle) -> Result<(), String> {
                 }
             });
 
-            let client = reqwest::Client::new();
+            let client = tauri_plugin_http::reqwest::Client::new();
             for _ in 0..50 {
                 if client
                     .get(format!("{url}/healthz"))

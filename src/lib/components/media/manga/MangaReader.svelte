@@ -1,27 +1,27 @@
 <script lang="ts">
   import { onMount, untrack, tick }        from "svelte";
-  import { readerState, PAGE_STYLES, TRANSITIONS }      from "$lib/state/mangaReader.svelte";
-  import type { PageStyle }                              from "$lib/state/mangaReader.svelte";
-  import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-  import { app, appState }                 from "$lib/state/app.svelte";
-  import { DEFAULT_KEYBINDS }              from "$lib/core/keybinds/defaultBinds";
-  import { fetchPages, resolveUrl, preloadImage, measureAspect, buildPageGroups } from "$lib/components/media/manga/lib/pageLoader";
-  import { createReaderKeyHandler }                          from "$lib/components/media/manga/lib/readerKeybinds";
-  import { markChapterRead, getMangaPrefs, toggleBookmark }  from "$lib/components/media/manga/lib/chapterActions";
-  import { goForward, goBack, jumpToPage }                   from "$lib/components/media/manga/lib/navigation";
-  import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "$lib/components/media/manga/lib/zoomHelpers";
-  import { loadChapter, scheduleResumeDismiss }              from "$lib/components/media/manga/lib/chapterLoader";
-  import { historyState }                                    from "$lib/state/history.svelte";
-  import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "$lib/state/series.svelte";
-  import { tsunagu }                                         from "$lib/server-adapters/tsunagu";
-  import { setReading }                                      from "$lib/core/discord";
-  import { revokeBlobUrl, cancelQueuedFetches, preloadBlobUrls } from "$lib/core/cache/imageCache";
-  import type { ReaderSettings }                             from "$lib/state/mangaReader.svelte";
-  import ReaderControls                                      from "$lib/components/media/manga/ReaderControls.svelte";
-  import PageView                                            from "$lib/components/media/manga/PageView.svelte";
-  import ReaderProgressBar                                   from "$lib/components/media/manga/ReaderProgressBar.svelte";
-  import ReaderOverlay                                       from "$lib/components/media/manga/ReaderOverlay.svelte";
-  import ReaderPresetPanel                                   from "$lib/components/media/manga/ReaderPresetPanel.svelte";
+  import { readerState, PAGE_STYLES, TRANSITIONS }      from "#lib/state/mangaReader.svelte.ts";
+  import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+  import { app, appState }                 from "#lib/state/app.svelte.ts";
+  import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
+  import { fetchPages, resolveUrl, preloadImage, measureAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { createReaderKeyHandler }                          from "#lib/components/media/manga/lib/readerKeybinds.ts";
+  import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
+  import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
+  import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
+  import { loadChapter, scheduleResumeDismiss }              from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { historyState }                                    from "#lib/state/history.svelte.ts";
+  import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
+  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
+  import { setReading }                                      from "#lib/core/discord.ts";
+  import { revokeBlobUrl, cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
+  import type { ReaderSettings }                             from "#lib/state/mangaReader.svelte.ts";
+  import ReaderControls                                      from "#lib/components/media/manga/ReaderControls.svelte";
+  import PageView                                            from "#lib/components/media/manga/PageView.svelte";
+  import ReaderProgressBar                                   from "#lib/components/media/manga/ReaderProgressBar.svelte";
+  import ReaderOverlay                                       from "#lib/components/media/manga/ReaderOverlay.svelte";
+  import ReaderPresetPanel                                   from "#lib/components/media/manga/ReaderPresetPanel.svelte";
 
   const useBlob = false;
 
@@ -410,7 +410,7 @@
     if (!current) return;
     const t = setTimeout(() => {
       if (useBlob) {
-        import("$lib/core/cache/imageCache").then(({ getBlobUrl, preloadBlobUrls }) => {
+        import("#lib/core/cache/imageCache.ts").then(({ getBlobUrl, preloadBlobUrls }) => {
           getBlobUrl(current, 999);
           const upcoming = Array.from({ length: ahead }, (_, i) => urls[pageNum + i]).filter(Boolean) as string[];
           const behind   = urls[pageNum - 2];

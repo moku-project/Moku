@@ -1,7 +1,7 @@
-import { platformService } from '$lib/platform-service'
-import type { ReadSession }                   from '$lib/types/history'
-import type { BookmarkEntry, StatsLedger }    from '$lib/types/history'
-import { ledgerFromHistory, normalizeLedger } from '$lib/core/readingStats'
+import { platformService } from '#lib/platform-service/index.ts'
+import type { ReadSession }                   from '#lib/types/history.ts'
+import type { BookmarkEntry, StatsLedger }    from '#lib/types/history.ts'
+import { ledgerFromHistory, normalizeLedger } from '#lib/core/readingStats.ts'
 
 export const STORE_VERSION = 2
 

@@ -1,8 +1,8 @@
-import { settingsState } from '$lib/state/settings.svelte'
-import { seriesState }   from '$lib/state/series.svelte'
-import { searchWithScore } from '$lib/core/algorithms/search'
-import { t } from '$lib/i18n/index.svelte'
-import { getHash, areDuplicates } from '$lib/core/cover/coverHash'
+import { settingsState } from '#lib/state/settings.svelte.ts'
+import { seriesState }   from '#lib/state/series.svelte.ts'
+import { searchWithScore } from '#lib/core/algorithms/search.ts'
+import { t } from '#lib/i18n/index.svelte.ts'
+import { getHash, areDuplicates } from '#lib/core/cover/coverHash.ts'
 
 type CoverManga = { id: string; thumbnailUrl: string; source?: { displayName: string } | null }
 

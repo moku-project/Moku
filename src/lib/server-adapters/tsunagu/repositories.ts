@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { Repository } from '$lib/server-adapters/types'
+import type { Repository } from '#lib/server-adapters/types.ts'
 
 const REPO_FIELDS = `id indexUrl name contentType addedAt lastSyncedAt`
 

@@ -1,4 +1,4 @@
-import type { Chapter } from '$lib/types'
+import type { Chapter } from '#lib/types/index.ts'
 
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ChapterSortDir  = 'asc' | 'desc'

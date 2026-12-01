@@ -1,8 +1,8 @@
 <script lang="ts">
   import { BookOpen, CircleNotch, Download, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
-  import Thumbnail from '$lib/components/shared/manga/Thumbnail.svelte'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import type { RecentUpdate, UpdateGroup } from './lib/recentUpdates'
-  import { t } from '$lib/i18n/index.svelte'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const BUNDLE_THRESHOLD = 3
 

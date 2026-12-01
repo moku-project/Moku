@@ -1,6 +1,6 @@
 import { join, basename, dirname } from '@tauri-apps/api/path'
 import { readDir, mkdir, copyFile, type DirEntry } from '@tauri-apps/plugin-fs'
-import { t } from '$lib/i18n/index.svelte'
+import { t } from '#lib/i18n/index.svelte.ts'
 
 const imageExts   = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp'])
 const archiveExts = new Set(['.cbz', '.zip', '.cbr', '.rar', '.cb7', '.7z', '.cbt', '.tar', '.pdf'])

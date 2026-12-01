@@ -1,10 +1,10 @@
-import { readerState }                                          from "$lib/state/mangaReader.svelte";
-import { seriesState, seriesAliases }                          from "$lib/state/series.svelte";
-import { settingsState }                                       from "$lib/state/settings.svelte";
+import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
+import { seriesState, seriesAliases }                          from "#lib/state/series.svelte.ts";
+import { settingsState }                                       from "#lib/state/settings.svelte.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
-import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "$lib/core/cache/imageCache";
-import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect } from "$lib/core/cache/pageCache";
-import { clearPdfChapterCache }                                from "$lib/core/cache/pdfPageUrl";
+import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
+import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect } from "#lib/core/cache/pageCache.ts";
+import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 
 function absolutePageUrl(p: string): string {
   if (p.startsWith("http")) return p;

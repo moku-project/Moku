@@ -1,4 +1,4 @@
-import type { ReadSession, StatsLedger } from '$lib/types/history'
+import type { ReadSession, StatsLedger } from '#lib/types/history.ts'
 
 // Reads the stats Moku kept itself before Tsunagu did, only so they can be uploaded once.
 // Chapter IDs are sorted, disjoint inclusive ranges flattened to [a0, b0, a1, b1, ...].

@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate } from '$lib/server-adapters/types'
+import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate } from '#lib/server-adapters/types.ts'
 
 const METADATA_FIELDS = `mediaId provider providerId url coverUrl malId malUrl confidence locked matchedAt`
 

@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { AboutServer } from '$lib/server-adapters/types'
+import type { AboutServer } from '#lib/server-adapters/types.ts'
 
 export const meta = {
 	async about(): Promise<AboutServer> {

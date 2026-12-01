@@ -1,18 +1,18 @@
 <script lang="ts">
   import { X, ArrowLeft, CircleNotch, ArrowRight, Check, Warning, Sparkle, DownloadSimple, TrayArrowDown, ArrowsClockwise, Pause, Play, Trash, Books, FilmSlate } from "phosphor-svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ExtensionIcon from "$lib/components/extensions/ExtensionIcon.svelte";
-  import TrackerLogo from "$lib/components/tracking/TrackerLogo.svelte";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import { settingsState } from "$lib/state/settings.svelte";
-  import { loadLibrary } from "$lib/state/library.svelte";
-  import type { Manga, Source } from "$lib/types";
-  import type { ContentType, TrackerLibraryEntry } from "$lib/server-adapters/types";
-  import { toBrowseManga, toSource } from "$lib/components/browse/lib/searchFilter";
-  import { sourceErrorLabel } from "$lib/core/sourceErrors";
-  import { canonicalLang, langBadge, LANG_ALL } from "$lib/core/lang";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { settingsState } from "#lib/state/settings.svelte.ts";
+  import { loadLibrary } from "#lib/state/library.svelte.ts";
+  import type { Manga, Source } from "#lib/types/index.ts";
+  import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
+  import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
+  import { sourceErrorLabel } from "#lib/core/sourceErrors.ts";
+  import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import {
     STATUS_KEYS, EMPTY_LEDGER, LEDGER_VER,
     SEARCH_GAP_MS, SEARCH_QUERY_GAP_MS, ANILIST_GAP_MS, SNAPSHOT_TTL_MS, MATCH_THRESHOLD, GOOD_ENOUGH,

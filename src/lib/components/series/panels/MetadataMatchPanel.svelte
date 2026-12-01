@@ -1,10 +1,10 @@
 <script lang="ts">
   import { X, Database, MagnifyingGlass, CircleNotch, ArrowSquareOut, LinkBreak, ArrowClockwise, Check } from "phosphor-svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import type { Manga } from "$lib/types";
-  import type { MediaMetadata, MetadataCandidate } from "$lib/server-adapters/types";
-  import { t } from "$lib/i18n/index.svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import type { Manga } from "#lib/types/index.ts";
+  import type { MediaMetadata, MetadataCandidate } from "#lib/server-adapters/types.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     manga:     Manga;

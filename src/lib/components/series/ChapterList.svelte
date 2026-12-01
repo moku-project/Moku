@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Download, CheckSquare, Square, CircleNotch, Trash } from 'phosphor-svelte'
-  import ContextMenu from '$lib/components/shared/ui/ContextMenu.svelte'
-  import type { MenuEntry } from '$lib/components/shared/ui/ContextMenu.svelte'
-  import { longPress } from '$lib/core/ui/touchscreen'
-  import type { Chapter } from '$lib/types'
-  import { t, currentLocale } from '$lib/i18n/index.svelte'
+  import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
+  import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
+  import { longPress } from '#lib/core/ui/touchscreen.ts'
+  import type { Chapter } from '#lib/types/index.ts'
+  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     sortedChapters:  Chapter[]

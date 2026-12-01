@@ -1,19 +1,19 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { platformService } from "$lib/platform-service";
-  import { addToast }      from "$lib/state/notifications.svelte";
-  import { settingsState } from "$lib/state/settings.svelte";
-  import type { Extension } from "$lib/server-adapters/types";
-  import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "$lib/components/extensions/lib/extensionHelpers";
-  import { libraryCountByPkg, type LibraryManga } from "$lib/components/extensions/lib/extensionLibrary";
-  import { LANG_ALL } from "$lib/core/lang";
-  import { t } from "$lib/i18n/index.svelte";
-  import ExtensionFilters       from "$lib/components/extensions/ExtensionFilters.svelte";
-  import ExtensionCard          from "$lib/components/extensions/ExtensionCard.svelte";
-  import ExtensionSettingsPanel from "$lib/components/extensions/panels/ExtensionSettingsPanel.svelte";
-  import ExtensionLibrary       from "$lib/components/extensions/ExtensionLibrary.svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { platformService } from "#lib/platform-service/index.ts";
+  import { addToast }      from "#lib/state/notifications.svelte.ts";
+  import { settingsState } from "#lib/state/settings.svelte.ts";
+  import type { Extension } from "#lib/server-adapters/types.ts";
+  import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
+  import { libraryCountByPkg, type LibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { LANG_ALL } from "#lib/core/lang.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
+  import ExtensionFilters       from "#lib/components/extensions/ExtensionFilters.svelte";
+  import ExtensionCard          from "#lib/components/extensions/ExtensionCard.svelte";
+  import ExtensionSettingsPanel from "#lib/components/extensions/panels/ExtensionSettingsPanel.svelte";
+  import ExtensionLibrary       from "#lib/components/extensions/ExtensionLibrary.svelte";
 
   const anims      = $derived(settingsState.settings.qolAnimations ?? true);
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers ?? true);

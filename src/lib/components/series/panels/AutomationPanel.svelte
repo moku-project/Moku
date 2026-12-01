@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount }    from "svelte";
   import { X, ArrowCounterClockwise } from "phosphor-svelte";
-  import { automationState, loadAutomation, loadMediaAutomation, setMediaOverride, resetMediaAutomation, hasOverrides } from "$lib/state/automation.svelte";
-  import { libraryState }     from "$lib/state/library.svelte";
-  import { resolvedCover }    from "$lib/core/cover/coverResolver";
-  import Thumbnail            from "$lib/components/shared/manga/Thumbnail.svelte";
-  import type { AutomationRules, MediaAutomationInput, RefreshInterval } from "$lib/server-adapters/types";
-  import type { Manga }       from "$lib/types";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import { automationState, loadAutomation, loadMediaAutomation, setMediaOverride, resetMediaAutomation, hasOverrides } from "#lib/state/automation.svelte.ts";
+  import { libraryState }     from "#lib/state/library.svelte.ts";
+  import { resolvedCover }    from "#lib/core/cover/coverResolver.ts";
+  import Thumbnail            from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { AutomationRules, MediaAutomationInput, RefreshInterval } from "#lib/server-adapters/types.ts";
+  import type { Manga }       from "#lib/types/index.ts";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   let { mangaId, mediaId, manga: mangaProp = null, onClose }: {
     mangaId:  string;

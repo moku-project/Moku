@@ -1,6 +1,6 @@
 import { untrack } from "svelte";
-import { historyState } from "$lib/state/history.svelte";
-import { seriesState } from "$lib/state/series.svelte";
+import { historyState } from "#lib/state/history.svelte.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 
 const TICK_MS = 2_000;
 

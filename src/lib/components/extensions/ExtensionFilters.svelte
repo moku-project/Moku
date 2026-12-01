@@ -1,8 +1,8 @@
 <script lang="ts">
   import { MagnifyingGlass, ArrowsClockwise, Plus, GitBranch, ArrowCircleUp, CheckCircle, Rows, Globe } from "phosphor-svelte";
-  import { FILTERS, type Filter, type Panel } from "$lib/components/extensions/lib/extensionHelpers";
-  import { langBadge, LANG_ALL } from "$lib/core/lang";
-  import { t } from "$lib/i18n/index.svelte";
+  import { FILTERS, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
+  import { langBadge, LANG_ALL } from "#lib/core/lang.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     filter:         Filter;

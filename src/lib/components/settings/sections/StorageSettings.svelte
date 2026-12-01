@@ -1,19 +1,19 @@
 <script lang="ts">
   import { Trash, ClockCounterClockwise, ArrowsClockwise } from 'phosphor-svelte'
   import { untrack } from 'svelte'
-  import { platformService } from '$lib/platform-service'
-  import { addToast as toast } from '$lib/state/notifications.svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { exportAppData, importAppData } from '$lib/core/backup'
-  import { loadBackups, saveBackups, saveSettings } from '$lib/core/persistence/persist'
-  import { DEFAULT_SETTINGS } from '$lib/types/settings'
-  import { historyState } from '$lib/state/history.svelte'
-  import { clearBlobCache } from '$lib/core/cache/imageCache'
-  import { cache as queryCache } from '$lib/core/cache/queryCache'
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '$lib/core/filesystem'
-  import { authHeaders } from '$lib/state/auth.svelte'
-  import { t, tSplit, type MessageKey } from '$lib/i18n/index.svelte'
+  import { platformService } from '#lib/platform-service/index.ts'
+  import { addToast as toast } from '#lib/state/notifications.svelte.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { exportAppData, importAppData } from '#lib/core/backup.ts'
+  import { loadBackups, saveBackups, saveSettings } from '#lib/core/persistence/persist.ts'
+  import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
+  import { historyState } from '#lib/state/history.svelte.ts'
+  import { clearBlobCache } from '#lib/core/cache/imageCache.ts'
+  import { cache as queryCache } from '#lib/core/cache/queryCache.ts'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
+  import { authHeaders } from '#lib/state/auth.svelte.ts'
+  import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
 
   // The server names its storage categories in English; known ones are shown in the app's language.
@@ -144,7 +144,7 @@
     rescanning = true
     try {
       const found = await tsunagu.rescanLocalMedia()
-      const { loadLibrary } = await import('$lib/state/library.svelte')
+      const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
       toast({ kind: 'success', title: t('settings.storage.rescannedToast'), body: t('settings.storage.localTitleCount', { count: found.length }) })
     } catch (e) {
@@ -259,7 +259,7 @@
             ? t('settings.storage.movedFiles', { count: res.movedFiles, size: fmtBytes(res.movedBytes), path: res.newPath })
             : t('settings.storage.localChangedBody', { path: res.newPath }),
         })
-        const { loadLibrary } = await import('$lib/state/library.svelte')
+        const { loadLibrary } = await import('#lib/state/library.svelte.ts')
         await Promise.all([loadLibrary(true), fetchStorage(), loadServerStorage()])
       } else {
         const res = await tsunagu.relocateDownloads(migrateTo, migrate)
@@ -329,7 +329,7 @@
   let backupError   = $state<string | null>(null)
   let backupList    = $state<{ url: string; name: string; deleting?: boolean }[]>([])
 
-  let srvStorage    = $state<import('$lib/server-adapters/types').StorageInfo | null>(null)
+  let srvStorage    = $state<import('#lib/server-adapters/types.ts').StorageInfo | null>(null)
   // The server falls back to its media dir when no downloads path is set,
   // so that (not the OS "Downloads" folder) is the real default to show.
   const defaultDownloadsPath = $derived(srvStorage?.mediaDir ?? '')
@@ -337,7 +337,7 @@
   let srvError      = $state<string | null>(null)
   let srvClearing   = $state<string | null>(null)
 
-  let dbBackups        = $state<import('$lib/server-adapters/types').DatabaseBackup[]>([])
+  let dbBackups        = $state<import('#lib/server-adapters/types.ts').DatabaseBackup[]>([])
   let dbBackupsErr     = $state<string | null>(null)
   let backingUp        = $state(false)
   let deletingBk       = $state<string | null>(null)
@@ -442,7 +442,7 @@
       if (res.warnings.length) {
         for (const w of res.warnings.slice(0, 5)) toast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
       }
-      const { loadLibrary } = await import('$lib/state/library.svelte')
+      const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
     } catch (e) {
       toast({ kind: 'error', title: t('settings.storage.importFailedToast'), body: e instanceof Error ? e.message : String(e) })
@@ -477,7 +477,7 @@
         for (const w of result.warnings.slice(0, 5)) toast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
       }
       await loadDbBackups()
-      const { loadLibrary } = await import('$lib/state/library.svelte')
+      const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
     } catch (e) {
       toast({ kind: 'error', title: t('settings.storage.importFailedToast'), body: e instanceof Error ? e.message : String(e) })

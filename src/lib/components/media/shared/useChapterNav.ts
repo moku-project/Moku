@@ -1,6 +1,6 @@
 import { goto } from "$app/navigation";
-import { seriesState } from "$lib/state/series.svelte";
-import type { Chapter } from "$lib/types";
+import { seriesState } from "#lib/state/series.svelte.ts";
+import type { Chapter } from "#lib/types/index.ts";
 
 export function chapterNav() {
   function adjacent(): { prev: Chapter | null; next: Chapter | null } {
@@ -17,7 +17,7 @@ export function chapterNav() {
     const m = seriesState.activeManga;
     const mediaId = m?.mediaId ?? m?.libraryEntryId ?? m?.id;
     if (!mediaId) return;
-    goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replaceState: true });
+    goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replace: true });
   }
 
   return {

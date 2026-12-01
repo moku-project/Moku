@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { loadLibrary } from '$lib/state/library.svelte'
-  import { addToast } from '$lib/state/notifications.svelte'
-  import type { ContentLevel } from '$lib/types/settings'
-  import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '$lib/server-adapters/types'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { loadLibrary } from '#lib/state/library.svelte.ts'
+  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import type { ContentLevel } from '#lib/types/settings.ts'
+  import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   let contentSources        = $state<Extension[]>([])
   let contentSourcesLoading = $state(false)

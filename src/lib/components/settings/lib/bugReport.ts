@@ -1,7 +1,7 @@
-import { appState }      from '$lib/state/app.svelte'
-import { settingsState } from '$lib/state/settings.svelte'
-import type { Settings } from '$lib/types/settings'
-import type { MessageKey } from '$lib/i18n/index.svelte'
+import { appState }      from '#lib/state/app.svelte.ts'
+import { settingsState } from '#lib/state/settings.svelte.ts'
+import type { Settings } from '#lib/types/settings.ts'
+import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 
 export type ReportType = 'bug' | 'feature'
 

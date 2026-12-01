@@ -1,15 +1,13 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
+  "extends": "$app/tsconfig",
+  "include": ["src", "*"],
   "compilerOptions": {
-    "rewriteRelativeImportExtensions": true,
-    "allowJs": true,
-    "checkJs": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "moduleResolution": "bundler"
+    // Mirrors package.json "imports". svelte-check --tsgo only redirects `paths` to its generated
+    // component types, so without this every `#lib/....svelte` import types as a bare component.
+    "paths": {
+      "#lib/*": ["./src/lib/*"]
+    }
   }
 }

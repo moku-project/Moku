@@ -1,5 +1,5 @@
-import type { Download, DownloaderStatus } from "$lib/server-adapters/types";
-import { t } from "$lib/i18n/index.svelte";
+import type { Download, DownloaderStatus } from "#lib/server-adapters/types.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 
 export function isRunning(status: DownloaderStatus | null): boolean {
   return status?.isRunning ?? false;

@@ -1,4 +1,4 @@
-import type { Download } from "$lib/server-adapters/types";
+import type { Download } from "#lib/server-adapters/types.ts";
 import { getErrored } from "./downloadQueue";
 
 const RETRY_DELAY_MS = 20_000;

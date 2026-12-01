@@ -1,4 +1,4 @@
-import { historyState } from '$lib/state/history.svelte'
+import { historyState } from '#lib/state/history.svelte.ts'
 
 export const homeState = $state({
   heroSlots: [null, null, null, null] as [string | null, string | null, string | null, string | null],

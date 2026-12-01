@@ -1,9 +1,9 @@
 <script lang="ts">
   import { X, FloppyDisk, UploadSimple, DownloadSimple, ArrowLeft, Trash } from "phosphor-svelte";
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte';
-  import type { CustomTheme, ThemeTokens } from "$lib/types/settings";
-  import { DEFAULT_THEME_TOKENS } from "$lib/types/settings";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts';
+  import type { CustomTheme, ThemeTokens } from "#lib/types/settings.ts";
+  import { DEFAULT_THEME_TOKENS } from "#lib/types/settings.ts";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     editingId?: string | null;

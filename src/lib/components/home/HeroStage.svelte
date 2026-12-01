@@ -1,12 +1,12 @@
 <script lang="ts">
   import { Play, ArrowRight, ArrowLeft, BookOpen, Clock, ListBullets, PushPin, X as XIcon } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
-  import { t, currentLocale } from '$lib/i18n/index.svelte'
-  import { timeAgo } from '$lib/core/util'
-  import Thumbnail from '$lib/components/shared/manga/Thumbnail.svelte'
-  import type { Manga } from '$lib/types'
-  import type { Chapter } from '$lib/types'
-  import type { ReadSession } from '$lib/types/history'
+  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
+  import { timeAgo } from '#lib/core/util.ts'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import type { Manga } from '#lib/types/index.ts'
+  import type { Chapter } from '#lib/types/index.ts'
+  import type { ReadSession } from '#lib/types/history.ts'
 
   interface HeroSlot {
     kind: 'continue' | 'pinned' | 'empty'

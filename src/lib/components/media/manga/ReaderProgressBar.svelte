@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, ArrowRight } from "phosphor-svelte";
   import { onDestroy }             from "svelte";
-  import type { Chapter }          from "$lib/types";
+  import type { Chapter }          from "#lib/types/index.ts";
 
   interface Props {
     style:        string;

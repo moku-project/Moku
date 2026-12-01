@@ -4,27 +4,27 @@
     X, BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
     Books, CaretDown, FolderSimplePlus, Folder, LinkSimpleHorizontalBreak, Image,
   } from "phosphor-svelte";
-  import Thumbnail        from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ExtensionIcon    from "$lib/components/extensions/ExtensionIcon.svelte";
-  import CoverPickerPanel from "$lib/components/series/panels/CoverPickerPanel.svelte";
-  import SeriesLinkPanel  from "$lib/components/shared/manga/SeriesLinkPanel.svelte";
-  import { tsunagu }      from "$lib/server-adapters/tsunagu";
+  import Thumbnail        from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ExtensionIcon    from "#lib/components/extensions/ExtensionIcon.svelte";
+  import CoverPickerPanel from "#lib/components/series/panels/CoverPickerPanel.svelte";
+  import SeriesLinkPanel  from "#lib/components/shared/manga/SeriesLinkPanel.svelte";
+  import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
   import { goto }         from "$app/navigation";
-  import { cache, CACHE_KEYS } from "$lib/core/cache/queryCache";
-  import { resolvedCover }     from "$lib/core/cover/coverResolver";
-  import { autoLinkLibrary }   from "$lib/core/cover/autoLink";
-  import { settingsState }     from "$lib/state/settings.svelte";
-  import { loadLibrary }       from "$lib/state/library.svelte";
-  import { addToast }          from "$lib/state/notifications.svelte";
-  import { resolveMangaDetail } from "$lib/components/browse/lib/searchFilter";
+  import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
+  import { resolvedCover }     from "#lib/core/cover/coverResolver.ts";
+  import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
+  import { settingsState }     from "#lib/state/settings.svelte.ts";
+  import { loadLibrary }       from "#lib/state/library.svelte.ts";
+  import { addToast }          from "#lib/state/notifications.svelte.ts";
+  import { resolveMangaDetail } from "#lib/components/browse/lib/searchFilter.ts";
   import {
     seriesState, seriesHref, seriesKey, seriesAliases,
     setPreviewManga, setBookmark, openReaderForChapter,
-  } from "$lib/state/series.svelte";
-  import type { Manga, Chapter } from "$lib/types";
-  import type { Folder as TsunaguFolder } from "$lib/server-adapters/types";
-  import ModalBlur from '$lib/components/shared/ui/ModalBlur.svelte';
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  } from "#lib/state/series.svelte.ts";
+  import type { Manga, Chapter } from "#lib/types/index.ts";
+  import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
+  import ModalBlur from '#lib/components/shared/ui/ModalBlur.svelte';
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   const STATUS_LABELS: Record<string, MessageKey> = {
     ONGOING:             "series.status.ongoing",

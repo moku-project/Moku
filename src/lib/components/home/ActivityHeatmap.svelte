@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, currentLocale, type MessageKey } from '$lib/i18n/index.svelte'
+  import { t, currentLocale, type MessageKey } from '#lib/i18n/index.svelte.ts'
   let {
     dailyReadCounts,
   }: {

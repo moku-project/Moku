@@ -1,9 +1,9 @@
 <script lang="ts">
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
-  import { settingsState, updateSettings }      from "$lib/state/settings.svelte";
-  import Thumbnail                              from "$lib/components/shared/manga/Thumbnail.svelte";
-  import type { Manga }                         from "$lib/types";
-  import { t }                                  from "$lib/i18n/index.svelte";
+  import { settingsState, updateSettings }      from "#lib/state/settings.svelte.ts";
+  import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { Manga }                         from "#lib/types/index.ts";
+  import { t }                                  from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     manga:    Manga;

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { readerState }                    from "$lib/state/mangaReader.svelte";
-  import { tsunagu }                        from "$lib/server-adapters/tsunagu";
-  import type { Chapter }                   from "$lib/types";
-  import { t }                              from "$lib/i18n/index.svelte";
+  import { readerState }                    from "#lib/state/mangaReader.svelte.ts";
+  import { tsunagu }                        from "#lib/server-adapters/tsunagu/index.ts";
+  import type { Chapter }                   from "#lib/types/index.ts";
+  import { t }                              from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     showResumeBanner: boolean;

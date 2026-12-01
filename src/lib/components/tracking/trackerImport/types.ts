@@ -1,5 +1,5 @@
-import type { Manga } from "$lib/types";
-import type { ContentType, TrackerLibraryEntry } from "$lib/server-adapters/types";
+import type { Manga } from "#lib/types/index.ts";
+import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
 
 export const STATUS_KEYS = ["CURRENT", "PLANNING", "COMPLETED", "PAUSED", "DROPPED", "REPEATING"] as const;
 

@@ -1,19 +1,19 @@
 <script lang="ts">
   import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { migrateMedia } from "$lib/components/shared/manga/lib/migrateMedia";
-  import Thumbnail     from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ExtensionIcon from "$lib/components/extensions/ExtensionIcon.svelte";
-  import { resolvedCover } from "$lib/core/cover/coverResolver";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
 
-  import { addToast }        from "$lib/state/notifications.svelte";
-  import { t }               from "$lib/i18n/index.svelte";
-  import { settingsState }  from "$lib/state/settings.svelte";
-  import type { Manga, Source } from "$lib/types";
-  import type { PreviewChapter } from "$lib/server-adapters/types";
-  import { canonicalLang, langBadge, LANG_ALL } from "$lib/core/lang";
-  import { toBrowseManga, toSource } from "$lib/components/browse/lib/searchFilter";
-  import type { LibraryManga }          from "$lib/components/extensions/lib/extensionLibrary";
+  import { addToast }        from "#lib/state/notifications.svelte.ts";
+  import { t }               from "#lib/i18n/index.svelte.ts";
+  import { settingsState }  from "#lib/state/settings.svelte.ts";
+  import type { Manga, Source } from "#lib/types/index.ts";
+  import type { PreviewChapter } from "#lib/server-adapters/types.ts";
+  import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
+  import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
+  import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
 
   interface Props {
     sourceId:      string;

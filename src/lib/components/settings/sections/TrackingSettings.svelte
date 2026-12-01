@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { ArrowSquareOut, CheckCircle, CircleNotch, LinkBreak, ArrowClockwise, Copy, TrayArrowDown } from "phosphor-svelte";
-  import { platformService } from "$lib/platform-service";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import { trackerState } from "$lib/state/trackers.svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import TrackerLogo from "$lib/components/tracking/TrackerLogo.svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import { platformService } from "#lib/platform-service/index.ts";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { trackerState } from "#lib/state/trackers.svelte.ts";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props { importKey?: string | null }
   let { importKey = $bindable(null) }: Props = $props();

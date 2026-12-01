@@ -1,13 +1,13 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
   import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { app } from '$lib/state/app.svelte'
-  import { eventToKeybind } from '$lib/core/keybinds/keybindEngine'
-  import type { Keybinds } from '$lib/core/keybinds/defaultBinds'
-  import { selectPortal } from '$lib/core/ui/selectPortal'
-  import { trackerState } from '$lib/state/trackers.svelte'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { app } from '#lib/state/app.svelte.ts'
+  import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
+  import { selectPortal } from '#lib/core/ui/selectPortal.ts'
+  import { trackerState } from '#lib/state/trackers.svelte.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   import GeneralSettings     from './sections/GeneralSettings.svelte'
   import AppearanceSettings  from './sections/AppearanceSettings.svelte'
@@ -26,9 +26,9 @@
   import ServerSettings      from './sections/ServerSettings.svelte'
   import AuthSettings        from './sections/AuthSettings.svelte'
   import SyncSettings        from './sections/SyncSettings.svelte'
-  import ModalBlur           from '$lib/components/shared/ui/ModalBlur.svelte'
+  import ModalBlur           from '#lib/components/shared/ui/ModalBlur.svelte'
   import BugReporter         from './BugReporter.svelte'
-  import TrackerImportModal  from '$lib/components/tracking/TrackerImportModal.svelte'
+  import TrackerImportModal  from '#lib/components/tracking/TrackerImportModal.svelte'
 
   interface Props { onclose?: () => void; onOpenThemeEditor?: (id?: string | null) => void }
   let { onclose, onOpenThemeEditor }: Props = $props()

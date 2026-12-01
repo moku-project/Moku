@@ -4,8 +4,8 @@
 
 <script lang="ts">
   import { goto } from '$app/navigation'
-  import Home from '$lib/components/home/Home.svelte'
-  import { settingsState } from '$lib/state/settings.svelte'
+  import Home from '#lib/components/home/Home.svelte'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
 
   const DEFAULT_VIEW_PATHS: Record<string, string> = {
     library:    '/library',
@@ -19,7 +19,7 @@
     if (!settingsState.loaded || launchRedirectDone) return
     launchRedirectDone = true
     const path = DEFAULT_VIEW_PATHS[settingsState.settings.defaultView ?? 'home']
-    if (path) goto(path, { replaceState: true })
+    if (path) goto(path, { replace: true })
   })
 </script>
 

@@ -1,15 +1,15 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { tsunagu }            from "$lib/server-adapters/tsunagu";
-  import { settingsState }      from "$lib/state/settings.svelte";
-  import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle } from "$lib/core/util";
-  import { sourceErrorInfo } from "$lib/core/sourceErrors";
-  import { resolvedCover } from "$lib/core/cover/coverResolver";
-  import Thumbnail              from "$lib/components/shared/manga/Thumbnail.svelte";
-  import type { Manga, Source } from "$lib/types";
-  import { toBrowseManga, coverFirst } from "$lib/components/browse/lib/searchFilter";
-  import { canonicalLang, langBadge, LANG_ALL } from "$lib/core/lang";
-  import { t, tSplit } from "$lib/i18n/index.svelte";
+  import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
+  import { settingsState }      from "#lib/state/settings.svelte.ts";
+  import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle } from "#lib/core/util.ts";
+  import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
+  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
+  import Thumbnail              from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { Manga, Source } from "#lib/types/index.ts";
+  import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
+  import { t, tSplit } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     allSources:        Source[];

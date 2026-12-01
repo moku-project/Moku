@@ -1,7 +1,7 @@
-import { createPinchGesture }  from "$lib/core/ui/touchscreen";
+import { createPinchGesture }  from "#lib/core/ui/touchscreen.ts";
 import { clampZoom, INSPECT_ZOOM_MAX } from "./zoomHelpers";
 
-export type { PinchGesture as PinchTracker } from "$lib/core/ui/touchscreen";
+export type { PinchGesture as PinchTracker } from "#lib/core/ui/touchscreen.ts";
 
 export interface PinchTrackerOptions {
   getZoom:         () => number;

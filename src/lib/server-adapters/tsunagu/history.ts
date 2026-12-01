@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ReadSession, ReadingStats, MediaKind } from '$lib/types/history'
+import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
 
 const SESSION_FIELDS = `id startPage endPage startedAt endedAt durationMs chapters
 	media { id title thumbnailUrl contentType }

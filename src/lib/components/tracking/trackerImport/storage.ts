@@ -1,5 +1,5 @@
-import type { Manga } from "$lib/types";
-import type { ContentType } from "$lib/server-adapters/types";
+import type { Manga } from "#lib/types/index.ts";
+import type { ContentType } from "#lib/server-adapters/types.ts";
 import { CACHE_VER, EMPTY_LEDGER, LEDGER_VER } from "./types";
 import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types";
 

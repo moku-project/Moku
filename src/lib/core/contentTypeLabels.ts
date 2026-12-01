@@ -1,4 +1,4 @@
-import type { ContentType } from '$lib/server-adapters/types'
+import type { ContentType } from '#lib/server-adapters/types.ts'
 
 const isAnime = (contentType: ContentType | null | undefined) => contentType === 'ANIME'
 

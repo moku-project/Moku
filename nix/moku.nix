@@ -57,6 +57,8 @@ pkgs.stdenv.mkDerivation {
 
   buildPhase = ''
     export HOME=$(mktemp -d)
+    # liblzma: the prebuilt @tauri-apps/cli binary links it dynamically.
+    export LD_LIBRARY_PATH="${lib.makeLibraryPath [ pkgs.xz ]}"
     pnpm exec tauri build --no-bundle --config '{"bundle":{"resources":null}}'
   '';
 

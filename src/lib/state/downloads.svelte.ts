@@ -1,17 +1,17 @@
-import type { Download, DownloaderStatus, Chapter } from "$lib/server-adapters/types";
-import { tsunagu } from "$lib/server-adapters/tsunagu";
-import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-import { addToast }                      from "$lib/state/notifications.svelte";
-import { t }                             from "$lib/i18n/index.svelte";
-import { libraryState }                  from "$lib/state/library.svelte";
-import { seriesState }                   from "$lib/state/series.svelte";
+import type { Download, DownloaderStatus, Chapter } from "#lib/server-adapters/types.ts";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+import { addToast }                      from "#lib/state/notifications.svelte.ts";
+import { t }                             from "#lib/i18n/index.svelte.ts";
+import { libraryState }                  from "#lib/state/library.svelte.ts";
+import { seriesState }                   from "#lib/state/series.svelte.ts";
 import {
   isRunning, getErrored, calcSpeed, estimateEta, estimateQueueBytes,
   type SpeedSample,
-} from "$lib/components/downloads/lib/downloadQueue";
-import { startAutoRetry, type AutoRetryHandle } from "$lib/components/downloads/lib/autoRetry";
+} from "#lib/components/downloads/lib/downloadQueue.ts";
+import { startAutoRetry, type AutoRetryHandle } from "#lib/components/downloads/lib/autoRetry.ts";
 import { mount, unmount }                        from "svelte";
-import StorageWarningDialog                       from "$lib/components/downloads/StorageWarningDialog.svelte";
+import StorageWarningDialog                       from "#lib/components/downloads/StorageWarningDialog.svelte";
 
 function fakeChapter(chapterId: string, mediaId: string): Chapter {
   return {

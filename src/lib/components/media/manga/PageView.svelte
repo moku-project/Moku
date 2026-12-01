@@ -1,21 +1,21 @@
 <script lang="ts">
-  import { readerState }        from "$lib/state/mangaReader.svelte";
-  import { createPinchTracker } from "$lib/components/media/manga/lib/pinchZoom";
-  import type { PinchTracker }  from "$lib/components/media/manga/lib/pinchZoom";
-  import { createPageGestures } from "$lib/components/media/manga/lib/inspectGestures";
-  import { READ_LINE_PCT }      from "$lib/components/media/manga/lib/scrollHandler";
-  import { settingsState }      from "$lib/state/settings.svelte";
+  import { readerState }        from "#lib/state/mangaReader.svelte.ts";
+  import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
+  import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
+  import { createPageGestures } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { READ_LINE_PCT }      from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick }               from "svelte";
-  import LongstripViewer        from "$lib/components/media/manga/viewer/LongstripViewer.svelte";
-  import SingleViewer           from "$lib/components/media/manga/viewer/SingleViewer.svelte";
-  import DoubleViewer, { type SpreadFlip } from "$lib/components/media/manga/viewer/DoubleViewer.svelte";
+  import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
+  import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
+  import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
   import {
     type PeelGeometry,
     type FoldHalf,
     PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
-  } from "$lib/components/media/manga/lib/pagePeel";
-  import { spreadLayout, buildPageGroups } from "$lib/components/media/manga/lib/pageLoader";
-  import { getPrevPrefetchUrls, getNextPrefetchUrls } from "$lib/components/media/manga/lib/chapterLoader";
+  } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { spreadLayout, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
 
   export interface StripChapter {
     chapterId:   string;

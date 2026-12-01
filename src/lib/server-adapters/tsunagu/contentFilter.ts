@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ContentFilterRule, AddContentFilterRuleInput } from '$lib/server-adapters/types'
+import type { ContentFilterRule, AddContentFilterRuleInput } from '#lib/server-adapters/types.ts'
 
 const RULE_FIELDS = `id category field keyword minWeight blockLevel isDefault`
 

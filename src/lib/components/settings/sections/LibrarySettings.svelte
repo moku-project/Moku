@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { historyState } from '$lib/state/history.svelte'
-  import { homeState } from '$lib/state/home.svelte'
-  import type { Settings } from '$lib/types/settings'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { historyState } from '#lib/state/history.svelte.ts'
+  import { homeState } from '#lib/state/home.svelte.ts'
+  import type { Settings } from '#lib/types/settings.ts'
   import type { Action } from 'svelte/action'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     selectOpen:      string | null

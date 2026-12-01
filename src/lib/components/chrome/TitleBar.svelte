@@ -4,12 +4,12 @@
   import { platform } from '@tauri-apps/plugin-os'
   import { invoke } from '@tauri-apps/api/core'
   import { listen } from '@tauri-apps/api/event'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { chromeState } from '$lib/state/chrome.svelte'
-  import { readerState } from '$lib/state/mangaReader.svelte'
-  import { mediaViewState } from '$lib/state/mediaView.svelte'
-  import { historyState } from '$lib/state/history.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { chromeState } from '#lib/state/chrome.svelte.ts'
+  import { readerState } from '#lib/state/mangaReader.svelte.ts'
+  import { mediaViewState } from '#lib/state/mediaView.svelte.ts'
+  import { historyState } from '#lib/state/history.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     forceOverlay?: boolean

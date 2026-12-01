@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '$lib/server-adapters/types'
+import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
 
 const TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
 const LINK_FIELDS = `

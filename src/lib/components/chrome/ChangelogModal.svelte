@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { appState, dismissChangelog } from '$lib/state/app.svelte'
-  import logoUrl from '$lib/assets/moku-icon-splash.svg'
-  import { t } from '$lib/i18n/index.svelte'
+  import { appState, dismissChangelog } from '#lib/state/app.svelte.ts'
+  import logoUrl from '#lib/assets/moku-icon-splash.svg'
+  import { t } from '#lib/i18n/index.svelte.ts'
   import {
     Bug,
     Sparkle,
@@ -13,7 +13,7 @@
     ArrowSquareOut,
     X,
   } from 'phosphor-svelte'
-  import type { ChangelogSection } from '$lib/core/changelog'
+  import type { ChangelogSection } from '#lib/core/changelog.ts'
 
   function iconFor(heading: string) {
     const h = heading.toLowerCase()

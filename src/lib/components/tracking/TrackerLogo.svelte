@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
 
   interface Props {
     trackerKey: string;

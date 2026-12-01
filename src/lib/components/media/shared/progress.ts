@@ -1,5 +1,5 @@
-import { tsunagu } from "$lib/server-adapters/tsunagu";
-import { seriesState } from "$lib/state/series.svelte";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 
 type ProgressOpts = { completed?: boolean; positionSeconds?: number; durationSeconds?: number };
 

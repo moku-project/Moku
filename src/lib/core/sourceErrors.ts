@@ -1,5 +1,5 @@
-import { GraphQLError } from '$lib/graphql/client'
-import { t, type MessageKey } from '$lib/i18n/index.svelte'
+import { GraphQLError } from '#lib/graphql/client.ts'
+import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
 export type SourceErrorCode =
 	| 'SOURCE_CLOUDFLARE'

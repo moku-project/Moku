@@ -1,7 +1,7 @@
-import type { Manga }  from "$lib/types";
-import type { Folder, LibraryEntry } from "$lib/server-adapters/types";
-import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-import { tsunagu } from "$lib/server-adapters/tsunagu";
+import type { Manga }  from "#lib/types/index.ts";
+import type { Folder, LibraryEntry } from "#lib/server-adapters/types.ts";
+import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 
 export type LibrarySortOption =
   | "az"

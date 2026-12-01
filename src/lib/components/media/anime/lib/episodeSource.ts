@@ -1,5 +1,5 @@
-import { gql, baseUrl } from "$lib/server-adapters/tsunagu/gql";
-import { pageServerUrl } from "$lib/core/cache/pageCache";
+import { gql, baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
+import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
 
 export interface EpisodeStreamSource {
   label: string;

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { eventToKeybind } from '$lib/core/keybinds/keybindEngine'
-  import { DEFAULT_KEYBINDS, KEYBIND_LABELS } from '$lib/core/keybinds/defaultBinds'
-  import type { Keybinds } from '$lib/core/keybinds/defaultBinds'
-  import { t } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import { DEFAULT_KEYBINDS, KEYBIND_LABELS } from '#lib/core/keybinds/defaultBinds.ts'
+  import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   function resetKeybinds() {
     updateSettings({ keybinds: { ...DEFAULT_KEYBINDS } })

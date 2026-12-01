@@ -1,10 +1,10 @@
 <script lang="ts">
   import { untrack }      from 'svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { t } from '#lib/i18n/index.svelte.ts'
   import { goto }         from '$app/navigation'
-  import SeriesHeader     from '$lib/components/series/SeriesHeader.svelte'
-  import SeriesActions    from '$lib/components/series/SeriesActions.svelte'
-  import ChapterList      from '$lib/components/series/ChapterList.svelte'
+  import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
+  import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
+  import ChapterList      from '#lib/components/series/ChapterList.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
     ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare,
@@ -13,28 +13,28 @@
   type MenuSeparator = { separator: true }
   type MenuItem     = { label: string; icon?: any; onClick: () => void; danger?: boolean; disabled?: boolean; separator?: never; children?: MenuEntry[] }
   type MenuEntry    = MenuItem | MenuSeparator
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { downloadStore }             from '$lib/state/downloads.svelte'
-  import { saveScroll, getScroll }     from '$lib/state/app.svelte'
-  import { seriesState, openReaderForChapter, acknowledgeUpdate, setBookmark, seriesHref } from '$lib/state/series.svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { libraryState, loadLibrary } from '$lib/state/library.svelte'
-  import { cache, CACHE_KEYS }         from '$lib/core/cache/queryCache'
-  import { DEFAULT_MANGA_PREFS }       from '$lib/state/series.svelte'
-  import type { MangaPrefs }           from '$lib/types/settings'
-  import { addToast }                  from '$lib/state/notifications.svelte'
-  import { trackingState }             from '$lib/state/tracking.svelte'
-  import { getPref, setPref }          from '$lib/state/series.svelte'
-  import { hasOverrides, loadMediaAutomation } from '$lib/state/automation.svelte'
-  import { openMangaFolder }           from '$lib/core/filesystem'
-  import type { Manga, Chapter } from '$lib/types'
-  import type { Folder, TrackLink } from '$lib/server-adapters/types'
-  import AutomationPanel  from '$lib/components/series/panels/AutomationPanel.svelte'
-  import CoverPickerPanel from '$lib/components/series/panels/CoverPickerPanel.svelte'
-  import TrackerPanel     from '$lib/components/series/panels/TrackerPanel.svelte'
-  import MetadataMatchPanel from '$lib/components/series/panels/MetadataMatchPanel.svelte'
-  import MigrateModal     from '$lib/components/shared/manga/MigrateModal.svelte'
-  import SeriesLinkPanel  from '$lib/components/shared/manga/SeriesLinkPanel.svelte'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { downloadStore }             from '#lib/state/downloads.svelte.ts'
+  import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
+  import { seriesState, openReaderForChapter, acknowledgeUpdate, setBookmark, seriesHref } from '#lib/state/series.svelte.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
+  import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
+  import { DEFAULT_MANGA_PREFS }       from '#lib/state/series.svelte.ts'
+  import type { MangaPrefs }           from '#lib/types/settings.ts'
+  import { addToast }                  from '#lib/state/notifications.svelte.ts'
+  import { trackingState }             from '#lib/state/tracking.svelte.ts'
+  import { getPref, setPref }          from '#lib/state/series.svelte.ts'
+  import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
+  import { openMangaFolder }           from '#lib/core/filesystem.ts'
+  import type { Manga, Chapter } from '#lib/types/index.ts'
+  import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
+  import AutomationPanel  from '#lib/components/series/panels/AutomationPanel.svelte'
+  import CoverPickerPanel from '#lib/components/series/panels/CoverPickerPanel.svelte'
+  import TrackerPanel     from '#lib/components/series/panels/TrackerPanel.svelte'
+  import MetadataMatchPanel from '#lib/components/series/panels/MetadataMatchPanel.svelte'
+  import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
+  import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
 
   interface Props { extensionId: string; sourceEntryId: string; mid?: string }
   let { extensionId, sourceEntryId, mid }: Props = $props()
@@ -685,7 +685,7 @@
   <MetadataMatchPanel
     {manga}
     mediaId={realMediaId}
-    metadata={(manga.metadata ?? null) as import("$lib/server-adapters/types").MediaMetadata | null}
+    metadata={(manga.metadata ?? null) as import("#lib/server-adapters/types.ts").MediaMetadata | null}
     onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId) }}
     onClose={() => metadataOpen = false}
   />
@@ -719,7 +719,7 @@
     {manga}
     currentChapters={seriesState.chaptersFor(manga.id)}
     onClose={() => migrateOpen = false}
-    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replaceState: true, invalidateAll: true }) }}
+    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replace: true, refreshAll: true }) }}
   />
 {/if}
 

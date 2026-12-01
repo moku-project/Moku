@@ -2,13 +2,13 @@
   import { X, CaretLeft, CaretRight, CaretDown, GearSix, ArrowsOut, ArrowsIn, DotsThree } from "phosphor-svelte";
   import { fly } from "svelte/transition";
   import { cubicIn, cubicOut } from "svelte/easing";
-  import { mediaViewState } from "$lib/state/mediaView.svelte";
-  import { app } from "$lib/state/app.svelte";
+  import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+  import { app } from "#lib/state/app.svelte.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
-  import type { Chapter } from "$lib/types";
-  import ChapterPicker from "$lib/components/media/shared/ChapterPicker.svelte";
-  import { t } from "$lib/i18n/index.svelte";
+  import type { Chapter } from "#lib/types/index.ts";
+  import ChapterPicker from "#lib/components/media/shared/ChapterPicker.svelte";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     title:         string;

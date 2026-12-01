@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { addToast } from '$lib/state/notifications.svelte'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { addToast } from '#lib/state/notifications.svelte.ts'
   import type { Action } from 'svelte/action'
-  import type { ServerSetting, CloudflareSolver } from '$lib/server-adapters/types'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import type { ServerSetting, CloudflareSolver } from '#lib/server-adapters/types.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     selectOpen:      string | null

@@ -1,7 +1,7 @@
-import { tsunagu } from '$lib/server-adapters/tsunagu'
-import { seriesState } from '$lib/state/series.svelte'
-import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-import type { Chapter, LibraryEntry } from '$lib/server-adapters/types'
+import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import { seriesState } from '#lib/state/series.svelte.ts'
+import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+import type { Chapter, LibraryEntry } from '#lib/server-adapters/types.ts'
 
 const numKey = (n: number) => Math.round(n * 100)
 const prefsKey = (extId: string | null, extExternalId: string) => (extId ? `${extId}:${extExternalId}` : '')

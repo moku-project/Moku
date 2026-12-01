@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { addToast } from '$lib/state/notifications.svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { platformService } from '$lib/platform-service'
-  import { setAuthToken, clearAuthToken } from '$lib/state/auth.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { platformService } from '#lib/platform-service/index.ts'
+  import { setAuthToken, clearAuthToken } from '#lib/state/auth.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const isTauri = platformService.platform === 'tauri'
 

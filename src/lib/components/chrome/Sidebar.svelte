@@ -1,11 +1,11 @@
 <script lang="ts">
   import { goto }   from '$app/navigation'
-  import { page }   from '$app/stores'
-  import { app }    from '$lib/state/app.svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import type { ContentTypeFilter } from '$lib/types/settings'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
-  import mokuSplash from '$lib/assets/moku-icon-splash.svg?raw'
+  import { page }   from '$app/state'
+  import { app }    from '#lib/state/app.svelte.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import type { ContentTypeFilter } from '#lib/types/settings.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import mokuSplash from '#lib/assets/moku-icon-splash.svg?raw'
   import {
     House, Books, MagnifyingGlass, ClockCounterClockwise,
     DownloadSimple, PuzzlePiece, GearSix,
@@ -37,7 +37,7 @@
   const TAB_GAP  = 4
 
   function isActive(path: string): boolean {
-    const pathname = $page.url.pathname
+    const pathname = page.url.pathname
     if (path === '/') return pathname === '/'
     return pathname.startsWith(path)
   }

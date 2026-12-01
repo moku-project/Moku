@@ -1,4 +1,4 @@
-import { externalFetch } from '$lib/core/net/externalFetch'
+import { externalFetch } from '#lib/core/net/externalFetch.ts'
 
 export interface ChangelogSection {
   heading: string

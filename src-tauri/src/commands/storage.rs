@@ -90,7 +90,7 @@ pub fn get_storage_info(
         dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
     };
 
-    let disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list().map_err(|e| format!("Could not list disks: {e}"))?;
     let disk = disks
         .iter()
         .filter(|d| stat_path.starts_with(d.mount_point()))

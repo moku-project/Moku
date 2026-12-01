@@ -1,11 +1,11 @@
-import { tsunagu } from "$lib/server-adapters/tsunagu";
-import { settingsState } from "$lib/state/settings.svelte";
-import { libraryState, loadLibrary } from "$lib/state/library.svelte";
-import { addToast } from "$lib/state/notifications.svelte";
-import { t } from "$lib/i18n/index.svelte";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { settingsState } from "#lib/state/settings.svelte.ts";
+import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
+import { addToast } from "#lib/state/notifications.svelte.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 import type {
   AutomationSettings, AutomationSettingsInput, MediaAutomation, MediaAutomationInput, RefreshInterval,
-} from "$lib/server-adapters/types";
+} from "#lib/server-adapters/types.ts";
 
 // Automation rules live on the server, which applies them (delete after read,
 // download ahead, auto-download, scheduled updates). This module only mirrors

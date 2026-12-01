@@ -1,5 +1,5 @@
-import { DEFAULT_KEYBINDS, type Keybinds } from '$lib/core/keybinds/defaultBinds'
-import type { LibrarySortOption, LibraryStatusFilter, LibraryContentFilter } from '$lib/state/library.svelte'
+import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
+import type { LibrarySortOption, LibraryStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 
 export type PageStyle = 'single' | 'double' | 'auto' | 'longstrip'
 export type PageTransition = 'none' | 'fade' | 'slide' | 'flip'

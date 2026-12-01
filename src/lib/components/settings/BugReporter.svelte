@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Bug, Lightbulb, X, ArrowSquareOut, ClipboardText, Check, CaretDown, CaretRight } from 'phosphor-svelte'
-  import { platformService } from '$lib/platform-service'
-  import { tsunagu }  from '$lib/server-adapters/tsunagu'
-  import { settingsState }   from '$lib/state/settings.svelte'
-  import type { Settings }   from '$lib/types/settings'
-  import { t } from '$lib/i18n/index.svelte'
+  import { platformService } from '#lib/platform-service/index.ts'
+  import { tsunagu }  from '#lib/server-adapters/tsunagu/index.ts'
+  import { settingsState }   from '#lib/state/settings.svelte.ts'
+  import type { Settings }   from '#lib/types/settings.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
   import {
     SETTINGS_GROUPS,
     buildEnvironmentBlock,

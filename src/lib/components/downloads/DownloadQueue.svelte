@@ -1,12 +1,12 @@
 <script lang="ts">
   import { CircleNotchIcon, CaretUp, CaretDown, CaretRight, Trash, ArrowClockwise, X, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
-  import Thumbnail    from "$lib/components/shared/manga/Thumbnail.svelte";
-  import DownloadItem    from "$lib/components/downloads/DownloadItem.svelte";
-  import ContextMenu, { type MenuEntry } from "$lib/components/shared/ui/ContextMenu.svelte";
-  import { downloadStore } from "$lib/state/downloads.svelte";
-  import { libraryState } from "$lib/state/library.svelte";
-  import type { Download } from "$lib/server-adapters/types";
-  import { t, tSplit } from "$lib/i18n/index.svelte";
+  import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
+  import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
+  import ContextMenu, { type MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
+  import { downloadStore } from "#lib/state/downloads.svelte.ts";
+  import { libraryState } from "#lib/state/library.svelte.ts";
+  import type { Download } from "#lib/server-adapters/types.ts";
+  import { t, tSplit } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     queue:      Download[];

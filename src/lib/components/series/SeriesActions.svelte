@@ -4,11 +4,11 @@
     CaretDown, ArrowsClockwise, List, SquaresFour, FolderSimplePlus,
     Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen,
   } from 'phosphor-svelte'
-  import { canOpenFolder }  from '$lib/core/filesystem'
-  import type { Chapter } from '$lib/types'
-  import type { Folder } from '$lib/server-adapters/types'
+  import { canOpenFolder }  from '#lib/core/filesystem.ts'
+  import type { Chapter } from '#lib/types/index.ts'
+  import type { Folder } from '#lib/server-adapters/types.ts'
   import type { ChapterSortMode, ChapterSortDir } from './lib/chapterList'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   const SORT_BUTTON_LABELS: Record<ChapterSortMode, MessageKey> = {
     source:        'series.actions.sortSource',

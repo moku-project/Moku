@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ServerSetting, UpdateSettingResult, CloudflareSolver } from '$lib/server-adapters/types'
+import type { ServerSetting, UpdateSettingResult, CloudflareSolver } from '#lib/server-adapters/types.ts'
 
 const FIELDS = `key value default type kind scope source editable description`
 const CF_FIELDS = `state downloadProgress error supportedOnPlatform`

@@ -98,6 +98,7 @@
               || base == "pnpm-workspace.yaml"
               || base == "tsconfig.json"
               || base == "vite.config.ts"
+              || base == "phosphor-weights.ts"
               || base == "Cargo.toml"
               || base == "Cargo.lock"
               || base == "build.rs"

@@ -133,10 +133,12 @@ pub async fn start(app: AppHandle) -> Result<(), String> {
         let _ = std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755));
     }
 
+    // No TSUNAGU_ADDR: it overrides http_addr in tsunagu.toml, which is how users open the server to
+    // other devices. Tsunagu's own default is already 127.0.0.1:6007, and Moku connects to whatever
+    // URL it reports when ready.
     let mut cmd = Command::new(&bin);
     cmd.arg("--data-dir")
         .arg(&data)
-        .env("TSUNAGU_ADDR", "127.0.0.1:6007")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);

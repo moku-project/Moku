@@ -106,7 +106,7 @@
   .row.row-removing { opacity: 0.4; pointer-events: none; }
 
   .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim); }
-  :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
 
   .info { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-width: 0; }
   .manga-title  { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

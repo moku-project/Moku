@@ -221,7 +221,7 @@
     background: var(--bg-raised);
     box-shadow: 0 8px 32px rgba(0,0,0,0.5);
   }
-  :global(.cover-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  :where(.cover-wrap) :global(.cover-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .arrow {
     display: flex; align-items: center; justify-content: center;
     width: 36px; height: 36px; flex-shrink: 0;
@@ -251,7 +251,7 @@
   }
   .film-thumb:hover { opacity: 0.8; }
   .film-active { border-color: var(--accent); opacity: 1; }
-  :global(.film-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  :where(.film-thumb) :global(.film-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .footer { padding: 0 var(--sp-4) var(--sp-4); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
   .refetch-btn {
     width: 100%; padding: 9px;

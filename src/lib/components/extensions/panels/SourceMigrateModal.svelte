@@ -378,8 +378,8 @@
   .source-context { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
   .source-icon-wrap { width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-raised); border: 1px solid var(--border-dim); }
   .source-icon-wrap.small { width: 20px; height: 20px; border-radius: var(--radius-sm); }
-  :global(.src-icon) { width: 100%; height: 100%; object-fit: cover; }
-  :global(.source-icon) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.source-icon-wrap) :global(.src-icon) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.source-icon-wrap) :global(.source-icon) { width: 100%; height: 100%; object-fit: cover; }
   .source-context-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
   .modal-title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
@@ -409,7 +409,7 @@
   .source-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
   .source-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .source-meta { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  :global(.source-arrow) { color: var(--text-faint); opacity: 0; transition: opacity var(--t-base); flex-shrink: 0; }
+  :where(.source-row) :global(.source-arrow) { color: var(--text-faint); opacity: 0; transition: opacity var(--t-base); flex-shrink: 0; }
   .source-row:hover :global(.source-arrow) { opacity: 1; }
 
   .review-header { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -429,7 +429,7 @@
   .entry-migrated { opacity: 0.5; }
   .entry-failed { border-color: rgba(180,60,60,0.15); background: rgba(180,60,60,0.04); }
   .entry-cover-wrap { width: 28px; height: 42px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--border-dim); flex-shrink: 0; }
-  :global(.entry-cover) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.entry-cover-wrap) :global(.entry-cover) { width: 100%; height: 100%; object-fit: cover; }
   .entry-info { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
   .entry-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .entry-match { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -440,7 +440,7 @@
   .entry-fail { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-error); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .entry-status { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
   .entry-cover-match { width: 24px; height: 36px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--border-dim); flex-shrink: 0; }
-  :global(.entry-match-cover) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.entry-cover-match) :global(.entry-match-cover) { width: 100%; height: 100%; object-fit: cover; }
   .entry-exclude-btn { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--radius-sm); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; }
   .entry-exclude-btn:hover { color: var(--color-error); background: var(--bg-raised); }
 

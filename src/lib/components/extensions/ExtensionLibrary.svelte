@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
+  import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
@@ -416,7 +417,7 @@
       <div class="grid">
         {#each filtered as m (m.id)}
           {@const isCompleted = !m.unreadCount && m.downloadCount > 0}
-          <button class="card" class:anims onclick={() => setPreviewManga(m as any)}>
+          <div class="card" class:anims role="button" tabindex="0" onclick={() => setPreviewManga(m as any)} onkeydown={pressOnKey}>
             <div class="cover-wrap" class:completed={isCompleted}>
               <Thumbnail
                 src={resolvedCover(m.id, m.thumbnailUrl)}
@@ -459,7 +460,7 @@
               {/if}
             </div>
             <p class="card-title">{m.title}</p>
-          </button>
+          </div>
         {/each}
       </div>
 
@@ -486,7 +487,7 @@
       <input
         class="rename-input"
         bind:value={renameInput}
-        autofocus
+        {@attach (el) => el.focus()}
         onkeydown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') renaming = null; }}
       />
       <div class="rename-actions">
@@ -526,7 +527,7 @@
 <style>
   .root { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
 
-  :global(.header-icon) { width: 24px; height: 24px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; background: var(--bg-raised); }
+  :where(.header) :global(.header-icon) { width: 24px; height: 24px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; background: var(--bg-raised); }
 
   .header { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
   .header-right { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }

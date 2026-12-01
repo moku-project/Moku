@@ -16,7 +16,7 @@
 
   let tipEl: HTMLDivElement | null = null
 
-  function showTip(e: MouseEvent, cell: { dateStr: string; count: number }) {
+  function showTip(e: MouseEvent | FocusEvent, cell: { dateStr: string; count: number }) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     const label = cell.count === 0
       ? t('home.heatmap.tipNothing', { date: fmtDate(cell.dateStr) })
@@ -137,6 +137,8 @@
               class:cell-future={cell.isFuture}
               onmouseover={(e) => showTip(e, cell)}
               onmouseleave={hideTip}
+              onfocus={(e) => showTip(e, cell)}
+              onblur={hideTip}
               aria-label={t('home.heatmap.cellLabel', { count: cell.count, date: cell.dateStr })}
             ></button>
           {/each}

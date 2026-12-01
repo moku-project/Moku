@@ -289,7 +289,7 @@
   }
   .hero-cover-col:hover :global(.hero-cover) { filter: brightness(1.1) saturate(1.05); }
   .hero-cover-col:hover .cover-resume-hint { opacity: 1; }
-  :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.22s ease; }
+  :where(.hero-cover-col) :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.22s ease; }
   .hero-cover-empty {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
@@ -439,7 +439,7 @@
   .chapter-row-current .ch-name { color: #fff; font-weight: var(--weight-medium); }
   .ch-meta { font-family: var(--font-ui); font-size: 9px; color: rgba(255,255,255,0.26); letter-spacing: var(--tracking-wide); }
   .ch-read { color: rgba(255,255,255,0.18); }
-  :global(.ch-play-icon) { color: var(--accent-fg); flex-shrink: 0; }
+  :where(.chapter-row) :global(.ch-play-icon) { color: var(--accent-fg); flex-shrink: 0; }
 
   .chapter-row-sk { display: flex; gap: var(--sp-2); padding: 7px var(--sp-2); align-items: center; }
   .sk-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }

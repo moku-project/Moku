@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { X, Database, MagnifyingGlass, CircleNotch, ArrowSquareOut, LinkBreak, ArrowClockwise, Check } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast } from "#lib/state/notifications.svelte.ts";
@@ -16,8 +17,8 @@
 
   let { manga, mediaId, metadata, onChanged, onClose }: Props = $props();
 
-  let current  = $state<MediaMetadata | null>(metadata);
-  let query    = $state(manga.title ?? "");
+  let current  = $state<MediaMetadata | null>(untrack(() => metadata));
+  let query    = $state(untrack(() => manga.title ?? ""));
   let results  = $state<MetadataCandidate[]>([]);
   let searching = $state(false);
   let busy     = $state<string | null>(null);

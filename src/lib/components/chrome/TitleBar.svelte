@@ -121,6 +121,7 @@
   <div
     class="bar"
     class:overlay-bar={overlay}
+    role="banner"
     class:revealed={overlay && revealed}
     data-tauri-drag-region
     onmouseenter={overlay ? reveal : undefined}

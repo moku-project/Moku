@@ -139,7 +139,7 @@
   .expand-btn.expanded { color: var(--accent-fg); }
 
   .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim); }
-  :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
 
   .series-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .series-title-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }

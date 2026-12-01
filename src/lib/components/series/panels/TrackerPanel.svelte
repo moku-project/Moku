@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import {
     X, MagnifyingGlass, ArrowSquareOut, CircleNotch, GearSix, ArrowsClockwise,
   } from "phosphor-svelte";
@@ -26,7 +26,7 @@
 
   type TabId = "records" | string;
 
-  let local          = $state<TrackLink[]>([...links]);
+  let local          = $state<TrackLink[]>(untrack(() => [...links]));
   let activeTab      = $state<TabId>("records");
   let refreshing     = $state(true);
   let dirty          = $state(false);
@@ -34,7 +34,7 @@
   let binding        = $state(false);
   let syncing        = $state<string | null>(null);
 
-  let searchQuery    = $state(manga?.title ?? "");
+  let searchQuery    = $state(untrack(() => manga?.title ?? ""));
   let searchResults  = $state<TrackSearchResult[]>([]);
   let searching      = $state(false);
   let searchInited   = $state<Set<string>>(new Set());
@@ -537,6 +537,7 @@
   .search-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
   .search-input { flex: 1; background: none; border: none; outline: none; font-size: var(--text-sm); color: var(--text-primary); font-family: inherit; }
   .search-input::placeholder { color: var(--text-faint); }
+  .search-bar :global(.search-icon) { color: var(--text-faint); flex-shrink: 0; }
 
   .search-results { flex: 1; overflow-y: auto; padding: var(--sp-2); scrollbar-width: none; }
   .search-results::-webkit-scrollbar { display: none; }

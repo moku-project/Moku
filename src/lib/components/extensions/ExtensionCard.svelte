@@ -3,6 +3,7 @@
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { langBadge } from "#lib/core/lang.ts";
+  import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   function contentTypeIcon(ct: Extension["contentType"]) {
@@ -37,12 +38,7 @@
 </script>
 
 <div class="group">
-  <svelte:element
-    this={clickable ? "button" : "div"}
-    class="row"
-    class:row-clickable={clickable}
-    onclick={clickable ? () => onLibrary(primary.packageName, base, primary.iconUrl ?? '') : undefined}
-  >
+  {#snippet rowBody()}
     <ExtensionIcon src={primary.iconUrl} alt={primary.name} class="icon" />
     <div class="info">
       <span class="name">{base}</span>
@@ -83,7 +79,15 @@
         <span class="expand-count">{variants.length + 1}</span>
       </button>
     {/if}
-  </svelte:element>
+  {/snippet}
+
+  {#if clickable}
+    <div class="row row-clickable" role="button" tabindex="0" onclick={() => onLibrary(primary.packageName, base, primary.iconUrl ?? '')} onkeydown={pressOnKey}>
+      {@render rowBody()}
+    </div>
+  {:else}
+    <div class="row">{@render rowBody()}</div>
+  {/if}
 
   {#if expanded && hasVariants}
     <div class="variants" class:variants-anim={anims}>
@@ -115,7 +119,7 @@
   .row { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent; transition: background var(--t-fast), border-color var(--t-fast); width: 100%; text-align: left; background: none; }
   .row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
   .row-clickable { cursor: pointer; }
-  :global(.icon) { width: 32px; height: 32px; border-radius: var(--radius-md); object-fit: cover; flex-shrink: 0; background: var(--bg-raised); }
+  :where(.row) :global(.icon) { width: 32px; height: 32px; border-radius: var(--radius-md); object-fit: cover; flex-shrink: 0; background: var(--bg-raised); }
   .info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
   .name { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }

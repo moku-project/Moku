@@ -768,7 +768,7 @@
     overflow: hidden;
   }
   .cover-wrap { position: relative; width: 100%; aspect-ratio: 2/3; }
-  :global(.cover) {
+  :where(.cover-wrap) :global(.cover) {
     width: 100%; aspect-ratio: 2/3;
     object-fit: cover;
     border-radius: var(--radius-md);
@@ -907,7 +907,7 @@
     border: 1px solid var(--border-dim); background: var(--bg-raised); color: var(--text-faint);
   }
   .badge-src { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: var(--tracking-normal); }
-  :global(.badge-src-icon) { width: 11px; height: 11px; border-radius: 2px; object-fit: contain; }
+  :where(.badge-src) :global(.badge-src-icon) { width: 11px; height: 11px; border-radius: 2px; object-fit: contain; }
   .badge-green  { background: rgba(34,197,94,0.12);  border-color: rgba(34,197,94,0.3);  color: #22c55e; }
   .badge-accent { background: var(--accent-muted);   border-color: var(--accent-dim);    color: var(--accent-fg); }
   .badge-unread { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); color: #f59e0b; }
@@ -969,8 +969,6 @@
   .meta-link  { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--accent-fg); text-decoration: none; transition: opacity var(--t-base); }
   .meta-link:hover { opacity: 0.75; }
 
-  :global(.anim-spin) { animation: anim-spin 0.8s linear infinite; }
-  @keyframes anim-spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
   @keyframes pulse     { 0%, 100% { opacity: 0.4 } 50% { opacity: 0.8 } }
   @keyframes fadeIn    { from { opacity: 0 }                         to { opacity: 1 }              }
   @keyframes scaleIn   { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }

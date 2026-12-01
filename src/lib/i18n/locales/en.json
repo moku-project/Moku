@@ -918,7 +918,13 @@
         "extensions": "Installed extensions",
         "pluginStorage": "Extension storage",
         "logs": "Logs"
-      }
+      },
+      "restore": "Restore",
+      "restoreConfirm": "Replace library?",
+      "restoreHint": "Replace this server’s library with this snapshot. It keeps its settings and extensions, and the current library is saved as a pre-restore snapshot you can restore to undo.",
+      "restoreRestartingToast": "Restoring, Moku will restart",
+      "restoreFailedToast": "Restore failed",
+      "restoreStagedNote": "Restore ready. Restart the server to finish; until then it keeps the current library."
     }
   },
   "keybinds": {

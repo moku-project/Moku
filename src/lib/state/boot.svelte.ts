@@ -27,7 +27,8 @@ function isRemoteServer(): boolean {
 	return !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/i.test(u)
 }
 
-function managesBackend(): boolean {
+/** Moku runs this server itself (the desktop app's bundled one), so it can restart it. */
+export function managesBackend(): boolean {
 	return appState.platform === 'tauri' && !isRemoteServer() && settingsState.settings.serverAutoStart !== false
 }
 

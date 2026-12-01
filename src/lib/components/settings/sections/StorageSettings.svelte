@@ -12,6 +12,7 @@
   import { cache as queryCache } from '#lib/core/cache/queryCache.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
+  import { managesBackend } from '#lib/state/boot.svelte.ts'
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
   import { authHeaders } from '#lib/state/auth.svelte.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -407,6 +408,31 @@
     } catch (e) {
       toast({ kind: 'error', title: t('settings.storage.backupFailedToast'), body: e instanceof Error ? e.message : String(e) })
     } finally { backingUp = false }
+  }
+
+  let restoringBk    = $state<string | null>(null)
+  let confirmRestore = $state<string | null>(null)
+  let restoreStaged  = $state(false)
+
+  // The server swaps the snapshot in when it next starts. Moku restarts its own server (and itself, so nothing
+  // from the old library lingers); a server run elsewhere has to be restarted by whoever runs it.
+  async function restoreDbBackup(name: string) {
+    if (restoringBk) return
+    if (confirmRestore !== name) { confirmRestore = name; return }
+    confirmRestore = null
+    restoringBk = name
+    try {
+      await tsunagu.restoreDatabaseBackup(name)
+      if (managesBackend()) {
+        toast({ kind: 'success', title: t('settings.storage.restoreRestartingToast') })
+        await flushSettings().catch(() => {})
+        await platformService.restartApp()
+      } else {
+        restoreStaged = true
+      }
+    } catch (e) {
+      toast({ kind: 'error', title: t('settings.storage.restoreFailedToast'), body: e instanceof Error ? e.message : String(e) })
+    } finally { restoringBk = null }
   }
 
   async function deleteDbBackup(name: string) {
@@ -902,12 +928,21 @@
             </div>
             <div class="s-btn-row">
               {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
+              <button class="s-btn" class:s-btn-danger={confirmRestore === b.name} disabled={!!restoringBk}
+                title={t('settings.storage.restoreHint')}
+                onclick={() => restoreDbBackup(b.name)} onblur={() => { if (confirmRestore === b.name) confirmRestore = null }}>
+                {restoringBk === b.name ? '…' : confirmRestore === b.name ? t('settings.storage.restoreConfirm') : t('settings.storage.restore')}
+              </button>
               <button class="s-btn s-btn-danger" disabled={deletingBk === b.name} onclick={() => deleteDbBackup(b.name)}>
                 {deletingBk === b.name ? '…' : t('common.delete')}
               </button>
             </div>
           </div>
         {/each}
+
+        {#if restoreStaged}
+          <div class="s-banner s-banner-info">{t('settings.storage.restoreStagedNote')}</div>
+        {/if}
 
         <p class="s-subsection-title">{t('settings.storage.libraryBackupTitle')}</p>
 

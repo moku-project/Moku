@@ -19,8 +19,9 @@
       sed -i "s/moku = \"[^\"]*\"/moku = \"$VERSION\"/" "$REPO/nix/versions.nix"
       sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$VERSION\"/" "$REPO/src-tauri/tauri.conf.json"
       sed -i "0,/^version = \"[^\"]*\"/s//version = \"$VERSION\"/" "$REPO/src-tauri/Cargo.toml"
+      sed -i "0,/\"version\": \"[^\"]*\"/s//\"version\": \"$VERSION\"/" "$REPO/package.json"
 
-      (cd "$REPO/src-tauri" && cargo generate-lockfile)
+      (cd "$REPO/src-tauri" && cargo update --workspace)
 
       cd "$REPO"
       pnpm install --frozen-lockfile

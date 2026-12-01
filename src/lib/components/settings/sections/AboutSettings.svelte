@@ -2,6 +2,7 @@
   import { platformService } from '#lib/platform-service/index.ts'
   import { autoBackupAppData } from '#lib/core/backup.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
+  import { flushSettings } from '#lib/state/settings.svelte.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { ReleaseInfo } from '#lib/platform-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
@@ -128,6 +129,7 @@
 
   async function restartNow() {
     await historyState.flush().catch(console.error)
+    await flushSettings().catch(console.error)
     await platformService.restartApp()
   }
   function cancelUpdate() { updatePhase = 'idle'; updateError = null; targetTag = null; dlBytes = 0; dlTotal = null }

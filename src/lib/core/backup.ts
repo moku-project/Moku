@@ -4,9 +4,11 @@ import {
   saveLibrary, migrateLibrary, libraryVersion,
 } from "#lib/core/persistence/persist.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
+import { flushSettings } from "#lib/state/settings.svelte.ts";
 
 // History, stats and resume points live on the server and are backed up with it, so only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {
+  await flushSettings();
   const settings = await loadSettings();
   return [{ name: "settings.json", bytes: new TextEncoder().encode(JSON.stringify(settings)) }];
 }
@@ -29,6 +31,9 @@ export async function importAppData(): Promise<void> {
   const s = decode("settings.json");
   // Backups from before history moved to the server still carry it; it uploads on the next connect.
   const l = files.has("library.json") ? decode("library.json") : null;
+
+  // A save still waiting on its delay would otherwise land after, and overwrite, the restore.
+  await flushSettings();
 
   await Promise.all([
     saveSettings({

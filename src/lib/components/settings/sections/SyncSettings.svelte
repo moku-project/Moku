@@ -28,7 +28,7 @@
   let codeBusy    = $state(false)
   let now         = $state(Date.now())
 
-  let target      = $state<{ address: string; name?: string } | null>(null)
+  let target      = $state<{ address: string; name?: string; addresses?: string[] } | null>(null)
   let manualOpen  = $state(false)
   let manualAddr  = $state('')
   let codeInput   = $state('')
@@ -139,8 +139,9 @@
     code = null
   }
 
-  function pairWith(address: string, name?: string) {
-    target = { address, name }
+  // addresses: every address a nearby device advertised; the server tries them together.
+  function pairWith(address: string, name?: string, addresses?: string[]) {
+    target = { address, name, addresses }
     codeInput = ''
     preview = null
     pairError = ''
@@ -159,7 +160,7 @@
     pairBusy = true
     pairError = ''
     try {
-      preview = await tsunagu.previewSyncPeer(target.address, cleanCode(codeInput))
+      preview = await tsunagu.previewSyncPeer(target.address, cleanCode(codeInput), target.addresses)
     } catch (e) {
       pairError = message(e)
     } finally {
@@ -172,7 +173,7 @@
     pairBusy = true
     pairError = ''
     try {
-      const peer = await tsunagu.connectSyncPeer(target.address, cleanCode(codeInput), preview.node)
+      const peer = await tsunagu.connectSyncPeer(preview.address || target.address, cleanCode(codeInput), preview.node, target.addresses)
       addToast({ kind: 'success', title: t('settings.sync.pairedToast', { name: peer.name }), body: t('settings.sync.pairedToastBody') })
       target = null
       preview = null
@@ -233,6 +234,10 @@
 </script>
 
 <div class="s-panel">
+  <!-- e.g. the sync port was taken and it moved to another, so other devices and firewall rules miss it -->
+  {#if status?.listenProblem}
+    <div class="s-banner s-banner-error">{status.listenProblem}</div>
+  {/if}
   {#if !status}
     <div class="s-section">
       <div class="s-section-body">
@@ -381,7 +386,7 @@
                   <span class="s-desc">{d.address.replace(/^https?:\/\//, '')}</span>
                 {/if}
               </div>
-              <button class="s-btn s-btn-accent" onclick={() => pairWith(d.address, d.name)}>{t('settings.sync.pair')}</button>
+              <button class="s-btn s-btn-accent" onclick={() => pairWith(d.address, d.name, d.addresses)}>{t('settings.sync.pair')}</button>
             </div>
           {:else}
             <div class="s-row">

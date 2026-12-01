@@ -8,6 +8,13 @@ fn backup_dir(app: &tauri::AppHandle) -> PathBuf {
         .join("backups")
 }
 
+// Sent as raw bytes: a Vec<u8> crosses IPC as a JSON array of numbers, several times its size.
+fn read_file(path: String) -> Result<tauri::ipc::Response, String> {
+    std::fs::read(path)
+        .map(tauri::ipc::Response::new)
+        .map_err(|e| e.to_string())
+}
+
 fn unix_now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -34,7 +41,7 @@ pub async fn export_app_data(app: tauri::AppHandle, bytes: Vec<u8>) -> Result<()
 }
 
 #[tauri::command]
-pub async fn import_app_data(app: tauri::AppHandle) -> Result<Vec<u8>, String> {
+pub async fn import_app_data(app: tauri::AppHandle) -> Result<tauri::ipc::Response, String> {
     use tauri_plugin_dialog::DialogExt;
 
     let path = app
@@ -45,11 +52,11 @@ pub async fn import_app_data(app: tauri::AppHandle) -> Result<Vec<u8>, String> {
         .blocking_pick_file()
         .ok_or("Cancelled")?;
 
-    std::fs::read(PathBuf::from(path.to_string())).map_err(|e| e.to_string())
+    read_file(path.to_string())
 }
 
 #[tauri::command]
-pub async fn import_mihon_backup(app: tauri::AppHandle) -> Result<Vec<u8>, String> {
+pub async fn import_mihon_backup(app: tauri::AppHandle) -> Result<tauri::ipc::Response, String> {
     use tauri_plugin_dialog::DialogExt;
 
     // Pick + read in one round trip — a separate JS readFile() call hit fs scope errors.
@@ -61,10 +68,10 @@ pub async fn import_mihon_backup(app: tauri::AppHandle) -> Result<Vec<u8>, Strin
         .blocking_pick_file()
         .ok_or("Cancelled")?;
 
-    std::fs::read(PathBuf::from(path.to_string())).map_err(|e| e.to_string())
+    read_file(path.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn auto_backup_app_data(app: tauri::AppHandle, bytes: Vec<u8>) -> Result<(), String> {
     let dir = backup_dir(&app);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

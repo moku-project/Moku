@@ -100,7 +100,7 @@ export class TauriAdapter implements PlatformAdapter {
 
   async importMihonBackupFile(): Promise<Uint8Array | null> {
     try {
-      const bytes = await invoke<number[]>('import_mihon_backup')
+      const bytes = await invoke<ArrayBuffer>('import_mihon_backup')
       return new Uint8Array(bytes)
     } catch (e) {
       if (String(e).includes('Cancelled')) return null

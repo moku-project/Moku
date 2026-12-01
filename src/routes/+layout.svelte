@@ -18,13 +18,9 @@
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
-	import BackendLog from '#lib/components/chrome/BackendLog.svelte'
-	import Settings from '#lib/components/settings/Settings.svelte'
-	import ThemeEditor from '#lib/components/settings/ThemeEditor.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
 	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
-	import MediaPreview from '#lib/components/shared/manga/MediaPreview.svelte'
 	import { loadSettings } from '#lib/core/persistence/persist.ts'
 	import '../app.css'
 
@@ -132,6 +128,13 @@
 		retryBoot()
 	}
 
+	// Panels that only render once opened load on demand, keeping them out of the startup bundle.
+	// The two opened most often are warmed while the app is idle so they still open instantly.
+	const loadSettingsPanel = () => import('#lib/components/settings/Settings.svelte')
+	const loadMediaPreview = () => import('#lib/components/shared/manga/MediaPreview.svelte')
+	const whenIdle = (fn: () => void) =>
+		'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 5000 }) : setTimeout(fn, 2000)
+
 	const isMediaRoute = $derived(page.url.pathname.startsWith('/media'))
 	const readerContainerized = $derived(settingsState.settings.readerContainerized ?? false)
 	const strippedLayout = $derived(isMediaRoute && !readerContainerized)
@@ -159,6 +162,7 @@
 
 				polling = true
 				pollLoop()
+				whenIdle(() => { void loadMediaPreview(); void loadSettingsPanel() })
 			} catch (e) {
 				appState.error = e instanceof Error ? e.message : String(e)
 				appState.status = 'error'
@@ -338,15 +342,21 @@
 {/if}
 
 {#if app.settingsOpen}
-	<Settings onclose={() => app.setSettingsOpen(false)} onOpenThemeEditor={openThemeEditor} />
+	{#await loadSettingsPanel() then { default: Settings }}
+		<Settings onclose={() => app.setSettingsOpen(false)} onOpenThemeEditor={openThemeEditor} />
+	{/await}
 {/if}
 
 {#if themeEditorOpen}
-	<ThemeEditor editingId={themeEditorId} onClose={() => (themeEditorOpen = false)} />
+	{#await import('#lib/components/settings/ThemeEditor.svelte') then { default: ThemeEditor }}
+		<ThemeEditor editingId={themeEditorId} onClose={() => (themeEditorOpen = false)} />
+	{/await}
 {/if}
 
 {#if backendLogOpen}
-	<BackendLog onClose={() => (backendLogOpen = false)} />
+	{#await import('#lib/components/chrome/BackendLog.svelte') then { default: BackendLog }}
+		<BackendLog onClose={() => (backendLogOpen = false)} />
+	{/await}
 {/if}
 
 <Onboarding />
@@ -355,7 +365,9 @@
 <ChangelogModal />
 <Toaster toasts={notifications.toasts} />
 {#if seriesState.previewManga}
-	<MediaPreview />
+	{#await loadMediaPreview() then { default: MediaPreview }}
+		<MediaPreview />
+	{/await}
 {/if}
 
 <style>

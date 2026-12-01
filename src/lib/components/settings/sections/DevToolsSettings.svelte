@@ -6,6 +6,7 @@
 	import { cache } from '#lib/core/cache/queryCache.ts'
 	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import { invoke } from '@tauri-apps/api/core'
+	import { getVersion } from '@tauri-apps/api/app'
 	import { devTestChangelog } from '#lib/state/app.svelte.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
 
@@ -21,7 +22,7 @@
 	let changelogTestError   = $state('')
 
 	$effect(() => {
-		import('@tauri-apps/api/app').then(m => m.getVersion()).then(v => appVersion = v).catch(() => {})
+		getVersion().then(v => appVersion = v).catch(() => {})
 		refreshPerfMetrics()
 		invoke<boolean>('windows_hello_available').then(v => helloAvailable = v).catch(() => helloAvailable = false)
 	})

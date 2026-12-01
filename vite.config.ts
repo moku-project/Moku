@@ -2,6 +2,7 @@ import adapterNode from '@sveltejs/adapter-node'
 import adapterStatic from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
 import { defineConfig } from 'vite'
+import { phosphorWeights } from './phosphor-weights.ts'
 
 const adapter = process.env.MOKU_TARGET === 'node'
   ? adapterNode()
@@ -9,6 +10,7 @@ const adapter = process.env.MOKU_TARGET === 'node'
 
 export default defineConfig({
   plugins: [
+    phosphorWeights(new URL('./src', import.meta.url).pathname),
     sveltekit({
       adapter,
       compilerOptions: {

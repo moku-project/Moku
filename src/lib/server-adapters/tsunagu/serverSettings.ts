@@ -1,8 +1,9 @@
 import { gql, baseUrl } from './gql'
-import type { ServerSetting, UpdateSettingResult, CloudflareSolver } from '#lib/server-adapters/types.ts'
+import type { ServerSetting, UpdateSettingResult, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
 
 const FIELDS = `key value default type kind scope source editable description`
 const CF_FIELDS = `state downloadProgress error supportedOnPlatform`
+const WEBUI_FIELDS = `enabled custom version latestVersion updating lastCheckedAt error`
 
 export const serverSettings = {
 	async serverSettings(): Promise<ServerSetting[]> {
@@ -53,5 +54,20 @@ export const serverSettings = {
 			baseUrl(),
 		)
 		return data.uninstallCloudflareSolver
+	},
+
+	/** Null when the server predates WebUI support. */
+	async webUI(): Promise<WebUIStatus | null> {
+		try {
+			const data = await gql<{ webUI: WebUIStatus }>(`query WebUI { webUI { ${WEBUI_FIELDS} } }`, undefined, baseUrl())
+			return data.webUI
+		} catch {
+			return null
+		}
+	},
+
+	async updateWebUI(): Promise<WebUIStatus> {
+		const data = await gql<{ updateWebUI: WebUIStatus }>(`mutation UpdateWebUI { updateWebUI { ${WEBUI_FIELDS} } }`, undefined, baseUrl())
+		return data.updateWebUI
 	},
 }

@@ -463,3 +463,15 @@ export interface CloudflareSolver {
 	error: string | null
 	supportedOnPlatform: boolean
 }
+
+/** The Moku WebUI a Tsunagu serves at / for browsers. */
+export interface WebUIStatus {
+	enabled: boolean
+	/** A build from webui_dir or a package, which Tsunagu serves as-is and never updates. */
+	custom: boolean
+	version: string | null
+	latestVersion: string | null
+	updating: boolean
+	lastCheckedAt: string | null
+	error: string | null
+}

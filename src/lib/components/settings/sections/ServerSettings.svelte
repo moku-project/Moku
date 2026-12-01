@@ -2,7 +2,8 @@
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast } from '#lib/state/notifications.svelte.ts'
   import type { Action } from 'svelte/action'
-  import type { ServerSetting, CloudflareSolver } from '#lib/server-adapters/types.ts'
+  import type { ServerSetting, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
+  import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
@@ -49,9 +50,14 @@
     backup_retention_count:  'settings.server.labels.backupRetentionCount',
     content_filter_level:    'settings.server.labels.contentFilterLevel',
     manga_download_format:   'settings.server.labels.mangaDownloadFormat',
+    webui_enabled:           'settings.server.labels.webuiEnabled',
+    webui_auto_update:       'settings.server.labels.webuiAutoUpdate',
+    webui_dir:               'settings.server.labels.webuiDir',
+    webui_release_repo:      'settings.server.labels.webuiReleaseRepo',
   }
 
   const GROUPS: { title: MessageKey; keys: string[] }[] = [
+    { title: 'settings.server.groups.webui',        keys: ['webui_enabled', 'webui_auto_update'] },
     { title: 'settings.server.groups.cloudflare',   keys: ['cloudflare_solver_mode', 'cloudflare_solver_url'] },
     { title: 'settings.server.groups.features',     keys: ['novel_enabled', 'metadata_backfill', 'idle_timeout_minutes', 'tracker_poll_hours'] },
     { title: 'settings.server.groups.integrations', keys: ['public_url', 'anilist_client_id', 'mal_client_id', 'mal_client_secret'] },
@@ -68,6 +74,7 @@
     idle_timeout_minutes:   'settings.server.hints.idleTimeoutMinutes',
     tracker_poll_hours:     'settings.server.hints.trackerPollHours',
     metadata_backfill:      'settings.server.hints.metadataBackfill',
+    webui_enabled:          'settings.server.hints.webuiEnabled',
   }
 
   function modeLabel(value: string): string {
@@ -96,9 +103,11 @@
   const known    = $derived(new Set(GROUPS.flatMap(g => g.keys)))
   const advanced = $derived(settings.filter(s => s.editable && !known.has(s.key)))
   const readOnly = $derived(settings.filter(s => !s.editable))
+  // Tsunagu never updates a custom WebUI build, so its update switch would do nothing.
+  const hidden = (s: ServerSetting) => s.key === 'webui_auto_update' && !!webui?.custom
   const sections = $derived(
     GROUPS
-      .map(g => ({ title: g.title, rows: g.keys.map(k => byKey.get(k)).filter((s): s is ServerSetting => !!s && s.editable) }))
+      .map(g => ({ title: g.title, rows: g.keys.map(k => byKey.get(k)).filter((s): s is ServerSetting => !!s && s.editable && !hidden(s)) }))
       .filter(g => g.rows.length > 0),
   )
 
@@ -134,6 +143,36 @@
     }
   }
 
+  let webui     = $state<WebUIStatus | null>(null)
+  let webuiBusy = $state(false)
+
+  async function loadWebUI() {
+    webui = await tsunagu.webUI()
+  }
+
+  // While it's downloading, or switched on but not set up yet, watch for it to finish.
+  $effect(() => {
+    if (!webui || !(webui.updating || (webui.enabled && !webui.version && !webui.custom && !webui.error))) return
+    const timer = setTimeout(loadWebUI, 1500)
+    return () => clearTimeout(timer)
+  })
+
+  async function checkWebUI() {
+    if (webuiBusy || !webui) return
+    webuiBusy = true
+    const before = webui.version
+    try {
+      webui = await tsunagu.updateWebUI()
+      if (webui.error) addToast({ kind: 'error', title: t('settings.server.webui.failedTitle'), body: webui.error })
+      else if (webui.version && webui.version !== before) addToast({ kind: 'success', title: t('settings.server.webui.updated', { version: webui.version }) })
+      else addToast({ kind: 'info', title: t('settings.server.webui.upToDate') })
+    } catch (e) {
+      addToast({ kind: 'error', title: t('settings.server.webui.failedTitle'), body: e instanceof Error ? e.message : String(e) })
+    } finally {
+      webuiBusy = false
+    }
+  }
+
   async function load() {
     loading = true
     error = null
@@ -141,6 +180,7 @@
       settings = await tsunagu.serverSettings()
       drafts = Object.fromEntries(settings.map(s => [s.key, s.value]))
       if (settings.some(s => s.key === 'cloudflare_solver_mode')) loadCf()
+      if (settings.some(s => s.key === 'webui_enabled')) loadWebUI()
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
     } finally {
@@ -150,8 +190,9 @@
 
   $effect(() => { load() })
 
-  async function commit(s: ServerSetting, value: string) {
-    if (value === s.value || busy) return
+  // force: send even an unchanged value, which the server records as an explicit choice.
+  async function commit(s: ServerSetting, value: string, force = false) {
+    if ((value === s.value && !force) || busy) return
     busy = s.key
     rowErrors = { ...rowErrors, [s.key]: '' }
     try {
@@ -160,6 +201,7 @@
       drafts = { ...drafts, [s.key]: res.setting.value }
       addToast({ kind: 'success', title: t('settings.server.savedToast'), body: labelFor(s.key) })
       if (s.key === 'cloudflare_solver_mode') loadCf()
+      if (s.key.startsWith('webui_')) loadWebUI()
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       rowErrors = { ...rowErrors, [s.key]: msg }
@@ -182,9 +224,11 @@
   {:else}
     {#snippet control(s: ServerSetting)}
       {#if s.type === 'BOOL'}
-        <button role="switch" aria-checked={s.value === 'true'} aria-label={labelFor(s.key)}
-          class="s-toggle" class:on={s.value === 'true'} disabled={busy === s.key}
-          onclick={() => commit(s, s.value === 'true' ? 'false' : 'true')}>
+        <!-- A package's WebUI is served while the setting still reads false, so show what's served. -->
+        {@const on = s.key === 'webui_enabled' && webui ? webui.enabled : s.value === 'true'}
+        <button role="switch" aria-checked={on} aria-label={labelFor(s.key)}
+          class="s-toggle" class:on={on} disabled={busy === s.key}
+          onclick={() => commit(s, on ? 'false' : 'true', true)}>
           <span class="s-toggle-thumb"></span>
         </button>
       {:else if s.key === 'cloudflare_solver_mode'}
@@ -227,6 +271,28 @@
       {/if}
     {/snippet}
 
+    {#snippet webuiStatus()}
+      {#if webui?.enabled}
+        <div class="s-row ss-cf">
+          {#if webui.updating}
+            <span class="s-desc">{t('settings.server.webui.downloading')}</span>
+          {:else if webui.error}
+            <span class="s-desc ss-err">{webui.error}</span>
+            {#if !webui.custom}<button class="s-btn" disabled={webuiBusy} onclick={checkWebUI}>{t('common.retry')}</button>{/if}
+          {:else if webui.custom || webui.version}
+            <span class="s-desc">
+              {webui.custom ? t('settings.server.webui.servingCustom') : t('settings.server.webui.serving', { version: webui.version ?? '' })}
+              {#if !webui.custom && webui.latestVersion && webui.latestVersion !== webui.version} · {t('settings.server.webui.updateAvailable', { version: webui.latestVersion })}{/if}
+            </span>
+            <a class="s-btn" href={`${baseUrl()}/`} target="_blank" rel="noreferrer">{t('settings.server.webui.open')}</a>
+            {#if !webui.custom}<button class="s-btn" disabled={webuiBusy} onclick={checkWebUI}>{t('settings.server.webui.checkForUpdates')}</button>{/if}
+          {:else}
+            <span class="s-desc">{t('settings.server.webui.waiting')}</span>
+          {/if}
+        </div>
+      {/if}
+    {/snippet}
+
     {#snippet rows(list: ServerSetting[])}
       {#each list as s (s.key)}
         <div class="s-row">
@@ -240,6 +306,7 @@
           {@render control(s)}
         </div>
         {#if s.key === 'cloudflare_solver_mode' && s.value === 'managed'}{@render cfStatus()}{/if}
+        {#if s.key === 'webui_enabled'}{@render webuiStatus()}{/if}
       {/each}
     {/snippet}
 

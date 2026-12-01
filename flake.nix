@@ -134,7 +134,7 @@
               rustToolchain
               pkg-config
               wrapGAppsHook3
-              nodejs_22
+              nodejs_24
               pnpm
               cloudflared
               xdg-utils

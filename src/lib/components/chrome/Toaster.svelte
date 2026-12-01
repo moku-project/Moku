@@ -1,8 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { dismissToast } from '$lib/state/notifications.svelte'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
-  import type { Toast } from '$lib/state/notifications.svelte'
+  import { dismissToast } from '#lib/state/notifications.svelte.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import type { Toast } from '#lib/state/notifications.svelte.ts'
 
   let { toasts }: { toasts: Toast[] } = $props()
 

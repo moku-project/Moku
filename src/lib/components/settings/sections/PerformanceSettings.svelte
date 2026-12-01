@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { cache } from '$lib/core/cache/queryCache'
-  import { t } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { cache } from '#lib/core/cache/queryCache.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   interface PerfSnapshot {
     cacheEntries:  number

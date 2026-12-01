@@ -2,11 +2,11 @@
   import { onMount } from "svelte";
   import { Play, Pause, Trash, CircleNotch, ArrowClockwise, Bell, BellSlash, Repeat, Warning, DownloadSimple, ClockCounterClockwise } from "phosphor-svelte";
   import { ArrowLineUp, ArrowLineDown, X, CaretUp, CaretDown } from "phosphor-svelte";
-  import DownloadQueue   from "$lib/components/downloads/DownloadQueue.svelte";
-  import DownloadHistory from "$lib/components/downloads/DownloadHistory.svelte";
-  import { downloadStore } from "$lib/state/downloads.svelte";
-  import { formatEta }  from "$lib/components/downloads/lib/downloadQueue";
-  import { t } from "$lib/i18n/index.svelte";
+  import DownloadQueue   from "#lib/components/downloads/DownloadQueue.svelte";
+  import DownloadHistory from "#lib/components/downloads/DownloadHistory.svelte";
+  import { downloadStore } from "#lib/state/downloads.svelte.ts";
+  import { formatEta }  from "#lib/components/downloads/lib/downloadQueue.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   let tab: "queue" | "history" = $state("queue");
 

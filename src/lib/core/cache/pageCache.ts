@@ -1,6 +1,6 @@
-import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted } from "$lib/core/cache/imageCache";
-import { isPdfPageUrl }                                              from "$lib/core/cache/pdfPageUrl";
-import { settingsState }                              from "$lib/state/settings.svelte";
+import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted } from "#lib/core/cache/imageCache.ts";
+import { isPdfPageUrl }                                              from "#lib/core/cache/pdfPageUrl.ts";
+import { settingsState }                              from "#lib/state/settings.svelte.ts";
 
 const pageCache        = new Map<string, string[]>();
 const inflight         = new Map<string, Promise<string[]>>();

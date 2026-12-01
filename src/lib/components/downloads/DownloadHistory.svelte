@@ -1,11 +1,11 @@
 <script lang="ts">
   import { CheckCircle, CaretRight, CaretDown } from "phosphor-svelte";
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
-  import { libraryState } from "$lib/state/library.svelte";
-  import { timeAgo } from "$lib/core/util";
-  import { formatBytes } from "$lib/components/downloads/lib/downloadQueue";
-  import type { Download } from "$lib/server-adapters/types";
-  import { t } from "$lib/i18n/index.svelte";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import { libraryState } from "#lib/state/library.svelte.ts";
+  import { timeAgo } from "#lib/core/util.ts";
+  import { formatBytes } from "#lib/components/downloads/lib/downloadQueue.ts";
+  import type { Download } from "#lib/server-adapters/types.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     completed: Download[];

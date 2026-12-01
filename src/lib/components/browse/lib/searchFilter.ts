@@ -1,10 +1,10 @@
-import type { Settings } from "$lib/types/settings";
-import type { Manga } from "$lib/types";
-import type { SearchResult, Extension, FilterNode, FilterInput } from "$lib/server-adapters/types";
-import type { Source } from "$lib/types";
-import { shouldHideNsfw } from "$lib/core/util";
-import { canonicalLang } from "$lib/core/lang";
-import { t, type MessageKey } from "$lib/i18n/index.svelte";
+import type { Settings } from "#lib/types/settings.ts";
+import type { Manga } from "#lib/types/index.ts";
+import type { SearchResult, Extension, FilterNode, FilterInput } from "#lib/server-adapters/types.ts";
+import type { Source } from "#lib/types/index.ts";
+import { shouldHideNsfw } from "#lib/core/util.ts";
+import { canonicalLang } from "#lib/core/lang.ts";
+import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
 export { shouldHideNsfw };
 

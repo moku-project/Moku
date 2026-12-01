@@ -1,7 +1,7 @@
 <script lang="ts">
-  import logoUrl                          from '$lib/assets/moku-icon-splash.svg'
-  import { tourState, finishTour }        from '$lib/state/onboarding.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import logoUrl                          from '#lib/assets/moku-icon-splash.svg'
+  import { tourState, finishTour }        from '#lib/state/onboarding.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const DISCORD_URL = 'https://discord.gg/Jq3pwuNqPp'
 

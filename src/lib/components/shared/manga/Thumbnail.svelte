@@ -1,9 +1,9 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import { settingsState } from "$lib/state/settings.svelte";
-  import { getBlobUrl }    from "$lib/core/cache/imageCache";
-  import { appState } from "$lib/state/app.svelte";
-  import { coverBustToken } from "$lib/core/cover/coverBust.svelte";
+  import { settingsState } from "#lib/state/settings.svelte.ts";
+  import { getBlobUrl }    from "#lib/core/cache/imageCache.ts";
+  import { appState } from "#lib/state/app.svelte.ts";
+  import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
 
 
 

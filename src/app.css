@@ -1,5 +1,5 @@
-@import '$lib/components/settings/Settings.css';
-@import '$lib/styles/themes.css';
+@import '#lib/components/settings/Settings.css';
+@import '#lib/styles/themes.css';
 
 :root {
   color-scheme: dark;

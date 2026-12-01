@@ -1,16 +1,16 @@
 <script lang="ts">
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
-  import Thumbnail           from "$lib/components/shared/manga/Thumbnail.svelte";
-  import { resolvedCover }   from "$lib/core/cover/coverResolver";
-  import { tsunagu }         from "$lib/server-adapters/tsunagu";
-  import { setPreviewManga } from "$lib/state/series.svelte";
-  import { platformService } from "$lib/platform-service";
-  import { addToast }        from "$lib/state/notifications.svelte";
-  import { settingsState }   from "$lib/state/settings.svelte";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
+  import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
+  import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
+  import { setPreviewManga } from "#lib/state/series.svelte.ts";
+  import { platformService } from "#lib/platform-service/index.ts";
+  import { addToast }        from "#lib/state/notifications.svelte.ts";
+  import { settingsState }   from "#lib/state/settings.svelte.ts";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-  import { libraryByExtension, type LibraryManga, type SourceNode, type SourceLibrary } from "$lib/components/extensions/lib/extensionLibrary";
-  import SourceMigrateModal  from "$lib/components/extensions/panels/SourceMigrateModal.svelte";
+  import { libraryByExtension, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import SourceMigrateModal  from "#lib/components/extensions/panels/SourceMigrateModal.svelte";
 
   type SourceEntry = { id: string; displayName: string };
 
@@ -104,7 +104,7 @@
     importProgress = null;
     try {
       if (!mediaDir) mediaDir = (await tsunagu.storageInfo()).mediaDir ?? "";
-      const { importLocalPaths } = await import("$lib/core/localImport");
+      const { importLocalPaths } = await import("#lib/core/localImport.ts");
       const { imported, errors } = await importLocalPaths(paths, mediaDir, (copied, total) => {
         importProgress = { copied, total };
       });

@@ -98,7 +98,6 @@
               || base == "pnpm-workspace.yaml"
               || base == "tsconfig.json"
               || base == "vite.config.ts"
-              || base == "svelte.config.js"
               || base == "Cargo.toml"
               || base == "Cargo.lock"
               || base == "build.rs"
@@ -148,7 +147,8 @@
               export NO_STRIP=true
               export PKG_CONFIG_PATH="${pkgs.openssl.dev}/lib/pkgconfig''${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
               export XDG_DATA_DIRS="${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}''${XDG_DATA_DIRS:+:$XDG_DATA_DIRS}"
-              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              # liblzma: the prebuilt @tauri-apps/cli binary links it dynamically.
+              export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath (runtimeLibs ++ [ pkgs.xz ])}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
               export GST_PLUGIN_SYSTEM_PATH_1_0="${gstPluginPath}''${GST_PLUGIN_SYSTEM_PATH_1_0:+:$GST_PLUGIN_SYSTEM_PATH_1_0}"
               export GIO_EXTRA_MODULES="${pkgs.glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
 

@@ -1,4 +1,4 @@
-export { fetchPages, resolveUrl, preloadImage, measureAspect, clearPageCache, clearResolvedUrl, clearResolvedUrlCache, getCachedAspect } from "$lib/core/cache/pageCache";
+export { fetchPages, resolveUrl, preloadImage, measureAspect, clearPageCache, clearResolvedUrl, clearResolvedUrlCache, getCachedAspect } from "#lib/core/cache/pageCache.ts";
 
 export function buildPageGroups(urls: string[], offsetSpreads: boolean): number[][] {
   const groups: number[][] = [[1]];

@@ -1,11 +1,11 @@
-import type { Extension } from "$lib/server-adapters/types";
-import type { ContentTypeFilter } from "$lib/types/settings";
-import { canonicalLang, sameLang, LANG_ALL } from "$lib/core/lang";
-import { t, type MessageKey } from "$lib/i18n/index.svelte";
+import type { Extension } from "#lib/server-adapters/types.ts";
+import type { ContentTypeFilter } from "#lib/types/settings.ts";
+import { canonicalLang, sameLang, LANG_ALL } from "#lib/core/lang.ts";
+import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
 export type Filter = "installed" | "available" | "updates" | "all";
 export type Panel  = null | "apk" | "repos";
-export type { ContentTypeFilter } from "$lib/types/settings";
+export type { ContentTypeFilter } from "#lib/types/settings.ts";
 
 export function baseName(name: string): string {
   return name.replace(/\s*\([A-Z0-9-]{2,10}\)\s*$/, "").trim();

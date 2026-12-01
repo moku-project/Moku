@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { seriesState } from "$lib/state/series.svelte";
-  import { novelReaderState, type NovelFont, type NovelTheme } from "$lib/state/novelReader.svelte";
-  import { platformService } from "$lib/platform-service";
-  import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-  import MediaSettingsPanel from "$lib/components/media/shared/MediaSettingsPanel.svelte";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import { seriesState } from "#lib/state/series.svelte.ts";
+  import { novelReaderState, type NovelFont, type NovelTheme } from "#lib/state/novelReader.svelte.ts";
+  import { platformService } from "#lib/platform-service/index.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+  import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   interface Props { onClose: () => void }
   let { onClose }: Props = $props();

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tick, untrack }     from "svelte";
-  import { readerState }       from "$lib/state/mangaReader.svelte";
-  import { settingsState }     from "$lib/state/settings.svelte";
-  import { getCachedAspect, clearResolvedUrl } from "$lib/components/media/manga/lib/pageLoader";
-  import { revokeBlobUrl }     from "$lib/core/cache/imageCache";
-  import { t }                 from "$lib/i18n/index.svelte";
+  import { readerState }       from "#lib/state/mangaReader.svelte.ts";
+  import { settingsState }     from "#lib/state/settings.svelte.ts";
+  import { getCachedAspect, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
+  import { t }                 from "#lib/i18n/index.svelte.ts";
 
   export interface StripPage {
     chapterId:   string;

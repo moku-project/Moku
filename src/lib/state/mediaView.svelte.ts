@@ -1,5 +1,5 @@
-import type { Manga, Chapter } from "$lib/types";
-import { seriesState } from "$lib/state/series.svelte";
+import type { Manga, Chapter } from "#lib/types/index.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 
 class MediaViewState {
   get activeManga(): Manga | null    { return seriesState.activeManga; }

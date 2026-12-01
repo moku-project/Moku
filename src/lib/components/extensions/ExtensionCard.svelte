@@ -1,9 +1,9 @@
 <script lang="ts">
   import { CircleNotch, CaretRight, CaretDown, Books, ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import ExtensionIcon from "$lib/components/extensions/ExtensionIcon.svelte";
-  import type { Extension } from "$lib/server-adapters/types";
-  import { langBadge } from "$lib/core/lang";
-  import { t } from "$lib/i18n/index.svelte";
+  import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import type { Extension } from "#lib/server-adapters/types.ts";
+  import { langBadge } from "#lib/core/lang.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   function contentTypeIcon(ct: Extension["contentType"]) {
     if (ct === "NOVEL") return BookOpenText;

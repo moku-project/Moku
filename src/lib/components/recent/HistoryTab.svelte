@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Books, ClockCounterClockwise, Clock, BookOpen, Fire, TrendUp, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
-  import Thumbnail from '$lib/components/shared/manga/Thumbnail.svelte'
-  import { timeAgo, formatReadTime } from '$lib/core/util'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import { timeAgo, formatReadTime } from '#lib/core/util.ts'
   import type { HistoryGroup, MangaHistoryEntry } from './lib/recentHistory'
-  import { t, tSplit } from '$lib/i18n/index.svelte'
+  import { t, tSplit } from '#lib/i18n/index.svelte.ts'
 
   interface Stats {
     currentStreakDays:  number

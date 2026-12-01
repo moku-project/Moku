@@ -1,20 +1,20 @@
 <script lang="ts">
   import { untrack }             from "svelte";
-  import { tsunagu }             from "$lib/server-adapters/tsunagu";
-  import { settingsState }       from "$lib/state/settings.svelte";
-  import { setPreviewManga }     from "$lib/state/series.svelte";
-  import { dedupeMangaById, shouldHideNsfw } from "$lib/core/util";
-  import { resolvedCover } from "$lib/core/cover/coverResolver";
-  import Thumbnail               from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ContextMenu             from "$lib/components/shared/ui/ContextMenu.svelte";
+  import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
+  import { settingsState }       from "#lib/state/settings.svelte.ts";
+  import { setPreviewManga }     from "#lib/state/series.svelte.ts";
+  import { dedupeMangaById, shouldHideNsfw } from "#lib/core/util.ts";
+  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
+  import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
   import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";
-  import type { Manga, Source }  from "$lib/types";
-  import { toBrowseManga, toSource, coverFirst } from "$lib/components/browse/lib/searchFilter";
-  import { t } from "$lib/i18n/index.svelte";
+  import type { Manga, Source }  from "#lib/types/index.ts";
+  import { toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
   import {
     PAGE_SIZE, INITIAL_PAGES, MAX_SOURCES,
     parseTags, tagsLabel, matchesAllTags, runConcurrent,
-  } from "$lib/components/browse/lib/searchFilter";
+  } from "#lib/components/browse/lib/searchFilter.ts";
 
   interface MenuItem {
     label:      string;

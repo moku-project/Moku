@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { readerState } from "$lib/state/mangaReader.svelte";
-  import type { PeelGeometry } from "$lib/components/media/manga/lib/pagePeel";
-  import { t } from "$lib/i18n/index.svelte";
-  import { getCachedAspect, spreadLayout } from "$lib/components/media/manga/lib/pageLoader";
+  import { readerState } from "#lib/state/mangaReader.svelte.ts";
+  import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
+  import { getCachedAspect, spreadLayout } from "#lib/components/media/manga/lib/pageLoader.ts";
 
   export interface SpreadFlip {
     fromRight:  boolean;

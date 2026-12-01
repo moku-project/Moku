@@ -1,7 +1,7 @@
-import { dayLabel } from '$lib/core/util'
-import { deriveChapterNumber } from '$lib/state/series.svelte'
-import type { RecentChapter } from '$lib/server-adapters/types'
-import { t } from '$lib/i18n/index.svelte'
+import { dayLabel } from '#lib/core/util.ts'
+import { deriveChapterNumber } from '#lib/state/series.svelte.ts'
+import type { RecentChapter } from '#lib/server-adapters/types.ts'
+import { t } from '#lib/i18n/index.svelte.ts'
 
 export interface RecentUpdate {
   id:            string

@@ -1,7 +1,7 @@
-import { platformService } from "$lib/platform-service";
-import { authHeaders } from "$lib/state/auth.svelte";
-import { appState } from "$lib/state/app.svelte";
-import { isPdfPageUrl } from "$lib/core/cache/pdfPageUrl";
+import { platformService } from "#lib/platform-service/index.ts";
+import { authHeaders } from "#lib/state/auth.svelte.ts";
+import { appState } from "#lib/state/app.svelte.ts";
+import { isPdfPageUrl } from "#lib/core/cache/pdfPageUrl.ts";
 
 // Insertion order doubles as LRU order: reads move an entry to the end.
 const cache    = new Map<string, string>();
@@ -29,7 +29,7 @@ function isServerUrl(url: string): boolean {
 async function doFetch(url: string, gen: number): Promise<string> {
   if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
   const blob = isPdfPageUrl(url)
-    ? await (await import("$lib/core/cache/pdfRender")).renderPdfPage(url)
+    ? await (await import("#lib/core/cache/pdfRender.ts")).renderPdfPage(url)
     : await platformService.fetchImage(url, isServerUrl(url) ? authHeaders() : {});
   if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
   const blobUrl = URL.createObjectURL(blob);

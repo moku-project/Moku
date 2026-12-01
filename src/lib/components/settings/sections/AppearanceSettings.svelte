@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Pencil, Trash, Plus } from 'phosphor-svelte'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     selectOpen: string | null

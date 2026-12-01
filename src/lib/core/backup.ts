@@ -2,8 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   loadSettings, saveSettings,
   saveLibrary, migrateLibrary, libraryVersion,
-} from "$lib/core/persistence/persist";
-import { t } from "$lib/i18n/index.svelte";
+} from "#lib/core/persistence/persist.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 
 // History, stats and resume points live on the server and are backed up with it, so only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {

@@ -1,13 +1,13 @@
 <script lang="ts">
-	import ThreeDCard from '$lib/components/shared/manga/ThreeDCard.svelte'
-	import { appState } from '$lib/state/app.svelte'
-	import { addToast as toast } from '$lib/state/notifications.svelte'
-	import { settingsState } from '$lib/state/settings.svelte'
-	import { cache } from '$lib/core/cache/queryCache'
-	import { replayOnboarding } from '$lib/state/onboarding.svelte'
+	import ThreeDCard from '#lib/components/shared/manga/ThreeDCard.svelte'
+	import { appState } from '#lib/state/app.svelte.ts'
+	import { addToast as toast } from '#lib/state/notifications.svelte.ts'
+	import { settingsState } from '#lib/state/settings.svelte.ts'
+	import { cache } from '#lib/core/cache/queryCache.ts'
+	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import { invoke } from '@tauri-apps/api/core'
-	import { devTestChangelog } from '$lib/state/app.svelte'
-	import { t } from '$lib/i18n/index.svelte'
+	import { devTestChangelog } from '#lib/state/app.svelte.ts'
+	import { t } from '#lib/i18n/index.svelte.ts'
 
 	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
 

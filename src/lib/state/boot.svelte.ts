@@ -1,11 +1,11 @@
-import { detectAdapter } from '$lib/platform-adapters'
-import { initPlatformService, platformService } from '$lib/platform-service'
-import { tsunagu } from '$lib/server-adapters/tsunagu'
-import { appState } from '$lib/state/app.svelte'
-import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-import { AuthRequiredError } from '$lib/graphql/client'
-import { loadPersistedToken, setAuthToken } from '$lib/state/auth.svelte'
-import { t } from '$lib/i18n/index.svelte'
+import { detectAdapter } from '#lib/platform-adapters/index.ts'
+import { initPlatformService, platformService } from '#lib/platform-service/index.ts'
+import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import { appState } from '#lib/state/app.svelte.ts'
+import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+import { AuthRequiredError } from '#lib/graphql/client.ts'
+import { loadPersistedToken, setAuthToken } from '#lib/state/auth.svelte.ts'
+import { t } from '#lib/i18n/index.svelte.ts'
 
 
 const MAX_ATTEMPTS = 40
@@ -136,16 +136,16 @@ async function onServerConnected() {
 	connectedTo = url
 	if (switched) {
 		const [{ cache }, { seriesState }, lib] = await Promise.all([
-			import('$lib/core/cache/queryCache'),
-			import('$lib/state/series.svelte'),
-			import('$lib/state/library.svelte'),
+			import('#lib/core/cache/queryCache.ts'),
+			import('#lib/state/series.svelte.ts'),
+			import('#lib/state/library.svelte.ts'),
 		])
 		cache.clearAll()
 		seriesState.reset()
 		lib.libraryState.items = []
 		lib.loadLibrary(true).catch(() => {})
 	}
-	const { historyState } = await import('$lib/state/history.svelte')
+	const { historyState } = await import('#lib/state/history.svelte.ts')
 	await historyState.connect(switched)
 }
 
@@ -156,9 +156,9 @@ function handleProbeSuccess(gen: number) {
 	boot.serverProbeOk = true
 	appState.status = pinLockEnabled() ? 'locked' : 'ready'
 	onServerConnected().catch(e => console.warn('[moku] connect:', e))
-	import('$lib/state/automation.svelte').then(m => m.onServerConnected()).catch(() => {})
+	import('#lib/state/automation.svelte.ts').then(m => m.onServerConnected()).catch(() => {})
 	tsunagu.rescanLocalMedia()
-		.then(found => { if (found.length) import('$lib/state/library.svelte').then(m => m.loadLibrary(true)) })
+		.then(found => { if (found.length) import('#lib/state/library.svelte.ts').then(m => m.loadLibrary(true)) })
 		.catch(() => {})
 	tsunagu.syncRepositories().catch(() => {})
 }

@@ -1,6 +1,6 @@
-import { tsunagu } from '$lib/server-adapters/tsunagu'
-import type { TrackedMedia } from '$lib/server-adapters/tsunagu/trackers'
-import { trackerState } from '$lib/state/trackers.svelte'
+import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import type { TrackedMedia } from '#lib/server-adapters/tsunagu/trackers.ts'
+import { trackerState } from '#lib/state/trackers.svelte.ts'
 
 class TrackingState {
 	media   = $state<TrackedMedia[]>([])

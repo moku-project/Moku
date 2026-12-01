@@ -1,4 +1,4 @@
-import { ZOOM_MIN, ZOOM_MAX } from "$lib/state/mangaReader.svelte";
+import { ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
 
 export const INSPECT_ZOOM_MAX  = 8;
 export const INSPECT_ZOOM_STEP = 0.15;

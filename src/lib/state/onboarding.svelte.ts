@@ -1,6 +1,6 @@
-import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-import { app } from '$lib/state/app.svelte'
-import type { MessageKey } from '$lib/i18n/index.svelte'
+import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+import { app } from '#lib/state/app.svelte.ts'
+import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 
 export const onboardingState = $state({
   open: false,

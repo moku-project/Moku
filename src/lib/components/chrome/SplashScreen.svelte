@@ -36,9 +36,9 @@
 
 <script lang="ts">
   import { onMount } from 'svelte'
-  import logoUrl     from '$lib/assets/moku-icon-splash.svg'
-  import { platformService } from '$lib/platform-service'
-  import { t } from '$lib/i18n/index.svelte'
+  import logoUrl     from '#lib/assets/moku-icon-splash.svg'
+  import { platformService } from '#lib/platform-service/index.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   const isTauri = platformService.platform === 'tauri'
   const isDev   = import.meta.env.DEV

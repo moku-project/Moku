@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { Download, DownloaderStatus, DownloadStatus } from '$lib/server-adapters/types'
+import type { Download, DownloaderStatus, DownloadStatus } from '#lib/server-adapters/types.ts'
 
 const DOWNLOAD_FIELDS = `
 	id mediaId chapterId status progress downloadedBytes bytesPerSec finalSizeBytes error createdAt completedAt

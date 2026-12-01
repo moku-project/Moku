@@ -1,31 +1,31 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
-	import { page } from '$app/stores'
-	import { appState, app, type AppStatus, checkForChangelog } from '$lib/state/app.svelte'
-	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '$lib/state/boot.svelte'
-	import { notifications } from '$lib/state/notifications.svelte'
-	import { settingsState, loadSettingsIntoState, updateSettings } from '$lib/state/settings.svelte'
-	import { applyTheme, mountSystemThemeSync } from '$lib/core/theme'
-	import { setLocale } from '$lib/i18n/index.svelte'
-	import { platformService } from '$lib/platform-service'
-	import * as discord from '$lib/core/discord'
-	import SplashScreen from '$lib/components/chrome/SplashScreen.svelte'
-	import Onboarding from '$lib/components/onboarding/Onboarding.svelte'
-	import TourOverlay from '$lib/components/onboarding/TourOverlay.svelte'
-	import TourFinish from '$lib/components/onboarding/TourFinish.svelte'
-	import ChangelogModal from '$lib/components/chrome/ChangelogModal.svelte'
-	import { maybeStartOnboarding } from '$lib/state/onboarding.svelte'
-	import Sidebar from '$lib/components/chrome/Sidebar.svelte'
-	import TitleBar from '$lib/components/chrome/TitleBar.svelte'
-	import Toaster from '$lib/components/chrome/Toaster.svelte'
-	import BackendLog from '$lib/components/chrome/BackendLog.svelte'
-	import Settings from '$lib/components/settings/Settings.svelte'
-	import ThemeEditor from '$lib/components/settings/ThemeEditor.svelte'
-	import { downloadStore } from '$lib/state/downloads.svelte'
-	import { seriesState } from '$lib/state/series.svelte'
-	import { animePlayerState } from '$lib/state/animePlayer.svelte'
-	import MediaPreview from '$lib/components/shared/manga/MediaPreview.svelte'
-	import { loadSettings } from '$lib/core/persistence/persist'
+	import { page } from '$app/state'
+	import { appState, app, type AppStatus, checkForChangelog } from '#lib/state/app.svelte.ts'
+	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
+	import { notifications } from '#lib/state/notifications.svelte.ts'
+	import { settingsState, loadSettingsIntoState, updateSettings } from '#lib/state/settings.svelte.ts'
+	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
+	import { setLocale } from '#lib/i18n/index.svelte.ts'
+	import { platformService } from '#lib/platform-service/index.ts'
+	import * as discord from '#lib/core/discord.ts'
+	import SplashScreen from '#lib/components/chrome/SplashScreen.svelte'
+	import Onboarding from '#lib/components/onboarding/Onboarding.svelte'
+	import TourOverlay from '#lib/components/onboarding/TourOverlay.svelte'
+	import TourFinish from '#lib/components/onboarding/TourFinish.svelte'
+	import ChangelogModal from '#lib/components/chrome/ChangelogModal.svelte'
+	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
+	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
+	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
+	import Toaster from '#lib/components/chrome/Toaster.svelte'
+	import BackendLog from '#lib/components/chrome/BackendLog.svelte'
+	import Settings from '#lib/components/settings/Settings.svelte'
+	import ThemeEditor from '#lib/components/settings/ThemeEditor.svelte'
+	import { downloadStore } from '#lib/state/downloads.svelte.ts'
+	import { seriesState } from '#lib/state/series.svelte.ts'
+	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
+	import MediaPreview from '#lib/components/shared/manga/MediaPreview.svelte'
+	import { loadSettings } from '#lib/core/persistence/persist.ts'
 	import '../app.css'
 
 	let { children } = $props()
@@ -132,7 +132,7 @@
 		retryBoot()
 	}
 
-	const isMediaRoute = $derived($page.url.pathname.startsWith('/media'))
+	const isMediaRoute = $derived(page.url.pathname.startsWith('/media'))
 	const readerContainerized = $derived(settingsState.settings.readerContainerized ?? false)
 	const strippedLayout = $derived(isMediaRoute && !readerContainerized)
 	const showTitleBar = $derived(isTauri && (settingsState.settings.windowControls ?? true))

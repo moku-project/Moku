@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
-	import { t } from '$lib/i18n/index.svelte'
+	import { t } from '#lib/i18n/index.svelte.ts'
 	import { Terminal, ArrowLineDown, Copy, Check, Broom, X } from 'phosphor-svelte'
 
 	let { onClose }: { onClose: () => void } = $props()

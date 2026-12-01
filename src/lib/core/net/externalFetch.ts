@@ -1,4 +1,4 @@
-import { platformService } from '$lib/platform-service'
+import { platformService } from '#lib/platform-service/index.ts'
 
 export async function externalFetch(url: string, init: RequestInit): Promise<Response> {
   if (platformService.platform === 'tauri') {

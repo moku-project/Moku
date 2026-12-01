@@ -1,6 +1,6 @@
 import type {
   PlatformAdapter, PlatformFeature, DiscordPresence, UpdateProgress, MigrateProgress,
-} from '$lib/platform-adapters/types'
+} from '#lib/platform-adapters/types.ts'
 
 let adapter: PlatformAdapter | null = null
 

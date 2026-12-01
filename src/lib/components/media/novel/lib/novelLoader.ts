@@ -1,4 +1,4 @@
-import { pageServerUrl } from "$lib/core/cache/pageCache";
+import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
 
 export interface NovelChapterContent {
   text?: string;
@@ -17,7 +17,7 @@ export async function getChapterText(mediaId: string, chapterId: string): Promis
     if (ct.includes("application/json")) {
       const j = await res.json();
       if (j?.docxSource) {
-        const { renderDocxChapter } = await import("$lib/core/cache/docxRender");
+        const { renderDocxChapter } = await import("#lib/core/cache/docxRender.ts");
         return { text: await renderDocxChapter(mediaId, chapterId), format: "html" };
       }
       const t = typeof j?.text === "string" ? j.text : "";

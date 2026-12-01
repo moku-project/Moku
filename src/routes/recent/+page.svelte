@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Recent from '$lib/components/recent/Recent.svelte'
+  import Recent from '#lib/components/recent/Recent.svelte'
 </script>
 
 <Recent />

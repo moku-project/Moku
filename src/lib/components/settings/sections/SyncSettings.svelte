@@ -1,11 +1,11 @@
 <script lang="ts">
   import { ArrowsClockwise, X, QrCode } from 'phosphor-svelte'
   import { renderSVG } from 'uqr'
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '$lib/server-adapters/tsunagu/sync'
-  import { addToast } from '$lib/state/notifications.svelte'
-  import { timeAgo } from '$lib/core/util'
-  import { t } from '$lib/i18n/index.svelte'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
+  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { timeAgo } from '#lib/core/util.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   interface Props { popupOpen?: boolean }
   let { popupOpen = $bindable(false) }: Props = $props()

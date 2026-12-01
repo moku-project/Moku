@@ -1,9 +1,9 @@
-import type { Manga, Chapter }      from "$lib/types";
-import type { MangaPrefs, ReaderSettings, ReaderPreset } from "$lib/types/settings";
-import { settingsState, updateSettings }                 from "$lib/state/settings.svelte";
-import { seriesState } from "$lib/state/series.svelte";
-import { chromeState } from "$lib/state/chrome.svelte";
-import { DEFAULT_MANGA_PREFS } from "$lib/types/settings";
+import type { Manga, Chapter }      from "#lib/types/index.ts";
+import type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
+import { settingsState, updateSettings }                 from "#lib/state/settings.svelte.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
+import { chromeState } from "#lib/state/chrome.svelte.ts";
+import { DEFAULT_MANGA_PREFS } from "#lib/types/settings.ts";
 import { goto }                                          from "$app/navigation";
 
 export const PAGE_STYLES   = ["single", "double", "auto", "longstrip"] as const;
@@ -16,8 +16,8 @@ export const ZOOM_STEP = 0.05;
 export const ZOOM_MIN  = 0.1;
 export const ZOOM_MAX  = 1.0;
 
-export type { BookmarkEntry } from "$lib/types/history";
-export type { MangaPrefs, ReaderSettings, ReaderPreset } from "$lib/types/settings";
+export type { BookmarkEntry } from "#lib/types/history.ts";
+export type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
 
 export interface StripChapter {
   chapterId:   string;
@@ -88,7 +88,7 @@ class ReaderState {
     const isChapterNav = this.activeChapter !== null;
     this.activeChapter = chapter;
     if (manga !== undefined) this.activeManga = manga;
-    goto(`/media/${encodeURIComponent(this.activeManga!.id)}/${encodeURIComponent(chapter.id)}`, { replaceState: isChapterNav });
+    goto(`/media/${encodeURIComponent(this.activeManga!.id)}/${encodeURIComponent(chapter.id)}`, { replace: isChapterNav });
   }
 
   closeReader() {

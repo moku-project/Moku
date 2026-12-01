@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ContentType, Folder, LibraryEntry } from '$lib/server-adapters/types'
+import type { ContentType, Folder, LibraryEntry } from '#lib/server-adapters/types.ts'
 
 export const folders = {
 	async folders(): Promise<Folder[]> {

@@ -1,8 +1,8 @@
 import * as pdfjsLib from "pdfjs-dist";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { pageServerUrl } from "$lib/core/cache/pageCache";
-import { PDFPAGE_RE, onPdfRelease } from "$lib/core/cache/pdfPageUrl";
+import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+import { PDFPAGE_RE, onPdfRelease } from "#lib/core/cache/pdfPageUrl.ts";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 

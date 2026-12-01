@@ -1,9 +1,9 @@
 <script lang="ts">
   import { Fire, BookOpen, Clock, Books, CalendarCheck, CalendarBlank, TrendUp } from 'phosphor-svelte'
-  import { formatReadTime, timeAgo } from '$lib/core/util'
-  import type { ReadingStats, MediaKind } from '$lib/types/history'
-  import { t, currentLocale, type MessageKey } from '$lib/i18n/index.svelte'
-  import type { Manga } from '$lib/types'
+  import { formatReadTime, timeAgo } from '#lib/core/util.ts'
+  import type { ReadingStats, MediaKind } from '#lib/types/history.ts'
+  import { t, currentLocale, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import type { Manga } from '#lib/types/index.ts'
 
   let { stats, library }: { stats: ReadingStats; library: Manga[] } = $props()
 

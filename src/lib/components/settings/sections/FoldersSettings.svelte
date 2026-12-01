@@ -1,10 +1,10 @@
 <script lang="ts">
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
-  import { tsunagu } from '$lib/server-adapters/tsunagu'
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { libraryState } from '$lib/state/library.svelte'
-  import type { ContentType, Folder } from '$lib/server-adapters/types'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { libraryState } from '#lib/state/library.svelte.ts'
+  import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   const FOLDER_TYPES: { id: ContentType; label: MessageKey; icon: any }[] = [
     { id: 'MANGA', label: 'nav.contentManga',  icon: ImageSquare  },

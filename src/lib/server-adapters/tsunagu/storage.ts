@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { StorageInfo, DatabaseBackup, BackupImportResult } from '$lib/server-adapters/types'
+import type { StorageInfo, DatabaseBackup, BackupImportResult } from '#lib/server-adapters/types.ts'
 
 const STORAGE_FIELDS = `
 	usedBytes totalBytes freeBytes dataDir mediaDir databasePath

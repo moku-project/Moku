@@ -1,4 +1,4 @@
-import type { CustomTheme } from '$lib/types/settings'
+import type { CustomTheme } from '#lib/types/settings.ts'
 
 let themeStyleEl: HTMLStyleElement | null = null
 let mediaQuery:   MediaQueryList | null   = null

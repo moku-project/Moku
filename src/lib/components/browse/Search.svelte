@@ -1,18 +1,18 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { page }               from "$app/stores";
+  import { page }               from "$app/state";
   import { goto }               from "$app/navigation";
-  import { tsunagu }            from "$lib/server-adapters/tsunagu";
-  import { settingsState }      from "$lib/state/settings.svelte";
-  import { setPreviewManga }    from "$lib/state/series.svelte";
-  import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "$lib/components/browse/lib/searchFilter";
-  import type { Manga, Source } from "$lib/types";
-  import { canonicalLang, LANG_ALL } from "$lib/core/lang";
-  import { t } from "$lib/i18n/index.svelte";
+  import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
+  import { settingsState }      from "#lib/state/settings.svelte.ts";
+  import { setPreviewManga }    from "#lib/state/series.svelte.ts";
+  import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import type { Manga, Source } from "#lib/types/index.ts";
+  import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
-  import KeywordTab from "$lib/components/browse/KeywordTab.svelte";
-  import TagTab     from "$lib/components/browse/TagTab.svelte";
-  import SourceTab  from "$lib/components/browse/SourceTab.svelte";
+  import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
+  import TagTab     from "#lib/components/browse/TagTab.svelte";
+  import SourceTab  from "#lib/components/browse/SourceTab.svelte";
 
   interface Props {
     initialTab?:          "keyword" | "tag" | "source";
@@ -24,20 +24,20 @@
 
   type SearchTab = "keyword" | "tag" | "source";
 
-  const urlTab   = $derived(($page.url.searchParams.get("tab") as SearchTab | null) ?? initialTab ?? "keyword");
-  const urlQuery = $derived($page.url.searchParams.get("q") ?? "");
+  const urlTab   = $derived((page.url.searchParams.get("tab") as SearchTab | null) ?? initialTab ?? "keyword");
+  const urlQuery = $derived(page.url.searchParams.get("q") ?? "");
 
   function setTab(next: SearchTab) {
-    const u = new URL($page.url);
+    const u = new URL(page.url.href);
     u.searchParams.set("tab", next);
-    goto(u.toString(), { replaceState: true, noScroll: true });
+    goto(u.toString(), { replace: true, reset: false });
   }
 
   function setQuery(next: string) {
-    const u = new URL($page.url);
+    const u = new URL(page.url.href);
     if (next) u.searchParams.set("q", next);
     else u.searchParams.delete("q");
-    goto(u.toString(), { replaceState: true, noScroll: true });
+    goto(u.toString(), { replace: true, reset: false });
   }
 
   let pendingPrefill = $state("");
@@ -261,7 +261,7 @@
   });
 
   $effect(() => {
-    if ($page.url.pathname !== "/browse") return;
+    if (page.url.pathname !== "/browse") return;
     const tab = urlTab;
     const sources = allSources;
     if (!sources.length) return;

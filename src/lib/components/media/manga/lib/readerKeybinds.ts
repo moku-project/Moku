@@ -1,6 +1,6 @@
-import { matchesKeybind }   from "$lib/core/keybinds/keybindEngine";
-import { DEFAULT_KEYBINDS } from "$lib/core/keybinds/defaultBinds";
-import type { Keybinds }    from "$lib/core/keybinds/defaultBinds";
+import { matchesKeybind }   from "#lib/core/keybinds/keybindEngine.ts";
+import { DEFAULT_KEYBINDS } from "#lib/core/keybinds/defaultBinds.ts";
+import type { Keybinds }    from "#lib/core/keybinds/defaultBinds.ts";
 
 export interface ReaderKeyActions {
   goNext:           () => void;

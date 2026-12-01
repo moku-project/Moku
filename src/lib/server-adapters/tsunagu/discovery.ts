@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { SearchResponse, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '$lib/server-adapters/types'
+import type { SearchResponse, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
 
 const FILTER_NODE_FRAGMENT = `
 	fragment FilterNodeFields on FilterNode {

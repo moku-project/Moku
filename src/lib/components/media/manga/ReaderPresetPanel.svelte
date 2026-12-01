@@ -4,12 +4,12 @@
     Square, Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
-  import type { ReaderSettings, ReaderPreset } from "$lib/state/mangaReader.svelte";
-  import type { FitMode }                      from "$lib/types/settings";
-  import { settingsState, updateSettings }     from "$lib/state/settings.svelte";
-  import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "$lib/state/mangaReader.svelte";
-  import MediaSettingsPanel from "$lib/components/media/shared/MediaSettingsPanel.svelte";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
+  import type { ReaderSettings, ReaderPreset } from "#lib/state/mangaReader.svelte.ts";
+  import type { FitMode }                      from "#lib/types/settings.ts";
+  import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
+  import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
+  import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     fit:                  FitMode;

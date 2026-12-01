@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import type { Chapter } from "$lib/types";
-  import { t } from "$lib/i18n/index.svelte";
+  import type { Chapter } from "#lib/types/index.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     chapters:  Chapter[];

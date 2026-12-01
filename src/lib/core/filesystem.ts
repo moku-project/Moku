@@ -1,8 +1,8 @@
-import { platformService } from '$lib/platform-service'
-import { settingsState }   from '$lib/state/settings.svelte'
-import { addToast }        from '$lib/state/notifications.svelte'
-import { t }               from '$lib/i18n/index.svelte'
-import type { Manga }      from '$lib/types'
+import { platformService } from '#lib/platform-service/index.ts'
+import { settingsState }   from '#lib/state/settings.svelte.ts'
+import { addToast }        from '#lib/state/notifications.svelte.ts'
+import { t }               from '#lib/i18n/index.svelte.ts'
+import type { Manga }      from '#lib/types/index.ts'
 
 export function isLocalServer(): boolean {
   const url = (settingsState.settings.serverUrl ?? 'http://localhost:6007').trim()

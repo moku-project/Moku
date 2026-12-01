@@ -1,5 +1,5 @@
 import { gql, baseUrl } from './gql'
-import type { ReadingProgress } from '$lib/server-adapters/types'
+import type { ReadingProgress } from '#lib/server-adapters/types.ts'
 
 export const progress = {
 	async readingProgress(libraryEntryId: string): Promise<ReadingProgress[]> {

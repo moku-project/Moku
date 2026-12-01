@@ -1,14 +1,14 @@
 <script lang="ts">
   import { onDestroy, untrack }  from "svelte";
-  import { tsunagu }             from "$lib/server-adapters/tsunagu";
-  import { settingsState }       from "$lib/state/settings.svelte";
-  import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "$lib/core/util";
-  import { runConcurrent, filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "$lib/components/browse/lib/searchFilter";
-  import { resolvedCover } from "$lib/core/cover/coverResolver";
-  import Thumbnail               from "$lib/components/shared/manga/Thumbnail.svelte";
-  import type { Manga, Source }  from "$lib/types";
-  import type { FilterNode }     from "$lib/server-adapters/types";
-  import { t }                   from "$lib/i18n/index.svelte";
+  import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
+  import { settingsState }       from "#lib/state/settings.svelte.ts";
+  import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/util.ts";
+  import { runConcurrent, filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
+  import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { Manga, Source }  from "#lib/types/index.ts";
+  import type { FilterNode }     from "#lib/server-adapters/types.ts";
+  import { t }                   from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     allSources:           Source[];

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Check, Funnel } from 'phosphor-svelte'
-  import type { LibraryContentFilter, LibraryStatusFilter } from '$lib/state/library.svelte'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import type { LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     status:        LibraryStatusFilter

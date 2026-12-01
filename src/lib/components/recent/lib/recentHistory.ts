@@ -1,5 +1,5 @@
-import { dayLabel }     from '$lib/core/util'
-import type { ReadSession, MediaKind } from '$lib/types/history'
+import { dayLabel }     from '#lib/core/util.ts'
+import type { ReadSession, MediaKind } from '#lib/types/history.ts'
 
 export type { ReadSession }
 

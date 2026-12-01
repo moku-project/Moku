@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Library from '$lib/components/library/Library.svelte'
+  import Library from '#lib/components/library/Library.svelte'
 </script>
 
 <Library />

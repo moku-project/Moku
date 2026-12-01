@@ -1,11 +1,11 @@
 <script lang="ts">
   import { CircleNotchIcon, ArrowClockwiseIcon, XIcon } from "phosphor-svelte";
-  import Thumbnail    from "$lib/components/shared/manga/Thumbnail.svelte";
-  import { longPress } from "$lib/core/ui/touchscreen";
-  import type { Download } from "$lib/server-adapters/types";
-  import { libraryState } from "$lib/state/library.svelte";
-  import { pageProgress } from "$lib/components/downloads/lib/downloadQueue";
-  import { t } from "$lib/i18n/index.svelte";
+  import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
+  import { longPress } from "#lib/core/ui/touchscreen.ts";
+  import type { Download } from "#lib/server-adapters/types.ts";
+  import { libraryState } from "#lib/state/library.svelte.ts";
+  import { pageProgress } from "#lib/components/downloads/lib/downloadQueue.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     item:       Download;

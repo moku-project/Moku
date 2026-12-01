@@ -1,4 +1,4 @@
-import type { MessageKey } from '$lib/i18n/index.svelte'
+import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 
 export interface Keybinds {
   turnPageRight:          string;

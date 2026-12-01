@@ -1,10 +1,10 @@
 <script lang="ts">
   import { Play, ArrowRight, BookOpen, Clock } from 'phosphor-svelte'
-  import { timeAgo } from '$lib/core/util'
-  import Thumbnail from '$lib/components/shared/manga/Thumbnail.svelte'
-  import { historyState } from '$lib/state/history.svelte'
-  import type { ReadSession } from '$lib/types/history'
-  import { t } from '$lib/i18n/index.svelte'
+  import { timeAgo } from '#lib/core/util.ts'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import { historyState } from '#lib/state/history.svelte.ts'
+  import type { ReadSession } from '#lib/types/history.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   let {
     onresume,

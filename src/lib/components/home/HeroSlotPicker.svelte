@@ -1,8 +1,8 @@
 <script lang="ts">
   import { MagnifyingGlass, X as XIcon } from 'phosphor-svelte'
-  import Thumbnail from '$lib/components/shared/manga/Thumbnail.svelte'
-  import { t } from '$lib/i18n/index.svelte'
-  import type { Manga } from '$lib/types'
+  import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import type { Manga } from '#lib/types/index.ts'
 
   let {
     slotIndex,

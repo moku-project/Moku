@@ -1,10 +1,10 @@
 <script lang="ts">
   import { X, CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
-  import Thumbnail from "$lib/components/shared/manga/Thumbnail.svelte";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { addToast } from "$lib/state/notifications.svelte";
-  import { t } from "$lib/i18n/index.svelte";
-  import type { SourcePreference } from "$lib/server-adapters/types";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
+  import type { SourcePreference } from "#lib/server-adapters/types.ts";
 
   export type SourceEntry = { id: string; displayName: string };
 

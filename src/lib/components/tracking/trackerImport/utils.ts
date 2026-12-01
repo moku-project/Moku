@@ -1,4 +1,4 @@
-import type { TrackerLibraryEntry } from "$lib/server-adapters/types";
+import type { TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
 import type { ImportLedger } from "./types";
 
 export function sleep(ms: number) {

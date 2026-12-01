@@ -3,7 +3,7 @@
     ArrowsClockwise, BookOpen, CircleNotch,
     MagnifyingGlass, NewspaperClipping, Trash,
   } from 'phosphor-svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     tab:                   'updates' | 'history'

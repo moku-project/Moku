@@ -1,6 +1,6 @@
-import { tsunagu } from "$lib/server-adapters/tsunagu";
-import type { ContentType, Tracker } from "$lib/server-adapters/types";
-import { t } from "$lib/i18n/index.svelte";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import type { ContentType, Tracker } from "#lib/server-adapters/types.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 
 export const TRACK_STATUSES: { value: number; label: string }[] = [
   { value: 1, get label() { return t("notices.trackStatus.reading"); } },

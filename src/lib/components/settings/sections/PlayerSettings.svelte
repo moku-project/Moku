@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { t } from '$lib/i18n/index.svelte'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 </script>
 
 <div class="s-panel">

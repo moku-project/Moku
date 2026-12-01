@@ -2,24 +2,24 @@
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { TextT, BookmarkSimple } from "phosphor-svelte";
-  import { seriesState, setPreviewManga, seriesKey, seriesAliases } from "$lib/state/series.svelte";
-  import { settingsState, updateSettings } from "$lib/state/settings.svelte";
-  import { novelReaderState, resolvedNovelFont, type NovelSegment } from "$lib/state/novelReader.svelte";
-  import { mediaViewState } from "$lib/state/mediaView.svelte";
-  import { chapterNav } from "$lib/components/media/shared/useChapterNav";
-  import { createMediaKeyHandler } from "$lib/components/media/shared/mediaKeybinds";
-  import { createBarReveal } from "$lib/components/media/shared/barReveal.svelte";
-  import { throttledProgressReporter } from "$lib/components/media/shared/progress";
-  import { tsunagu } from "$lib/server-adapters/tsunagu";
-  import { trackHistory } from "$lib/components/media/shared/historyTracking.svelte";
-  import { markChapterRead } from "$lib/components/media/manga/lib/chapterActions";
-  import { getChapterText } from "$lib/components/media/novel/lib/novelLoader";
-  import { sanitizeNovelHtml } from "$lib/components/media/novel/lib/sanitizeHtml";
-  import MediaChrome from "$lib/components/media/shared/MediaChrome.svelte";
-  import MediaSlider from "$lib/components/media/shared/MediaSlider.svelte";
-  import NovelSettingsPanel from "$lib/components/media/novel/NovelSettingsPanel.svelte";
-  import { setReading, clearReading } from "$lib/core/discord";
-  import { t } from "$lib/i18n/index.svelte";
+  import { seriesState, setPreviewManga, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+  import { novelReaderState, resolvedNovelFont, type NovelSegment } from "#lib/state/novelReader.svelte.ts";
+  import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+  import { chapterNav } from "#lib/components/media/shared/useChapterNav.ts";
+  import { createMediaKeyHandler } from "#lib/components/media/shared/mediaKeybinds.ts";
+  import { createBarReveal } from "#lib/components/media/shared/barReveal.svelte.ts";
+  import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
+  import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
+  import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
+  import { getChapterText } from "#lib/components/media/novel/lib/novelLoader.ts";
+  import { sanitizeNovelHtml } from "#lib/components/media/novel/lib/sanitizeHtml.ts";
+  import MediaChrome from "#lib/components/media/shared/MediaChrome.svelte";
+  import MediaSlider from "#lib/components/media/shared/MediaSlider.svelte";
+  import NovelSettingsPanel from "#lib/components/media/novel/NovelSettingsPanel.svelte";
+  import { setReading, clearReading } from "#lib/core/discord.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   const nav        = chapterNav();
   const manga      = $derived(seriesState.activeManga);
@@ -275,7 +275,7 @@
         }
         lastChapterId = ch.id;
         seriesState.activeChapter = ch;
-        goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replaceState: true, noScroll: true });
+        goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replace: true, reset: false });
       }
     }
 

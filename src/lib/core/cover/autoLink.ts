@@ -1,5 +1,5 @@
-import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-import type { Manga } from '$lib/types'
+import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+import type { Manga } from '#lib/types/index.ts'
 
 function linkManga(focalId: string, targetId: string) {
   const existing = settingsState.settings.mangaLinks?.[focalId] ?? []

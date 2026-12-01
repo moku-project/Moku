@@ -1,7 +1,7 @@
-import type { Platform } from '$lib/platform-adapters/types'
-import type { Extension, SearchResult } from '$lib/server-adapters/types'
-import { fetchChangelogForVersion, type ChangelogEntry } from '$lib/core/changelog'
-import { settingsState, updateSettings } from '$lib/state/settings.svelte'
+import type { Platform } from '#lib/platform-adapters/types.ts'
+import type { Extension, SearchResult } from '#lib/server-adapters/types.ts'
+import { fetchChangelogForVersion, type ChangelogEntry } from '#lib/core/changelog.ts'
+import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
 
 export type AppStatus = 'booting' | 'not-configured' | 'locked' | 'auth-required' | 'ready' | 'error'
 

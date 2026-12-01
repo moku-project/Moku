@@ -1,4 +1,4 @@
-import { mediaViewState } from "$lib/state/mediaView.svelte";
+import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
 
 export interface MediaKeyActions {
   close:            () => void;

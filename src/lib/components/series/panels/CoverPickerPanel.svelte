@@ -1,13 +1,13 @@
 <script lang="ts">
   import { X, CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
-  import { setPref }                               from "$lib/state/series.svelte";
-  import { coverCandidatesSync, dedupeByImage, resolvedCover } from "$lib/core/cover/coverResolver";
-  import { bustCover }                              from "$lib/core/cover/coverBust.svelte";
-  import { tsunagu }                               from "$lib/server-adapters/tsunagu";
-  import { addToast }                              from "$lib/state/notifications.svelte";
-  import Thumbnail                                 from "$lib/components/shared/manga/Thumbnail.svelte";
-  import type { Manga }                            from "$lib/types";
-  import { t }                                     from "$lib/i18n/index.svelte";
+  import { setPref }                               from "#lib/state/series.svelte.ts";
+  import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
+  import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
+  import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
+  import { addToast }                              from "#lib/state/notifications.svelte.ts";
+  import Thumbnail                                 from "#lib/components/shared/manga/Thumbnail.svelte";
+  import type { Manga }                            from "#lib/types/index.ts";
+  import { t }                                     from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     manga:          Manga;

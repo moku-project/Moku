@@ -1,15 +1,15 @@
 <script lang="ts">
   import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle } from "phosphor-svelte";
   import { untrack }        from "svelte";
-  import { tsunagu }        from "$lib/server-adapters/tsunagu";
-  import { migrateMedia }   from "$lib/components/shared/manga/lib/migrateMedia";
-  import Thumbnail          from "$lib/components/shared/manga/Thumbnail.svelte";
-  import ExtensionIcon      from "$lib/components/extensions/ExtensionIcon.svelte";
-  import { resolvedCover }  from "$lib/core/cover/coverResolver";
-  import { libraryState }   from "$lib/state/library.svelte";
-  import type { Manga, Chapter } from "$lib/types";
-  import type { Extension, PreviewChapter } from "$lib/server-adapters/types";
-  import { t } from "$lib/i18n/index.svelte";
+  import { tsunagu }        from "#lib/server-adapters/tsunagu/index.ts";
+  import { migrateMedia }   from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import Thumbnail          from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
+  import { resolvedCover }  from "#lib/core/cover/coverResolver.ts";
+  import { libraryState }   from "#lib/state/library.svelte.ts";
+  import type { Manga, Chapter } from "#lib/types/index.ts";
+  import type { Extension, PreviewChapter } from "#lib/server-adapters/types.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     manga:           Manga;

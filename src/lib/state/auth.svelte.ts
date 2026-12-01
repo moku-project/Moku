@@ -1,4 +1,4 @@
-import { platformService } from '$lib/platform-service'
+import { platformService } from '#lib/platform-service/index.ts'
 
 const TOKEN_CREDENTIAL_KEY = 'serverAuthToken'
 

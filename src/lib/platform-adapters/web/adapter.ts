@@ -3,7 +3,7 @@ import type {
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
   UpdateProgress, MigrateProgress,
-} from '$lib/platform-adapters/types'
+} from '#lib/platform-adapters/types.ts'
 
 declare const __APP_VERSION__: string
 

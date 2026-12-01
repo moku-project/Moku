@@ -1,5 +1,5 @@
-import { readerState, openReader, closeReader } from "$lib/state/mangaReader.svelte";
-import type { Chapter } from "$lib/types";
+import { readerState, openReader, closeReader } from "#lib/state/mangaReader.svelte.ts";
+import type { Chapter } from "#lib/types/index.ts";
 
 interface Adjacent {
   prev: Chapter | null;

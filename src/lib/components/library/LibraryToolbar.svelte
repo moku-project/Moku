@@ -4,9 +4,9 @@
     SortAscending, CaretUp, CaretDown, Star, X, CheckSquare, SquaresFour, Rows, Broadcast,
   } from "phosphor-svelte";
   import LibraryFilters from "./LibraryFilters.svelte";
-  import { t, type MessageKey } from "$lib/i18n/index.svelte";
-  import type { Folder as FolderType } from "$lib/server-adapters/types";
-  import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryContentFilter, LibraryViewMode } from "$lib/state/library.svelte";
+  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import type { Folder as FolderType } from "#lib/server-adapters/types.ts";
+  import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
 
   interface Props {
     tab:              string;

@@ -1,8 +1,8 @@
-import { tsunagu } from '$lib/server-adapters/tsunagu'
-import { historyUnsupported } from '$lib/server-adapters/tsunagu/history'
-import { clearLegacyLibrary, loadLegacyLibrary } from '$lib/core/persistence/persist'
-import type { ReadSession, ReadingStats, MediaKind } from '$lib/types/history'
-import { DEFAULT_READING_STATS } from '$lib/types/history'
+import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import { historyUnsupported } from '#lib/server-adapters/tsunagu/history.ts'
+import { clearLegacyLibrary, loadLegacyLibrary } from '#lib/core/persistence/persist.ts'
+import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
+import { DEFAULT_READING_STATS } from '#lib/types/history.ts'
 
 const HISTORY_LIMIT  = 1000
 const SESSION_GAP_MS = 60 * 60 * 1_000

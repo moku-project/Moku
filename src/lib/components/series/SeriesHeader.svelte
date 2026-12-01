@@ -5,17 +5,16 @@
     Gear, Trash, Image, Broadcast, Database,
   } from 'phosphor-svelte'
   import { goto }          from '$app/navigation'
-  import { page }          from '$app/stores'
-  import { get }           from 'svelte/store'
-  import Thumbnail         from '$lib/components/shared/manga/Thumbnail.svelte'
-  import ExtensionIcon     from '$lib/components/extensions/ExtensionIcon.svelte'
-  import { resolvedCover } from '$lib/core/cover/coverResolver'
-  import type { Manga, Chapter } from '$lib/types'
-  import type { Folder } from '$lib/server-adapters/types'
-  import { t, type MessageKey } from '$lib/i18n/index.svelte'
+  import { page }          from '$app/state'
+  import Thumbnail         from '#lib/components/shared/manga/Thumbnail.svelte'
+  import ExtensionIcon     from '#lib/components/extensions/ExtensionIcon.svelte'
+  import { resolvedCover } from '#lib/core/cover/coverResolver.ts'
+  import type { Manga, Chapter } from '#lib/types/index.ts'
+  import type { Folder } from '#lib/server-adapters/types.ts'
+  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
-  import { seriesState }                                        from '$lib/state/series.svelte'
-  import { setPreviewManga }                                    from '$lib/state/series.svelte'
+  import { seriesState }                                        from '#lib/state/series.svelte.ts'
+  import { setPreviewManga }                                    from '#lib/state/series.svelte.ts'
 
   interface ContinueChapter {
     chapter:    Chapter
@@ -96,10 +95,10 @@
   )
 
   function goBack() {
-    const currentUrl = get(page).url.pathname
+    const currentUrl = page.url.pathname
     history.back()
     setTimeout(() => {
-      if (get(page).url.pathname === currentUrl) goto('/library')
+      if (page.url.pathname === currentUrl) goto('/library')
     }, 100)
   }
 </script>

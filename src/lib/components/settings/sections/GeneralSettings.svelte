@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { settingsState, updateSettings } from '$lib/state/settings.svelte'
-  import { platformService } from '$lib/platform-service'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { platformService } from '#lib/platform-service/index.ts'
 
-  import { selectPortal as _defaultPortal } from '$lib/core/ui/selectPortal'
+  import { selectPortal as _defaultPortal } from '#lib/core/ui/selectPortal.ts'
   import type { Action } from 'svelte/action'
-  import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '$lib/core/lang'
-  import { t, setLocale, resolveLocale, localeName, LOCALES, SYSTEM_LOCALE, type MessageKey } from '$lib/i18n/index.svelte'
+  import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '#lib/core/lang.ts'
+  import { t, setLocale, resolveLocale, localeName, LOCALES, SYSTEM_LOCALE, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
     selectOpen:      string | null

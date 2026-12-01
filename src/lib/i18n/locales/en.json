@@ -597,7 +597,11 @@
         "backupIntervalHours": "Backup interval (hours)",
         "backupRetentionCount": "Backups kept",
         "contentFilterLevel": "Content filter level",
-        "mangaDownloadFormat": "Manga download format"
+        "mangaDownloadFormat": "Manga download format",
+        "webuiEnabled": "Serve the WebUI",
+        "webuiAutoUpdate": "Keep it updated",
+        "webuiDir": "Custom WebUI folder",
+        "webuiReleaseRepo": "WebUI release repo"
       },
       "groups": {
         "cloudflare": "Cloudflare",
@@ -605,7 +609,8 @@
         "integrations": "Integrations",
         "directories": "Directories",
         "sandbox": "Sandbox",
-        "diagnostics": "Diagnostics"
+        "diagnostics": "Diagnostics",
+        "webui": "WebUI"
       },
       "solverModes": {
         "disabled": "Disabled",
@@ -617,7 +622,8 @@
         "cloudflareSolverUrl": "Only used in External mode.",
         "idleTimeoutMinutes": "0 disables the idle timeout.",
         "trackerPollHours": "0 disables background tracker polling.",
-        "metadataBackfill": "Re-scans the library for missing metadata on startup."
+        "metadataBackfill": "Re-scans the library for missing metadata on startup.",
+        "webuiEnabled": "Lets any browser use this server at its address. Tsunagu downloads the Moku WebUI and keeps it up to date."
       },
       "pinnedInToml": "Pinned in tsunagu.toml",
       "restartToApply": "Restart the server to apply",
@@ -629,7 +635,19 @@
       "solverRunning": "Running · ~230 MB",
       "solverInstalled": "Installed · ~230 MB",
       "advancedTitle": "Advanced",
-      "readOnlyTitle": "Read-only"
+      "readOnlyTitle": "Read-only",
+      "webui": {
+        "downloading": "Downloading the WebUI…",
+        "serving": "Serving Moku WebUI {{version}}",
+        "servingCustom": "Serving your own WebUI build",
+        "waiting": "Setting up the WebUI…",
+        "updateAvailable": "{{version}} is available",
+        "open": "Open",
+        "checkForUpdates": "Check for updates",
+        "upToDate": "The WebUI is up to date",
+        "updated": "Updated the WebUI to {{version}}",
+        "failedTitle": "WebUI update failed"
+      }
     },
     "content": {
       "levelStrict": "Strict",

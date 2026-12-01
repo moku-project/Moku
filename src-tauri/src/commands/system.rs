@@ -85,7 +85,7 @@ pub fn exit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_system_fonts() -> Vec<String> {
     use font_kit::source::SystemSource;
     let mut families = SystemSource::new().all_families().unwrap_or_default();

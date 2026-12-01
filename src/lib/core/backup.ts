@@ -19,7 +19,7 @@ export async function exportAppData(): Promise<void> {
 }
 
 export async function importAppData(): Promise<void> {
-  const raw: number[] = await invoke("import_app_data");
+  const raw = await invoke<ArrayBuffer>("import_app_data");
   const files = parseZip(new Uint8Array(raw));
 
   const decode = (name: string) => {

@@ -6,7 +6,7 @@ use tauri::Manager;
 use tauri_plugin_store::StoreExt;
 use walkdir::WalkDir;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn load_store(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
     let store = app
         .store(format!("{}.json", key))
@@ -15,7 +15,7 @@ pub fn load_store(app: tauri::AppHandle, key: String) -> Result<Option<String>, 
     Ok(value.map(|v| v.to_string()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_store(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
     let store = app
         .store(format!("{}.json", key))
@@ -25,7 +25,7 @@ pub fn save_store(app: tauri::AppHandle, key: String, value: String) -> Result<(
     store.save().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn store_credential(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
     let store = app.store("credentials.json").map_err(|e| e.to_string())?;
     if value.is_empty() {
@@ -36,7 +36,7 @@ pub fn store_credential(app: tauri::AppHandle, key: String, value: String) -> Re
     store.save().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_credential(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
     let store = app.store("credentials.json").map_err(|e| e.to_string())?;
     Ok(store
@@ -117,7 +117,7 @@ pub fn check_path_exists(path: String) -> bool {
     std::path::Path::new(path.trim()).is_dir()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_directory(path: String) -> Result<(), String> {
     std::fs::create_dir_all(path.trim()).map_err(|e| e.to_string())
 }

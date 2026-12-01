@@ -85,6 +85,10 @@ export interface PlatformAdapter {
   pickFile(extensions?: string[]):         Promise<string | null>
   importMihonBackupFile():                 Promise<Uint8Array | null>
   pickExtensionFile():                     Promise<{ name: string; bytes: Uint8Array } | null>
+  /** Saves an app-data backup zip; false when the user cancels. */
+  saveAppBackup(name: string, bytes: Uint8Array): Promise<boolean>
+  /** Reads an app-data backup zip the user picks; null when they cancel. */
+  openAppBackup():                         Promise<Uint8Array | null>
   pickImportPaths(directory: boolean):     Promise<string[]>
   checkPathExists(path: string):           Promise<boolean>
   createDirectory(path: string):           Promise<void>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import { settingsState } from "#lib/state/settings.svelte.ts";
+  import { baseUrl }       from "#lib/server-adapters/tsunagu/gql.ts";
   import { getBlobUrl }    from "#lib/core/cache/imageCache.ts";
   import { appState } from "#lib/state/app.svelte.ts";
   import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
@@ -47,10 +47,6 @@
     contentType === "ANIME" ? FilmSlate : contentType === "NOVEL" ? BookOpenText : ImageSquare,
   );
 
-  function getServerUrl(): string {
-    const url = settingsState.settings.serverUrl;
-    return typeof url === "string" && url.trim() ? url.replace(/\/$/, "") : "http://localhost:6007";
-  }
 
   function coverKey(url: string): string | null {
     if (id != null) return String(id);
@@ -68,7 +64,7 @@
 
   function plainThumbUrl(path: string | null | undefined): string {
     if (!path) return "";
-    const base = path.startsWith("http") ? path : `${getServerUrl()}${path}`;
+    const base = path.startsWith("http") ? path : `${baseUrl()}${path}`;
     return withBust(base);
   }
 
@@ -85,7 +81,7 @@
     if (!_isAuth || !_src) { blobUrl = ""; return; }
 
     const myId    = ++reqId;
-    const bareUrl = _src.startsWith("http") ? _src : `${getServerUrl()}${_src}`;
+    const bareUrl = _src.startsWith("http") ? _src : `${baseUrl()}${_src}`;
     getBlobUrl(withBust(bareUrl), _priority)
       .then(u  => { if (myId === reqId) blobUrl = u; })
       .catch(() => { if (myId === reqId) blobUrl = ""; });

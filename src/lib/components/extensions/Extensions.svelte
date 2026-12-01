@@ -75,7 +75,6 @@
   let installing     = $state(false);
   let installError   = $state<string | null>(null);
   let installSuccess = $state(false);
-  const canPickFile  = platformService.isSupported("filesystem");
 
   let repos        = $state<string[]>([]);
   let reposLoading = $state(false);
@@ -423,9 +422,7 @@
         <div class="panel-header">
           <span class="panel-title-wrap"><span class="panel-title">{t("extensions.install.title")}</span></span>
         </div>
-        {#if canPickFile}
-          <p class="panel-hint">{t("extensions.install.hint")}</p>
-        {/if}
+        <p class="panel-hint">{t("extensions.install.hint")}</p>
         <div class="ext-row">
           <input
             class="ext-input" class:error={installError}
@@ -441,11 +438,9 @@
             {:else if installSuccess}<Check size={13} weight="bold" /> {t("common.done")}
             {:else}{t("common.install")}{/if}
           </button>
-          {#if canPickFile}
-            <button class="install-btn" onclick={installFile} disabled={installing} title={t("extensions.install.fromFile")}>
-              <FileArrowUp size={13} weight="light" /> {t("extensions.install.file")}
-            </button>
-          {/if}
+          <button class="install-btn" onclick={installFile} disabled={installing} title={t("extensions.install.fromFile")}>
+            <FileArrowUp size={13} weight="light" /> {t("extensions.install.file")}
+          </button>
         </div>
         {#if installError}<div class="panel-error">{installError}</div>{/if}
       </div>

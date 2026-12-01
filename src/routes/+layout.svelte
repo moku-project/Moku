@@ -293,7 +293,7 @@
 		windowsHelloEnabled={settingsState.settings.appLockWindowsHello ?? false}
 		errorMessage={boot.errorMessage}
 		errorLog={boot.errorLog}
-		serverUrl={settingsState.settings.serverUrl ?? ''}
+		serverUrl={appState.serverUrl}
 		autoStart={settingsState.settings.serverAutoStart ?? true}
 		{authBusy}
 		{authError}

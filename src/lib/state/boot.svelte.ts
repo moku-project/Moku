@@ -3,6 +3,7 @@ import { initPlatformService, platformService } from '#lib/platform-service/inde
 import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
 import { appState } from '#lib/state/app.svelte.ts'
 import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
 import { AuthRequiredError } from '#lib/graphql/client.ts'
 import { loadPersistedToken, setAuthToken } from '#lib/state/auth.svelte.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
@@ -97,8 +98,18 @@ async function pingServer(): Promise<boolean> {
 let platformAdapter: ReturnType<typeof detectAdapter> | null = null
 
 let liveServerUrl: string | null = null
+
+// The WebUI is normally served by Tsunagu itself, so its API lives on the page's own origin. The
+// saved default can't tell "never chosen" from "chose localhost", so on the web it counts as unset.
+function servedByTsunagu(): boolean {
+	return appState.platform === 'web' && !import.meta.env.DEV && /^https?:$/.test(location.protocol)
+}
+
 function resolvedServerUrl(): string {
-	return liveServerUrl ?? settingsState.settings.serverUrl ?? 'http://127.0.0.1:6007'
+	if (liveServerUrl) return liveServerUrl
+	const saved = settingsState.settings.serverUrl?.trim()
+	if (servedByTsunagu() && (!saved || saved === DEFAULT_SETTINGS.serverUrl)) return location.origin
+	return saved || 'http://127.0.0.1:6007'
 }
 
 export function registerPlatformAdapter(): void {

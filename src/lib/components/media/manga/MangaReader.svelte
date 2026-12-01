@@ -14,6 +14,7 @@
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
+  import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { revokeBlobUrl, cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
   import type { ReaderSettings }                             from "#lib/state/mangaReader.svelte.ts";
@@ -648,7 +649,7 @@
       const nextMediaId = readerState.activeManga?.mediaId ?? readerState.activeManga?.libraryEntryId ?? next.mangaId;
       const nextContentUrls = (count: number) =>
         Array.from({ length: count }, (_, i) =>
-          `${settingsState.settings.serverUrl ?? ''}/content/${nextMediaId}/${next.id}/pages/${i + 1}`);
+          `${baseUrl()}/content/${nextMediaId}/${next.id}/pages/${i + 1}`);
       const nextUrls =
         next.downloaded && next.pageCount && next.pageCount > 0
           ? Promise.resolve(nextContentUrls(next.pageCount))

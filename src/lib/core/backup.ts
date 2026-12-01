@@ -5,6 +5,7 @@ import {
 } from "#lib/core/persistence/persist.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 import { flushSettings } from "#lib/state/settings.svelte.ts";
+import { platformService } from "#lib/platform-service/index.ts";
 
 // History, stats and resume points live on the server and are backed up with it, so only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {
@@ -13,14 +14,17 @@ async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[
   return [{ name: "settings.json", bytes: new TextEncoder().encode(JSON.stringify(settings)) }];
 }
 
-export async function exportAppData(): Promise<void> {
+/** Saves a backup of Moku's own settings; false when the user cancels. */
+export async function exportAppData(): Promise<boolean> {
   const zip = buildZip(await collectStoreFiles());
-  await invoke("export_app_data", { bytes: Array.from(zip) });
+  return platformService.saveAppBackup(`moku-backup-${Math.floor(Date.now() / 1000)}.zip`, zip);
 }
 
-export async function importAppData(): Promise<void> {
-  const raw = await invoke<ArrayBuffer>("import_app_data");
-  const files = parseZip(new Uint8Array(raw));
+/** Restores a settings backup, then restarts Moku to load it; false when the user cancels. */
+export async function importAppData(): Promise<boolean> {
+  const raw = await platformService.openAppBackup();
+  if (!raw) return false;
+  const files = parseZip(raw);
 
   const decode = (name: string) => {
     const bytes = files.get(name);
@@ -43,8 +47,14 @@ export async function importAppData(): Promise<void> {
     l ? saveLibrary(migrateLibrary(l, libraryVersion(l))) : Promise.resolve(),
   ]);
 
-  await showExitModal();
-  invoke("exit_app");
+  // The desktop app closes so it starts fresh with the restored files; a page just reloads.
+  if (platformService.isSupported("native-window")) {
+    await showExitModal();
+    await platformService.exitApp();
+  } else {
+    await platformService.restartApp();
+  }
+  return true;
 }
 
 export async function autoBackupAppData(): Promise<void> {

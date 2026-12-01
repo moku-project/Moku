@@ -1,6 +1,7 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { platformService } from '#lib/platform-service/index.ts'
+  import { appState } from '#lib/state/app.svelte.ts'
 
   import { selectPortal as _defaultPortal } from '#lib/core/ui/selectPortal.ts'
   import type { Action } from 'svelte/action'
@@ -123,7 +124,7 @@
           <span class="s-label">{t('settings.general.serverUrl')}</span>
           <span class="s-desc">{t('settings.general.serverUrlDesc')}</span>
         </div>
-        <input class="s-input" value={settingsState.settings.serverUrl ?? 'http://localhost:6007'}
+        <input class="s-input" value={appState.serverUrl}
           oninput={(e) => updateSettings({ serverUrl: e.currentTarget.value })}
           placeholder="http://localhost:6007" spellcheck="false" />
       </div>

@@ -3,7 +3,7 @@
   import { untrack } from 'svelte'
   import { platformService } from '#lib/platform-service/index.ts'
   import { addToast as toast } from '#lib/state/notifications.svelte.ts'
-  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { settingsState, updateSettings, flushSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
   import { loadBackups, saveBackups, saveSettings } from '#lib/core/persistence/persist.ts'
   import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
@@ -114,6 +114,7 @@
           break
         case 'moku-settings':
           localStorage.clear()
+          await flushSettings()
           await saveSettings({ settings: DEFAULT_SETTINGS, storeVersion: 2 })
           patchReset(key, { state: 'done' })
           await showExitCountdown()

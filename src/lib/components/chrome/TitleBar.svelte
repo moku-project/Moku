@@ -4,7 +4,7 @@
   import { platform } from '@tauri-apps/plugin-os'
   import { invoke } from '@tauri-apps/api/core'
   import { listen } from '@tauri-apps/api/event'
-  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { settingsState, updateSettings, flushSettings } from '#lib/state/settings.svelte.ts'
   import { chromeState } from '#lib/state/chrome.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { mediaViewState } from '#lib/state/mediaView.svelte.ts'
@@ -86,6 +86,7 @@
 
   async function doQuit() {
     await historyState.flush().catch(console.error)
+    await flushSettings().catch(console.error)
     await invoke('exit_app')
   }
 

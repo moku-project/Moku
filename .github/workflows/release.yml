@@ -34,12 +34,13 @@ jobs:
           sed -i "s/moku = \"[^\"]*\"/moku = \"$V\"/"             nix/versions.nix
           sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$V\"/"  src-tauri/tauri.conf.json
           sed -i "0,/^version = \"[^\"]*\"/s//version = \"$V\"/"   src-tauri/Cargo.toml
+          sed -i "0,/\"version\": \"[^\"]*\"/s//\"version\": \"$V\"/" package.json
           sed -i "s/^pkgver=.*/pkgver=$V/;s/^pkgrel=.*/pkgrel=1/"  packaging/moku/PKGBUILD
           if [ -n "$T" ]; then
             sed -i "s/tsunagu = \"[^\"]*\"/tsunagu = \"$T\"/"      nix/versions.nix
             sed -i "s/'tsunagu>=[^']*'/'tsunagu>=$T'/"             packaging/moku/PKGBUILD
           fi
-          (cd src-tauri && cargo generate-lockfile)
+          (cd src-tauri && cargo update --workspace)
 
       - name: Commit, tag, push
         run: |
@@ -110,7 +111,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - uses: pnpm/action-setup@v4
-        with: { version: 10 }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -178,7 +178,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - uses: pnpm/action-setup@v4
-        with: { version: 10 }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -278,7 +277,6 @@ jobs:
           sudo docker image prune -af || true
 
       - uses: pnpm/action-setup@v4
-        with: { version: 10 }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -383,7 +381,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: src-tauri }
       - uses: pnpm/action-setup@v4
-        with: { version: 10 }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -462,3 +459,33 @@ jobs:
           [ -n "$APPIMAGE" ] || { echo "no AppImage produced"; exit 1; }
           cp "$APPIMAGE" "Moku-${V}-${{ matrix.arch }}.AppImage"
           gh release upload "v$V" "Moku-${V}-${{ matrix.arch }}.AppImage" --clobber
+
+  webui:
+    name: WebUI
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ inputs.version }}
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:static
+
+      # Tsunagu serves this from its webui_dir; packages unzip it there.
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          V="${{ inputs.version }}"
+          (cd dist && zip -qr "../moku-webui-$V.zip" .)
+          gh release upload "v$V" "moku-webui-$V.zip" --clobber

@@ -115,12 +115,21 @@
 
           scripts = import ./nix/scripts.nix { inherit pkgs rustToolchain version versions; };
 
+          webui = import ./nix/webui.nix { inherit pkgs version versions src; };
+
+          # Tsunagu serving this WebUI at /. withWebUI only exists in Tsunagu with WebUI support, so
+          # an older pin simply goes without the package.
+          tsunagu = inputs.tsunagu.packages.${system}.default;
+          tsunaguWithWebUI = lib.optionalAttrs (tsunagu ? withWebUI) {
+            tsunagu-webui = tsunagu.withWebUI webui;
+          };
+
         in
         {
           packages = {
-            inherit moku;
+            inherit moku webui;
             default = moku;
-          };
+          } // tsunaguWithWebUI;
 
           apps = {
             default = { type = "app"; program = "${moku}/bin/moku"; };

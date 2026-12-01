@@ -288,7 +288,7 @@
   }
   .cover-btn:hover:not(:disabled) { filter: brightness(0.85); }
   .cover-btn:disabled { cursor: default; }
-  :global(.cover) {
+  :where(.cover-btn) :global(.cover) {
     display: block;
     position: absolute; inset: 0;
     width: 100%; height: 100%; object-fit: cover;
@@ -323,7 +323,7 @@
     background: var(--bg-raised); color: var(--text-faint); border: 1px solid var(--border-dim);
     text-transform: none; letter-spacing: var(--tracking-normal);
   }
-  :global(.badge-source-icon) { width: 12px; height: 12px; border-radius: 2px; object-fit: cover; }
+  :where(.badge-source) :global(.badge-source-icon) { width: 12px; height: 12px; border-radius: 2px; object-fit: cover; }
 
   .alttitles-section { display: flex; flex-direction: column; gap: var(--sp-1); }
   .row-toggle {

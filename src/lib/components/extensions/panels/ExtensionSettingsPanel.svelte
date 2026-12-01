@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { X, CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
@@ -17,7 +18,7 @@
 
   let { extensionName, iconUrl, sources, onClose }: Props = $props();
 
-  let activeIndex = $state(sources.length === 1 ? 0 : -1);
+  let activeIndex = $state(untrack(() => sources.length === 1 ? 0 : -1));
   let prefs        = $state<SourcePreference[]>([]);
   let loading      = $state(false);
   let loadError    = $state<string | null>(null);
@@ -133,8 +134,8 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="backdrop" class:backdrop-out={closing} role="dialog" aria-modal="true" onmousedown={onBackdrop}>
-  <aside class="panel" class:panel-out={closing}>
+<div class="backdrop" class:backdrop-out={closing} role="presentation" onmousedown={onBackdrop}>
+  <div class="panel" class:panel-out={closing} role="dialog" aria-modal="true" aria-label={extensionName}>
 
     <div class="panel-header">
       <div class="ext-identity">
@@ -276,7 +277,7 @@
                       {#if summary}<span class="pref-summary">{summary}</span>{/if}
                     </div>
                     <div class="edit-row">
-                      <input class="edit-input" bind:value={editValue} disabled={isSaving} autofocus
+                      <input class="edit-input" bind:value={editValue} disabled={isSaving} {@attach (el) => el.focus()}
                         onkeydown={(e) => { if (e.key === "Enter") submitEdit(pref.key); if (e.key === "Escape") editKey = null; }} />
                       <button class="action-dim" onclick={() => editKey = null}>{t("common.cancel")}</button>
                       <button class="action-btn" onclick={() => submitEdit(pref.key)} disabled={isSaving}>
@@ -330,7 +331,7 @@
       </div>
     {/if}
 
-  </aside>
+  </div>
 </div>
 
 <style>
@@ -369,7 +370,7 @@
     flex-shrink: 0;
   }
   .ext-identity { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
-  :global(.ext-icon) {
+  :where(.ext-identity) :global(.ext-icon) {
     width: 26px; height: 26px;
     border-radius: var(--radius-md); object-fit: cover;
     flex-shrink: 0; background: var(--bg-raised);
@@ -435,7 +436,7 @@
     font-weight: var(--weight-medium);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  :global(.picker-caret) { color: var(--text-faint); flex-shrink: 0; }
+  :where(.picker-row) :global(.picker-caret) { color: var(--text-faint); flex-shrink: 0; }
 
   .prefs-body { flex: 1; overflow-y: auto; }
   .center-state {

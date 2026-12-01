@@ -209,10 +209,10 @@
   <div
     class="modal-backdrop"
     role="presentation"
-    onclick={() => confirmDelete = null}
+    onclick={(e) => e.target === e.currentTarget && (confirmDelete = null)}
     onkeydown={(e) => e.key === 'Escape' && (confirmDelete = null)}
   >
-    <div class="modal-card" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
+    <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <span class="modal-title">{t('recent.history.clearConfirmTitle')}</span>
       </div>
@@ -295,7 +295,7 @@
   .expand-btn.expanded { color: var(--accent-fg); }
 
   .thumb-wrap { position: relative; flex-shrink: 0; }
-  :global(.thumb) { width: 38px; height: 54px; object-fit: cover; display: block; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); }
+  :where(.thumb-wrap) :global(.thumb) { width: 38px; height: 54px; object-fit: cover; display: block; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); }
   .session-count {
     position: absolute; bottom: -4px; right: -6px;
     background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);

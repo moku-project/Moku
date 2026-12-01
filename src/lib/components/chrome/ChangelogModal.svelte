@@ -63,7 +63,7 @@
 
 {#if appState.changelogVisible && appState.changelogEntry && columns}
   {@const entry = appState.changelogEntry}
-  <div class="scrim" onclick={dismissChangelog}></div>
+  <div class="scrim" role="presentation" onclick={dismissChangelog}></div>
   <div class="card-wrap">
     <div class="card" role="dialog" aria-modal="true" aria-label={t('chrome.changelog.dialogLabel')}>
       <button class="close" onclick={dismissChangelog} aria-label={t('common.close')}>

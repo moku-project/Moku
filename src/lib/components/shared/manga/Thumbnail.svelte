@@ -115,7 +115,7 @@
     color: var(--text-faint);
   }
 
-  :global(img.cover) {
+  :global(:is(img, div).cover) {
     display: block;
     width: 100%;
     height: 100%;

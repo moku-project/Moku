@@ -139,8 +139,7 @@
   onclick={(e) => { if (e.target === e.currentTarget) onClose() }}
   onkeydown={(e) => e.key === 'Escape' && onClose()}>
 
-  <div class="br-shell" role="dialog" aria-label={t('settings.bugReport.dialogLabel')}
-    onclick={(e) => e.stopPropagation()}
+  <div class="br-shell" role="dialog" tabindex="-1" aria-label={t('settings.bugReport.dialogLabel')}
     onkeydown={(e) => e.stopPropagation()}>
 
     <header class="br-header">

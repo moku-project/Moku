@@ -117,7 +117,7 @@
     transition: background var(--t-fast);
   }
   .list-row:hover { background: var(--bg-raised); }
-  :global(.row-thumb) {
+  :where(.list-row) :global(.row-thumb) {
     height: 50px; width: 35px; aspect-ratio: 1/1.42;
     border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0;
     border: 1px solid var(--border-dim); background: var(--bg-raised); display: block;

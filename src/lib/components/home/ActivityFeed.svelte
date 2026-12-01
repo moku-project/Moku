@@ -93,7 +93,7 @@
   .row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
   .row:hover .row-play { opacity: 1; }
 
-  :global(.row-thumb) {
+  :where(.row) :global(.row-thumb) {
     width: 33px; height: 48px; border-radius: var(--radius-sm);
     object-fit: cover; flex-shrink: 0; border: 1px solid var(--border-dim);
   }

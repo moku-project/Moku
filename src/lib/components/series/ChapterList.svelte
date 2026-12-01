@@ -240,8 +240,8 @@
   .ch-meta  { display: flex; align-items: center; gap: var(--sp-2); }
   .ch-meta-item { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .ch-right { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
-  :global(.read-icon)    { color: var(--text-faint); }
-  :global(.enqueue-icon) { color: var(--text-faint); }
+  :where(.ch-right) :global(.read-icon)    { color: var(--text-faint); }
+  :where(.ch-right) :global(.enqueue-icon) { color: var(--text-faint); }
 
   .dl-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); color: var(--text-faint); transition: color var(--t-base), background var(--t-base); }
   .dl-btn:hover { color: var(--text-muted); background: var(--bg-overlay); }
@@ -249,7 +249,7 @@
   .dl-btn-delete:hover { background: var(--color-error-bg) !important; }
 
   .ch-dl-wrap { display: flex; align-items: center; gap: var(--sp-1); }
-  :global(.ch-dl-icon) { color: var(--text-faint); }
+  :where(.ch-right) :global(.ch-dl-icon) { color: var(--text-faint); }
 
   .ch-check {
     display: flex; align-items: center; justify-content: center;

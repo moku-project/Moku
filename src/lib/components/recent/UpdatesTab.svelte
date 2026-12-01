@@ -94,6 +94,20 @@
   }
 </script>
 
+{#snippet dlControl(item: RecentUpdate)}
+  {#if enqueueing.has(item.id)}
+    <CircleNotch size={14} weight="light" class="anim-spin" />
+  {:else if item.downloaded}
+    <button class="dl-btn dl-btn-delete" onclick={() => onDeleteDownload(item)} title={t('recent.updates.deleteDownload')}>
+      <Trash size={13} weight="light" />
+    </button>
+  {:else}
+    <button class="dl-btn" onclick={() => onEnqueue(item)} title={t('recent.updates.download')}>
+      <Download size={13} weight="light" />
+    </button>
+  {/if}
+{/snippet}
+
 <div class="root">
   <div class="bar-wrap">
     <div class="status-bar">
@@ -202,17 +216,6 @@
                       {/if}
                     </div>
                     <div class="row-end">
-                      {#if enqueueing.has(item.id)}
-                        <CircleNotch size={14} weight="light" class="anim-spin" />
-                      {:else if item.downloaded}
-                        <button class="dl-btn dl-btn-delete" onclick={(e) => { e.stopPropagation(); onDeleteDownload(item) }} title={t('recent.updates.deleteDownload')}>
-                          <Trash size={13} weight="light" />
-                        </button>
-                      {:else}
-                        <button class="dl-btn" onclick={(e) => { e.stopPropagation(); onEnqueue(item) }} title={t('recent.updates.download')}>
-                          <Download size={13} weight="light" />
-                        </button>
-                      {/if}
                       {#if openingId === item.id}
                         <CircleNotch size={14} weight="light" class="anim-spin" />
                       {:else}
@@ -220,6 +223,7 @@
                       {/if}
                     </div>
                   </button>
+                  <div class="row-dl">{@render dlControl(item)}</div>
                 </div>
 
               {:else}
@@ -277,17 +281,6 @@
                               {/if}
                             </div>
                             <div class="row-end">
-                              {#if enqueueing.has(item.id)}
-                                <CircleNotch size={14} weight="light" class="anim-spin" />
-                              {:else if item.downloaded}
-                                <button class="dl-btn dl-btn-delete" onclick={(e) => { e.stopPropagation(); onDeleteDownload(item) }} title={t('recent.updates.deleteDownload')}>
-                                  <Trash size={13} weight="light" />
-                                </button>
-                              {:else}
-                                <button class="dl-btn" onclick={(e) => { e.stopPropagation(); onEnqueue(item) }} title={t('recent.updates.download')}>
-                                  <Download size={13} weight="light" />
-                                </button>
-                              {/if}
                               {#if openingId === item.id}
                                 <CircleNotch size={14} weight="light" class="anim-spin" />
                               {:else}
@@ -295,6 +288,7 @@
                               {/if}
                             </div>
                           </button>
+                          <div class="row-dl">{@render dlControl(item)}</div>
                         </div>
                       {/each}
                     </div>
@@ -381,7 +375,7 @@
     background: none; border: none; cursor: pointer;
     display: flex; align-items: center;
   }
-  :global(.thumb) { width: 100%; aspect-ratio: 2/3; display: block; object-fit: cover; border-radius: var(--radius-sm); }
+  :where(.thumb-btn) :global(.thumb) { width: 100%; aspect-ratio: 2/3; display: block; object-fit: cover; border-radius: var(--radius-sm); }
 
   .info-btn {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-3);
@@ -402,6 +396,7 @@
     background: var(--color-success, #22c55e); flex-shrink: 0;
   }
   .row-end { color: var(--text-faint); display: flex; align-items: center; gap: var(--sp-1); justify-content: center; flex-shrink: 0; }
+  .row-dl  { display: flex; align-items: center; flex-shrink: 0; padding-right: var(--sp-2); }
 
   .dl-btn {
     display: flex; align-items: center; justify-content: center;

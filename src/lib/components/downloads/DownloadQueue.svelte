@@ -168,6 +168,8 @@
         <div
           class="series-card"
           class:is-downloading={group.isDownloading}
+          role="group"
+          aria-label={group.mangaTitle}
           oncontextmenu={(e) => openSeriesCtx(e, group)}
         >
           <button
@@ -252,10 +254,10 @@
   <div
     class="modal-backdrop"
     role="presentation"
-    onclick={() => confirmDeleteSeries = null}
+    onclick={(e) => e.target === e.currentTarget && (confirmDeleteSeries = null)}
     onkeydown={(e) => e.key === 'Escape' && (confirmDeleteSeries = null)}
   >
-    <div class="modal-card" role="dialog" aria-modal="true" onclick={(e) => e.stopPropagation()}>
+    <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <span class="modal-title">{t("downloads.removeSeriesConfirmTitle")}</span>
       </div>
@@ -314,7 +316,7 @@
   .expand-btn.expanded { color: var(--accent-fg); }
 
   .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim); }
-  :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
 
   .series-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .series-title-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }

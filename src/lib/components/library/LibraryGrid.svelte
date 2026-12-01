@@ -1,5 +1,6 @@
 <script lang="ts">
   import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
+  import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import TrackerLogo from '#lib/components/tracking/TrackerLogo.svelte'
   import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
@@ -182,11 +183,12 @@
     {#each renderedItems as m (m.id)}
       {@const isSelected  = selected.has(m.id)}
       {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-        <button
+        <div role="button" tabindex="0"
           class="row"
           class:row-selected={isSelected}
           class:select-mode={selectMode}
           onclick={(e) => onCardClick(e, m)}
+          onkeydown={pressOnKey}
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="thumb" class:cover-contain={!cropCovers}>
@@ -219,7 +221,7 @@
               </div>
             </div>
           {/if}
-        </button>
+        </div>
       {/each}
     </div>
     {#if hasMore}
@@ -230,12 +232,13 @@
     {#each renderedItems as m (m.id)}
       {@const isSelected  = selected.has(m.id)}
       {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-        <button
+        <div role="button" tabindex="0"
           class="card"
           class:card-selected={isSelected}
           class:select-mode={selectMode}
           class:stats-always={statsAlways}
           onclick={(e) => onCardClick(e, m)}
+          onkeydown={pressOnKey}
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
@@ -283,7 +286,7 @@
             {/if}
           </div>
           <p class="title">{m.title}</p>
-        </button>
+        </div>
       {/each}
     </div>
     {#if hasMore}
@@ -386,7 +389,7 @@
     width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden;
     background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim);
   }
-  :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
+  :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
   .thumb.cover-contain :global(.thumb-img) { object-fit: contain; }
 
   .info { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-width: 0; }
@@ -427,7 +430,7 @@
     border: 1px solid color-mix(in srgb, #fff 12%, transparent);
   }
 
-  :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cover-contain :global(.cover) { object-fit: contain; }
 
   .badges {

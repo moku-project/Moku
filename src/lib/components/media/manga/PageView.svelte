@@ -638,8 +638,8 @@
       readerState.inspectPanY  = panY;
     },
     getPinch:        () => pinch,
-    onSwipe,
-    onWheelNav:      onWheel,
+    onSwipe:         (forward) => onSwipe(forward),
+    onWheelNav:      (e) => onWheel(e),
     getStrip:        () => stripRef,
   });
 

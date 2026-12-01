@@ -11,6 +11,7 @@
   import { clearBlobCache } from '#lib/core/cache/imageCache.ts'
   import { cache as queryCache } from '#lib/core/cache/queryCache.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+  import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
   import { authHeaders } from '#lib/state/auth.svelte.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -450,10 +451,7 @@
     } finally { importingMihon = null }
   }
 
-  function getServerUrl(): string {
-    const url = settingsState.settings.serverUrl
-    return typeof url === 'string' && url.trim() ? url.replace(/\/$/, '') : 'http://localhost:6007'
-  }
+  const getServerUrl = baseUrl
 
   async function importBackupFile() {
     if (importingFile) return
@@ -507,11 +505,10 @@
   async function handleExportAppData() {
     appDataExporting = true; appDataError = null; appDataMsg = null
     try {
-      await exportAppData()
+      if (!await exportAppData()) return
       appDataMsg = t('settings.storage.backupSaved')
       setTimeout(() => appDataMsg = null, 3000)
     } catch (e: any) {
-      if (String(e).includes('Cancelled')) return
       appDataError = e?.message ?? String(e)
     } finally { appDataExporting = false }
   }
@@ -519,9 +516,9 @@
   async function handleImportAppData() {
     appDataImporting = true; appDataError = null; appDataMsg = null
     try {
-      await importAppData()
+      // On success Moku restarts, so the button stays busy until it does.
+      if (!await importAppData()) appDataImporting = false
     } catch (e: any) {
-      if (String(e).includes('Cancelled')) { appDataImporting = false; return }
       appDataError = e?.message ?? String(e)
       appDataImporting = false
     }
@@ -904,7 +901,7 @@
               <span class="s-desc">{fmtBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
             </div>
             <div class="s-btn-row">
-              <button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>
+              {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
               <button class="s-btn s-btn-danger" disabled={deletingBk === b.name} onclick={() => deleteDbBackup(b.name)}>
                 {deletingBk === b.name ? '…' : t('common.delete')}
               </button>
@@ -927,11 +924,9 @@
             <span class="s-label">{t('settings.storage.importBackup')}</span>
             <span class="s-desc">{importPick[0]}<span style="font-family:monospace">.tachibk</span>{importPick[1]}</span>
           </div>
-          {#if supportsFilesystem}
-            <button class="s-btn s-btn-accent" disabled={importingFile} onclick={importBackupFile}>
-              {importingFile ? t('settings.storage.importing') : t('settings.storage.importFile')}
-            </button>
-          {/if}
+          <button class="s-btn s-btn-accent" disabled={importingFile} onclick={importBackupFile}>
+            {importingFile ? t('settings.storage.importing') : t('settings.storage.importFile')}
+          </button>
         </div>
 
         {#each dbBackups.filter(b => b.kind === 'mihon') as b (b.name)}
@@ -941,7 +936,7 @@
               <span class="s-desc">{fmtBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
             </div>
             <div class="s-btn-row">
-              <button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>
+              {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
               <button class="s-btn s-btn-accent" disabled={importingMihon === b.name} onclick={() => importMihon(b.name)}>
                 {importingMihon === b.name ? t('settings.storage.importing') : t('settings.storage.import')}
               </button>
@@ -959,7 +954,7 @@
             <span class="s-label">{t('settings.storage.exportSettings')}</span>
             <span class="s-desc">{t('settings.storage.exportSettingsDesc')}</span>
           </div>
-          <button class="s-btn s-btn-accent" onclick={handleExportAppData} disabled={appDataExporting || !supportsFilesystem}>
+          <button class="s-btn s-btn-accent" onclick={handleExportAppData} disabled={appDataExporting}>
             {appDataExporting ? t('settings.storage.saving') : t('settings.storage.export')}
           </button>
         </div>
@@ -969,7 +964,7 @@
             <span class="s-label">{t('settings.storage.importSettings')}</span>
             <span class="s-desc">{t('settings.storage.importSettingsDesc')}</span>
           </div>
-          <button class="s-btn" onclick={handleImportAppData} disabled={appDataImporting || !supportsFilesystem}>
+          <button class="s-btn" onclick={handleImportAppData} disabled={appDataImporting}>
             {appDataImporting ? t('settings.storage.importing') : t('settings.storage.import')}
           </button>
         </div>

@@ -7,6 +7,23 @@ import type {
 
 declare const __APP_VERSION__: string
 
+/** Opens the browser's file picker; resolves null when the user cancels. */
+function pickBrowserFile(accept: string): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.addEventListener('change', () => resolve(input.files?.[0] ?? null), { once: true })
+    input.addEventListener('cancel', () => resolve(null), { once: true })
+    input.click()
+  })
+}
+
+async function pickBrowserBytes(accept: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const file = await pickBrowserFile(accept)
+  return file ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : null
+}
+
 export class WebAdapter implements PlatformAdapter {
   readonly platform: Platform = 'web'
 
@@ -52,8 +69,22 @@ export class WebAdapter implements PlatformAdapter {
   async writeFile(_path: string, _data: Uint8Array): Promise<void> {}
   async pickFolder(): Promise<string | null> { return null }
   async pickFile(_extensions?: string[]): Promise<string | null> { return null }
-  async importMihonBackupFile(): Promise<Uint8Array | null> { return null }
-  async pickExtensionFile(): Promise<{ name: string; bytes: Uint8Array } | null> { return null }
+  async importMihonBackupFile(): Promise<Uint8Array | null> {
+    return (await pickBrowserBytes('.tachibk'))?.bytes ?? null
+  }
+  async pickExtensionFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
+    return pickBrowserBytes('.apk')
+  }
+  async saveAppBackup(name: string, bytes: Uint8Array): Promise<boolean> {
+    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: name })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    return true
+  }
+  async openAppBackup(): Promise<Uint8Array | null> {
+    return (await pickBrowserBytes('.zip'))?.bytes ?? null
+  }
   async pickImportPaths(_directory: boolean): Promise<string[]> { return [] }
   async checkPathExists(_path: string): Promise<boolean> { return false }
   async createDirectory(_path: string): Promise<void> {}
@@ -95,7 +126,7 @@ export class WebAdapter implements PlatformAdapter {
   }
   async checkForAppUpdate(): Promise<AppUpdateInfo | null> { return null }
   async installAppUpdate(_tag: string): Promise<void> {}
-  async restartApp(): Promise<void> {}
+  async restartApp(): Promise<void> { location.reload() }
   async exitApp(): Promise<void> {}
   async listReleases(): Promise<ReleaseInfo[]> { return [] }
 

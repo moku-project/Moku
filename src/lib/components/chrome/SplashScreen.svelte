@@ -642,7 +642,7 @@
             {#if errorLog && onCopyLog}
               <button class="err-btn" onclick={() => { onCopyLog?.(); logCopied = true; setTimeout(() => (logCopied = false), 1500) }}>{logCopied ? t('common.copied') : t('chrome.splash.copyLog')}</button>
             {/if}
-            {#if onOpenDataDir}
+            {#if onOpenDataDir && isTauri}
               <button class="err-btn" onclick={() => onOpenDataDir?.()}>{t('chrome.splash.dataFolder')}</button>
             {/if}
             <button class="err-btn err-btn--primary" onclick={() => onBypass?.()}>{t('chrome.splash.enterApp')}</button>

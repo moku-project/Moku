@@ -1,6 +1,7 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
 import { seriesState, seriesAliases }                          from "#lib/state/series.svelte.ts";
 import { settingsState }                                       from "#lib/state/settings.svelte.ts";
+import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect } from "#lib/core/cache/pageCache.ts";
@@ -8,9 +9,7 @@ import { clearPdfChapterCache }                                from "#lib/core/c
 
 function absolutePageUrl(p: string): string {
   if (p.startsWith("http")) return p;
-  const url  = settingsState.settings.serverUrl;
-  const base = typeof url === "string" && url.trim() ? url.replace(/\/$/, "") : "http://localhost:6007";
-  return `${base}${p}`;
+  return `${baseUrl()}${p}`;
 }
 
 export function scheduleResumeDismiss() {

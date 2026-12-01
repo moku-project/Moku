@@ -1,6 +1,6 @@
 import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted } from "#lib/core/cache/imageCache.ts";
 import { isPdfPageUrl }                                              from "#lib/core/cache/pdfPageUrl.ts";
-import { settingsState }                              from "#lib/state/settings.svelte.ts";
+import { baseUrl }                                    from "#lib/server-adapters/tsunagu/gql.ts";
 
 const pageCache        = new Map<string, string[]>();
 const inflight         = new Map<string, Promise<string[]>>();
@@ -10,10 +10,7 @@ const aspectCache      = new Map<string, number>();
 // A blob the image cache evicted must not be handed out again.
 onBlobEvicted(url => resolvedUrlCache.delete(url));
 
-function getServerUrl(): string {
-  const u = settingsState.settings.serverUrl;
-  return typeof u === "string" && u.trim() ? u.replace(/\/$/, "") : "http://localhost:6007";
-}
+const getServerUrl = baseUrl;
 export { getServerUrl as pageServerUrl };
 
 async function fetchChapterPagesFromServer(_mediaId: string, chapterId: string): Promise<string[]> {

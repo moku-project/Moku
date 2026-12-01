@@ -118,6 +118,25 @@ export class TauriAdapter implements PlatformAdapter {
     }
   }
 
+  async saveAppBackup(_name: string, bytes: Uint8Array): Promise<boolean> {
+    try {
+      await invoke('export_app_data', { bytes: Array.from(bytes) })
+      return true
+    } catch (e) {
+      if (String(e).includes('Cancelled')) return false
+      throw e
+    }
+  }
+
+  async openAppBackup(): Promise<Uint8Array | null> {
+    try {
+      return new Uint8Array(await invoke<ArrayBuffer>('import_app_data'))
+    } catch (e) {
+      if (String(e).includes('Cancelled')) return null
+      throw e
+    }
+  }
+
   async pickImportPaths(directory: boolean): Promise<string[]> {
     const result = await open({ directory, multiple: true })
     if (!result) return []

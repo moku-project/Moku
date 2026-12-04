@@ -1260,7 +1260,8 @@
       "transitionTurn": "Turn",
       "zoom": "Zoom"
     },
-    "stripPageAlt": "{{chapter}} – Page {{page}}"
+    "stripPageAlt": "{{chapter}} – Page {{page}}",
+    "noPages": "This chapter has no pages right now. The source may be down, or the chapter may have been removed."
   },
   "series": {
     "actions": {

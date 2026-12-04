@@ -17,6 +17,7 @@
   import { spreadLayout, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { withServerAuth } from "#lib/core/net/serverFetch.ts";
+  import { t }              from "#lib/i18n/index.svelte.ts";
 
   export interface StripChapter {
     chapterId:   string;
@@ -63,6 +64,7 @@
     onMarkRead:       (chapterId: string) => void;
     onAppend:         () => void;
     onCrossBoundary:  (dir: 1 | -1, targetPage: number) => void;
+    onRetry?:         () => void;
   }
 
   const {
@@ -70,7 +72,7 @@
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
-    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary,
+    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry,
   }: Props = $props();
 
   let stripChunks = $state<StripChapter[]>([]);
@@ -730,7 +732,10 @@
   {/if}
 
   {#if error}
-    <div class="center-overlay"><p class="error-msg">{error}</p></div>
+    <div class="center-overlay error-overlay">
+      <p class="error-msg">{error}</p>
+      {#if onRetry}<button class="retry-btn" onclick={onRetry}>{t("common.retry")}</button>{/if}
+    </div>
   {/if}
 
   {#if style === "longstrip"}
@@ -826,4 +831,7 @@
 
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .error-msg      { color: var(--color-error); font-size: var(--text-base); }
+  .error-overlay  { flex-direction: column; gap: var(--sp-3, 12px); padding: 0 16px; text-align: center; z-index: 2; }
+  .retry-btn      { padding: 6px 16px; border-radius: var(--radius-md, 6px); border: 1px solid var(--border-strong, currentColor); background: var(--bg-raised, transparent); color: var(--text-primary); font-size: var(--text-sm); cursor: pointer; }
+  .retry-btn:hover { background: var(--bg-overlay, rgba(127,127,127,.15)); }
 </style>

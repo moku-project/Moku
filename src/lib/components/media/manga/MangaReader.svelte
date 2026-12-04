@@ -230,6 +230,12 @@
     if (forward) goNext(); else goPrev();
   }
 
+  function retryChapter() {
+    const ch = readerState.activeChapter, manga = readerState.activeManga;
+    if (!ch || !manga) return;
+    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", adjacent);
+  }
+
   function handleCloseReader() {
     readerState.closeReader();
   }
@@ -611,6 +617,7 @@
     {style} {imgCls} {effectiveWidth}
     loading={readerState.loading}
     error={readerState.error}
+    onRetry={retryChapter}
     pageReady={readerState.pageReady}
     pageGroups={readerState.pageGroups}
     {currentGroup}

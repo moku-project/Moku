@@ -56,7 +56,8 @@ export function fetchPages(
     const p = fetchChapterPagesFromServer(mediaId, chapterId)
       .then(urls => {
         if (useBlob && urls[priorityPage]) getBlobUrl(urls[priorityPage], 999);
-        pageCache.set(chapterId, urls);
+        // An empty list is usually a source hiccup, so it is never kept: the next open asks again.
+        if (urls.length > 0) pageCache.set(chapterId, urls);
         return urls;
       })
       .finally(() => inflight.delete(chapterId));

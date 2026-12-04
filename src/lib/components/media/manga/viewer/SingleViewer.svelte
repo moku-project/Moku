@@ -8,9 +8,10 @@
     src:          string | null;
     incomingSrc?: string | null;
     peel?:        PeelGeometry | null;
+    onError?:     () => void;
   }
 
-  const { imgCls, src, incomingSrc = null, peel = null }: Props = $props();
+  const { imgCls, src, incomingSrc = null, peel = null, onError }: Props = $props();
 </script>
 
 <div
@@ -49,6 +50,7 @@
         class="peel-front {imgCls}"
         decoding="async"
         draggable="false"
+        onerror={() => onError?.()}
         style:clip-path={peel?.outgoingClip ?? "none"}
       />
       {#if peel && peel.creaseLength > 4}

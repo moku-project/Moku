@@ -6,6 +6,7 @@ import { fetchPages, buildPageGroups }                          from "./pageLoad
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
+import { t }                                                   from "#lib/i18n/index.svelte.ts";
 
 function absolutePageUrl(p: string): string {
   if (p.startsWith("http")) return p;
@@ -126,6 +127,7 @@ export async function loadChapter(
     if (ctrl.signal.aborted) return;
     const urls = cached || !doublePage ? fetched : await stripDegenerateEdges(fetched, useBlob);
     if (ctrl.signal.aborted) return;
+    if (urls.length === 0) throw new Error(t("reader.noPages"));
     readerState.pageUrls = urls;
     current = { chapterId: id, urls };
     if (useBlob && resumeTo > 1) {

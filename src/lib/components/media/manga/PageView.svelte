@@ -5,7 +5,7 @@
   import { createPageGestures } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT }      from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { tick }               from "svelte";
+  import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
   import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
@@ -14,9 +14,11 @@
     type FoldHalf,
     PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
   } from "#lib/components/media/manga/lib/pagePeel.ts";
-  import { spreadLayout, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { spreadLayout, buildPageGroups, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { withServerAuth } from "#lib/core/net/serverFetch.ts";
+  import { t }              from "#lib/i18n/index.svelte.ts";
 
   export interface StripChapter {
     chapterId:   string;
@@ -63,6 +65,7 @@
     onMarkRead:       (chapterId: string) => void;
     onAppend:         () => void;
     onCrossBoundary:  (dir: 1 | -1, targetPage: number) => void;
+    onRetry?:         () => void;
   }
 
   const {
@@ -70,7 +73,7 @@
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
-    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary,
+    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry,
   }: Props = $props();
 
   let stripChunks = $state<StripChapter[]>([]);
@@ -118,25 +121,63 @@
   let peelRaf          = 0;
   let peelWait         = null as (() => void) | null;
 
+  // A page that still failed after every retry shows tap-to-retry; bumping retryNonce loads it again.
+  let pageFailed  = $state(false);
+  let retryNonce  = $state(0);
+  let imgErrors   = 0;
+  let imgErrorKey = "";
+
+  function shownUrls(): string[] {
+    const urls = readerState.pageUrls;
+    const pages = style === "double" ? currentGroup : [readerState.pageNumber];
+    return pages.map(pg => urls[pg - 1]).filter(Boolean);
+  }
+
+  function reloadShownPages() {
+    for (const url of shownUrls()) clearResolvedUrl(url);
+    currentSrc = null; srcPage = 0; srcUrl = "";
+    currentGroupSrcs = []; srcGroupKey = "";
+    retryNonce++;
+  }
+
+  function retryShownPages() {
+    pageFailed = false;
+    imgErrors = 0;
+    reloadShownPages();
+  }
+
+  // The <img> itself failed (a direct URL with blobs off, or a dropped connection): reload with backoff, then
+  // fall back to tap-to-retry.
+  function onPageImgError() {
+    const key = shownUrls().join("|");
+    if (key !== imgErrorKey) { imgErrorKey = key; imgErrors = 0; }
+    if (imgErrors >= PAGE_RETRY_DELAYS.length) { pageFailed = true; return; }
+    const delay = PAGE_RETRY_DELAYS[imgErrors++];
+    setTimeout(() => { if (shownUrls().join("|") === key) reloadShownPages(); }, delay);
+  }
+
   $effect(() => {
     if (style === "longstrip" || !pageReady) return;
+    void retryNonce;
     const pageNum = readerState.pageNumber;
     const urls    = readerState.pageUrls;
     const group   = currentGroup;
     let cancelled = false;
+    const fail = () => { if (!cancelled) pageFailed = true; };
     if (style === "double") {
       const key = group.join(",");
       if (srcGroupKey === key && currentGroupSrcs.length === group.length && currentGroupSrcs.every(Boolean)) return;
       currentGroupSrcs = group.map(() => null);
       srcGroupKey = "";
+      untrack(() => { pageFailed = false; });
       group.forEach((pg, i) => {
         const url = urls[pg - 1];
         if (!url) return;
-        resolveUrl(url, 999).then(src => {
-          if (cancelled) return;
+        resolveWithRetry(resolveUrl, url, 999, () => cancelled).then(src => {
+          if (cancelled || !src) return;
           currentGroupSrcs = currentGroupSrcs.map((s, j) => j === i ? src : s);
           if (currentGroupSrcs.length === group.length && currentGroupSrcs.every(Boolean)) srcGroupKey = key;
-        });
+        }).catch(fail);
       });
     } else {
       const url = urls[pageNum - 1];
@@ -144,12 +185,13 @@
       if (srcPage === pageNum && srcUrl === url && currentSrc) return;
       currentSrc = null;
       srcPage = 0;
-      resolveUrl(url, 999).then(src => {
-        if (cancelled) return;
+      untrack(() => { pageFailed = false; });
+      resolveWithRetry(resolveUrl, url, 999, () => cancelled).then(src => {
+        if (cancelled || !src) return;
         currentSrc = src;
         srcPage = pageNum;
         srcUrl = url;
-      });
+      }).catch(fail);
     }
     return () => { cancelled = true; };
   });
@@ -729,8 +771,18 @@
     </div>
   {/if}
 
+  {#if pageFailed && !error && style !== "longstrip"}
+    <div class="center-overlay error-overlay">
+      <p class="error-msg">{t("reader.pageFailed")}</p>
+      <button class="retry-btn" onclick={(e) => { e.stopPropagation(); retryShownPages(); }}>{t("common.retry")}</button>
+    </div>
+  {/if}
+
   {#if error}
-    <div class="center-overlay"><p class="error-msg">{error}</p></div>
+    <div class="center-overlay error-overlay">
+      <p class="error-msg">{error}</p>
+      {#if onRetry}<button class="retry-btn" onclick={onRetry}>{t("common.retry")}</button>{/if}
+    </div>
   {/if}
 
   {#if style === "longstrip"}
@@ -754,9 +806,10 @@
         <DoubleViewer
           {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={spreadFlip}
           boundaryPrevSrc={readerState.boundaryPrevSrc} boundaryNextSrc={readerState.boundaryNextSrc}
+          onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} onError={onPageImgError} />
       {/if}
     </div>
   {/if}
@@ -826,4 +879,7 @@
 
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .error-msg      { color: var(--color-error); font-size: var(--text-base); }
+  .error-overlay  { flex-direction: column; gap: var(--sp-3, 12px); padding: 0 16px; text-align: center; z-index: 2; }
+  .retry-btn      { padding: 6px 16px; border-radius: var(--radius-md, 6px); border: 1px solid var(--border-strong, currentColor); background: var(--bg-raised, transparent); color: var(--text-primary); font-size: var(--text-sm); cursor: pointer; }
+  .retry-btn:hover { background: var(--bg-overlay, rgba(127,127,127,.15)); }
 </style>

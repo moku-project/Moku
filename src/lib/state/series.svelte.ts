@@ -324,24 +324,8 @@ class SeriesStore {
     const cacheKey = this.activeManga?.id
     if (!cacheKey) return
 
+    // Download-ahead is the server's automation now (it queues on read).
     const realMediaId = this.activeManga?.mediaId ?? this.activeManga?.libraryEntryId ?? cacheKey
-
-    const list  = this.readerChapterList
-    const prefs = settingsState.settings.mangaPrefs?.[seriesKey(this.activeManga)] ?? {}
-    const ahead = (prefs.downloadAhead ?? DEFAULT_MANGA_PREFS.downloadAhead) as number
-
-    if (ahead > 0) {
-      const idx = list.findIndex(c => c.id === chapter.id)
-      if (idx >= 0) {
-        const toQueue = list
-          .slice(idx + 1, idx + 1 + ahead)
-          .filter(c => !c.downloaded && !c.read)
-          .map(c => c.id)
-        if (toQueue.length) {
-          tsunagu.enqueueDownloads(realMediaId, toQueue).catch(console.error)
-        }
-      }
-    }
 
     this.activeChapter = chapter
     goto(`/media/${encodeURIComponent(realMediaId)}/${encodeURIComponent(chapter.id)}`)

@@ -1378,7 +1378,11 @@
       "chaptersAvailable_one": "{{count}} chapter available",
       "chaptersAvailable_other": "{{count}} chapters available",
       "refreshFailed": "Refresh failed",
-      "foldersNeedLibrary": "Folders only apply to series in your library."
+      "foldersNeedLibrary": "Folders only apply to series in your library.",
+      "markReadFailed": "Couldn't mark as read",
+      "markUnreadFailed": "Couldn't mark as unread",
+      "deleteFailed_one": "Couldn't delete {{count}} download",
+      "deleteFailed_other": "Couldn't delete {{count}} downloads"
     },
     "menu": {
       "markRead": "Mark as read",
@@ -2015,7 +2019,9 @@
       "removed_one": "Removed {{count}} download",
       "removed_other": "Removed {{count}} downloads",
       "retrying_one": "Retrying {{count}} failed download",
-      "retrying_other": "Retrying {{count}} failed downloads"
+      "retrying_other": "Retrying {{count}} failed downloads",
+      "retryFailed": "Couldn't retry some downloads",
+      "removeFailed": "Couldn't remove some downloads"
     },
     "trackStatus": {
       "reading": "Reading",
@@ -2027,6 +2033,9 @@
       "watching": "Watching",
       "planToWatch": "Plan to watch",
       "rewatching": "Rewatching"
+    },
+    "bulk": {
+      "partialFailed": "{{failed}} of {{total}} failed: {{reason}}"
     }
   },
   "time": {
@@ -2074,7 +2083,11 @@
       "seriesFailedToUpdate_other": "{{count}} series failed to update",
       "updateFailed": "Update failed",
       "folderRefreshed": "Folder refreshed",
-      "folderRefreshedBody": "{{name}} ({{count}} updated)"
+      "folderRefreshedBody": "{{name}} ({{count}} updated)",
+      "deleteDownloadsFailed": "Couldn't delete downloads",
+      "bulkMoveFailed": "Couldn't add some series to the folder",
+      "bulkRemoveFromFolderFailed": "Couldn't remove some series from the folder",
+      "bulkRemoveFailed": "Couldn't remove some series from the library"
     },
     "menu": {
       "removeFromFolder": "Remove from {{folder}}",

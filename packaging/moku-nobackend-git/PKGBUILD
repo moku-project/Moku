@@ -1,0 +1,87 @@
+# Maintainer: Moku Project <https://github.com/moku-project/Moku>
+
+# Builds Moku (Tauri desktop app) from the latest git commit without the
+# Tsunagu backend, for connecting to a Tsunagu running elsewhere. It still uses
+# /usr/bin/tsunagu when one is installed. For the bundled build, see
+# ../moku-git.
+
+pkgname=moku-nobackend-git
+pkgver=0.15.1.r0.g0000000
+pkgrel=1
+pkgdesc='Reader and player for manga, light novels, and anime, without a bundled Tsunagu backend (latest commit)'
+arch=('x86_64' 'aarch64')
+url='https://github.com/moku-project/Moku'
+license=('MIT')
+depends=(
+  'webkit2gtk-4.1' 'gtk3' 'glib-networking' 'libappindicator-gtk3' 'openssl'
+  'gst-plugins-base' 'gst-plugins-good' 'gst-libav' 'hicolor-icon-theme'
+)
+makedepends=('git' 'rust' 'nodejs' 'pnpm' 'pkgconf')
+optdepends=(
+  'tsunagu: backend server, needed unless Moku points at a remote one'
+  'gst-plugins-bad: extra video/audio codecs'
+  'gst-plugins-ugly: extra video/audio codecs'
+)
+provides=('moku')
+conflicts=('moku' 'moku-git')
+source=("$pkgname::git+https://github.com/moku-project/Moku.git")
+sha256sums=('SKIP')
+options=('!lto')
+
+pkgver() {
+  cd "$pkgname"
+  git describe --long --tags --abbrev=7 2>/dev/null \
+    | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' \
+    || printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd "$pkgname"
+  export CARGO_HOME="$srcdir/cargo-home"
+  pnpm install --frozen-lockfile
+  # package.json's "prepare" script swallows failures (`|| echo ''`), so run
+  # the sync explicitly and let a real failure stop the build here.
+  pnpm exec svelte-kit sync
+  cargo fetch --locked --manifest-path src-tauri/Cargo.toml \
+    --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname"
+  export CARGO_HOME="$srcdir/cargo-home"
+  export CARGO_NET_OFFLINE=true
+  export RUSTUP_TOOLCHAIN=stable
+  # No bundling, and null out the sidecar resources: a clean checkout has no
+  # src-tauri/resources/tsunagu, and the config parser rejects the missing
+  # path otherwise (mirrors nix/moku.nix).
+  pnpm exec tauri build --no-bundle --config '{"bundle":{"resources":null}}'
+}
+
+package() {
+  cd "$pkgname"
+
+  install -Dm755 src-tauri/target/release/moku "$pkgdir/usr/lib/moku/moku"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/moku" <<'EOF'
+#!/bin/sh
+if [ -z "${TSUNAGU_BIN:-}" ] && [ -x /usr/bin/tsunagu ]; then
+	export TSUNAGU_BIN=/usr/bin/tsunagu
+fi
+exec /usr/lib/moku/moku "$@"
+EOF
+
+  install -Dm644 packaging/io.github.MokuProject.Moku.desktop \
+    "$pkgdir/usr/share/applications/io.github.MokuProject.Moku.desktop"
+  install -Dm644 packaging/io.github.MokuProject.Moku.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.github.MokuProject.Moku.metainfo.xml"
+
+  install -Dm644 src-tauri/icons/32x32.png \
+    "$pkgdir/usr/share/icons/hicolor/32x32/apps/io.github.MokuProject.Moku.png"
+  install -Dm644 src-tauri/icons/64x64.png \
+    "$pkgdir/usr/share/icons/hicolor/64x64/apps/io.github.MokuProject.Moku.png"
+  install -Dm644 src-tauri/icons/128x128.png \
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/io.github.MokuProject.Moku.png"
+  install -Dm644 src-tauri/icons/128x128@2x.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.MokuProject.Moku.png"
+
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

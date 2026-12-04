@@ -3,7 +3,7 @@
 # Builds Moku (Tauri desktop app) from the latest tagged release, bundled
 # with the Tsunagu backend as a hard dependency so the app works out of the
 # box. For a backend-less build (e.g. pointing at a remote/self-hosted
-# Tsunagu instance) see moku-nobackend-git instead.
+# Tsunagu instance) see ../moku-nobackend-git instead.
 
 pkgname=moku
 pkgver=0.15.1

@@ -106,17 +106,20 @@ The Nix app pulls the Tsunagu backend from its flake and launches it for you. Ap
 
 ### Linux (Arch)
 
-Moku isn't on the AUR yet, so build it from the PKGBUILDs here. Moku depends on the `tsunagu` package, which isn't on the AUR either, so build Tsunagu first:
+Moku isn't on the AUR yet, so build it from the PKGBUILDs here. Moku depends on the `tsunagu` package, which isn't on the AUR either, so build Tsunagu first. These build the latest commits:
 
 ```bash
 git clone https://github.com/moku-project/Tsunagu
-(cd Tsunagu/packaging/tsunagu && makepkg -si)
+(cd Tsunagu/packaging/tsunagu-git && makepkg -si)
 
 git clone https://github.com/moku-project/Moku
-(cd Moku/packaging/moku && makepkg -si)
+(cd Moku/packaging/moku-git && makepkg -si)
 ```
 
-To track the latest commits instead, use `packaging/tsunagu-git` and `packaging/moku-git`. The `moku-git` folder builds two packages: `moku-git`, which uses `tsunagu-git`, and `moku-nobackend-git`, for connecting to a Tsunagu running elsewhere.
+To update later, run the same `makepkg -si` again in each folder; it pulls the newest commits itself.
+
+- For the latest tagged release instead, use `packaging/tsunagu` and `packaging/moku`.
+- To connect to a Tsunagu running elsewhere without installing one, use `packaging/moku-nobackend-git` and skip Tsunagu.
 
 #### Binary cache (Cachix)
 

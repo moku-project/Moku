@@ -3,6 +3,8 @@ import { historyUnsupported } from '#lib/server-adapters/tsunagu/history.ts'
 import { clearLegacyLibrary, loadLegacyLibrary } from '#lib/core/persistence/persist.ts'
 import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
 import { DEFAULT_READING_STATS } from '#lib/types/history.ts'
+import { appState } from '#lib/state/app.svelte.ts'
+import { serverOrigin } from '#lib/state/auth.svelte.ts'
 
 const HISTORY_LIMIT  = 1000
 const SESSION_GAP_MS = 60 * 60 * 1_000
@@ -24,6 +26,11 @@ export interface ActiveSession {
   contentType:      MediaKind
 }
 
+// Sessions not confirmed by the server yet, kept per server so closing the tab (or a crash) loses nothing.
+function unsentKey(): string | null {
+  return appState.serverUrl ? `moku.history.unsent:${serverOrigin(appState.serverUrl)}` : null
+}
+
 function timeZone(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' }
 }
@@ -38,6 +45,7 @@ class HistoryStore {
   supported       = $state(true)
 
   #unsent: ReadSession[] = []
+  #sending = new Set<string>()
   #statsTimer: ReturnType<typeof setTimeout> | null = null
   #generation = 0
   #refreshedAt = 0
@@ -51,6 +59,7 @@ class HistoryStore {
       this.dailyReadCounts = {}
       this.#unsent = []
     }
+    this.#restoreUnsent()
     await this.#uploadLegacy().catch(e => console.warn('[moku] history upload:', e))
     if (gen !== this.#generation) return
     await this.#send()
@@ -183,13 +192,22 @@ class HistoryStore {
   }
 
   #commit(endedAt: number) {
+    const session = this.#toSession(endedAt)
+    if (!session) return
+    this.sessions = [session, ...this.sessions].slice(0, HISTORY_LIMIT)
+    this.#unsent.push(session)
+    this.#persistUnsent()
+    void this.#send()
+  }
+
+  #toSession(endedAt: number): ReadSession | null {
     const a = this.active
-    if (!a) return
+    if (!a) return null
 
     const durationMs = Math.min(endedAt - a.startedAt, SESSION_GAP_MS)
-    if (durationMs < 1_000 || !this.supported) return
+    if (durationMs < 1_000 || !this.supported) return null
 
-    const session: ReadSession = {
+    return {
       id:               a.id,
       mangaId:          a.mangaId,
       mangaTitle:       a.mangaTitle,
@@ -206,23 +224,72 @@ class HistoryStore {
       chaptersSpanned:  a.seenChapterIds.size,
       contentType:      a.contentType,
     }
-    this.sessions = [session, ...this.sessions].slice(0, HISTORY_LIMIT)
-    this.#unsent.push(session)
-    void this.#send()
+  }
+
+  /**
+   * The tab was hidden: save the open session as it stands, in case the browser discards the tab without
+   * another event. It keeps its ID, so if reading goes on the finished session simply replaces it.
+   */
+  onHidden() {
+    const open = this.#toSession(Date.now())
+    this.#persistUnsent(open ? [open] : [])
+  }
+
+  /** The page is going away: end the open session and send everything unsent with keepalive requests. */
+  onPageHide() {
+    if (this.active) {
+      const session = this.#toSession(Date.now())
+      this.active = null
+      if (session) {
+        this.sessions = [session, ...this.sessions].slice(0, HISTORY_LIMIT)
+        this.#unsent.push(session)
+      }
+    }
+    this.#persistUnsent()
+    if (this.#unsent.length && this.supported) tsunagu.sendReadingSessionsOnExit(this.#unsent)
+  }
+
+  #persistUnsent(extra: ReadSession[] = []) {
+    const key = unsentKey()
+    if (!key) return
+    try {
+      const list = [...this.#unsent, ...extra]
+      if (list.length) localStorage.setItem(key, JSON.stringify(list))
+      else localStorage.removeItem(key)
+    } catch {}
+  }
+
+  #restoreUnsent() {
+    const key = unsentKey()
+    if (!key) return
+    try {
+      const raw = localStorage.getItem(key)
+      if (!raw) return
+      const list = JSON.parse(raw) as ReadSession[]
+      for (const s of Array.isArray(list) ? list : []) {
+        if (s?.id && !this.#unsent.some(u => u.id === s.id)) this.#unsent.push(s)
+      }
+    } catch {}
   }
 
   // A session that couldn't be sent waits for the next one, so a short server hiccup loses nothing.
+  // A session stays in #unsent (and in storage) until the server confirms it, so closing the tab mid-send
+  // still has it to send again.
   async #send() {
-    const batch = this.#unsent.splice(0)
+    const batch = this.#unsent.filter(s => !this.#sending.has(s.id))
     for (const s of batch) {
+      this.#sending.add(s.id)
       try {
         await tsunagu.recordReadingSession(s)
+        this.#unsent = this.#unsent.filter(u => u !== s)
       } catch (e) {
         if (historyUnsupported(e)) { this.supported = false; return }
-        this.#unsent.push(s)
         console.warn('[moku] session not saved yet:', e)
+      } finally {
+        this.#sending.delete(s.id)
       }
     }
+    this.#persistUnsent()
     if (batch.length) this.#refreshStatsSoon()
   }
 
@@ -239,3 +306,10 @@ class HistoryStore {
 }
 
 export const historyState = new HistoryStore()
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => historyState.onPageHide())
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') historyState.onHidden()
+  })
+}

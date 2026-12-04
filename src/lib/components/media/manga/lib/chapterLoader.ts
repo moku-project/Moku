@@ -4,7 +4,7 @@ import { settingsState }                                       from "#lib/state/
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
-import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect } from "#lib/core/cache/pageCache.ts";
+import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 import { t }                                                   from "#lib/i18n/index.svelte.ts";
 
@@ -58,13 +58,16 @@ async function getPagesForChapter(
   return fetchPages(mangaId, chapterId, useBlob, signal, priorityPage);
 }
 
+// A chapter cannot open until its edge pages are measured, so they jump ahead of spread measuring.
+const EDGE_PRIORITY = 1_000_000;
+
 async function stripDegenerateEdges(urls: string[], useBlob: boolean): Promise<string[]> {
   if (urls.length < 2) return urls;
   let out = urls;
-  const lastAspect = await measureAspect(out[out.length - 1], useBlob);
+  const lastAspect = await measureAspect(out[out.length - 1], useBlob, EDGE_PRIORITY, "edge");
   if (isDegenerateAspect(lastAspect)) out = out.slice(0, -1);
   if (out.length < 2) return out;
-  const firstAspect = await measureAspect(out[0], useBlob);
+  const firstAspect = await measureAspect(out[0], useBlob, EDGE_PRIORITY, "edge");
   if (isDegenerateAspect(firstAspect)) out = out.slice(1);
   return out;
 }
@@ -93,6 +96,7 @@ export async function loadChapter(
   abortCtrl.current = ctrl;
 
   cancelQueuedFetches();
+  cancelMeasureQueue("spread");
   {
     clearResolvedUrlCache();
     for (const url of readerState.pageUrls) revokeBlobUrl(url);
@@ -210,6 +214,7 @@ export async function loadChapter(
  */
 export function teardownReader(): void {
   cancelQueuedFetches();
+  cancelMeasureQueue();
   clearResolvedUrlCache();
   const chapters = new Set<string>();
   const urls     = new Set<string>(readerState.pageUrls);

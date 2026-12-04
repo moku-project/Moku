@@ -246,7 +246,7 @@
     syncBrowseFlags();
   }
 
-  async function mutate(pkgName: string, op: "install" | "update" | "uninstall", reload = true) {
+  async function mutate(pkgName: string, op: "install" | "update" | "uninstall", reload = true): Promise<boolean> {
     working = new Set(working).add(pkgName);
     const label = extensions.find((e) => e.packageName === pkgName)?.name
       ?? browse.find((e) => e.packageName === pkgName)?.name ?? pkgName;
@@ -260,9 +260,11 @@
         update:    { kind: "success"  as const, title: t("extensions.toast.updated"),   body: label },
         uninstall: { kind: "info"     as const, title: t("extensions.toast.removed"),   body: label },
       }[op]);
+      return true;
     } catch (e: any) {
       if (reload) await refreshAfterMutate();
       addToast({ kind: "error", title: t("extensions.toast.error"), body: e instanceof Error ? e.message : String(e) });
+      return false;
     } finally {
       working.delete(pkgName); working = new Set(working);
     }
@@ -272,10 +274,14 @@
     const pending = pendingUpdates;
     if (!pending.length || updatingAll) return;
     updatingAll = true;
-    for (const ext of pending) await mutate(ext.packageName, "update", false);
+    let updated = 0;
+    for (const ext of pending) if (await mutate(ext.packageName, "update", false)) updated++;
     await refreshAfterMutate();
     updatingAll = false;
-    addToast({ kind: "success", title: t("extensions.toast.allUpdated"), body: t("extensions.toast.allUpdatedBody", { count: pending.length }) });
+    // Each failure already showed its own error, so this only says how many went through.
+    const failed = pending.length - updated;
+    if (failed === 0) addToast({ kind: "success", title: t("extensions.toast.allUpdated"), body: t("extensions.toast.allUpdatedBody", { count: updated }) });
+    else addToast({ kind: "error", title: t("extensions.toast.someUpdated"), body: t("extensions.toast.someUpdatedBody", { updated, total: pending.length }) });
   }
 
   async function installExternal() {

@@ -89,7 +89,10 @@ mod windows_hello {
     }
 }
 
-#[tauri::command]
+// async: the prompt can stay up for as long as the user takes, and a sync command runs on the main
+// thread, freezing the window behind it. The verification still runs on its own thread, and focusing
+// the dialog looks it up by window class, so neither depends on the calling thread.
+#[tauri::command(async)]
 pub fn windows_hello_authenticate(_reason: String) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     return windows_hello::authenticate(&_reason);
@@ -97,7 +100,7 @@ pub fn windows_hello_authenticate(_reason: String) -> Result<(), String> {
     Err("notSupported".into())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn windows_hello_available() -> bool {
     #[cfg(target_os = "windows")]
     return windows_hello::is_available();

@@ -1,13 +1,51 @@
+use std::path::PathBuf;
 use tauri::Manager;
 
-#[cfg(target_os = "windows")]
-use std::path::PathBuf;
-
-#[cfg(target_os = "windows")]
-fn strip_unc(path: PathBuf) -> PathBuf {
-    let s = path.to_string_lossy();
-    let stripped = s.strip_prefix(r"\\?\").unwrap_or(&s);
-    PathBuf::from(stripped)
+/// Turns a path into a local directory that is safe to hand to the file manager, or says why not.
+///
+/// The paths come from the server (a title's download folder) as well as from settings, and the
+/// file manager opens whatever it's given: a URL or `scheme:` path launches its handler, a file
+/// launches the app that claims its extension, and a UNC path makes Windows connect to that host
+/// and send it the user's credentials. Only existing local directories are opened.
+fn openable_dir(path: &str) -> Result<PathBuf, String> {
+    let raw = path.trim();
+    if raw.is_empty() {
+        return Err("no path given".into());
+    }
+    if raw.starts_with(r"\\") || raw.starts_with("//") {
+        return Err("network paths aren't opened".into());
+    }
+    // "C:\..." is a drive, not a scheme; anything longer before the colon is a URL scheme.
+    if let Some((scheme, _)) = raw.split_once(':') {
+        let looks_like_scheme = scheme.len() > 1
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'));
+        if looks_like_scheme {
+            return Err("only folders can be opened".into());
+        }
+    }
+    let p = std::path::Path::new(raw);
+    if !p.is_absolute() {
+        return Err("only absolute paths can be opened".into());
+    }
+    let canon = std::fs::canonicalize(p).map_err(|e| e.to_string())?;
+    if !canon.is_dir() {
+        return Err("not a folder".into());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        // canonicalize gives verbatim paths: \\?\C:\dir, or \\?\UNC\host\share when a link or a
+        // mapped drive leads to a network share.
+        let s = canon.to_string_lossy();
+        if s.starts_with(r"\\?\UNC\") {
+            return Err("network paths aren't opened".into());
+        }
+        if let Some(local) = s.strip_prefix(r"\\?\") {
+            return Ok(PathBuf::from(local));
+        }
+    }
+    Ok(canon)
 }
 
 #[tauri::command]
@@ -41,32 +79,20 @@ pub async fn restart_app(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+// async: canonicalize on a network drive or a sleeping disk can block for seconds.
+#[tauri::command(async)]
 pub fn open_path(path: String) -> Result<(), String> {
+    let p = openable_dir(&path)?;
     #[cfg(target_os = "windows")]
-    {
-        let p = strip_unc(PathBuf::from(path.trim()));
-        std::process::Command::new("explorer")
-            .arg(p)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
+    let opener = "explorer";
     #[cfg(target_os = "macos")]
-    {
-        let p = std::path::Path::new(path.trim());
-        std::process::Command::new("open")
-            .arg(p)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
+    let opener = "open";
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let p = std::path::Path::new(path.trim());
-        std::process::Command::new("xdg-open")
-            .arg(p)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
+    let opener = "xdg-open";
+    std::process::Command::new(opener)
+        .arg(p)
+        .spawn()
+        .map_err(|e| e.to_string())?;
     Ok(())
 }
 

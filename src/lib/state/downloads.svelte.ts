@@ -14,6 +14,8 @@ import { mount, unmount }                        from "svelte";
 import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
 import StorageWarningDialog                       from "#lib/components/downloads/StorageWarningDialog.svelte";
 
+const FULL_FETCH_IDLE_MS = 10_000;
+
 function fakeChapter(chapterId: string, mediaId: string): Chapter {
   return {
     id: chapterId, mediaId, externalId: "", title: null, number: null, scanlator: null,
@@ -22,8 +24,9 @@ function fakeChapter(chapterId: string, mediaId: string): Chapter {
 }
 
 class DownloadStore {
-  queue:         Download[] = $state([]);
-  completed:     Download[] = $state([]);
+  // Replaced wholesale on every poll, never mutated in place, so no deep proxies.
+  queue:         Download[] = $state.raw([]);
+  completed:     Download[] = $state.raw([]);
   downloaderStatusVal: DownloaderStatus | null = $state(null);
   loading                              = $state(true);
   togglingPlay                         = $state(false);
@@ -127,7 +130,7 @@ class DownloadStore {
         status.queuedCount > 0 ||
         status.downloadingCount > 0;
       const busy = active || this.drawerOpen || this.wasActive;
-      if (busy) await this.poll(status);
+      if (busy && this.needsFullFetch(status)) await this.poll(status);
       this.wasActive = active;
       return busy;
     } catch { return false; } finally {
@@ -135,10 +138,24 @@ class DownloadStore {
     }
   }
   private wasActive = false;
+  private lastFullFetch = 0;
+  private lastCounts = "";
+
+  // downloadQueue returns the whole history with every chapter, so it's only
+  // fetched every tick while the drawer shows it. Otherwise it's fetched when
+  // the counts move (something finished, failed or was added, which is what
+  // toasts and download badges need) and at most every FULL_FETCH_IDLE_MS.
+  private needsFullFetch(status: DownloaderStatus): boolean {
+    const counts = `${status.isRunning}:${status.queuedCount}:${status.downloadingCount}:${status.failedCount}`;
+    const changed = counts !== this.lastCounts;
+    this.lastCounts = counts;
+    return this.drawerOpen || changed || Date.now() - this.lastFullFetch > FULL_FETCH_IDLE_MS;
+  }
 
   async poll(known?: Awaited<ReturnType<typeof tsunagu.downloaderStatus>>) {
     try {
       const [all, status] = await Promise.all([tsunagu.downloadQueue(), known ?? tsunagu.downloaderStatus()]);
+      this.lastFullFetch = Date.now();
       const active = all.filter(d => d.status !== "DONE");
       const done   = all.filter(d => d.status === "DONE")
         .sort((a, b) => (Date.parse(b.completedAt ?? "") || 0) - (Date.parse(a.completedAt ?? "") || 0));

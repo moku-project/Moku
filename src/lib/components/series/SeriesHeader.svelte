@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { httpUrl } from "#lib/core/util.ts";
   import {
     ArrowLeft, BookmarkSimple, ArrowSquareOut, Play, CaretDown,
     ArrowsClockwise, LinkSimpleHorizontalBreak,
@@ -193,8 +194,8 @@
         <BookmarkSimple size={13} weight={manga?.inLibrary ? 'fill' : 'light'} />
         {manga?.inLibrary ? t('series.header.inLibrary') : t('series.header.addToLibrary')}
       </button>
-      {#if manga?.realUrl}
-        <a href={manga.realUrl} target="_blank" rel="noreferrer" class="external-link">
+      {#if httpUrl(manga?.realUrl)}
+        <a href={httpUrl(manga?.realUrl)} target="_blank" rel="noreferrer" class="external-link">
           <ArrowSquareOut size={13} weight="light" />
         </a>
       {/if}

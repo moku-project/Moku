@@ -6,6 +6,7 @@
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
   import { setPreviewManga } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
+  import { isLocalServer }   from "#lib/core/filesystem.ts";
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { settingsState }   from "#lib/state/settings.svelte.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
@@ -99,8 +100,17 @@
     return () => { cancelled = true; unlistenDrop?.(); unlistenDrop = null; };
   });
 
+  // Import copies files into the server's media folder on this machine's disk. Connected to a server on
+  // another machine, that folder isn't here: the copy would land in a stray local folder the server never sees.
+  function refuseRemoteImport(): boolean {
+    if (isLocalServer()) return false;
+    addToast({ kind: "error", title: t("extensions.library.importRemoteTitle"), body: t("extensions.library.importRemoteBody") });
+    return true;
+  }
+
   async function handleDrop(paths: string[]) {
     if (importing || paths.length === 0) return;
+    if (refuseRemoteImport()) return;
     importing = true;
     importProgress = null;
     try {
@@ -127,6 +137,7 @@
 
   async function pickAndImport(directory: boolean) {
     addMenuOpen = false;
+    if (refuseRemoteImport()) return;
     const paths = await platformService.pickImportPaths(directory);
     if (paths.length > 0) void handleDrop(paths);
   }

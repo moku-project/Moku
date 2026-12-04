@@ -2,6 +2,17 @@ import type { Manga, Source } from "#lib/types/index.ts";
 import type { Settings }      from "#lib/types/index.ts";
 import { t, currentLocale } from "#lib/i18n/index.svelte.ts";
 
+/** The URL if it is http(s), else null: extension-supplied links are never opened as javascript:, file: or the like. */
+export function httpUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function timeAgo(ts: number): string {
   const diff = Date.now() - ts, m = Math.floor(diff / 60000);
   if (m < 1)  return t("time.justNow");

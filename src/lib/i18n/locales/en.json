@@ -1617,7 +1617,9 @@
       "allUpdated": "All extensions updated",
       "allUpdatedBody_one": "{{count}} extension updated",
       "allUpdatedBody_other": "{{count}} extensions updated",
-      "installFailed": "Install failed"
+      "installFailed": "Install failed",
+      "someUpdated": "Some extensions didn't update",
+      "someUpdatedBody": "Updated {{updated}} of {{total}}."
     },
     "repos": {
       "title": "Extension Repositories",

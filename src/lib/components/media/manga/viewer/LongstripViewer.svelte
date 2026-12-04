@@ -5,6 +5,7 @@
   import { getCachedAspect, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
+  import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
 
   export interface StripPage {
     chapterId:   string;
@@ -32,6 +33,9 @@
   let _loaded = new Map<number, string>();
   // Per-key proxy: a page resolving re-renders only its own slot, not every slot in the strip.
   let resolved  = $state<Record<number, string>>({});
+  // Pages that still failed after every retry; they show a tap-to-retry button instead of a skeleton.
+  let failed    = $state<Record<number, boolean>>({});
+  const imgErrors = new Map<number, number>();
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
@@ -65,16 +69,49 @@
     _loaded.set(idx, page.url);
     const loaded = _loaded;
     const priority = (page.localIndex < 8 && page.chapterId === flatPages[0]?.chapterId) ? 8 - page.localIndex : 0;
-    resolveUrl(page.url, priority).then(src => {
-      if (loaded === _loaded && _loaded.get(idx) === page.url) resolved[idx] = src;
-      else scheduleRevoke(page.url);
-    });
+    const current = () => loaded === _loaded && _loaded.get(idx) === page.url;
+    resolveWithRetry(resolveUrl, page.url, priority, () => !current())
+      .then(src => {
+        if (!src) return;
+        if (current()) resolved[idx] = src;
+        else scheduleRevoke(page.url);
+      })
+      .catch(() => { if (current()) failed[idx] = true; });
+  }
+
+  // The <img> itself failed (a direct URL with blobs off, or a dropped connection): try again with backoff,
+  // then fall back to tap-to-retry.
+  function onImgError(idx: number) {
+    const url = _loaded.get(idx);
+    if (url === undefined) return;
+    const n = imgErrors.get(idx) ?? 0;
+    delete resolved[idx];
+    clearResolvedUrl(url);
+    revokeBlobUrl(url);
+    if (n >= PAGE_RETRY_DELAYS.length) { failed[idx] = true; return; }
+    imgErrors.set(idx, n + 1);
+    setTimeout(() => {
+      if (_loaded.get(idx) !== url) return;
+      _loaded.delete(idx);
+      loadPage(idx);
+    }, PAGE_RETRY_DELAYS[n]);
+  }
+
+  function retryPage(idx: number) {
+    const url = _loaded.get(idx);
+    delete failed[idx];
+    imgErrors.delete(idx);
+    if (url !== undefined) clearResolvedUrl(url);
+    _loaded.delete(idx);
+    loadPage(idx);
   }
 
   function unloadPage(idx: number) {
     const url = _loaded.get(idx);
     if (url === undefined) return;
     _loaded.delete(idx);
+    delete failed[idx];
+    imgErrors.delete(idx);
     const aspect = aspectMap.get(idx);
     if (aspect !== undefined) slotAt(idx)?.style.setProperty("--aspect", String(aspect));
     if (resolved[idx] !== undefined) {
@@ -355,7 +392,12 @@
             aspectMap.set(gi, aspect);
           }
         }}
+        onerror={() => onImgError(gi)}
       />
+    {:else if failed[gi]}
+      <button class="strip-placeholder strip-failed" onclick={(e) => { e.stopPropagation(); retryPage(gi); }}>
+        {t("reader.pageFailed")}
+      </button>
     {:else}
       <div class="strip-placeholder" aria-hidden="true">{@render skeleton()}</div>
     {/if}
@@ -375,6 +417,10 @@
 
 <style>
   .strip-slot { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .strip-failed {
+    align-items: center; justify-content: center; padding: 16px; border: 1px dashed var(--border-strong, currentColor);
+    background: transparent; color: var(--text-muted, inherit); font-size: var(--text-sm); cursor: pointer; text-align: center;
+  }
 
   .strip-placeholder {
     width: var(--effective-width, 100%);

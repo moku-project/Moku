@@ -1261,7 +1261,8 @@
       "zoom": "Zoom"
     },
     "stripPageAlt": "{{chapter}} – Page {{page}}",
-    "noPages": "This chapter has no pages right now. The source may be down, or the chapter may have been removed."
+    "noPages": "This chapter has no pages right now. The source may be down, or the chapter may have been removed.",
+    "pageFailed": "Couldn't load this page. Tap to retry."
   },
   "series": {
     "actions": {

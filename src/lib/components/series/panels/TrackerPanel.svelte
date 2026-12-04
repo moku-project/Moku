@@ -55,12 +55,28 @@
       .finally(() => { refreshing = false; });
   });
 
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  // Bumped by every search and tab change; only the newest search may write results, so a slow response
+  // for an older query or for another tracker is dropped.
+  let searchSeq = 0;
+
+  // A tab change drops the last tracker's results, any search still in flight and any pending unlink, so a
+  // result list (or a late response) from one tracker can never be bound on another.
   $effect(() => {
     const tab = activeTab;
-    if (tab === "records" || searchInited.has(tab)) return;
-    searchQuery  = manga?.title ?? "";
-    searchInited = new Set([...searchInited, tab]);
-    void runSearch(tab, searchQuery);
+    untrack(() => {
+      clearTimeout(searchTimer);
+      searchSeq++;
+      searchResults   = [];
+      searching       = false;
+      confirmUnlinkId = null;
+      if (tab === "records") return;
+      if (!searchInited.has(tab)) {
+        searchQuery  = manga?.title ?? "";
+        searchInited = new Set([...searchInited, tab]);
+      }
+      void runSearch(tab, searchQuery);
+    });
   });
 
   function autoFocus(node: HTMLElement) { setTimeout(() => node.focus(), 50); }
@@ -76,25 +92,26 @@
     return t("series.tracker.daysAgo", { count: Math.floor(h / 24) });
   }
 
-  let searchTimer: ReturnType<typeof setTimeout>;
   function onSearchInput() {
     clearTimeout(searchTimer);
     if (activeTab === "records") return;
     const key = activeTab;
-    if (!searchQuery.trim()) { searchResults = []; return; }
+    if (!searchQuery.trim()) { searchSeq++; searchResults = []; searching = false; return; }
     searchTimer = setTimeout(() => runSearch(key, searchQuery), 400);
   }
 
   async function runSearch(key: string, query: string) {
     if (!query.trim()) return;
+    const seq = ++searchSeq;
     searching = true;
     searchResults = [];
     try {
-      searchResults = await tsunagu.trackSearch(key, query.trim(), manga?.contentType);
+      const results = await tsunagu.trackSearch(key, query.trim(), manga?.contentType);
+      if (seq === searchSeq && activeTab === key) searchResults = results;
     } catch (e: any) {
-      addToast({ kind: "error", title: t("series.tracker.searchFailed"), body: e?.message ?? String(e) });
+      if (seq === searchSeq) addToast({ kind: "error", title: t("series.tracker.searchFailed"), body: e?.message ?? String(e) });
     } finally {
-      searching = false;
+      if (seq === searchSeq) searching = false;
     }
   }
 
@@ -222,7 +239,7 @@
         {#each connected as tr (tr.key)}
           {@const rec = linkFor(tr.key)}
           <button class="tab" class:tab-active={activeTab === tr.key}
-            onclick={() => { activeTab = tr.key; searchResults = []; }}>
+            onclick={() => (activeTab = tr.key)}>
             <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={13} />
             {tr.name}
             {#if rec}<span class="tab-dot"></span>{/if}

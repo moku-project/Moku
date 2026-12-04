@@ -5,7 +5,7 @@ import { appState } from '#lib/state/app.svelte.ts'
 import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
 import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
 import { AuthRequiredError } from '#lib/graphql/client.ts'
-import { loadPersistedToken, setAuthToken } from '#lib/state/auth.svelte.ts'
+import { loadPersistedToken, loadTokenFor, resetUnauthorized, setAuthToken } from '#lib/state/auth.svelte.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
 
 
@@ -173,6 +173,7 @@ function handleProbeSuccess(gen: number) {
 	boot.failed = false
 	boot.skipped = false
 	boot.serverProbeOk = true
+	resetUnauthorized()
 	appState.status = pinLockEnabled() ? 'locked' : 'ready'
 	onServerConnected().catch(e => console.warn('[moku] connect:', e))
 	import('#lib/state/automation.svelte.ts').then(m => m.onServerConnected()).catch(() => {})
@@ -197,6 +198,9 @@ export async function startProbe(initialDelay = 100): Promise<void> {
 	async function probe() {
 		if (gen !== probeGeneration) return
 		tries++
+		// The server may have changed since boot, so make sure its own token is loaded before asking it.
+		await loadTokenFor(baseUrl)
+		if (gen !== probeGeneration) return
 		let ok: boolean
 		try {
 			ok = await pingServer()

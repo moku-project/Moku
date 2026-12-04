@@ -1,4 +1,4 @@
-import { authHeaders } from '#lib/state/auth.svelte.ts'
+import { authHeaders, handleUnauthorized } from '#lib/state/auth.svelte.ts'
 
 export class GraphQLError extends Error {
 	code?: string
@@ -33,6 +33,7 @@ export async function gql<T>(
 	})
 
 	if (res.status === 401) {
+		handleUnauthorized(baseUrl)
 		throw new AuthRequiredError()
 	}
 

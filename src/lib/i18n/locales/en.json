@@ -1127,7 +1127,10 @@
       "title": "Novel Settings",
       "wider": "Wider"
     },
-    "textOptions": "Text options"
+    "textOptions": "Text options",
+    "loadFailedTitle": "Couldn't load this chapter",
+    "loadNextFailed": "Couldn't load the next chapter.",
+    "loadPreviousFailed": "Couldn't load the previous chapter."
   },
   "player": {
     "auto": "Auto",

@@ -706,13 +706,22 @@
     teardown();
     attachedUrl = url;
 
+    // A stalled server would otherwise leave the player spinning forever before playback even starts.
     let ct = "";
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 10_000);
     try {
-      const r = await serverFetch(url, { headers: { Range: "bytes=0-1" } });
+      const r = await serverFetch(url, { headers: { Range: "bytes=0-1" }, signal: ctl.signal });
+      if (url !== aps.videoUrl) { r.body?.cancel().catch(() => {}); return; }
       if (!r.ok) { onError(); return; }
       ct = (r.headers.get("content-type") ?? "").toLowerCase();
       r.body?.cancel().catch(() => {});
-    } catch { onError(); return; }
+    } catch {
+      if (url === aps.videoUrl) onError();
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
     if (url !== aps.videoUrl) return;
 
     const isHls  = ct.includes("mpegurl") || url.includes(".m3u8");

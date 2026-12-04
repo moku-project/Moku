@@ -35,7 +35,12 @@ tokio                     = { version = "1", features = ["rt-multi-thread", "pro
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", features = ["signal", "process"] }
 
+# Watching for a crashed webview (src/webview_recovery.rs), through the same crates wry uses.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "3.0"
+
 [target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.39"
 windows = { version = "0.101", features = [
     "Security_Credentials_UI",
     "Win32_UI_WindowsAndMessaging",

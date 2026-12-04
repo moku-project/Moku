@@ -88,10 +88,20 @@
     st.reset();
     prepending = false;
     anchor = null;
-    const [seg, progress] = await Promise.all([
-      fetchSegment(c.id, c.chapterNumber, c.name),
-      tsunagu.readingProgress(mediaId).catch(() => []),
-    ]);
+    appendFailed = prependFailed = false;
+    let seg: NovelSegment | null, progress: Awaited<ReturnType<typeof tsunagu.readingProgress>>;
+    try {
+      [seg, progress] = await Promise.all([
+        fetchSegment(c.id, c.chapterNumber, c.name),
+        tsunagu.readingProgress(mediaId).catch(() => []),
+      ]);
+    } catch (e) {
+      if (gen !== segGen || chapter?.id !== c.id) return;
+      st.error   = e instanceof Error && e.message ? e.message : String(e);
+      st.loading = false;
+      mediaViewState.loading = false;
+      return;
+    }
     if (gen !== segGen || chapter?.id !== c.id) return;
     st.unsupported = seg == null;
     st.segments    = seg ? [seg] : [];
@@ -113,8 +123,14 @@
     }
   }
 
-  async function appendNext() {
-    if (st.appending) return;
+  // A failed neighbour load stops further automatic tries (scrolling would retry on every event) until the
+  // reader taps Retry.
+  let appendFailed  = $state(false);
+  let prependFailed = $state(false);
+
+  async function appendNext(force = false) {
+    if (st.appending || (appendFailed && !force)) return;
+    appendFailed = false;
     const list = seriesState.readerChapterList;
     const last = st.segments[st.segments.length - 1];
     if (!last) return;
@@ -128,6 +144,8 @@
       if (gen !== segGen || !seg || st.hasSegment(next.id)) return;
       if (st.segments[st.segments.length - 1]?.chapterId !== last.chapterId) return;
       st.segments = [...st.segments, seg];
+    } catch {
+      if (gen === segGen) appendFailed = true;
     } finally {
       if (gen === segGen) st.appending = false;
     }
@@ -139,8 +157,9 @@
   // opening lines of a chapter up to the guide is to keep scrolling past its start —
   // so scrolling up past the top of what's loaded pulls the previous chapter in,
   // preserving scroll position so the content doesn't jump.
-  async function prependPrev() {
-    if (prepending) return;
+  async function prependPrev(force = false) {
+    if (prepending || (prependFailed && !force)) return;
+    prependFailed = false;
     const list = seriesState.readerChapterList;
     const first = st.segments[0];
     if (!first) return;
@@ -162,6 +181,8 @@
         await tick();
         el[axis] = prevPos + (el[size] - prevSize);
       }
+    } catch {
+      if (gen === segGen) prependFailed = true;
     } finally {
       if (gen === segGen) prepending = false;
     }
@@ -501,9 +522,16 @@
           <p>{t("novel.emptyBody")}</p>
         </div>
       {:else if st.error}
-        <p class="notice">{st.error}</p>
+        <div class="notice">
+          <p class="notice-title">{t("novel.loadFailedTitle")}</p>
+          <p>{st.error}</p>
+          <button class="notice-btn" onclick={() => loadInitial()}>{t("common.retry")}</button>
+        </div>
       {:else}
         {#if prepending}<p class="notice appending">{t("novel.loadingPrevious")}</p>{/if}
+        {#if prependFailed}
+          <p class="notice appending">{t("novel.loadPreviousFailed")} <button class="notice-btn" onclick={() => prependPrev(true)}>{t("common.retry")}</button></p>
+        {/if}
         {#each st.segments as seg (seg.chapterId)}
           <section data-cid={seg.chapterId} class="seg">
             <p class="seg-head">{seg.name ? t("novel.chapterLabelNamed", { number: seg.chapterNumber, name: seg.name }) : t("novel.chapterLabel", { number: seg.chapterNumber })}</p>
@@ -515,6 +543,9 @@
           </section>
         {/each}
         {#if st.appending}<p class="notice appending">{t("novel.loadingNext")}</p>{/if}
+        {#if appendFailed}
+          <p class="notice appending">{t("novel.loadNextFailed")} <button class="notice-btn" onclick={() => appendNext(true)}>{t("common.retry")}</button></p>
+        {/if}
       {/if}
     </article>
 
@@ -593,6 +624,10 @@
   .notice > :global(p) { margin: 0 0 0.6em; }
   .notice-title { color: var(--text-secondary); font-weight: var(--weight-medium); }
   .appending { text-align: center; opacity: 0.6; }
+  .notice-btn {
+    margin-top: 0.4em; padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong, currentColor);
+    background: transparent; color: var(--text-primary); font: inherit; cursor: pointer;
+  }
 
   .reading-guide {
     --rg-border: color-mix(in srgb, currentColor 22%, transparent);

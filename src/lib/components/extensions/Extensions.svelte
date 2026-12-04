@@ -338,17 +338,23 @@
     langFilter = null;
   }
 
+  // Case, spaces and punctuation don't count, so "novelarchive" finds "Novel Archive".
+  const fold = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const searchKey = $derived(fold(search));
+
   const showLocal = $derived(
     (filter === "installed" || filter === "all") &&
-    (search === "" || "local source".includes(search.toLowerCase()))
+    (searchKey === "" || "localsource".includes(searchKey))
   );
 
   const allGroups = $derived(groupExtensions(extensions, settingsState.settings.preferredExtensionLang));
 
   const groups = $derived(allGroups.filter(({ primary, variants }) => {
     const all = [primary, ...variants];
-    const q = search.toLowerCase();
-    const matchesSearch = all.some((e) => e.name.toLowerCase().includes(q) || e.lang.toLowerCase().includes(q));
+    // On the server tabs the server already applied the search, so filtering its list again here only fights it:
+    // while a new search is pending, the old results were re-filtered by the new text, flashing stale matches.
+    const matchesSearch = serverTab || searchKey === "" || all.some((e) =>
+      fold(e.name).includes(searchKey) || fold(e.lang) === searchKey || fold(e.packageName).includes(searchKey));
     const matchesTab    = all.some((e) => matchesFilter(e, filter));
     const matchesLang   = langFilter === null || all.some((e) => e.lang === langFilter);
     const matchesType   = contentTypeFilter === "all" || all.some((e) => e.contentType === contentTypeFilter);

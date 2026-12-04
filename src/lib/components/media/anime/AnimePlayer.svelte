@@ -293,7 +293,7 @@
       }
     }
     manifestTracks = out;
-    if (aps.activeSubtitle && !assRenderer && trackFor(aps.activeSubtitle)) {
+    if (aps.activeSubtitle && !assRenderer && !assPending && trackFor(aps.activeSubtitle)) {
       applyVtt(aps.activeSubtitle);
     }
   }
@@ -377,7 +377,14 @@
     applyVtt(key);
     subMenuOpen = false;
   }
+  // applyAss awaits two imports before it mounts, so two calls (a menu pick racing classifySubs, say) could both
+  // mount JASSUB. Each call takes a generation; disposing bumps it, and a call that finds it changed after an
+  // await gives up. assPending tells the auto-enable paths that a mount is already on its way.
+  let assGen = 0;
+  let assPending = false;
   function disposeAss() {
+    assGen++;
+    assPending = false;
     assRenderer?.destroy();
     assRenderer = null;
     if (assVtt) {
@@ -391,9 +398,18 @@
     applyVtt(null);
     if (!videoEl) return;
     aps.activeSubtitle = a.lang;
-
+    const gen = assGen;
+    assPending = true;
+    try {
+      await mountAssFor(a, gen);
+    } finally {
+      if (gen === assGen) assPending = false;
+    }
+  }
+  async function mountAssFor(a: { lang: string; content: string }, gen: number) {
     try {
       const { assToVtt } = await import("#lib/components/media/anime/lib/assToVtt.ts");
+      if (gen !== assGen) return;
       const vtt = assToVtt(a.content);
       const cueCount = (vtt.match(/-->/g) || []).length;
       slog(`applyAss: assToVtt -> ${vtt.length} chars, ${cueCount} cues, head=${JSON.stringify(vtt.slice(0, 120))}`);
@@ -427,10 +443,16 @@
 
     try {
       const { mountAss } = await import("#lib/components/media/anime/lib/assSubs.ts");
-      if (!videoEl) return;
-      assRenderer = mountAss(videoEl, a.content, slog);
-      assRenderer.ready
-        ?.then(() => { slog("applyAss: JASSUB ready — dropping VTT fallback"); if (assVtt?.track.track) assVtt.track.track.mode = "disabled"; })
+      if (gen !== assGen || !videoEl) return;
+      assRenderer?.destroy();
+      const renderer = mountAss(videoEl, a.content, slog);
+      assRenderer = renderer;
+      renderer.ready
+        ?.then(() => {
+          if (gen !== assGen) return;
+          slog("applyAss: JASSUB ready — dropping VTT fallback");
+          if (assVtt?.track.track) assVtt.track.track.mode = "disabled";
+        })
         .catch((e: unknown) => slog("applyAss: JASSUB ready rejected, keeping VTT", e));
     } catch (e) {
       slog("applyAss: JASSUB unavailable, keeping VTT", e);
@@ -473,7 +495,7 @@
 
     if (aps.activeSubtitle) {
       const ass = found.find(a => a.lang === aps.activeSubtitle);
-      if (ass) { if (!assRenderer) void applyAss(ass); }
+      if (ass) { if (!assRenderer && !assPending) void applyAss(ass); }
       else if (trackFor(aps.activeSubtitle)) applyVtt(aps.activeSubtitle);
     } else if (!subChoiceMade && aps.subtitles.length && (settingsState.settings.autoEnableSubtitles ?? true)) {
       const first = aps.subtitles.find(s => isPreferredSub(s.lang)) ?? aps.subtitles[0];
@@ -486,7 +508,7 @@
   }
 
   function ensureSubtitle() {
-    if (!subsClassified || !aps.activeSubtitle || assRenderer) return;
+    if (!subsClassified || !aps.activeSubtitle || assRenderer || assPending) return;
     const tt = assVtt?.track.track;
     if (tt) { if (tt.mode !== "hidden") { tt.mode = "hidden"; } renderCues(); return; }
     const ass = assSubs.find(a => a.lang === aps.activeSubtitle);

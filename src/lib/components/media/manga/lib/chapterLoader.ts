@@ -201,3 +201,22 @@ export async function loadChapter(
     readerState.loading = false;
   }
 }
+
+/**
+ * Frees everything the reader holds once it closes, however it closes (the X, Escape, the back button or a
+ * route change): queued image fetches, every page and prefetched page blob, and rendered PDF pages.
+ */
+export function teardownReader(): void {
+  cancelQueuedFetches();
+  clearResolvedUrlCache();
+  const chapters = new Set<string>();
+  const urls     = new Set<string>(readerState.pageUrls);
+  for (const p of [current, prevPrefetch, nextPrefetch]) {
+    if (!p) continue;
+    chapters.add(p.chapterId);
+    for (const url of p.urls) urls.add(url);
+  }
+  for (const url of urls) revokeBlobUrl(url);
+  for (const id of chapters) clearPdfChapterCache(id);
+  current = prevPrefetch = nextPrefetch = null;
+}

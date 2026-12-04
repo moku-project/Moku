@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { httpUrl } from "#lib/core/util.ts";
   import { onMount, onDestroy, untrack } from "svelte";
   import {
     X, BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
@@ -683,8 +684,8 @@
                 </div>
                 <div class="meta-row">
                   <span class="meta-key">{t("shared.preview.link")}</span>
-                  {#if displayManga?.realUrl}
-                    <a href={displayManga.realUrl} target="_blank" rel="noreferrer" class="meta-link">
+                  {#if httpUrl(displayManga?.realUrl)}
+                    <a href={httpUrl(displayManga?.realUrl)} target="_blank" rel="noreferrer" class="meta-link">
                       {t("common.open")} <ArrowSquareOut size={11} weight="light" />
                     </a>
                   {:else}

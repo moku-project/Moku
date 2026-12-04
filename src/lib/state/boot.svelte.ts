@@ -37,6 +37,13 @@ export async function maybeStartBackend(): Promise<void> {
 	try {
 		const { invoke } = await import('@tauri-apps/api/core')
 		await invoke('start_backend')
+		// After a reload (such as recovering from a webview crash) the server is already up and won't announce
+		// its address again, and it listens wherever tsunagu.toml says, so ask for it.
+		const url = await invoke<string | null>('backend_url')
+		if (url) {
+			liveServerUrl = url
+			appState.serverUrl = url
+		}
 	} catch {
 		return
 	}

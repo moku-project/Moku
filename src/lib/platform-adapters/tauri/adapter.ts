@@ -138,7 +138,8 @@ export class TauriAdapter implements PlatformAdapter {
   }
 
   async pickImportPaths(directory: boolean): Promise<string[]> {
-    const result = await open({ directory, multiple: true })
+    // recursive: the picked folders join the fs scope with everything under them, which the copy needs.
+    const result = await open({ directory, multiple: true, recursive: true })
     if (!result) return []
     return Array.isArray(result) ? result : [result]
   }

@@ -21,6 +21,7 @@
   import { resolveEpisodeSource, resolveSkipTimestamps, type SkipMarker } from "#lib/components/media/anime/lib/episodeSource.ts";
   import { pickSavedSource } from "#lib/components/media/anime/lib/sourcePref.ts";
   import type { AssRenderer } from "#lib/components/media/anime/lib/assSubs.ts";
+  import { cueTextToSafeHtml } from "#lib/components/media/anime/lib/cueHtml.ts";
   import { VideoUpscaler, type UpscaleMode } from "#lib/core/video/upscaler.ts";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { setReading, clearReading } from "#lib/core/discord.ts";
@@ -110,7 +111,7 @@
       }
       out = parts.join("\n");
     }
-    subText = out.replace(/\n/g, "<br>");
+    subText = cueTextToSafeHtml(out);
   }
   let subChoiceMade  = false;
 

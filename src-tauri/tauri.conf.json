@@ -22,7 +22,22 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self' ipc: http://ipc.localhost",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: http: https:",
+        "media-src": "'self' data: blob: http: https:",
+        "connect-src": "'self' ipc: http://ipc.localhost data: blob: http: https: ws: wss:",
+        "font-src": "'self' data: blob:",
+        "worker-src": "'self' blob:",
+        "child-src": "'self' blob:",
+        "frame-src": "'none'",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
   "bundle": {

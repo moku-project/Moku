@@ -1,5 +1,6 @@
 mod backend;
 mod commands;
+mod webview_recovery;
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -115,6 +116,9 @@ pub fn run() {
         ])
         .setup(|app| {
             start_instance_listener(app.handle().clone());
+            if let Some(win) = app.get_webview_window("main") {
+                webview_recovery::install(&win);
+            }
 
             let show = MenuItem::with_id(app, "show", "Show Moku", true, None::<&str>)?;
             let sep = PredefinedMenuItem::separator(app)?;

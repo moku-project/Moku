@@ -1,4 +1,5 @@
 import { gql, baseUrl } from './gql'
+import { authHeaders } from '#lib/state/auth.svelte.ts'
 import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
 
 const SESSION_FIELDS = `id startPage endPage startedAt endedAt durationMs chapters
@@ -121,6 +122,27 @@ export const history = {
 			{ input: toInput(s) },
 			baseUrl(),
 		)
+	},
+
+	/**
+	 * Sends sessions while the page is going away: keepalive lets the request outlive the tab. Nothing waits
+	 * for the answer, so the caller keeps its own copy and sends it again later (the server updates by ID).
+	 */
+	sendReadingSessionsOnExit(sessions: ReadSession[]): void {
+		const url = `${baseUrl().replace(/\/+$/, '')}/api/graphql`
+		for (const s of sessions) {
+			try {
+				void fetch(url, {
+					method: 'POST',
+					keepalive: true,
+					headers: { 'Content-Type': 'application/json', ...authHeaders() },
+					body: JSON.stringify({
+						query: `mutation RecordReadingSession($input: ReadingSessionInput!) { recordReadingSession(input: $input) { id } }`,
+						variables: { input: toInput(s) },
+					}),
+				}).catch(() => {})
+			} catch {}
+		}
 	},
 
 	async importReadingHistory(

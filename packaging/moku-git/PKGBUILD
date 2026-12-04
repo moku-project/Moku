@@ -1,62 +1,72 @@
 # Maintainer: Moku Project <https://github.com/moku-project/Moku>
 
-# Builds Moku (Tauri desktop app) from the latest git commit. Split package:
-#   - moku-git            bundled with the Tsunagu backend (tsunagu-git dep)
-#   - moku-nobackend-git  no bundled backend, for a remote/separate Tsunagu
-# Both build identically; they only differ in dependencies and the wrapper's
-# TSUNAGU_BIN default. For the latest tagged release instead of git, see
-# ../moku/PKGBUILD.
+# Builds Moku (Tauri desktop app) from the latest git commit, with the Tsunagu
+# backend as a dependency (build Tsunagu's packaging/tsunagu-git first). For a
+# build without the backend, see ../moku-nobackend-git; for the latest tagged
+# release, see ../moku.
 
-pkgbase=moku-git
-pkgname=('moku-git' 'moku-nobackend-git')
-pkgver=0.14.1.r0.g0000000
+pkgname=moku-git
+pkgver=0.15.1.r0.g0000000
 pkgrel=1
+pkgdesc='Reader and player for manga, light novels, and anime, bundled with the Tsunagu backend (latest commit)'
 arch=('x86_64' 'aarch64')
 url='https://github.com/moku-project/Moku'
 license=('MIT')
+depends=(
+  'tsunagu'
+  'webkit2gtk-4.1' 'gtk3' 'glib-networking' 'libappindicator-gtk3' 'openssl'
+  'gst-plugins-base' 'gst-plugins-good' 'gst-libav' 'hicolor-icon-theme'
+)
 makedepends=('git' 'rust' 'nodejs' 'pnpm' 'pkgconf')
-source=("$pkgbase::git+https://github.com/moku-project/Moku.git")
+optdepends=(
+  'gst-plugins-bad: extra video/audio codecs'
+  'gst-plugins-ugly: extra video/audio codecs'
+)
+provides=('moku')
+conflicts=('moku' 'moku-nobackend-git')
+source=("$pkgname::git+https://github.com/moku-project/Moku.git")
 sha256sums=('SKIP')
 options=('!lto')
 
 pkgver() {
-  cd "$pkgbase"
+  cd "$pkgname"
   git describe --long --tags --abbrev=7 2>/dev/null \
     | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' \
     || printf 'r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
 prepare() {
-  cd "$pkgbase"
+  cd "$pkgname"
   export CARGO_HOME="$srcdir/cargo-home"
   pnpm install --frozen-lockfile
-  # package.json's "prepare" script swallows failures (`|| echo ''`), so a
-  # sandboxed/scriptless install can silently skip it and leave
-  # .svelte-kit/tsconfig.json missing, which breaks the later vite build.
-  # Run it explicitly so a real failure here is loud.
+  # package.json's "prepare" script swallows failures (`|| echo ''`), so run
+  # the sync explicitly and let a real failure stop the build here.
   pnpm exec svelte-kit sync
   cargo fetch --locked --manifest-path src-tauri/Cargo.toml \
     --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-  cd "$pkgbase"
+  cd "$pkgname"
   export CARGO_HOME="$srcdir/cargo-home"
   export CARGO_NET_OFFLINE=true
   export RUSTUP_TOOLCHAIN=stable
-  # No bundling, and null out the sidecar resources - a clean git checkout has
-  # no src-tauri/resources/tsunagu, and the config parser rejects the missing
-  # path otherwise (mirrors nix/moku.nix). The real tsunagu binary comes from
-  # the depends'd tsunagu(-git) package instead, via each package's wrapper.
+  # No bundling, and null out the sidecar resources: a clean checkout has no
+  # src-tauri/resources/tsunagu, and the config parser rejects the missing
+  # path otherwise (mirrors nix/moku.nix). The tsunagu binary comes from the
+  # tsunagu package instead, via the wrapper below.
   pnpm exec tauri build --no-bundle --config '{"bundle":{"resources":null}}'
 }
 
-# Shared install steps for both split packages. $1 is the wrapper script body.
-_package_common() {
-  cd "$pkgbase"
+package() {
+  cd "$pkgname"
 
   install -Dm755 src-tauri/target/release/moku "$pkgdir/usr/lib/moku/moku"
-  install -Dm755 /dev/stdin "$pkgdir/usr/bin/moku" <<< "$1"
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/moku" <<'EOF'
+#!/bin/sh
+export TSUNAGU_BIN="${TSUNAGU_BIN:-/usr/bin/tsunagu}"
+exec /usr/lib/moku/moku "$@"
+EOF
 
   install -Dm644 packaging/io.github.MokuProject.Moku.desktop \
     "$pkgdir/usr/share/applications/io.github.MokuProject.Moku.desktop"
@@ -73,44 +83,4 @@ _package_common() {
     "$pkgdir/usr/share/icons/hicolor/256x256/apps/io.github.MokuProject.Moku.png"
 
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-}
-
-package_moku-git() {
-  pkgdesc='Reader and player for manga, light novels, and anime, bundled with the Tsunagu backend (latest commit)'
-  depends=(
-    'tsunagu-git'
-    'webkit2gtk-4.1' 'gtk3' 'glib-networking' 'libappindicator-gtk3' 'openssl'
-    'gst-plugins-base' 'gst-plugins-good' 'gst-libav' 'hicolor-icon-theme'
-  )
-  optdepends=(
-    'gst-plugins-bad: extra video/audio codecs'
-    'gst-plugins-ugly: extra video/audio codecs'
-  )
-  provides=('moku')
-  conflicts=('moku' 'moku-nobackend-git')
-
-  _package_common '#!/bin/sh
-export TSUNAGU_BIN="${TSUNAGU_BIN:-/usr/bin/tsunagu}"
-exec /usr/lib/moku/moku "$@"'
-}
-
-package_moku-nobackend-git() {
-  pkgdesc='Reader and player for manga, light novels, and anime, without a bundled Tsunagu backend'
-  depends=(
-    'webkit2gtk-4.1' 'gtk3' 'glib-networking' 'libappindicator-gtk3' 'openssl'
-    'gst-plugins-base' 'gst-plugins-good' 'gst-libav' 'hicolor-icon-theme'
-  )
-  optdepends=(
-    'tsunagu: backend server — required for Moku to do anything, unless pointed at a remote one'
-    'gst-plugins-bad: extra video/audio codecs'
-    'gst-plugins-ugly: extra video/audio codecs'
-  )
-  provides=('moku')
-  conflicts=('moku' 'moku-git')
-
-  _package_common '#!/bin/sh
-if [ -z "${TSUNAGU_BIN:-}" ] && [ -x /usr/bin/tsunagu ]; then
-	export TSUNAGU_BIN=/usr/bin/tsunagu
-fi
-exec /usr/lib/moku/moku "$@"'
 }

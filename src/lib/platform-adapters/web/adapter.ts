@@ -1,3 +1,4 @@
+import { serverFetch } from '#lib/core/net/serverFetch.ts'
 import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
@@ -98,7 +99,7 @@ export class WebAdapter implements PlatformAdapter {
   async listSystemFonts(): Promise<string[]> { return [] }
 
   async fetchImage(url: string, headers: Record<string, string>): Promise<Blob> {
-    const res = await fetch(url, { method: 'GET', headers })
+    const res = await serverFetch(url, { method: 'GET', headers })
     if (!res.ok) throw new Error(`${res.status}`)
     return res.blob()
   }

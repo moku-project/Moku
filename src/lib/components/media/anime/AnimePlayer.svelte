@@ -12,6 +12,8 @@
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+  import { serverFetch, isServerUrl, withServerAuth } from "#lib/core/net/serverFetch.ts";
+  import { authHeaders } from "#lib/state/auth.svelte.ts";
   import { animePlayerState } from "#lib/state/animePlayer.svelte.ts";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
   import { chapterNav } from "#lib/components/media/shared/useChapterNav.ts";
@@ -451,7 +453,7 @@
     const found: { lang: string; url: string; content: string }[] = [];
     await Promise.all(aps.subtitles.map(async (s) => {
       try {
-        const res = await fetch(s.url);
+        const res = await serverFetch(s.url);
         const fmt = (res.headers.get("X-Subtitle-Format") || "").toLowerCase();
         const txt = res.ok ? await res.text() : "";
         const sniffAss = txt.replace(/^﻿/, "").trimStart().slice(0, 16).toLowerCase().startsWith("[script info]");
@@ -573,7 +575,7 @@
     const ctl = new AbortController();
     const to  = setTimeout(() => ctl.abort(), 45_000);
     try {
-      const r = await fetch(`${pageServerUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
+      const r = await serverFetch(`${pageServerUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
       return (await r.json()) as ProbeResult;
     } catch {
       return null;
@@ -684,7 +686,7 @@
 
     let ct = "";
     try {
-      const r = await fetch(url, { headers: { Range: "bytes=0-1" } });
+      const r = await serverFetch(url, { headers: { Range: "bytes=0-1" } });
       if (!r.ok) { onError(); return; }
       ct = (r.headers.get("content-type") ?? "").toLowerCase();
       r.body?.cancel().catch(() => {});
@@ -698,7 +700,7 @@
     applyVolume();
 
     if ((!isHls && !isDash) || (isHls && videoEl.canPlayType("application/vnd.apple.mpegurl"))) {
-      videoEl.src = url;
+      videoEl.src = withServerAuth(url);
       return;
     }
 
@@ -706,7 +708,12 @@
       const { default: Hls } = await import("hls.js");
       if (url !== aps.videoUrl) return;
       if (!Hls.isSupported()) return failUnsupported("HLS");
-      hls = new Hls({ enableWorker: true });
+      hls = new Hls({
+        enableWorker: true,
+        xhrSetup: (xhr, u) => {
+          if (isServerUrl(u)) for (const [k, v] of Object.entries(authHeaders())) xhr.setRequestHeader(k, v);
+        },
+      });
       hls.on(Hls.Events.MANIFEST_PARSED, () => { void videoEl?.play().catch(() => {}); });
       hls.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) onError(); });
       hls.loadSource(url);
@@ -723,6 +730,10 @@
     dash!.on(ev.ERROR, () => onError());
     dash!.on(ev.TEXT_TRACKS_ADDED, syncDashText);
     dash!.on(ev.STREAM_INITIALIZED, syncDashText);
+    dash!.addRequestInterceptor(async (req) => {
+      if (isServerUrl(req.url)) req.headers = { ...req.headers, ...authHeaders() };
+      return req;
+    });
     dash!.initialize(videoEl, url, true);
   }
 
@@ -974,7 +985,7 @@
         onvolumechange={() => { if (videoEl) { aps.volume = videoEl.volume; aps.muted = videoEl.muted; } }}
       >
         {#each vttSubtitles as sub (sub.url)}
-          <track kind="subtitles" src={sub.url} srclang={bcp47(sub.lang)} label={sub.lang} />
+          <track kind="subtitles" src={withServerAuth(sub.url)} srclang={bcp47(sub.lang)} label={sub.lang} />
         {/each}
       </video>
 

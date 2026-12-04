@@ -47,10 +47,6 @@
     { "identifier": "fs:allow-mkdir", "allow": [
       { "path": "**/local/manga/**" }, { "path": "**/local/anime/**" }, { "path": "**/local/novels/**" },
       { "path": "$DATA/tsunagu/media/local/**" }, { "path": "$CONFIG/Tsunagu/media/local/**" }
-    ] },
-    { "identifier": "fs:allow-copy-file", "allow": [
-      { "path": "**/local/manga/**" }, { "path": "**/local/anime/**" }, { "path": "**/local/novels/**" },
-      { "path": "$DATA/tsunagu/media/local/**" }, { "path": "$CONFIG/Tsunagu/media/local/**" }
     ] }
   ]
 }

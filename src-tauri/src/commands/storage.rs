@@ -123,6 +123,52 @@ pub fn create_directory(path: String) -> Result<(), String> {
     std::fs::create_dir_all(path.trim()).map_err(|e| e.to_string())
 }
 
+/// Copies one file into the local source library, for importing comics, novels and videos the user picked or
+/// dropped. The webview's own file access is limited to library folders and doesn't reach files nested inside
+/// a dropped folder, so the copy happens here; the destination must still be inside a library folder, so this
+/// can't be used to write anywhere else.
+#[tauri::command(async)]
+pub fn copy_into_library(from: String, to: String) -> Result<(), String> {
+    let from = PathBuf::from(from);
+    let to = PathBuf::from(to);
+    if !in_local_library(&to) {
+        return Err(format!("{} isn't inside a local library folder", to.display()));
+    }
+    if !std::fs::metadata(&from).map(|m| m.is_file()).unwrap_or(false) {
+        return Err(format!("{} isn't a file", from.display()));
+    }
+    std::fs::copy(&from, &to).map(|_| ()).map_err(|e| e.to_string())
+}
+
+/// Whether path lies under `.../local/{manga,anime,novels}/`, the folders the local source reads, with no `..`.
+fn in_local_library(path: &std::path::Path) -> bool {
+    use std::path::Component;
+    let parts: Vec<_> = path.components().collect();
+    if parts.iter().any(|c| matches!(c, Component::ParentDir)) {
+        return false;
+    }
+    parts.windows(2).enumerate().any(|(i, w)| {
+        let (Component::Normal(a), Component::Normal(b)) = (w[0], w[1]) else { return false };
+        a == "local" && matches!(b.to_str(), Some("manga" | "anime" | "novels")) && i + 2 < parts.len()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::in_local_library;
+    use std::path::Path;
+
+    #[test]
+    fn only_library_folders() {
+        assert!(in_local_library(Path::new("/home/u/.local/share/tsunagu/media/local/manga/Series/Ch 1/001.png")));
+        assert!(in_local_library(Path::new("C:/Users/u/AppData/Roaming/Tsunagu/media/local/novels/Book.epub")));
+        assert!(!in_local_library(Path::new("/home/u/.local/share/tsunagu/media/local/manga")));
+        assert!(!in_local_library(Path::new("/home/u/.config/autostart/evil.desktop")));
+        assert!(!in_local_library(Path::new("/srv/media/local/manga/../../../etc/passwd")));
+        assert!(!in_local_library(Path::new("/srv/media/local/music/x.mp3")));
+    }
+}
+
 #[tauri::command]
 pub async fn migrate_downloads(
     app: tauri::AppHandle,

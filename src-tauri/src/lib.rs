@@ -86,6 +86,7 @@ pub fn run() {
             commands::storage::get_default_downloads_path,
             commands::storage::check_path_exists,
             commands::storage::create_directory,
+            commands::storage::copy_into_library,
             commands::storage::migrate_downloads,
             commands::system::get_platform_ui_scale,
             commands::system::restart_app,

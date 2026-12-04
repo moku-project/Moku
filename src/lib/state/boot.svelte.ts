@@ -153,19 +153,24 @@ async function onServerConnected() {
 	const url = appState.serverUrl
 	const switched = connectedTo !== null && connectedTo !== url
 	connectedTo = url
-	if (switched) {
-		const [{ cache }, { seriesState }, lib] = await Promise.all([
-			import('#lib/core/cache/queryCache.ts'),
-			import('#lib/state/series.svelte.ts'),
-			import('#lib/state/library.svelte.ts'),
-		])
-		cache.clearAll()
-		seriesState.reset()
-		lib.libraryState.items = []
-		lib.loadLibrary(true).catch(() => {})
-	}
+	if (switched) await resetForServer()
 	const { historyState } = await import('#lib/state/history.svelte.ts')
 	await historyState.connect(switched)
+}
+
+/** Forgets everything Moku cached from the last server: queries, series, the library, pages and images. */
+async function resetForServer() {
+	const [{ cache }, { seriesState }, lib, pages] = await Promise.all([
+		import('#lib/core/cache/queryCache.ts'),
+		import('#lib/state/series.svelte.ts'),
+		import('#lib/state/library.svelte.ts'),
+		import('#lib/core/cache/pageCache.ts'),
+	])
+	cache.clearAll()
+	seriesState.reset()
+	pages.resetForServer()
+	lib.resetLibrary()
+	lib.loadLibrary(true).catch(() => {})
 }
 
 function handleProbeSuccess(gen: number) {

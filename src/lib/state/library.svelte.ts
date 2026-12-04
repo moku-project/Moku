@@ -371,6 +371,21 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
 const LIBRARY_TTL_MS = 20_000;
 let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
+// Every load takes a number and only the newest may write, so a slow load (one started before a server
+// switch, say) can't overwrite the library a later load already filled.
+let loadSeq = 0;
+
+/** Forgets the library of the last server: drops its items and folders and ignores any load still running. */
+export function resetLibrary(): void {
+  loadSeq++;
+  inFlight = null;
+  lastLibraryLoad = 0;
+  libraryState.items = [];
+  libraryState.folders = [];
+  libraryState.folderMembership = {};
+  libraryState.loading = false;
+  libraryState.error = null;
+}
 
 export async function loadLibrary(force = false) {
   if (!force && inFlight) return inFlight;
@@ -379,13 +394,15 @@ export async function loadLibrary(force = false) {
   libraryState.loading = libraryState.items.length === 0;
   libraryState.error   = null;
 
-  inFlight = (async () => {
+  const seq = ++loadSeq;
+  const run = (async () => {
     try {
       const [entries, orphans, folders] = await Promise.all([
         tsunagu.library(),
         tsunagu.orphanedDownloads().catch(() => [] as Awaited<ReturnType<typeof tsunagu.orphanedDownloads>>),
         tsunagu.folders(),
       ]);
+      if (seq !== loadSeq) return;
       const items = entries.map(mapEntryToManga);
 
       const seen = new Set(items.map(m => m.id));
@@ -405,13 +422,16 @@ export async function loadLibrary(force = false) {
 
       lastLibraryLoad = Date.now();
     } catch (e) {
-      libraryState.error = String(e);
+      if (seq === loadSeq) libraryState.error = String(e);
     } finally {
-      libraryState.loading = false;
-      inFlight = null;
+      if (seq === loadSeq) {
+        libraryState.loading = false;
+        inFlight = null;
+      }
     }
   })();
-  return inFlight;
+  inFlight = run;
+  return run;
 }
 
 export const loadFolders = (force = true) => loadLibrary(force);

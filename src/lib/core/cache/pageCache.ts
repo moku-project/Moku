@@ -1,4 +1,4 @@
-import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted } from "#lib/core/cache/imageCache.ts";
+import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted, clearBlobCache } from "#lib/core/cache/imageCache.ts";
 import { isPdfPageUrl }                                              from "#lib/core/cache/pdfPageUrl.ts";
 import { baseUrl }                                    from "#lib/server-adapters/tsunagu/gql.ts";
 import { serverFetch, withServerAuth } from "#lib/core/net/serverFetch.ts";
@@ -141,4 +141,14 @@ export function clearPageCache(chapterId?: string): void {
     inflight.clear();
     clearResolvedUrlCache();
   }
+}
+
+/**
+ * Drops everything cached from the last server when Moku connects to a different one: page lists, resolved
+ * page URLs, measured aspects and every cached image blob. Page and chapter IDs aren't unique across servers.
+ */
+export function resetForServer(): void {
+  clearPageCache();
+  aspectCache.clear();
+  clearBlobCache();
 }

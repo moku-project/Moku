@@ -43,6 +43,10 @@ webkit2gtk = "3.0"
 webview2-com = "0.39"
 windows = { version = "0.101", features = [
     "Security_Credentials_UI",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

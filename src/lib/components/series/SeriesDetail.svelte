@@ -401,13 +401,27 @@
     }
   }
 
+  async function deleteChapterDownloads(ids: string[]): Promise<boolean> {
+    if (!ids.length) return true
+    const mediaId = realMediaId
+    const key = mangaId
+    try {
+      await tsunagu.deleteDownloads(mediaId, ids)
+    } catch (e) {
+      addToast({ kind: 'error', title: t('series.detail.deleteFailed', { count: ids.length }), body: errorMessage(e) })
+      // Some may have gone before the failure; the server's chapter list says which.
+      seriesState.loadChapters(key, { force: true, mediaId }).catch(console.error)
+      loadLibrary(true).catch(console.error)
+      return false
+    }
+    seriesState.markChaptersDeleted(key, ids)
+    libraryState.patchDownloadCount(mediaId, -ids.length)
+    return true
+  }
+
   async function deleteSelected() {
     const ids = [...selectedIds].filter(id => seriesState.chaptersFor(mangaId).find(c => c.id === id)?.downloaded)
-    if (ids.length) {
-      await Promise.all((ids).map(id => tsunagu.deleteDownload(realMediaId, id))).catch(console.error)
-      seriesState.markChaptersDeleted(mangaId, ids)
-      libraryState.patchDownloadCount(realMediaId, -ids.length)
-    }
+    await deleteChapterDownloads(ids)
     clearSelection()
   }
 
@@ -427,19 +441,15 @@
   const markBelowUnread = (i: number) => markBulk(sortedChapters.slice(i).filter(c => c.read).map(c => c.id), false)
 
   async function deleteDownloaded(chapterId: string) {
-    await Promise.all(([chapterId]).map(id => tsunagu.deleteDownload(realMediaId, id))).catch(console.error)
-    seriesState.markChaptersDeleted(mangaId, [chapterId])
-    libraryState.patchDownloadCount(realMediaId, -1)
+    await deleteChapterDownloads([chapterId])
   }
 
   async function deleteAllDownloads() {
     const ids = seriesState.chaptersFor(mangaId).filter(c => c.downloaded).map(c => c.id)
     if (!ids.length) return
     deletingAll = true
-    await Promise.all((ids).map(id => tsunagu.deleteDownload(realMediaId, id))).catch(console.error)
-    seriesState.markChaptersDeleted(mangaId, ids)
-    libraryState.patchDownloadCount(realMediaId, -ids.length)
-    deletingAll = false
+    try { await deleteChapterDownloads(ids) }
+    finally { deletingAll = false }
   }
 
   async function refreshChapters() {

@@ -21,6 +21,7 @@
   } from 'phosphor-svelte'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { runBulk, reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
 
   const SIDEBAR_W      = 52
   const TITLEBAR_H     = 36
@@ -87,12 +88,15 @@
       const entry       = await tsunagu.libraryEntry(m.id)
       const downloaded  = (entry?.chapters ?? []).filter(c => c.downloaded).map(c => c.id)
       if (!downloaded.length) return
-      await Promise.all(downloaded.map(id => tsunagu.deleteDownload(m.id, id)))
+      await tsunagu.deleteDownloads(m.id, downloaded)
       libraryState.items = libraryState.items.map(x =>
         x.id === m.id ? { ...x, downloadCount: 0 } : x
       )
       seriesState.markChaptersDeleted(m.id, downloaded)
-    } catch (e) { console.error(e) }
+    } catch (e) {
+      addToast({ kind: 'error', title: t('library.toast.deleteDownloadsFailed'), body: `${m.title}: ${errorMessage(e)}` })
+      loadLibrary(true).catch(console.error)
+    }
   }
 
   async function refreshSingleManga(m: Manga) {
@@ -137,7 +141,8 @@
   async function bulkMove(folder: Folder) {
     bulkWorking = true
     try {
-      await Promise.all([...libraryState.selected].map(id => tsunagu.addEntryToFolder(id, folder.id)))
+      const result = await runBulk([...libraryState.selected], id => tsunagu.addEntryToFolder(id, folder.id))
+      reportBulkFailures(result, t('library.toast.bulkMoveFailed'))
       await loadFolders()
     } catch (e) { console.error(e) }
     finally { bulkWorking = false; libraryState.exitSelect() }
@@ -148,7 +153,8 @@
     if (folderId === 'library' || folderId === 'downloaded') return
     bulkWorking = true
     try {
-      await Promise.all([...libraryState.selected].map(id => tsunagu.removeEntryFromFolder(id, folderId)))
+      const result = await runBulk([...libraryState.selected], id => tsunagu.removeEntryFromFolder(id, folderId))
+      reportBulkFailures(result, t('library.toast.bulkRemoveFromFolderFailed'))
       await loadFolders()
     } catch (e) { console.error(e) }
     finally { bulkWorking = false; libraryState.exitSelect() }
@@ -164,9 +170,8 @@
     )) return
     bulkWorking = true
     try {
-      await Promise.allSettled(
-        ids.map(id => tsunagu.removeFromLibrary(id))
-      )
+      const result = await runBulk(ids, id => tsunagu.removeFromLibrary(id))
+      reportBulkFailures(result, t('library.toast.bulkRemoveFailed'))
       await loadLibrary(true)
       libraryState.exitSelect()
     } finally { bulkWorking = false }

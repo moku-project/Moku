@@ -1380,7 +1380,9 @@
       "refreshFailed": "Refresh failed",
       "foldersNeedLibrary": "Folders only apply to series in your library.",
       "markReadFailed": "Couldn't mark as read",
-      "markUnreadFailed": "Couldn't mark as unread"
+      "markUnreadFailed": "Couldn't mark as unread",
+      "deleteFailed_one": "Couldn't delete {{count}} download",
+      "deleteFailed_other": "Couldn't delete {{count}} downloads"
     },
     "menu": {
       "markRead": "Mark as read",
@@ -2081,7 +2083,11 @@
       "seriesFailedToUpdate_other": "{{count}} series failed to update",
       "updateFailed": "Update failed",
       "folderRefreshed": "Folder refreshed",
-      "folderRefreshedBody": "{{name}} ({{count}} updated)"
+      "folderRefreshedBody": "{{name}} ({{count}} updated)",
+      "deleteDownloadsFailed": "Couldn't delete downloads",
+      "bulkMoveFailed": "Couldn't add some series to the folder",
+      "bulkRemoveFromFolderFailed": "Couldn't remove some series from the folder",
+      "bulkRemoveFailed": "Couldn't remove some series from the library"
     },
     "menu": {
       "removeFromFolder": "Remove from {{folder}}",

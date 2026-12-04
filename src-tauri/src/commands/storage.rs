@@ -112,7 +112,8 @@ pub fn get_default_downloads_path(app: tauri::AppHandle) -> String {
         .into_owned()
 }
 
-#[tauri::command]
+// async: a network drive or a sleeping disk can take seconds to answer.
+#[tauri::command(async)]
 pub fn check_path_exists(path: String) -> bool {
     std::path::Path::new(path.trim()).is_dir()
 }

@@ -1,5 +1,40 @@
 import { gql, baseUrl } from './gql'
+import { GraphQLError } from '#lib/graphql/client.ts'
 import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate } from '#lib/server-adapters/types.ts'
+
+export interface MigrationItemInput {
+	mediaId: string
+	toExtensionId: string
+	toExternalId: string
+}
+
+export type MigrationItemState = 'PENDING' | 'MIGRATING' | 'MIGRATED' | 'FAILED' | 'SKIPPED'
+
+export interface MigrationItem {
+	mediaId: string
+	title: string
+	state: MigrationItemState
+	error: string | null
+	newMediaId: string | null
+	fromExtensionId: string | null
+	fromExternalId: string | null
+	toExtensionId: string
+	toExternalId: string
+}
+
+/** A bulk source migration running on the server; it finishes even if the window closes or crashes. */
+export interface MigrationJob {
+	id: string
+	running: boolean
+	cancelled: boolean
+	total: number
+	done: number
+	failed: number
+	items: MigrationItem[]
+}
+
+const MIGRATION_JOB = `id running cancelled total done failed
+	items { mediaId title state error newMediaId fromExtensionId fromExternalId toExtensionId toExternalId }`
 
 const METADATA_FIELDS = `mediaId provider providerId url coverUrl malId malUrl confidence locked matchedAt`
 
@@ -120,6 +155,36 @@ export const library = {
 
 	addToLibrary(mediaId: string): Promise<LibraryEntry> {
 		return this.setInLibrary(mediaId, true)
+	},
+
+	/** Starts a bulk migration that runs on the server; null from servers older than 0.8.2, which lack it. */
+	async startMigration(items: MigrationItemInput[]): Promise<MigrationJob | null> {
+		try {
+			const data = await gql<{ startMigration: MigrationJob }>(
+				`mutation StartMigration($items: [MigrationItemInput!]!) { startMigration(items: $items) { ${MIGRATION_JOB} } }`,
+				{ items },
+				baseUrl(),
+			)
+			return data.startMigration
+		} catch (e) {
+			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			throw e
+		}
+	},
+
+	/** The running or last bulk migration; null when there is none or the server predates them. */
+	async migrationJob(): Promise<MigrationJob | null> {
+		try {
+			const data = await gql<{ migrationJob: MigrationJob | null }>(`query MigrationJob { migrationJob { ${MIGRATION_JOB} } }`, undefined, baseUrl())
+			return data.migrationJob
+		} catch (e) {
+			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			throw e
+		}
+	},
+
+	async cancelMigration(): Promise<void> {
+		await gql(`mutation CancelMigration { cancelMigration { id } }`, undefined, baseUrl())
 	},
 
 	async migrateMedia(fromMediaId: string, toExtensionId: string, toExternalId: string): Promise<LibraryEntry> {

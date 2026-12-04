@@ -1,7 +1,8 @@
 <script lang="ts">
   import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-  import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import { migrateMedia, hasBookmarks, carryOverPrefs, carryOverBookmarks } from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import type { MigrationJob, MigrationItem } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
@@ -10,7 +11,7 @@
   import { t }               from "#lib/i18n/index.svelte.ts";
   import { settingsState }  from "#lib/state/settings.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
-  import type { PreviewChapter } from "#lib/server-adapters/types.ts";
+  import type { PreviewChapter, Chapter } from "#lib/server-adapters/types.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
@@ -33,7 +34,7 @@
     match:      Manga | null;
     chapters:   PreviewChapter[];
     similarity: number;
-    status:     "pending" | "searching" | "found" | "no-match" | "migrated" | "failed";
+    status:     "pending" | "searching" | "found" | "no-match" | "migrating" | "migrated" | "failed";
     error?:     string;
   }
 
@@ -47,7 +48,7 @@
     return intersection / new Set([...wordsA, ...wordsB]).size;
   }
 
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape" && phase !== "migrating") onClose(); }
+  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 
   let phase: Phase              = $state("pick-target");
   let allSources: Source[]      = $state([]);
@@ -163,13 +164,91 @@
     entries[idx] = { ...entries[idx], status: "no-match", match: null };
   }
 
+  // The server runs the batch (Tsunagu 0.8.2+), so it finishes even if this window closes or crashes; this
+  // modal only follows it. Bookmarks and per-title reader settings live here, so they're carried over as each
+  // title lands, which needs the old chapter list of titles that have bookmarks.
+  const oldChapters = new Map<string, Chapter[]>();
+  let serverRun = $state(false);
+  const carried = new Set<string>();
+  let destroyed = false;
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  $effect(() => () => { destroyed = true; if (pollTimer) clearTimeout(pollTimer); });
+
   async function startMigration() {
     const toMigrate = entries.filter(e => e.status === "found" && e.match);
     migrateProgress = { done: 0, total: toMigrate.length, failed: 0 };
     phase = "migrating";
 
+    for (const e of toMigrate) {
+      if (!hasBookmarks(e.manga.id)) continue;
+      const src = await tsunagu.libraryEntry(e.manga.id).catch(() => null);
+      if (src) oldChapters.set(e.manga.id, src.chapters ?? []);
+    }
+
+    let job: MigrationJob | null;
+    try {
+      job = await tsunagu.startMigration(toMigrate.map(e => ({
+        mediaId: e.manga.id, toExtensionId: targetSource!.id, toExternalId: e.match!.sourceEntryId!,
+      })));
+    } catch (e) {
+      addToast({ kind: "error", title: t("extensions.migrate.failed"), body: e instanceof Error ? e.message : String(e) });
+      phase = "review";
+      return;
+    }
+    if (!job) return migrateHere(toMigrate);
+    follow(job);
+  }
+
+  function follow(job: MigrationJob) {
+    serverRun = true;
+    const byId = new Map(job.items.map(it => [it.mediaId, it]));
+    entries = entries.map(e => {
+      const it = byId.get(e.manga.id);
+      if (!it) return e;
+      const status: EntryResult["status"] =
+        it.state === "MIGRATED" ? "migrated" : it.state === "FAILED" ? "failed" : it.state === "MIGRATING" ? "migrating" : e.status;
+      return { ...e, status, error: it.error ?? undefined };
+    });
+    migrateProgress = { done: job.done, total: job.total, failed: job.failed };
+    for (const it of job.items) {
+      if (it.state === "MIGRATED" && it.newMediaId && !carried.has(it.mediaId)) {
+        carried.add(it.mediaId);
+        void carryOver(it);
+      }
+    }
+    if (job.running) {
+      pollTimer = setTimeout(async () => {
+        if (destroyed) return;
+        const next = await tsunagu.migrationJob().catch(() => job);
+        if (!destroyed && next) follow(next);
+      }, 1000);
+      return;
+    }
+    phase = "done";
+    addToast({
+      kind: "success",
+      title: t("extensions.migrate.toastComplete"),
+      body: t("extensions.migrate.toastBody", { migrated: job.done - job.failed, failed: job.failed }),
+    });
+  }
+
+  async function carryOver(it: MigrationItem) {
+    carryOverPrefs(it.fromExtensionId, it.fromExternalId, it.toExtensionId, it.toExternalId);
+    const chapters = oldChapters.get(it.mediaId);
+    if (!chapters || !it.newMediaId) return;
+    const entry = await tsunagu.libraryEntry(it.newMediaId).catch(() => null);
+    if (entry) carryOverBookmarks(it.mediaId, chapters, entry);
+  }
+
+  async function cancelMigration() {
+    await tsunagu.cancelMigration().catch(() => {});
+  }
+
+  // Servers before 0.8.2 can only migrate one title per request, so the window drives the batch.
+  async function migrateHere(toMigrate: EntryResult[]) {
     for (const entry of toMigrate) {
       const idx = entries.indexOf(entry);
+      entries[idx] = { ...entries[idx], status: "migrating" };
       try {
         await migrateMedia(entry.manga.id, targetSource!.id, entry.match!.sourceEntryId!);
         entries[idx] = { ...entries[idx], status: "migrated" };
@@ -187,9 +266,23 @@
       body: t("extensions.migrate.toastBody", { migrated: migrateProgress.done - migrateProgress.failed, failed: migrateProgress.failed }),
     });
   }
+
+  // Reopened while a batch runs on the server: show it instead of starting over.
+  $effect(() => {
+    tsunagu.migrationJob().then(job => {
+      if (!job?.running || destroyed) return;
+      const known = new Map(manga.map(m => [m.id, m]));
+      entries = job.items.map(it => ({
+        manga: known.get(it.mediaId) ?? { id: it.mediaId, title: it.title, thumbnailUrl: "", unreadCount: 0, downloadCount: 0, source: null },
+        match: null, chapters: [], similarity: 0, status: "pending",
+      }));
+      phase = "migrating";
+      follow(job);
+    }).catch(() => {});
+  });
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget && phase !== "migrating") onClose(); }} onkeydown={(e) => { if (e.key === "Escape" && phase !== "migrating") onClose(); }}>
+<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }} onkeydown={(e) => { if (e.key === "Escape") onClose(); }}>
   <div class="modal">
 
     <div class="modal-header">
@@ -203,9 +296,7 @@
           <span class="modal-sub">{t("extensions.migrate.titlesInLibrary", { count: manga.length })}</span>
         </div>
       </div>
-      {#if phase !== "migrating"}
-        <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
-      {/if}
+      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
     </div>
 
     <div class="body">
@@ -292,7 +383,9 @@
                 <div class="review-progress-fill" style="transform:scaleX({(migrateProgress.total ? (migrateProgress.done / migrateProgress.total) * 100 : 0) / 100})"></div>
               </div>
               <span class="review-progress-label">{t("extensions.migrate.migratingProgress", { done: migrateProgress.done, total: migrateProgress.total })}</span>
+              {#if serverRun}<button class="back-btn" onclick={cancelMigration}>{t("common.cancel")}</button>{/if}
             </div>
+            {#if serverRun}<span class="hint">{t("extensions.migrate.keepsRunning")}</span>{/if}
           {:else}
             <div class="done-summary">
               <Check size={13} weight="bold" style="color:var(--color-success)" />
@@ -320,6 +413,8 @@
                   <span class="entry-no-match">{t("extensions.migrate.noMatch")}</span>
                 {:else if entry.status === "searching"}
                   <span class="entry-searching">{t("extensions.migrate.searching")}</span>
+                {:else if entry.status === "migrating"}
+                  <span class="entry-searching">{t("extensions.migrate.migrating")}</span>
                 {:else if entry.status === "migrated"}
                   <span class="entry-done">{t("extensions.migrate.migrated")}</span>
                 {:else if entry.status === "failed"}
@@ -328,7 +423,7 @@
               </div>
 
               <div class="entry-status">
-                {#if entry.status === "searching"}
+                {#if entry.status === "searching" || entry.status === "migrating"}
                   <CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />
                 {:else if entry.status === "found"}
                   <div class="entry-cover-match">

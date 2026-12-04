@@ -1700,7 +1700,9 @@
       "exclude": "Exclude from migration",
       "changeSource": "Change source",
       "migrateTitles_one": "Migrate {{count}} title",
-      "migrateTitles_other": "Migrate {{count}} titles"
+      "migrateTitles_other": "Migrate {{count}} titles",
+      "migrating": "Migrating…",
+      "keepsRunning": "This keeps running on the server if you close this window."
     }
   },
   "browse": {

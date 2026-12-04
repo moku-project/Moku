@@ -10,13 +10,13 @@
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
-  import { loadChapter, scheduleResumeDismiss }              from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, scheduleResumeDismiss, teardownReader } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
-  import { revokeBlobUrl, cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
+  import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
   import type { ReaderSettings }                             from "#lib/state/mangaReader.svelte.ts";
   import ReaderControls                                      from "#lib/components/media/manga/ReaderControls.svelte";
   import PageView                                            from "#lib/components/media/manga/PageView.svelte";
@@ -231,7 +231,6 @@
   }
 
   function handleCloseReader() {
-    for (const url of readerState.pageUrls) revokeBlobUrl(url);
     readerState.closeReader();
   }
 
@@ -535,6 +534,7 @@
       window.removeEventListener("pointermove", pageViewRef.onPointerMove);
       window.removeEventListener("pointerup",   pageViewRef.onPointerUp);
       ro.disconnect();
+      teardownReader();
     };
   });
 </script>

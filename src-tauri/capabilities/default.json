@@ -12,9 +12,6 @@
     "core:window:allow-hide",
     "core:window:allow-show",
     "shell:allow-open",
-    "shell:allow-kill",
-    "shell:allow-spawn",
-    "shell:allow-execute",
     "core:window:allow-minimize",
     "core:window:allow-unminimize",
     "core:window:allow-maximize",
@@ -47,11 +44,13 @@
     "dialog:allow-open",
     "fs:default",
     { "identifier": "fs:allow-read-dir", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-read-file", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-write-file", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-mkdir", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-copy-file", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-rename", "allow": [{ "path": "**" }] },
-    { "identifier": "fs:allow-exists", "allow": [{ "path": "**" }] }
+    { "identifier": "fs:allow-mkdir", "allow": [
+      { "path": "**/local/manga/**" }, { "path": "**/local/anime/**" }, { "path": "**/local/novels/**" },
+      { "path": "$DATA/tsunagu/media/local/**" }, { "path": "$CONFIG/Tsunagu/media/local/**" }
+    ] },
+    { "identifier": "fs:allow-copy-file", "allow": [
+      { "path": "**/local/manga/**" }, { "path": "**/local/anime/**" }, { "path": "**/local/novels/**" },
+      { "path": "$DATA/tsunagu/media/local/**" }, { "path": "$CONFIG/Tsunagu/media/local/**" }
+    ] }
   ]
 }

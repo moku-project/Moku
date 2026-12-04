@@ -9,6 +9,10 @@ const adapter = process.env.MOKU_TARGET === 'node'
   : adapterStatic({ fallback: 'index.html', pages: 'dist', assets: 'dist' })
 
 export default defineConfig({
+  // Use this project's tsconfig for every file. Otherwise Vite looks for one upward from each file, and when Moku
+  // is built inside another Moku checkout (makepkg in packaging/moku extracts the release into packaging/moku/src)
+  // some files find the outer checkout's tsconfig, whose generated base was never created, and the build fails.
+  tsconfig: './tsconfig.json',
   plugins: [
     phosphorWeights(new URL('./src', import.meta.url).pathname),
     sveltekit({

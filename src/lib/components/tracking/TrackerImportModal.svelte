@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { X, ArrowLeft, CircleNotch, ArrowRight, Check, Warning, Sparkle, DownloadSimple, TrayArrowDown, ArrowsClockwise, Pause, Play, Trash, Books, FilmSlate } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -169,20 +170,40 @@
     return src.displayName;
   }
 
+  // Saving the draft stringifies every entry, so during a run it happens at most every couple of seconds
+  // (the last change always lands); closing, going back and finishing save at once.
+  const PERSIST_EVERY_MS = 2000;
+  let persistTimer: ReturnType<typeof setTimeout> | null = null;
+  let quotaWarned = false;
+
   function persistCache() {
+    if (persistTimer) return;
+    persistTimer = setTimeout(() => { persistTimer = null; persistCacheNow(); }, PERSIST_EVERY_MS);
+  }
+
+  function persistCacheNow() {
+    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
     if (entries.length === 0) return;
     if (!hasResumableEntries(entries)) {
       clearCache();
       return;
     }
     const payload = buildCachePayload(
-      trackerKey, importKind, targetSource?.id ?? "", selectedStatuses,
-      entries, searchProgress.done, searchProgress.total,
+      trackerKey, importKind, targetSource?.id ?? "", $state.snapshot(selectedStatuses),
+      $state.snapshot(entries) as EntryResult[], searchProgress.done, searchProgress.total,
     );
-    if (writeCache(trackerKey, importKind, payload)) draft = payload;
+    const saved = writeCache(trackerKey, importKind, payload);
+    if (saved === "saved") draft = payload;
+    else if (saved === "quota" && !quotaWarned) {
+      quotaWarned = true;
+      addToast({ kind: "error", title: t("trackerImport.storageFullTitle"), body: t("trackerImport.storageFullBody") });
+    }
   }
 
+  onDestroy(() => { if (persistTimer) persistCacheNow(); });
+
   function clearCache() {
+    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; }
     clearCacheStorage(trackerKey, importKind);
     draft = null;
   }
@@ -287,7 +308,7 @@
   function goBack() {
     halt = true;
     cancelled = false;
-    persistCache();
+    persistCacheNow();
     if (listSnapshot.length) rememberSeen(listSnapshot, [...STATUS_KEYS]);
     phase = "pick-target";
   }
@@ -295,7 +316,7 @@
   function close() {
     halt = true;
     cancelled = true;
-    persistCache();
+    persistCacheNow();
     if (listSnapshot.length) rememberSeen(listSnapshot, [...STATUS_KEYS]);
     persistLedger({ lastStatuses: [...selectedStatuses] });
     onClose();
@@ -571,8 +592,11 @@
     persistCache();
   }
 
+  // Safe to run again for an entry that partly imported before (a retry, or a resumed draft): a stub that
+  // already exists or a link already bound to this remote entry is reused, not created a second time.
   async function importOne(entry: EntryResult) {
     if (!entry.sourceId) {
+      if (pulledSet.has(entry.remote.remoteId)) return;
       await tsunagu.createTrackerStub(
         trackerKey,
         entry.remote.remoteId,
@@ -590,8 +614,12 @@
     const mediaId = info.id;
     if (!mediaId) throw new Error(t('trackerImport.noMatchError'));
     if (!info.inLibrary) await tsunagu.setInLibrary(mediaId, true);
-    const link = await tsunagu.bindTrack(mediaId, trackerKey, entry.remote.remoteId);
-    await sleep(ANILIST_GAP_MS);
+    const existing = info.inLibrary
+      ? (await tsunagu.libraryEntry(mediaId).catch(() => null))?.trackLinks
+          ?.find(l => l.trackerKey === trackerKey && l.remoteId === entry.remote.remoteId)
+      : undefined;
+    const link = existing ?? await tsunagu.bindTrack(mediaId, trackerKey, entry.remote.remoteId);
+    if (!existing) await sleep(ANILIST_GAP_MS);
     await tsunagu.updateTrack(link.id, {
       status: alStatusToTrack(entry.remote.status),
       score: entry.remote.score,

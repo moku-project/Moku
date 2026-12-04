@@ -1,6 +1,11 @@
 import { join, basename, dirname } from '@tauri-apps/api/path'
-import { readDir, mkdir, copyFile, type DirEntry } from '@tauri-apps/plugin-fs'
+import { readDir, mkdir, type DirEntry } from '@tauri-apps/plugin-fs'
+import { invoke } from '@tauri-apps/api/core'
 import { t } from '#lib/i18n/index.svelte.ts'
+
+// Copies go through Rust: the webview can't reach files nested in a dropped folder, and the command only
+// writes inside the library's local folders.
+const copyFile = (from: string, to: string) => invoke<void>('copy_into_library', { from, to })
 
 const imageExts   = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp'])
 const archiveExts = new Set(['.cbz', '.zip', '.cbr', '.rar', '.cb7', '.7z', '.cbt', '.tar', '.pdf'])

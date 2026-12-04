@@ -1051,7 +1051,9 @@
     "doneFailed_one": "{{count}} failed",
     "doneFailed_other": "{{count}} failed",
     "doneDryRun": "dry run",
-    "exportLeftover": "Export leftover"
+    "exportLeftover": "Export leftover",
+    "storageFullTitle": "Can't save import progress",
+    "storageFullBody": "Browser storage is full. The import keeps going, but if you close it now it can't be resumed."
   },
   "media": {
     "chapterPicker": {

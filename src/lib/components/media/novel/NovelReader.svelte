@@ -77,16 +77,22 @@
     };
   }
 
+  // Bumped whenever the reader starts over on a chapter. A chapter fetch that finishes after that belongs to
+  // the old run and is dropped, so it can't splice a stale segment into (or scroll) the new one.
+  let segGen = 0;
+
   async function loadInitial() {
     const c = chapter;
     if (!c || !mediaId) return;
+    const gen = ++segGen;
     st.reset();
+    prepending = false;
     anchor = null;
     const [seg, progress] = await Promise.all([
       fetchSegment(c.id, c.chapterNumber, c.name),
       tsunagu.readingProgress(mediaId).catch(() => []),
     ]);
-    if (chapter?.id !== c.id) return;
+    if (gen !== segGen || chapter?.id !== c.id) return;
     st.unsupported = seg == null;
     st.segments    = seg ? [seg] : [];
     st.loading     = false;
@@ -115,12 +121,15 @@
     const i = list.findIndex(c => c.id === last.chapterId);
     const next = i >= 0 ? list[i + 1] : null;
     if (!next || st.hasSegment(next.id)) return;
+    const gen = segGen;
     st.appending = true;
     try {
       const seg = await fetchSegment(next.id, next.chapterNumber, next.name);
-      if (seg) st.segments = [...st.segments, seg];
+      if (gen !== segGen || !seg || st.hasSegment(next.id)) return;
+      if (st.segments[st.segments.length - 1]?.chapterId !== last.chapterId) return;
+      st.segments = [...st.segments, seg];
     } finally {
-      st.appending = false;
+      if (gen === segGen) st.appending = false;
     }
   }
 
@@ -139,9 +148,11 @@
     const prev = i > 0 ? list[i - 1] : null;
     if (!prev || st.hasSegment(prev.id)) return;
     const el = scrollEl;
+    const gen = segGen;
     prepending = true;
     try {
       const seg = await fetchSegment(prev.id, prev.chapterNumber, prev.name);
+      if (gen !== segGen || st.hasSegment(prev.id) || st.segments[0]?.chapterId !== first.chapterId) return;
       if (seg && el) {
         const axis = st.paged ? "scrollLeft" : "scrollTop";
         const size = st.paged ? "scrollWidth" : "scrollHeight";
@@ -152,7 +163,7 @@
         el[axis] = prevPos + (el[size] - prevSize);
       }
     } finally {
-      prepending = false;
+      if (gen === segGen) prepending = false;
     }
   }
 

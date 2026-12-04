@@ -11,6 +11,7 @@ import {
 } from "#lib/components/downloads/lib/downloadQueue.ts";
 import { startAutoRetry, type AutoRetryHandle } from "#lib/components/downloads/lib/autoRetry.ts";
 import { mount, unmount }                        from "svelte";
+import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
 import StorageWarningDialog                       from "#lib/components/downloads/StorageWarningDialog.svelte";
 
 function fakeChapter(chapterId: string, mediaId: string): Chapter {
@@ -153,15 +154,22 @@ class DownloadStore {
     }
   }
 
-  async enqueue(chapterId: string, mediaId: string): Promise<boolean> {
-    const projected: Download[] = [...this.queue, {
-      id: "", mediaId, chapterId, chapter: fakeChapter(chapterId, mediaId), status: "QUEUED", progress: 0,
+  enqueue(chapterId: string, mediaId: string): Promise<boolean> {
+    return this.enqueueMany([chapterId], mediaId);
+  }
+
+  /** Queues chapters of one series in a single request, after one storage check, then polls once. */
+  async enqueueMany(chapterIds: string[], mediaId: string): Promise<boolean> {
+    if (!chapterIds.length) return true;
+    const queued = new Set(this.queue.map(i => i.chapterId));
+    const projected: Download[] = [...this.queue, ...chapterIds.filter(id => !queued.has(id)).map(chapterId => ({
+      id: "", mediaId, chapterId, chapter: fakeChapter(chapterId, mediaId), status: "QUEUED" as const, progress: 0,
       downloadedBytes: null, bytesPerSec: null, finalSizeBytes: null, error: null,
       createdAt: "", completedAt: null,
-    }];
+    }))];
     if (!(await this.guardStorage(projected))) return false;
     try {
-      await tsunagu.enqueueDownload(mediaId, chapterId);
+      await tsunagu.enqueueDownloads(mediaId, chapterIds);
     } catch (e) {
       addToast({ kind: "error", title: t("notices.downloads.queueFailed"), body: e instanceof Error ? e.message : String(e), duration: 5000 });
       return false;
@@ -251,23 +259,28 @@ class DownloadStore {
     this.selected = new Set();
     this.queue = this.queue.filter(i => !idSet.has(i.chapterId));
     try {
-      await Promise.all(ids.map(id => tsunagu.dequeueDownload(mids.get(id) ?? "", id)));
-      addToast({ kind: "info", title: t("notices.downloads.removed", { count: ids.length }), duration: 2500 });
+      const result = await runBulk(ids, id => tsunagu.dequeueDownload(mids.get(id) ?? "", id));
+      if (result.ok.length) addToast({ kind: "info", title: t("notices.downloads.removed", { count: result.ok.length }), duration: 2500 });
+      reportBulkFailures(result, t("notices.downloads.removeFailed"));
       await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+    } finally { this.batchWorking = false; }
+  }
+
+  // retryDownload flips a failed download back to queued in place, so nothing
+  // is removed from the queue first and a failure leaves the item as it was.
+  private async retryIds(ids: string[], quiet = false) {
+    const result = await runBulk(ids, id => tsunagu.retryDownload(this.mediaIdFor(id), id));
+    if (result.ok.length && !quiet)
+      addToast({ kind: "info", title: t("notices.downloads.retrying", { count: result.ok.length }), duration: 3000 });
+    reportBulkFailures(result, t("notices.downloads.retryFailed"));
+    await this.poll();
   }
 
   async retryOne(chapterId: string) {
     if (this.dequeueing.has(chapterId)) return;
-    const mediaId = this.mediaIdFor(chapterId);
     if (!(await this.guardStorage(this.queue))) return;
     this.dequeueing = new Set(this.dequeueing).add(chapterId);
-    try {
-      await tsunagu.dequeueDownload(mediaId, chapterId);
-      await tsunagu.enqueueDownload(mediaId, chapterId);
-      await this.poll();
-    } catch { await this.poll(); }
+    try { await this.retryIds([chapterId], true); }
     finally { const s = new Set(this.dequeueing); s.delete(chapterId); this.dequeueing = s; }
   }
 
@@ -275,14 +288,7 @@ class DownloadStore {
     if (this.batchWorking || !this.hasErrored) return;
     if (!(await this.guardStorage(this.queue))) return;
     this.batchWorking = true;
-    const ids = [...this.erroredIds];
-    const mids = new Map(ids.map(id => [id, this.mediaIdFor(id)]));
-    try {
-      await Promise.all(ids.map(id => tsunagu.dequeueDownload(mids.get(id) ?? "", id)));
-      for (const id of ids) await tsunagu.enqueueDownload(mids.get(id) ?? "", id);
-      addToast({ kind: "info", title: t("notices.downloads.retrying", { count: ids.length }), duration: 3000 });
-      await this.poll();
-    } catch { await this.poll(); }
+    try { await this.retryIds([...this.erroredIds]); }
     finally { this.batchWorking = false; }
   }
 
@@ -291,17 +297,11 @@ class DownloadStore {
     if (!(await this.guardStorage(this.queue))) return;
     this.batchWorking = true;
     const ids     = [...this.selected].filter(id => this.erroredIds.has(id));
-    const mids    = new Map(ids.map(id => [id, this.mediaIdFor(id)]));
     this.selected = new Set();
     try {
-      if (ids.length) {
-        await Promise.all(ids.map(id => tsunagu.dequeueDownload(mids.get(id) ?? "", id)));
-        for (const id of ids) await tsunagu.enqueueDownload(mids.get(id) ?? "", id);
-        addToast({ kind: "info", title: t("notices.downloads.retrying", { count: ids.length }), duration: 3000 });
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+      if (ids.length) await this.retryIds(ids);
+      else await this.poll();
+    } finally { this.batchWorking = false; }
   }
 
   async reorder(chapterId: string, direction: "up" | "down") {

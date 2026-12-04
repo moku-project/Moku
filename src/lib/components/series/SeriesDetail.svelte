@@ -347,10 +347,7 @@
 
   async function enqueueMultiple(chapterIds: string[]) {
     if (!chapterIds.length) return
-    for (const id of chapterIds) {
-      const allowed = await downloadStore.enqueue(id, realMediaId)
-      if (!allowed) return
-    }
+    if (!(await downloadStore.enqueueMany(chapterIds, realMediaId))) return
     addToast({ kind: 'download', title: t('series.detail.downloadQueued'), body: t('series.detail.chaptersAdded', { count: chapterIds.length }) })
     seriesState.loadChapters(mangaId, { force: true, mediaId: realMediaId })
   }

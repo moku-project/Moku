@@ -2015,7 +2015,9 @@
       "removed_one": "Removed {{count}} download",
       "removed_other": "Removed {{count}} downloads",
       "retrying_one": "Retrying {{count}} failed download",
-      "retrying_other": "Retrying {{count}} failed downloads"
+      "retrying_other": "Retrying {{count}} failed downloads",
+      "retryFailed": "Couldn't retry some downloads",
+      "removeFailed": "Couldn't remove some downloads"
     },
     "trackStatus": {
       "reading": "Reading",
@@ -2027,6 +2029,9 @@
       "watching": "Watching",
       "planToWatch": "Plan to watch",
       "rewatching": "Rewatching"
+    },
+    "bulk": {
+      "partialFailed": "{{failed}} of {{total}} failed: {{reason}}"
     }
   },
   "time": {

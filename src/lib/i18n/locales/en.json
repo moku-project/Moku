@@ -1678,7 +1678,9 @@
       "renameSeries": "Rename series",
       "deleteSeries": "Delete series",
       "deleteConfirm": "Delete \"{{title}}\"? This permanently removes its files from disk and can't be undone.",
-      "deleting": "Deleting…"
+      "deleting": "Deleting…",
+      "importRemoteTitle": "Can't import to a remote server",
+      "importRemoteBody": "Importing copies files into the server's media folder, and the server you're connected to runs on another machine. Copy the files into its local media folder on that machine, or import from Moku on the server's machine."
     },
     "sourceSettings": {
       "title": "Source Settings",

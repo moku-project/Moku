@@ -8,7 +8,8 @@ export function isLocalServer(): boolean {
   const url = baseUrl()
   try {
     const host = new URL(url).hostname
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1'
+    // URL keeps the brackets on IPv6 hosts.
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1'
   } catch {
     return false
   }

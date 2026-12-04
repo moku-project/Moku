@@ -11,10 +11,9 @@
   import { clearBlobCache } from '#lib/core/cache/imageCache.ts'
   import { cache as queryCache } from '#lib/core/cache/queryCache.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
-  import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { managesBackend } from '#lib/state/boot.svelte.ts'
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
-  import { authHeaders } from '#lib/state/auth.svelte.ts'
+  import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
 
@@ -477,7 +476,6 @@
     } finally { importingMihon = null }
   }
 
-  const getServerUrl = baseUrl
 
   async function importBackupFile() {
     if (importingFile) return
@@ -487,9 +485,8 @@
       importingFile = true
       const form = new FormData()
       form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), 'backup.tachibk')
-      const res = await fetch(`${getServerUrl()}/api/backups/import-file`, {
+      const res = await serverFetch('/api/backups/import-file', {
         method:  'POST',
-        headers: authHeaders(),
         body:    form,
       })
       if (!res.ok) throw new Error(await res.text())

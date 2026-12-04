@@ -1,6 +1,7 @@
 import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted } from "#lib/core/cache/imageCache.ts";
 import { isPdfPageUrl }                                              from "#lib/core/cache/pdfPageUrl.ts";
 import { baseUrl }                                    from "#lib/server-adapters/tsunagu/gql.ts";
+import { serverFetch, withServerAuth } from "#lib/core/net/serverFetch.ts";
 
 const pageCache        = new Map<string, string[]>();
 const inflight         = new Map<string, Promise<string[]>>();
@@ -16,7 +17,7 @@ export { getServerUrl as pageServerUrl };
 async function fetchChapterPagesFromServer(_mediaId: string, chapterId: string): Promise<string[]> {
   const base  = getServerUrl();
   const query = `query ChapterPages($id: ID!) { chapter(id: $id) { pages } }`;
-  const res   = await fetch(`${base}/api/graphql`, {
+  const res   = await serverFetch(`${base}/api/graphql`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, variables: { id: chapterId } }),
@@ -29,7 +30,7 @@ async function fetchChapterPagesFromServer(_mediaId: string, chapterId: string):
 }
 
 export function resolveUrl(url: string, useBlob: boolean, priority = 0): Promise<string> {
-  if (!useBlob && !isPdfPageUrl(url)) return Promise.resolve(url);
+  if (!useBlob && !isPdfPageUrl(url)) return Promise.resolve(withServerAuth(url));
   const cached = resolvedUrlCache.get(url);
   if (cached) return cached;
   const p = getBlobUrl(url, priority).catch(err => {

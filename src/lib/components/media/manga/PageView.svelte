@@ -16,6 +16,7 @@
   } from "#lib/components/media/manga/lib/pagePeel.ts";
   import { spreadLayout, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 
   export interface StripChapter {
     chapterId:   string;
@@ -160,7 +161,7 @@
     for (const url of [urls[n], urls[n - 2]]) {
       if (!url) continue;
       const img = new Image();
-      img.src = url;
+      img.src = withServerAuth(url);
     }
   });
 

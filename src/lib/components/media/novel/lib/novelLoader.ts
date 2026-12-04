@@ -1,4 +1,5 @@
 import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+import { serverFetch } from "#lib/core/net/serverFetch.ts";
 
 export interface NovelChapterContent {
   text?: string;
@@ -9,7 +10,7 @@ export interface NovelChapterContent {
 export async function getChapterText(mediaId: string, chapterId: string): Promise<NovelChapterContent> {
   const base = pageServerUrl();
   try {
-    const res = await fetch(`${base}/content/${encodeURIComponent(mediaId)}/${encodeURIComponent(chapterId)}/text`);
+    const res = await serverFetch(`${base}/content/${encodeURIComponent(mediaId)}/${encodeURIComponent(chapterId)}/text`);
     if (res.status === 404 || res.status === 400 || res.status === 501) return { unsupported: true };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 

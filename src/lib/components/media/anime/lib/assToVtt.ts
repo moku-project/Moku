@@ -57,9 +57,13 @@ function toVttTime(t: string | undefined): string | null {
   return `${h.padStart(2, "0")}:${mm}:${ss}.${ms}`;
 }
 
+// The text lands in a WebVTT payload, where "<" opens a tag and "&" an entity, so both are escaped.
 function cleanText(t: string | undefined): string {
   return (t ?? "")
     .replace(/\{[^}]*\}/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
     .replace(/\\N/g, "\n")
     .replace(/\\h/g, " ")
     .replace(/\\n/g, " ")

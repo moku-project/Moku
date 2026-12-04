@@ -1378,7 +1378,9 @@
       "chaptersAvailable_one": "{{count}} chapter available",
       "chaptersAvailable_other": "{{count}} chapters available",
       "refreshFailed": "Refresh failed",
-      "foldersNeedLibrary": "Folders only apply to series in your library."
+      "foldersNeedLibrary": "Folders only apply to series in your library.",
+      "markReadFailed": "Couldn't mark as read",
+      "markUnreadFailed": "Couldn't mark as unread"
     },
     "menu": {
       "markRead": "Mark as read",

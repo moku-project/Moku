@@ -25,7 +25,8 @@
   import { addToast }                  from '#lib/state/notifications.svelte.ts'
   import { trackingState }             from '#lib/state/tracking.svelte.ts'
   import { getPref, setPref }          from '#lib/state/series.svelte.ts'
-  import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
+  import { hasOverrides, loadMediaAutomation, readTriggersAutomation } from '#lib/state/automation.svelte.ts'
+  import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -369,49 +370,34 @@
     trackingState.loadAll(true).catch(() => {})
   }
 
-  async function markRead(chapterId: string, isRead: boolean) {
-    if (!realMediaId) { console.warn('markRead: no media id'); return }
-    await tsunagu.markChaptersRead(realMediaId, [chapterId], isRead).catch(console.error)
-    seriesState.patchChapters(mangaId, chaps => chaps.map(c => c.id === chapterId ? { ...c, read: isRead } : c))
-    checkAndMarkCompleted(mangaId, seriesState.chaptersFor(mangaId))
-    const ch = seriesState.chaptersFor(mangaId).find(c => c.id === chapterId)
-    if (isRead) {
-      pushTrackerProgress().catch(console.error)
-      if (get('deleteOnRead') && ch?.downloaded) {
-        const delayMs = (get('deleteDelayHours') as number) * 3_600_000
-        const doDelete = () => deleteDownloaded(chapterId)
-        if (delayMs === 0) doDelete(); else setTimeout(doDelete, delayMs)
-      }
-      const ahead = get('downloadAhead') as number
-      if (ahead > 0) {
-        const idx = sortedChapters.findIndex(c => c.id === chapterId)
-        if (idx >= 0) {
-          const toQueue = sortedChapters.slice(idx + 1, idx + 1 + ahead).filter(c => !c.downloaded).map(c => c.id)
-          if (toQueue.length) enqueueMultiple(toQueue)
-        }
-      }
-    }
+  function markRead(chapterId: string, isRead: boolean) {
+    return markBulk([chapterId], isRead)
   }
 
+  // Delete-after-read, download-ahead and max-kept rules run on the server
+  // (see automation.svelte.ts), so marking read only records it, then pushes
+  // tracker progress and refetches download state once the server has acted.
   async function markBulk(ids: string[], isRead: boolean) {
     if (!ids.length) return
-    if (!realMediaId) { console.warn('markBulk: no media id'); return }
-    await tsunagu.markChaptersRead(realMediaId, ids, isRead).catch(console.error)
+    const mediaId = realMediaId
+    if (!mediaId) { console.warn('markBulk: no media id'); return }
+    try {
+      await tsunagu.markChaptersRead(mediaId, ids, isRead)
+    } catch (e) {
+      addToast({ kind: 'error', title: t(isRead ? 'series.detail.markReadFailed' : 'series.detail.markUnreadFailed'), body: errorMessage(e) })
+      return
+    }
+    const key = mangaId
     const idSet = new Set(ids)
-    seriesState.patchChapters(mangaId, chaps => chaps.map(c => idSet.has(c.id) ? { ...c, read: isRead } : c))
-    checkAndMarkCompleted(mangaId, seriesState.chaptersFor(mangaId))
-    if (isRead) pushTrackerProgress().catch(console.error)
-    if (isRead && get('deleteOnRead')) {
-      const toDelete = ids.filter(id => seriesState.chaptersFor(mangaId).find(c => c.id === id)?.downloaded)
-      if (toDelete.length) {
-        const delayMs = (get('deleteDelayHours') as number) * 3_600_000
-        const doDelete = async () => {
-          await Promise.all((toDelete).map(id => tsunagu.deleteDownload(realMediaId, id))).catch(console.error)
-          seriesState.markChaptersDeleted(mangaId, toDelete)
-          libraryState.patchDownloadCount(realMediaId, -toDelete.length)
-        }
-        if (delayMs === 0) doDelete(); else setTimeout(doDelete, delayMs)
-      }
+    seriesState.patchChapters(key, chaps => chaps.map(c => idSet.has(c.id) ? { ...c, read: isRead } : c))
+    checkAndMarkCompleted(key, seriesState.chaptersFor(key))
+    if (!isRead) return
+    pushTrackerProgress().catch(console.error)
+    if (readTriggersAutomation(mediaId)) {
+      setTimeout(() => {
+        seriesState.loadChapters(key, { force: true, mediaId }).catch(console.error)
+        loadLibrary(true).catch(console.error)
+      }, 1500)
     }
   }
 

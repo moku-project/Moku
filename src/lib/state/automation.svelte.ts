@@ -1,5 +1,6 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-import { settingsState } from "#lib/state/settings.svelte.ts";
+import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+import type { MangaPrefs } from "#lib/types/settings.ts";
 import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
 import { addToast } from "#lib/state/notifications.svelte.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
@@ -135,6 +136,35 @@ async function migrateLocalRules(): Promise<void> {
   automationState.settings = await tsunagu.updateAutomationSettings(input);
 }
 
+const LEGACY_RULE_KEYS = [
+  "autoDownload", "downloadAhead", "deleteOnRead", "deleteDelayHours",
+  "maxKeepChapters", "pauseUpdates", "refreshInterval",
+] as const satisfies readonly (keyof MangaPrefs)[];
+
+// Once the server holds the rules, the local copies only mislead: old code
+// paths that still read them would queue or delete on their own. Drop them,
+// keeping the per-series prefs that are still this client's (scanlators, cover).
+function clearLegacyRules(): void {
+  const s = settingsState.settings;
+  let changed = s.automationDefaults !== undefined || s.automationEnforceGlobal !== undefined;
+  const prefs: Record<string, Partial<MangaPrefs>> = {};
+  for (const [id, p] of Object.entries(s.mangaPrefs ?? {})) {
+    if (!p) continue;
+    const kept: Partial<MangaPrefs> = { ...p };
+    for (const k of LEGACY_RULE_KEYS) {
+      if (k in kept) { delete kept[k]; changed = true; }
+    }
+    if (Object.keys(kept).length) prefs[id] = kept;
+    else changed = true;
+  }
+  if (!changed) return;
+  updateSettings({
+    mangaPrefs: prefs as typeof s.mangaPrefs,
+    automationDefaults: undefined,
+    automationEnforceGlobal: undefined,
+  });
+}
+
 let appOpenUpdateDone = false;
 
 /** Library update on app open. The server applies the user's "update on
@@ -167,6 +197,7 @@ export async function onServerConnected(): Promise<void> {
       await migrateLocalRules();
       await loadAutomation();
     }
+    if (automationState.settings?.configured) clearLegacyRules();
   } catch (e) {
     console.error("automation: load/migrate failed", e);
   }

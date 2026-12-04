@@ -7,6 +7,7 @@ import { fetch as tauriFetch }                             from '@tauri-apps/plu
 import { open as openUrl }                                 from '@tauri-apps/plugin-shell'
 import { getVersion }                                      from '@tauri-apps/api/app'
 import { connect, disconnect, setActivity, clearActivity } from 'tauri-plugin-discord-rpc-api'
+import { compareVersions, isPrerelease }                  from '#lib/core/version.ts'
 import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
@@ -223,18 +224,13 @@ export class TauriAdapter implements PlatformAdapter {
   async checkForAppUpdate(): Promise<AppUpdateInfo | null> {
     const releases = await invoke<Array<{ tag_name: string; html_url: string; body: string }>>('list_releases')
     const current  = await getVersion()
-    const valid    = releases.filter(r => r.tag_name?.trim())
+    // Pre-releases are only offered to someone already running one, and only a strictly newer version counts:
+    // 1.0.0 is never offered 0.9.0 (the old check compared each part on its own), nor 0.9.0 its own beta.
+    const valid    = releases.filter(r => r.tag_name?.trim() && (isPrerelease(current) || !isPrerelease(r.tag_name)))
     if (!valid.length) return null
 
-    const parse  = (v: string) => v.replace(/^v/, '').split('.').map(Number)
-    const latest = valid.map(r => r.tag_name).sort((a, b) => {
-      const pa = parse(a), pb = parse(b)
-      for (let i = 0; i < 3; i++) if ((pb[i] ?? 0) !== (pa[i] ?? 0)) return (pb[i] ?? 0) - (pa[i] ?? 0)
-      return 0
-    })[0]
-
-    const pa = parse(latest), pb = parse(current)
-    if (!pa.some((n, i) => n > (pb[i] ?? 0))) return null
+    const latest = valid.map(r => r.tag_name).sort((a, b) => compareVersions(b, a))[0]
+    if (compareVersions(latest, current) <= 0) return null
 
     const rel = valid.find(r => r.tag_name === latest)!
     return { version: latest.replace(/^v/, ''), url: rel.html_url, notes: rel.body }

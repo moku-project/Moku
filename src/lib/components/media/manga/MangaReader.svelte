@@ -6,6 +6,7 @@
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
   import { fetchPages, resolveUrl, preloadImage, measureAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandler }                          from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
@@ -402,7 +403,9 @@
       // Nearest pages first, so the spread you're on pairs up before the rest of the chapter.
       const at = Math.max(0, untrack(() => readerState.pageNumber) - 1);
       const byDistance = snap.map((url, i) => [Math.abs(i - at), url] as const).sort((a, b) => a[0] - b[0]);
-      for (const [, url] of byDistance) void measureAspect(url, useBlob);
+      // The page list changed, so whatever the last list queued is no longer needed.
+      cancelMeasureQueue("spread");
+      for (const [d, url] of byDistance) void measureAspect(url, useBlob, -d, "spread");
     } else {
       readerState.pageGroups = [];
     }

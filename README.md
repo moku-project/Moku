@@ -184,6 +184,10 @@ pnpm install
 pnpm tauri:dev
 ```
 
+Start with the [contributor quickstart](CONTRIBUTING.md). The
+[development handbook](docs/development/README.md) has deeper, topic-specific
+guides for setup, frontend work, Tauri, testing, and Moku–Tsunagu integration.
+
 ---
 
 ## Stack

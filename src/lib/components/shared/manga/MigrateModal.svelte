@@ -16,8 +16,14 @@
     currentChapters: Chapter[];
     onClose:         () => void;
     onMigrated:      (newManga: Manga) => void;
+    /** switch makes the picked entry the title's source; add attaches it as a fallback source. */
+    mode?:           "switch" | "add";
   }
-  let { manga, currentChapters, onClose, onMigrated }: Props = $props();
+  let { manga, currentChapters, onClose, onMigrated, mode = "switch" }: Props = $props();
+
+  // Servers with title sources keep the old source attached when switching.
+  const keepsOldSource = $derived(!!manga.sources);
+  const attachedExtensions = $derived(new Set((manga.sources ?? []).map(s => s.extensionId).filter((id): id is string => !!id)));
 
   type Step = "source" | "search" | "confirm";
   const STEPS = ["source", "search", "confirm"] as const satisfies Step[];
@@ -121,6 +127,7 @@
       .then((all) => {
         const filtered = all.filter(e =>
           e.id !== manga.sourceId &&
+          (mode !== "add" || !attachedExtensions.has(e.id)) &&
           (!manga.contentType || e.contentType === manga.contentType)
         );
         extensions = filtered;
@@ -184,6 +191,16 @@
     if (!selectedMatch || !selectedExtension) return;
     const fromMediaId = manga.mediaId ?? manga.libraryEntryId ?? manga.id;
     migrating = true; error = null;
+    if (mode === "add") {
+      try {
+        await tsunagu.addMediaSource(fromMediaId, selectedExtension.id, selectedMatch.hit.sourceEntryId, false);
+        onMigrated(manga);
+      } catch (e: any) {
+        error = e.message;
+        migrating = false;
+      }
+      return;
+    }
     try {
       const { entry } = await migrateMedia(
         fromMediaId,
@@ -218,7 +235,7 @@
           <Thumbnail src={resolvedCover(manga.id, manga.thumbnailUrl)} alt={manga.title} class="ctx-cover" />
         </div>
         <div class="manga-context-info">
-          <span class="modal-eyebrow">{t("shared.migrate.eyebrow")}</span>
+          <span class="modal-eyebrow">{mode === "add" ? t("shared.migrate.addEyebrow") : t("shared.migrate.eyebrow")}</span>
           <span class="modal-title">{manga.title}</span>
           {#if manga.sourceName || manga.source?.displayName}
             <span class="modal-source">{manga.sourceName ?? manga.source?.displayName}</span>
@@ -419,7 +436,7 @@
             </div>
           {/if}
 
-          <p class="confirm-note">{t("shared.migrate.note")}</p>
+          <p class="confirm-note">{mode === "add" ? t("shared.migrate.addNote") : keepsOldSource ? t("shared.migrate.noteKeepsSource") : t("shared.migrate.note")}</p>
 
           {#if error}<p class="error"><Warning size={13} weight="light" /> {error}</p>{/if}
 
@@ -427,9 +444,9 @@
             <button class="back-btn" onclick={() => step = "search"} disabled={migrating}>{t("common.back")}</button>
             <button class="migrate-btn" onclick={migrate} disabled={migrating}>
               {#if migrating}
-                <CircleNotch size={13} weight="light" class="anim-spin" /> {t("shared.migrate.migrating")}
+                <CircleNotch size={13} weight="light" class="anim-spin" /> {mode === "add" ? t("shared.migrate.adding") : t("shared.migrate.migrating")}
               {:else}
-                <Check size={13} weight="bold" /> {t("shared.migrate.migrate")}
+                <Check size={13} weight="bold" /> {mode === "add" ? t("shared.migrate.addSource") : t("shared.migrate.migrate")}
               {/if}
             </button>
           </div>

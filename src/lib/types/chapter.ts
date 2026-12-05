@@ -16,6 +16,8 @@ export interface Chapter {
   lastPageRead?: number
   lastReadAt?:   string
   scanlator?:    string | null
+  /** The source this chapter comes from, when the title has several. */
+  sourceId?:     string
   manga?: {
     id:           string
     title:        string

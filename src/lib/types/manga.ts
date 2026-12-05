@@ -62,5 +62,7 @@ export interface Manga {
   chapters?: { totalCount: number }
   metadata?: Partial<import('#lib/server-adapters/types.ts').MediaMetadata> | null
   trackLinks?: import('#lib/server-adapters/types.ts').TrackLink[]
+  /** Where the title is read from, active first; absent from servers before title sources. */
+  sources?: import('#lib/server-adapters/types.ts').MediaSource[]
 }
 

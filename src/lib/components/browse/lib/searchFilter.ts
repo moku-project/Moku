@@ -192,7 +192,7 @@ export function toBrowseManga(
     sourceId:       sourceId ?? extensionId,
     sourceEntryId:  r.externalId,
     extensionId,
-    prefsKey:       `${extensionId}:${r.externalId}`,
+    prefsKey:       r.id ?? `${extensionId}:${r.externalId}`,
     metadata:       r.metadata?.coverUrl ? { coverUrl: r.metadata.coverUrl } : undefined,
     libraryEntryId: r.inLibrary ? r.id : null,
   };

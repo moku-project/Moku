@@ -63,6 +63,27 @@ export interface LibraryEntry {
 	folders: Folder[]
 	trackLinks?: TrackLink[]
 	metadata?: MediaMetadata | null
+	/** Where the title is read from, active first. Absent from servers before title sources. */
+	sources?: MediaSource[]
+}
+
+/** One place a title is read from: an entry in an extension's source, or the local library. */
+export interface MediaSource {
+	id: string
+	kind: 'extension' | 'local'
+	extensionId: string | null
+	extensionName: string
+	packageName: string
+	externalId: string
+	title: string
+	active: boolean
+	priority: number
+	chapterCount: number
+	/** The extension is installed, so the source can be read from. */
+	available: boolean
+	extensionRemovedAt: string | null
+	chaptersSyncedAt: string | null
+	addedAt: string
 }
 
 export interface Chapter {
@@ -82,6 +103,8 @@ export interface Chapter {
 	pageCount: number | null
 	pdfSource: boolean
 	videoUrl: string | null
+	/** The source this chapter comes from (servers with title sources). */
+	sourceId?: string
 }
 
 export type DownloadStatus = 'QUEUED' | 'DOWNLOADING' | 'DONE' | 'FAILED'

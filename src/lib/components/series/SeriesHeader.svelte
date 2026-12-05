@@ -43,6 +43,8 @@
     onToggleLibrary:  () => void
     onDeleteAll:      () => void
     onMigrateOpen:    () => void
+    /** Opens the title's sources; servers with title sources only. */
+    onSourcesOpen?:   () => void
     onAutoOpen:       () => void
     onTrackerOpen:    () => void
     onMetadataOpen:   () => void
@@ -57,7 +59,7 @@
     downloadedCount, deletingAll, continueChapter, hasAnyAutomation,
     linkedIds, allMangaForLink, loadingLinkList,
     mangaFolders, togglingLibrary, trackLinkCount = 0,
-    onRead, onToggleLibrary, onDeleteAll, onMigrateOpen,
+    onRead, onToggleLibrary, onDeleteAll, onMigrateOpen, onSourcesOpen,
     onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen, onCoverPickerOpen,
     onGenreClick, isLocal = false,
   }: Props = $props()
@@ -221,14 +223,20 @@
       {#if manageOpen}
         <div class="details-body">
           <div class="detail-actions">
-            {#if !isLocal}
+            {#if !isLocal && manga?.sources && onSourcesOpen}
+              <button class="detail-action-btn" class:detail-action-active={manga.sources.length > 1} onclick={onSourcesOpen}>
+                <ArrowsClockwise size={12} weight={manga.sources.length > 1 ? 'fill' : 'light'} />
+                {manga.sources.length > 1 ? t('series.header.sourcesCount', { count: manga.sources.length }) : t('series.header.sources')}
+              </button>
+            {:else if !isLocal}
               <button class="detail-action-btn" onclick={onMigrateOpen}>
                 <ArrowsClockwise size={12} weight="light" /> {t('series.header.switchSource')}
               </button>
             {/if}
             <button class="detail-action-btn" class:detail-action-active={linkedIds.length > 0} onclick={onLinkPickerOpen}>
               <LinkSimpleHorizontalBreak size={12} weight={linkedIds.length > 0 ? 'fill' : 'light'} />
-              {linkedIds.length > 0 ? t('series.header.seriesLinkCount', { count: linkedIds.length }) : t('series.header.seriesLink')}
+              {#if manga?.sources}{t('series.header.mergeTitles')}
+              {:else}{linkedIds.length > 0 ? t('series.header.seriesLinkCount', { count: linkedIds.length }) : t('series.header.seriesLink')}{/if}
             </button>
             <button class="detail-action-btn" class:detail-action-active={hasCoverOverride} onclick={onCoverPickerOpen}>
               <Image size={12} weight={hasCoverOverride ? 'fill' : 'light'} /> {t('series.header.coverImage')}

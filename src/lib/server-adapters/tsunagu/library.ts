@@ -2,6 +2,16 @@ import { gql, baseUrl } from './gql'
 import { GraphQLError } from '#lib/graphql/client.ts'
 import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate } from '#lib/server-adapters/types.ts'
 
+const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
+
+// Servers before title sources reject the sources fields; each server's answer is remembered so the
+// title query only falls back once.
+const sourcesSupport = new Map<string, boolean>()
+
+function isValidationError(e: unknown): boolean {
+	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED'
+}
+
 export interface MigrationItemInput {
 	mediaId: string
 	toExtensionId: string
@@ -110,6 +120,25 @@ export const library = {
 	},
 
 	async libraryEntry(id: string): Promise<LibraryEntry | null> {
+		const server = baseUrl()
+		const withSources = sourcesSupport.get(server) !== false
+		try {
+			const entry = await this.queryLibraryEntry(id, withSources)
+			if (withSources) sourcesSupport.set(server, true)
+			return entry
+		} catch (e) {
+			if (!withSources || !isValidationError(e)) throw e
+			sourcesSupport.set(server, false)
+			return this.queryLibraryEntry(id, false)
+		}
+	},
+
+	/** Whether the server keeps several sources per title. Known after the first title query. */
+	supportsSources(): boolean {
+		return sourcesSupport.get(baseUrl()) === true
+	},
+
+	async queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
 		const data = await gql<{ media: LibraryEntry | null }>(
 			`query Media($id: ID!) {
 				media(id: $id) {
@@ -118,7 +147,7 @@ export const library = {
 					unreadCount downloadCount: downloadedCount downloadFolderPath
 					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
 					chapters {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource${withSources ? ' sourceId' : ''}
 					}
 					readingProgress {
 						id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
@@ -130,6 +159,7 @@ export const library = {
 						startedAt finishedAt private lastSyncedAt
 					}
 					metadata { ${METADATA_FIELDS} }
+					${withSources ? `sources { ${SOURCE_FIELDS} }` : ''}
 				}
 			}`,
 			{ id },
@@ -201,6 +231,54 @@ export const library = {
 			baseUrl()
 		)
 		return data.migrateMedia
+	},
+
+	/** Adds an entry from a source to a title; an entry that is already another title merges it in. */
+	async addMediaSource(mediaId: string, extensionId: string, externalId: string, makeActive = false): Promise<LibraryEntry> {
+		const data = await gql<{ addMediaSource: LibraryEntry }>(
+			`mutation AddMediaSource($mediaId: ID!, $extensionId: ID!, $externalId: String!, $makeActive: Boolean) {
+				addMediaSource(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId, makeActive: $makeActive) { id }
+			}`,
+			{ mediaId, extensionId, externalId, makeActive },
+			baseUrl(),
+		)
+		return data.addMediaSource
+	},
+
+	async setActiveMediaSource(sourceId: string): Promise<void> {
+		await gql(`mutation SetActiveMediaSource($sourceId: ID!) { setActiveMediaSource(sourceId: $sourceId) { id } }`, { sourceId }, baseUrl())
+	},
+
+	async reorderMediaSources(mediaId: string, sourceIds: string[]): Promise<void> {
+		await gql(
+			`mutation ReorderMediaSources($mediaId: ID!, $sourceIds: [ID!]!) { reorderMediaSources(mediaId: $mediaId, sourceIds: $sourceIds) { id } }`,
+			{ mediaId, sourceIds },
+			baseUrl(),
+		)
+	},
+
+	/** Detaches a source with its chapters and their downloads. */
+	async removeMediaSource(sourceId: string): Promise<void> {
+		await gql(`mutation RemoveMediaSource($sourceId: ID!) { removeMediaSource(sourceId: $sourceId) { id } }`, { sourceId }, baseUrl())
+	},
+
+	/** Moves a source out into a title of its own and returns that title's id. */
+	async splitMediaSource(sourceId: string): Promise<string> {
+		const data = await gql<{ splitMediaSource: { id: string } }>(
+			`mutation SplitMediaSource($sourceId: ID!) { splitMediaSource(sourceId: $sourceId) { id } }`,
+			{ sourceId },
+			baseUrl(),
+		)
+		return data.splitMediaSource.id
+	},
+
+	/** Folds one title into another. */
+	async mergeMedia(intoMediaId: string, fromMediaId: string): Promise<void> {
+		await gql(
+			`mutation MergeMedia($intoMediaId: ID!, $fromMediaId: ID!) { mergeMedia(intoMediaId: $intoMediaId, fromMediaId: $fromMediaId) { id } }`,
+			{ intoMediaId, fromMediaId },
+			baseUrl(),
+		)
 	},
 
 	async syncChapters(libraryEntryId: string): Promise<Chapter[]> {

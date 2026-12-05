@@ -1,5 +1,6 @@
 <script lang="ts">
   import { readerState } from "#lib/state/mangaReader.svelte.ts";
+  import type { FitMode } from "#lib/types/settings.ts";
   import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { getCachedAspect, spreadLayout } from "#lib/components/media/manga/lib/pageLoader.ts";
@@ -30,6 +31,10 @@
     srcs:            (string | null)[];
     pageGroups:      number[][];
     rtl:             boolean;
+    effectiveWidth:  number | undefined;
+    effectiveHeight: number | undefined;
+    fitMode:         FitMode;
+    zoom:            number;
     flip?:           SpreadFlip | null;
     boundaryPrevSrc?: string | null;
     boundaryNextSrc?: string | null;
@@ -37,11 +42,28 @@
   }
 
   const {
-    imgCls, currentGroup, srcs, pageGroups, rtl,
+    imgCls, currentGroup, srcs, pageGroups, rtl, effectiveWidth, effectiveHeight, fitMode, zoom,
     flip = null,
     boundaryPrevSrc = null, boundaryNextSrc = null,
     onError,
   }: Props = $props();
+
+  let loadedAspects = $state<Record<string, number>>({});
+
+  function aspectForPage(pg: number | null): number {
+    if (pg == null) return 2 / 3;
+    const url = readerState.pageUrls[pg - 1];
+    return url ? loadedAspects[url] ?? getCachedAspect(url) ?? 2 / 3 : 2 / 3;
+  }
+
+  function recordAspect(pg: number | null, src: string | null, e: Event) {
+    if (pg == null) return;
+    const index = currentGroup.indexOf(pg);
+    if (index < 0 || srcs[index] !== src) return;
+    const img = e.currentTarget as HTMLImageElement;
+    const url = readerState.pageUrls[pg - 1];
+    if (url && img.naturalHeight > 0) loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+  }
 
   const idle = $derived.by(() => {
     const layout = spreadLayout(currentGroup, rtl);
@@ -70,21 +92,33 @@
 
   const pageAspect = $derived.by(() => {
     const pg = idle.leftPg ?? idle.rightPg;
-    if (pg == null) return 2 / 3;
-    return getCachedAspect(readerState.pageUrls[pg - 1]) ?? 2 / 3;
+    return aspectForPage(pg);
+  });
+
+  const spreadAspect = $derived.by(() => {
+    const layout = spreadLayout(currentGroup, rtl);
+    return [layout.left, layout.right].reduce<number>((sum, pg) => {
+      return sum + (pg == null ? pageAspect : aspectForPage(pg));
+    }, 0);
+  });
+
+  const spreadHeight = $derived.by(() => {
+    if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
+    if (fitMode === "original") return effectiveHeight;
+    return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
   });
 </script>
 
 <div
   class="inspect-wrap"
-  style="transform:scale({readerState.inspectScale}) translate({readerState.inspectPanX / readerState.inspectScale}px,{readerState.inspectPanY / readerState.inspectScale}px)"
+  style={`transform:scale(${zoom}) translate(${readerState.inspectPanX / zoom}px,${readerState.inspectPanY / zoom}px)`}
 >
   {#if pageGroups.length}
     <div
       class="double-wrap"
       class:peeling={!!flip}
       style:width={flip ? `${flip.boxW}px` : undefined}
-      style:height={flip ? `${flip.boxH}px` : undefined}
+      style:height={flip ? `${flip.boxH}px` : spreadHeight != null ? `${spreadHeight}px` : undefined}
       style:--page-aspect={pageAspect}
     >
       {#if flip}
@@ -189,7 +223,7 @@
 
 {#snippet pageSlot(src: string | null, pg: number | null, alt: string)}
   {#if src}
-    <img {src} {alt} class={imgCls} decoding="async" draggable="false" onerror={() => onError?.()} />
+    <img {src} {alt} class={imgCls} decoding="async" draggable="false" onload={(e) => recordAspect(pg, src, e)} onerror={() => onError?.()} />
   {:else if pg != null}
     <div class="page-loader" aria-hidden="true">{@render skeleton()}</div>
   {:else}
@@ -250,6 +284,7 @@
     overflow: hidden;
     background: var(--bg-void);
   }
+  :global(.viewer.zoomed) .slot { overflow: visible; }
   .gap-left  { margin-right: var(--spread-gap); }
   .gap-right { margin-left: var(--spread-gap); }
 
@@ -278,7 +313,7 @@
   .double-wrap.peeling .page-full,
   .double-wrap.peeling .slot > :global(img) {
     max-width: 100%;
-    max-height: 100%;
+    max-height: none;
     height: 100%;
     width: auto;
   }

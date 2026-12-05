@@ -6,17 +6,18 @@
   interface Props {
     imgCls:       string;
     src:          string | null;
+    zoom:         number;
     incomingSrc?: string | null;
     peel?:        PeelGeometry | null;
     onError?:     () => void;
   }
 
-  const { imgCls, src, incomingSrc = null, peel = null, onError }: Props = $props();
+  const { imgCls, src, zoom, incomingSrc = null, peel = null, onError }: Props = $props();
 </script>
 
 <div
   class="inspect-wrap"
-  style="transform:scale({readerState.inspectScale}) translate({readerState.inspectPanX / readerState.inspectScale}px,{readerState.inspectPanY / readerState.inspectScale}px)"
+  style={`transform:scale(${zoom}) translate(${readerState.inspectPanX / zoom}px,${readerState.inspectPanY / zoom}px)`}
 >
   {#if src}
     <div

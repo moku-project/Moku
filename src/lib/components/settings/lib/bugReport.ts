@@ -19,7 +19,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
     label: 'Reader',
     name: 'settings.bugReport.groups.reader',
     keys: [
-      'pageStyle', 'fitMode', 'readingDirection', 'readerZoom',
+      'pageStyle', 'doublePage', 'fitMode', 'readingDirection', 'readerZoom', 'readerZoomMinFit',
       'pageGap', 'optimizeContrast', 'offsetDoubleSpreads',
       'preloadPages', 'autoMarkRead', 'autoNextChapter',
       'markReadOnNext', 'autoBookmark', 'autoScroll', 'autoScrollSpeed',

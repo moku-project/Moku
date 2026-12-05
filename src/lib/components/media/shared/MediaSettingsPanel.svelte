@@ -114,7 +114,7 @@
   :global(.msp-label) {
     font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider); text-transform: uppercase;
-    color: var(--text-faint); margin: 0;
+    color: var(--text-secondary); margin: 0;
   }
   :global(.msp-row) {
     display: flex; align-items: center; justify-content: space-between;

@@ -7,6 +7,9 @@ export interface ReaderKeyActions {
   goPrev:           () => void;
   closeReader:      () => void;
   goToPage:         (page: number) => void;
+  scrollKeyDown:    (direction: -1 | 1, repeat: boolean) => void;
+  stopVerticalScroll: () => void;
+  moveVertical:     (direction: -1 | 1, byPage: boolean) => void;
   lastPage:         () => number;
   adjustZoom:       (delta: number) => void;
   resetZoom:        () => void;
@@ -28,10 +31,27 @@ async function toggleFullscreen() {
   else await document.exitFullscreen();
 }
 
-export function createReaderKeyHandler(actions: ReaderKeyActions): (e: KeyboardEvent) => void {
-  return function onKey(e: KeyboardEvent) {
-    const target = e.target as HTMLElement;
-    if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
+export interface ReaderKeyHandlers {
+  onKeyDown: (e: KeyboardEvent) => void;
+  onKeyUp: (e: KeyboardEvent) => void;
+  onBlur: () => void;
+}
+
+export function createReaderKeyHandlers(actions: ReaderKeyActions): ReaderKeyHandlers {
+  let activeScrollCode: string | null = null;
+  const keybinds = () => ({ ...DEFAULT_KEYBINDS, ...actions.getKeybinds() });
+  const stopVerticalScroll = () => {
+    activeScrollCode = null;
+    actions.stopVerticalScroll();
+  };
+
+  function onKeyDown(e: KeyboardEvent) {
+    const target = e.target;
+    const isEditable = target instanceof HTMLElement && (
+      target.isContentEditable ||
+      target.closest("input, textarea, select, [contenteditable='true'], [role='textbox']")
+    );
+    if (isEditable) return;
 
     if (e.key === "Escape") {
       e.preventDefault();
@@ -39,6 +59,7 @@ export function createReaderKeyHandler(actions: ReaderKeyActions): (e: KeyboardE
       actions.closeReader();
       return;
     }
+    if (target instanceof HTMLElement && target.closest("button, a")) return;
 
     if (e.ctrlKey) {
       if (e.key === "=" || e.key === "+") { e.preventDefault(); actions.adjustZoom(ZOOM_STEP); return; }
@@ -46,10 +67,24 @@ export function createReaderKeyHandler(actions: ReaderKeyActions): (e: KeyboardE
       if (e.key === "0")                  { e.preventDefault(); actions.resetZoom(); return; }
     }
 
-    const kb = actions.getKeybinds();
+    const kb = keybinds();
+    if (matchesKeybind(e, kb.scrollUp)) {
+      e.preventDefault();
+      activeScrollCode = e.code || e.key;
+      actions.scrollKeyDown(-1, e.repeat);
+      return;
+    }
+    if (matchesKeybind(e, kb.scrollDown)) {
+      e.preventDefault();
+      activeScrollCode = e.code || e.key;
+      actions.scrollKeyDown(1, e.repeat);
+      return;
+    }
     if      (matchesKeybind(e, kb.exitReader))             { e.preventDefault(); actions.closeReader(); }
     else if (matchesKeybind(e, kb.turnPageRight))          { e.preventDefault(); actions.goNext(); }
     else if (matchesKeybind(e, kb.turnPageLeft))           { e.preventDefault(); actions.goPrev(); }
+    else if (matchesKeybind(e, kb.pageUp))                 { e.preventDefault(); if (!e.repeat) actions.moveVertical(-1, true); }
+    else if (matchesKeybind(e, kb.pageDown))               { e.preventDefault(); if (!e.repeat) actions.moveVertical(1, true); }
     else if (matchesKeybind(e, kb.firstPage))              { e.preventDefault(); actions.goToPage(1); }
     else if (matchesKeybind(e, kb.lastPage))               { e.preventDefault(); actions.goToPage(actions.lastPage()); }
     else if (matchesKeybind(e, kb.turnChapterRight))       { e.preventDefault(); actions.chapterNext(); }
@@ -60,5 +95,11 @@ export function createReaderKeyHandler(actions: ReaderKeyActions): (e: KeyboardE
     else if (matchesKeybind(e, kb.openSettings))           { e.preventDefault(); actions.openSettings(); }
     else if (matchesKeybind(e, kb.toggleBookmark))         { e.preventDefault(); actions.toggleBookmark(); }
     else if (matchesKeybind(e, kb.toggleAutoScroll))       { e.preventDefault(); actions.toggleAutoScroll(); }
-  };
+  }
+
+  function onKeyUp(e: KeyboardEvent) {
+    if (activeScrollCode && (e.code || e.key) === activeScrollCode) stopVerticalScroll();
+  }
+
+  return { onKeyDown, onKeyUp, onBlur: stopVerticalScroll };
 }

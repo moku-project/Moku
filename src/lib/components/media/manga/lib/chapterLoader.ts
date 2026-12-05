@@ -1,6 +1,5 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
 import { seriesState, seriesAliases }                          from "#lib/state/series.svelte.ts";
-import { settingsState }                                       from "#lib/state/settings.svelte.ts";
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
@@ -89,6 +88,7 @@ export async function loadChapter(
   startPos: { current: StartPos; exactPage: number },
   markedRead: Set<string>,
   doublePage: boolean,
+  offsetDoubleSpreads: boolean,
   adjacent: { prev: { id: string } | null; next: { id: string } | null },
 ) {
   abortCtrl.current?.abort();
@@ -148,7 +148,7 @@ export async function loadChapter(
       target = doublePage && urls.length > 1 ? 2 : 1;
     } else if (pos === "boundaryBack") {
       if (doublePage) {
-        const groups = buildPageGroups(urls, settingsState.settings.offsetDoubleSpreads ?? false);
+        const groups = buildPageGroups(urls, offsetDoubleSpreads);
         target = groups.length > 1 && groups[groups.length - 1].length === 1
           ? groups[groups.length - 2][0]
           : urls.length;

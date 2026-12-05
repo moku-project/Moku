@@ -10,6 +10,7 @@
   }
 
   let { listeningKey = $bindable(null) }: { listeningKey: keyof Keybinds | null } = $props()
+  const keybinds = $derived({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds })
 
   function startListen(key: keyof Keybinds) {
     listeningKey = listeningKey === key ? null : key
@@ -20,7 +21,7 @@
     e.preventDefault(); e.stopPropagation()
     const bind = eventToKeybind(e)
     if (!bind) return
-    updateSettings({ keybinds: { ...settingsState.settings.keybinds, [listeningKey]: bind } })
+    updateSettings({ keybinds: { ...keybinds, [listeningKey]: bind } })
     listeningKey = null
   }
 
@@ -43,15 +44,15 @@
       {#each Object.keys(KEYBIND_LABELS) as key}
         {@const k           = key as keyof Keybinds}
         {@const isListening = listeningKey === k}
-        {@const isDefault   = settingsState.settings.keybinds[k] === DEFAULT_KEYBINDS[k]}
+        {@const isDefault   = keybinds[k] === DEFAULT_KEYBINDS[k]}
         <div class="s-kb-row">
           <span class="s-kb-label">{t(KEYBIND_LABELS[k])}</span>
           <div class="s-kb-right">
             <button class="s-kb-bind" class:listening={isListening} onclick={() => startListen(k)}>
-              {isListening ? t('settings.keybinds.listening') : settingsState.settings.keybinds[k]}
+              {isListening ? t('settings.keybinds.listening') : keybinds[k]}
             </button>
             <button class="s-btn-icon"
-              onclick={() => updateSettings({ keybinds: { ...settingsState.settings.keybinds, [k]: DEFAULT_KEYBINDS[k] } })}
+              onclick={() => updateSettings({ keybinds: { ...keybinds, [k]: DEFAULT_KEYBINDS[k] } })}
               disabled={isDefault} title={t('common.reset')}>↺</button>
           </div>
         </div>

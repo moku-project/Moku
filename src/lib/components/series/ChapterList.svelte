@@ -18,19 +18,29 @@
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
     onDeleteDownload:(id: string) => void
     buildCtxItems:   (ch: Chapter, idx: number) => MenuEntry[]
+    /** The title's sources, so a chapter served by a fallback source can say where it comes from. */
+    sources?:        import('#lib/server-adapters/types.ts').MediaSource[]
   }
 
   let {
     sortedChapters, viewMode, loadingChapters,
     selectedIds, enqueueing, isLocal = false,
     onOpen, onToggleSelect, onEnqueue, onDeleteDownload,
-    buildCtxItems,
+    buildCtxItems, sources,
   }: Props = $props()
 
   let ctx: { x: number; y: number; chapter: Chapter; idx: number } | null = $state(null)
   let listEl: HTMLDivElement | null = $state(null)
 
   const hasSelection = $derived(selectedIds.size > 0)
+
+  // Chapters the active source lacks come from another source; their row names it.
+  const fallbackName = $derived.by(() => {
+    const names = new Map<string, string>()
+    if (!sources || sources.length < 2) return names
+    for (const s of sources) if (!s.active) names.set(s.id, s.extensionName)
+    return names
+  })
 
   const LIST_ROW_H = 49
   const GRID_PAD   = 12
@@ -177,6 +187,7 @@
           </button>
           <div class="ch-left">
             <span class="ch-name">
+              {#if ch.sourceId && fallbackName.has(ch.sourceId)}<span class="ch-source" title={t('series.chapterList.fromSource', { source: fallbackName.get(ch.sourceId) ?? '' })}>{fallbackName.get(ch.sourceId)}</span>{/if}
               {#if ch.scanlator}<span class="ch-scan">{ch.scanlator}</span>{/if}{ch.name}
             </span>
             <div class="ch-meta">
@@ -230,6 +241,12 @@
   .ch-row.read { opacity: 0.5; }
   .ch-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ch-source {
+    display: inline-block; margin-right: var(--sp-2);
+    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
+    padding: 1px 5px; border-radius: var(--radius-sm);
+    background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-base);
+  }
   .ch-scan {
     display: inline-block; margin-right: var(--sp-2);
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);

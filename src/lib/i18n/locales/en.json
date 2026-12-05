@@ -1349,7 +1349,8 @@
     },
     "chapterList": {
       "downloaded": "Downloaded",
-      "pageShort": "p.{{page}}"
+      "pageShort": "p.{{page}}",
+      "fromSource": "From {{source}}: the active source doesn't have this chapter"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",
@@ -1446,7 +1447,10 @@
       "tracking": "Tracking",
       "trackingCount": "Tracking ({{count}})",
       "deleting": "Deleting…",
-      "deleteDownloads": "Delete Downloads ({{count}})"
+      "deleteDownloads": "Delete Downloads ({{count}})",
+      "sources": "Sources",
+      "sourcesCount": "Sources ({{count}})",
+      "mergeTitles": "Merge titles"
     },
     "metadataMatch": {
       "linkedToast": "Metadata linked",
@@ -1506,6 +1510,29 @@
       "unlinkTitleGeneric": "Unlink from tracker?",
       "unlinkBody": "Your progress on {{name}} is unaffected.",
       "unlinkBodyGeneric": "Your progress on the service is unaffected."
+    },
+    "sources": {
+      "title": "Sources",
+      "hint": "Chapters and details come from the active source. When it doesn't have a chapter, or can't open one, the next source down is used. Progress, bookmarks and downloads stay with the title whichever source you use.",
+      "localLibrary": "Local library",
+      "active": "Active",
+      "fallback": "Fallback {{n}}",
+      "chapters_one": "{{count}} chapter",
+      "chapters_other": "{{count}} chapters",
+      "removed": "Extension removed",
+      "notInstalled": "Extension not installed",
+      "makeActive": "Use",
+      "moveUp": "Try earlier",
+      "moveDown": "Try later",
+      "split": "Split off",
+      "remove": "Remove",
+      "confirmRemove": "Remove this source, its chapters and their downloads?",
+      "confirmSplit": "Make this source a separate title?",
+      "add": "Add source",
+      "failed": "Couldn't change sources",
+      "splitDone": "Split into its own title",
+      "splitDoneBody": "It's in your library as a separate title.",
+      "merged": "Titles merged"
     }
   },
   "shared": {
@@ -1516,7 +1543,10 @@
       "noResults": "No results",
       "linked": "Linked",
       "suggested": "Suggested",
-      "noSuggestions": "No suggestions — search your library above."
+      "noSuggestions": "No suggestions — search your library above.",
+      "mergeTitle": "Merge into this title",
+      "mergeHint": "Pick the same series on another source. It becomes a source of this title, and its progress, folders and tracking join this one.",
+      "confirmMerge": "Click again to merge"
     },
     "migrate": {
       "eyebrow": "Migrate source",
@@ -1537,7 +1567,12 @@
       "fewerChapters_other": "New source has {{count}} fewer chapters — some content may be missing.",
       "note": "The current entry will be removed from your library. Downloads are not transferred.",
       "migrating": "Migrating…",
-      "migrate": "Migrate"
+      "migrate": "Migrate",
+      "addEyebrow": "Add source",
+      "addNote": "The title keeps its current source; this one fills in chapters it doesn't have, and you can switch to it from Sources.",
+      "noteKeepsSource": "Your progress, folders and tracking stay with the title. The current source stays attached as a fallback, so you can switch back from Sources.",
+      "adding": "Adding…",
+      "addSource": "Add source"
     },
     "preview": {
       "episodeFallback": "episode",

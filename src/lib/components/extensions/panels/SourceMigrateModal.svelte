@@ -233,7 +233,7 @@
   }
 
   async function carryOver(it: MigrationItem) {
-    carryOverPrefs(it.fromExtensionId, it.fromExternalId, it.toExtensionId, it.toExternalId);
+    carryOverPrefs(it.mediaId, it.newMediaId);
     const chapters = oldChapters.get(it.mediaId);
     if (!chapters || !it.newMediaId) return;
     const entry = await tsunagu.libraryEntry(it.newMediaId).catch(() => null);

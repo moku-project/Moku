@@ -9,9 +9,38 @@
     manga:    Manga;
     allManga: Manga[];
     onClose:  () => void;
+    /**
+     * Folds another title into this one on the server. Given by servers that keep several sources per
+     * title, where the same series on two sources becomes one title instead of a link on this device.
+     */
+    onMerge?: (otherMediaId: string) => Promise<void>;
   }
 
-  let { manga, allManga, onClose }: Props = $props();
+  let { manga, allManga, onClose, onMerge }: Props = $props();
+
+  const mergeMode = $derived(!!onMerge);
+  let pendingMerge = $state<string | null>(null);
+  let merging      = $state<string | null>(null);
+
+  function mediaIdOf(m: Manga): string | null {
+    return m.mediaId ?? m.libraryEntryId ?? (/^\d+$/.test(m.id) ? m.id : null);
+  }
+
+  async function merge(other: Manga) {
+    const id = mediaIdOf(other);
+    if (!onMerge || !id) return;
+    if (pendingMerge !== other.id) { pendingMerge = other.id; return; }
+    merging = other.id;
+    try {
+      await onMerge(id);
+      // The two are one title now; a link between them on this device says nothing more.
+      unlinkManga(manga.id, other.id);
+      onClose();
+    } finally {
+      merging = null;
+      pendingMerge = null;
+    }
+  }
 
   let query = $state("");
 
@@ -67,10 +96,20 @@
   const linked = $derived(others.filter(m => linkedIds.includes(m.id)));
 
   function toggle(other: Manga) {
+    if (mergeMode) { void merge(other); return; }
     if (linkedIds.includes(other.id)) unlinkManga(manga.id, other.id);
     else linkManga(manga.id, other.id);
   }
 </script>
+
+{#snippet rowIcon(m: Manga, isLinked: boolean)}
+  <span class="row-icon">
+    {#if mergeMode && merging === m.id}…
+    {:else if mergeMode && pendingMerge === m.id}<span class="confirm-merge">{t("shared.seriesLink.confirmMerge")}</span>
+    {:else if isLinked && !mergeMode}<LinkBreak size={14} />
+    {:else}<LinkSimple size={14} />{/if}
+  </span>
+{/snippet}
 
 <div
   class="backdrop"
@@ -78,13 +117,13 @@
   onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
   onkeydown={(e) => e.key === "Escape" && onClose()}
 >
-  <div class="modal" role="dialog" aria-label={t("shared.seriesLink.title")}>
+  <div class="modal" role="dialog" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
-      <span class="title">{t("shared.seriesLink.title")}</span>
+      <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
       <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
     </div>
 
-    <p class="hint">{t("shared.seriesLink.hint")}</p>
+    <p class="hint">{mergeMode ? t("shared.seriesLink.mergeHint") : t("shared.seriesLink.hint")}</p>
 
     <div class="search-wrap">
       <input class="search" placeholder={t("shared.seriesLink.searchPlaceholder")} bind:value={query} />
@@ -103,7 +142,7 @@
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
               </div>
-              <span class="row-icon">{#if isLinked}<LinkBreak size={14} />{:else}<LinkSimple size={14} />{/if}</span>
+              {@render rowIcon(m, isLinked)}
             </button>
           {/each}
         {/if}
@@ -118,7 +157,7 @@
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
               </div>
-              <span class="row-icon"><LinkBreak size={14} /></span>
+              {@render rowIcon(m, true)}
             </button>
           {/each}
         {/if}
@@ -138,7 +177,7 @@
               <span class="sim-bar">
                 <span class="sim-fill" style="width:{Math.round(score * 100)}%"></span>
               </span>
-              <span class="row-icon"><LinkSimple size={14} /></span>
+              {@render rowIcon(m, false)}
             </button>
           {/each}
         {/if}
@@ -152,6 +191,7 @@
 </div>
 
 <style>
+  .confirm-merge { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); white-space: nowrap; }
   .backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.72);

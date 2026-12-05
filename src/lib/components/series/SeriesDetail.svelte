@@ -36,6 +36,7 @@
   import MetadataMatchPanel from '#lib/components/series/panels/MetadataMatchPanel.svelte'
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
+  import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
 
   interface Props { extensionId: string; sourceEntryId: string; mid?: string }
   let { extensionId, sourceEntryId, mid }: Props = $props()
@@ -60,7 +61,18 @@
   let refreshing:      boolean      = $state(false)
   let selectedIds:     Set<string>  = $state(new Set())
   let migrateOpen:     boolean      = $state(false)
+  let sourcesOpen:     boolean      = $state(false)
+  let addSourceOpen:   boolean      = $state(false)
   let autoOpen:        boolean      = $state(false)
+
+  // The title's sources changed (switched, reordered, added, removed or split off): its details and
+  // chapter list come from them, so both are reloaded.
+  async function reloadAfterSourceChange() {
+    mangaCache.delete(mangaId)
+    const m = await loadMangaData(mangaId)
+    await seriesState.loadChapters(mangaId, { force: true, mediaId: m?.mediaId ?? m?.libraryEntryId ?? null })
+    loadLibrary(true)
+  }
   let linkPickerOpen:  boolean      = $state(false)
   let coverPickerOpen: boolean      = $state(false)
   let allMangaForLink: Manga[]      = $state([])
@@ -189,6 +201,7 @@
       mediaId:        entry.id,
       libraryEntryId: entry.inLibrary ? entry.id : null,
       metadata:       entry.metadata ?? null,
+      sources:        entry.sources,
     }
   }
 
@@ -592,6 +605,7 @@
     onToggleLibrary={toggleLibrary}
     onDeleteAll={deleteAllDownloads}
     onMigrateOpen={() => migrateOpen = true}
+    onSourcesOpen={() => sourcesOpen = true}
     onAutoOpen={() => autoOpen = true}
     onTrackerOpen={() => trackerOpen = true}
     onMetadataOpen={() => metadataOpen = true}
@@ -655,6 +669,7 @@
       onEnqueue={enqueue}
       onDeleteDownload={deleteDownloaded}
       {buildCtxItems}
+      sources={manga?.sources}
     />
   </div>
 </div>
@@ -687,7 +702,8 @@
 {#if linkPickerOpen && manga}
   <div class="modal-overlay" role="presentation" onclick={() => linkPickerOpen = false}>
     <div class="modal-dialog" role="presentation" onclick={(e) => e.stopPropagation()}>
-      <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false} />
+      <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false}
+        onMerge={manga.sources && realMediaId ? async (otherId) => { await tsunagu.mergeMedia(realMediaId, otherId); addToast({ kind: 'success', title: t('series.sources.merged') }); await reloadAfterSourceChange() } : undefined} />
     </div>
   </div>
 {/if}
@@ -713,6 +729,28 @@
     currentChapters={seriesState.chaptersFor(manga.id)}
     onClose={() => migrateOpen = false}
     onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replace: true, refreshAll: true }) }}
+  />
+{/if}
+
+{#if sourcesOpen && manga && manga.sources && realMediaId}
+  <SourcesPanel
+    mediaId={realMediaId}
+    title={manga.title}
+    sources={manga.sources}
+    onChanged={reloadAfterSourceChange}
+    onAddSource={() => addSourceOpen = true}
+    onSplit={() => addToast({ kind: 'success', title: t('series.sources.splitDone'), body: t('series.sources.splitDoneBody') })}
+    onClose={() => sourcesOpen = false}
+  />
+{/if}
+
+{#if addSourceOpen && manga}
+  <MigrateModal
+    {manga}
+    mode="add"
+    currentChapters={seriesState.chaptersFor(manga.id)}
+    onClose={() => addSourceOpen = false}
+    onMigrated={() => { addSourceOpen = false; void reloadAfterSourceChange() }}
   />
 {/if}
 

@@ -4,7 +4,6 @@ import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
 import type { Chapter, LibraryEntry } from '#lib/server-adapters/types.ts'
 
 const numKey = (n: number) => Math.round(n * 100)
-const prefsKey = (extId: string | null, extExternalId: string | null) => (extId && extExternalId ? `${extId}:${extExternalId}` : '')
 
 async function resolveExtensionId(idOrPkg: string): Promise<string> {
 	if (/^\d+$/.test(idOrPkg)) return idOrPkg
@@ -19,13 +18,15 @@ export function hasBookmarks(mediaId: string): boolean {
 	return seriesState.bookmarks.some((b) => b.mangaId === mediaId)
 }
 
-/** Moves a title's per-source reader settings to its new source, unless the new one has its own. */
-export function carryOverPrefs(fromExtId: string | null, fromExternalId: string | null, toExtId: string | null, toExternalId: string | null) {
-	const oldKey = prefsKey(fromExtId, fromExternalId)
-	const newKey = prefsKey(toExtId, toExternalId)
+/**
+ * Moves a title's settings to the title it migrated into. Servers with title sources keep the same
+ * title, so nothing moves; older servers make a new title on migration.
+ */
+export function carryOverPrefs(fromMediaId: string, toMediaId: string | null | undefined) {
+	if (!toMediaId || fromMediaId === toMediaId) return
 	const prefs = settingsState.settings.mangaPrefs ?? {}
-	if (oldKey && newKey && oldKey !== newKey && prefs[oldKey] && !prefs[newKey]) {
-		updateSettings({ mangaPrefs: { ...prefs, [newKey]: prefs[oldKey] } })
+	if (prefs[fromMediaId] && !prefs[toMediaId]) {
+		updateSettings({ mangaPrefs: { ...prefs, [toMediaId]: prefs[fromMediaId] } })
 	}
 }
 
@@ -66,7 +67,7 @@ export async function migrateMedia(
 
 	if (src) {
 		carryOverBookmarks(fromMediaId, src.chapters ?? [], entry)
-		carryOverPrefs(src.extensionId, src.externalId, entry.extensionId, entry.externalId)
+		carryOverPrefs(fromMediaId, entry.id)
 	}
 
 	return { entry, newChapters: entry.chapters ?? [] }

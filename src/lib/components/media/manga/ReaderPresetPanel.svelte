@@ -1,15 +1,16 @@
 <script lang="ts">
   import {
     X, Check, Trash, PencilSimple,
-    Square, Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
+    Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
   import type { ReaderSettings, ReaderPreset } from "#lib/state/mangaReader.svelte.ts";
-  import type { FitMode }                      from "#lib/types/settings.ts";
+  import type { FitMode, TapZoneInvert, TapZoneLayout } from "#lib/types/settings.ts";
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import { TAP_ZONE_LAYOUT_OPTIONS, TAP_ZONE_INVERT_OPTIONS } from "#lib/components/media/manga/lib/tapZones.ts";
 
   interface Props {
     fit:                  FitMode;
@@ -19,6 +20,8 @@
     rtl:                  boolean;
     zoom:                 number;
     zoomPct:              number;
+    tapZoneLayout:        TapZoneLayout;
+    tapZoneInvert:        TapZoneInvert;
     perMangaEnabled:      boolean;
     onTogglePerManga:     () => void;
     onSavePreset:         (name: string) => void;
@@ -26,18 +29,19 @@
     onUpdatePreset:       (id: string, patch: Partial<Pick<ReaderPreset, "name" | "settings">>) => void;
     onDeletePreset:       (id: string) => void;
     onApplySettings:      (patch: Partial<ReaderSettings>) => void;
-    onCaptureZoomAnchor:  () => void;
-    onRestoreZoomAnchor:  () => void;
+    onSetZoom:            (zoom: number) => void;
     onClampZoom:          (z: number) => number;
+    onTapZonesHover:      (source: "pointer" | "focus", hovered: boolean) => void;
     barPosition:          "top" | "left" | "right";
   }
 
   const {
-    fit, style, rawStyle, transition, rtl, zoom, zoomPct,
+    fit, style, rawStyle, transition, rtl, zoom, zoomPct, tapZoneLayout, tapZoneInvert,
     perMangaEnabled, onTogglePerManga,
     onSavePreset, onApplyPreset, onUpdatePreset, onDeletePreset,
     onApplySettings,
-    onCaptureZoomAnchor, onRestoreZoomAnchor, onClampZoom,
+    onSetZoom, onClampZoom,
+    onTapZonesHover,
     barPosition,
   }: Props = $props();
 
@@ -47,6 +51,7 @@
     const override = mangaId != null ? (settingsState.settings.mangaReaderSettings ?? {})[mangaId] : undefined;
     return override ? { ...settingsState.settings, ...override } : settingsState.settings;
   });
+  const zoomMin = $derived(effectiveSettings.readerZoomMinFit ? 1 : ZOOM_MIN);
 
   let presetSaving    = $state(false);
   let presetNameInput = $state("");
@@ -75,16 +80,23 @@
   }
 
   function describeSettings(s: ReaderSettings): string {
-    const parts = [s.pageStyle ?? "single", s.fitMode ?? "width", (s.readingDirection ?? "ltr") === "rtl" ? t("reader.settings.rtlShort") : t("reader.settings.ltrShort")];
+    const parts = [s.pageStyle ?? "auto", s.fitMode ?? "width", (s.readingDirection ?? "ltr") === "rtl" ? t("reader.settings.rtlShort") : t("reader.settings.ltrShort")];
     if ((s.readerZoom ?? 1) !== 1.0) parts.push(`${Math.round((s.readerZoom ?? 1) * 100)}%`);
+    if (s.pageStyle === "paged" && s.doublePage) parts.push(t("reader.settings.doublePage"));
+    if (s.offsetDoubleSpreads) parts.push(t("reader.settings.singleCoverPage"));
+    if (s.readerZoomMinFit) parts.push(t("reader.settings.minimumZoomFit"));
     if (!s.pageGap) parts.push(t("reader.settings.noGap"));
     return parts.join(" · ");
   }
 
   function setZoom(v: number) {
-    onCaptureZoomAnchor();
-    onApplySettings({ readerZoom: onClampZoom(v) });
-    onRestoreZoomAnchor();
+    onSetZoom(onClampZoom(v));
+  }
+
+  function toggleZoomMinFit() {
+    const enabled = !(effectiveSettings.readerZoomMinFit ?? false);
+    if (enabled && zoom < 1) onSetZoom(1);
+    onApplySettings({ readerZoomMinFit: enabled });
   }
 
   const fitOptions: { value: FitMode; label: MessageKey; icon: any }[] = [
@@ -95,10 +107,9 @@
   ];
 
   const styleOptions: { value: string; label: MessageKey; icon: any }[] = [
-    { value: "single",    label: "reader.settings.layoutSingle", icon: Square },
-    { value: "double",    label: "reader.settings.layoutDouble", icon: BookOpen },
     { value: "auto",      label: "reader.settings.layoutAuto",   icon: Sparkle },
-    { value: "longstrip", label: "reader.settings.layoutStrip",  icon: Rows },
+    { value: "paged",     label: "reader.settings.layoutPaged",  icon: BookOpen },
+    { value: "strip",     label: "reader.settings.layoutStrip",  icon: Rows },
   ];
 
   const transitionOptions: { value: string; label: MessageKey; icon: any }[] = [
@@ -119,7 +130,7 @@
 >
   <div class="msp-group">
     <p class="msp-label">{t("reader.settings.layout")}</p>
-    <div class="msp-tiles">
+    <div class="msp-tiles msp-layout-tiles">
       {#each styleOptions as o}
         {@const Icon = o.icon}
         <button class="msp-tile" class:on={rawStyle === o.value}
@@ -130,11 +141,20 @@
       {/each}
     </div>
 
+    {#if rawStyle === "paged"}
+      <div class="msp-row">
+        <span>{t("reader.settings.doublePage")}</span>
+        <button class="msp-toggle" class:on={effectiveSettings.doublePage ?? false}
+          role="switch" aria-checked={effectiveSettings.doublePage ?? false} aria-label={t("reader.settings.doublePage")}
+          onclick={() => onApplySettings({ doublePage: !(effectiveSettings.doublePage ?? false) })}
+        ><span class="msp-toggle-knob"></span></button>
+      </div>
+    {/if}
     {#if style === "double"}
       <div class="msp-row">
-        <span>{t("reader.settings.offsetSpreads")}</span>
+        <span>{t("reader.settings.singleCoverPage")}</span>
         <button class="msp-toggle" class:on={effectiveSettings.offsetDoubleSpreads}
-          role="switch" aria-checked={effectiveSettings.offsetDoubleSpreads} aria-label={t("reader.settings.offsetDoubleSpreads")}
+          role="switch" aria-checked={effectiveSettings.offsetDoubleSpreads} aria-label={t("reader.settings.singleCoverPage")}
           onclick={() => onApplySettings({ offsetDoubleSpreads: !effectiveSettings.offsetDoubleSpreads })}
         ><span class="msp-toggle-knob"></span></button>
       </div>
@@ -171,6 +191,37 @@
         </div>
       {/if}
     {/if}
+    <div class="msp-tap-zones" role="group" aria-label={t("reader.settings.tapZones")}
+      onmouseenter={() => onTapZonesHover("pointer", true)} onmouseleave={() => onTapZonesHover("pointer", false)}
+      onfocusin={() => onTapZonesHover("focus", true)} onfocusout={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onTapZonesHover("focus", false);
+      }}>
+      <div class="msp-tap-zone-set">
+        <p class="msp-label">{t("reader.settings.tapZones")}</p>
+        <div class="msp-zone-grid">
+          {#each TAP_ZONE_LAYOUT_OPTIONS as [value, label]}
+            <button class="msp-seg-btn" class:on={tapZoneLayout === value}
+              aria-pressed={tapZoneLayout === value}
+              onclick={() => onApplySettings({ tapZoneLayout: value })}>
+              {t(label)}
+            </button>
+          {/each}
+        </div>
+      </div>
+      <div class="msp-tap-zone-set">
+        <p class="msp-label">{t("reader.settings.tapZoneInvert")}</p>
+        <div class="msp-seg">
+          {#each TAP_ZONE_INVERT_OPTIONS as [value, label]}
+            <button class="msp-seg-btn" class:on={tapZoneInvert === value}
+              aria-pressed={tapZoneInvert === value}
+              onclick={() => onApplySettings({ tapZoneInvert: value })}>
+              {t(label)}
+            </button>
+          {/each}
+        </div>
+      </div>
+      <p class="msp-hint">{t("reader.settings.tapZonesDesc")}</p>
+    </div>
   </div>
 
   <div class="msp-group">
@@ -220,14 +271,21 @@
     </div>
     <div class="msp-row">
       <div class="msp-stepper">
-        <button aria-label={t("reader.controls.zoomOut")} onclick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN}>−</button>
+        <button aria-label={t("reader.controls.zoomOut")} onclick={() => setZoom(zoom - 0.1)} disabled={zoom <= zoomMin}>−</button>
       </div>
       <input class="msp-slider" type="range"
-        min={Math.round(ZOOM_MIN * 100)} max={Math.round(ZOOM_MAX * 100)} step={5}
+        min={Math.round(zoomMin * 100)} max={Math.round(ZOOM_MAX * 100)} step={5}
         value={zoomPct} oninput={(e) => setZoom(Number(e.currentTarget.value) / 100)} />
       <div class="msp-stepper">
         <button aria-label={t("reader.controls.zoomIn")} onclick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX}>+</button>
       </div>
+    </div>
+    <div class="msp-row">
+      <span>{t("reader.settings.minimumZoomFit")}</span>
+      <button class="msp-toggle" class:on={effectiveSettings.readerZoomMinFit ?? false}
+        role="switch" aria-checked={effectiveSettings.readerZoomMinFit ?? false} aria-label={t("reader.settings.minimumZoomFit")}
+        onclick={toggleZoomMinFit}
+      ><span class="msp-toggle-knob"></span></button>
     </div>
   </div>
 
@@ -265,6 +323,7 @@
           onclick={onTogglePerManga}
         ><span class="msp-toggle-knob"></span></button>
       </div>
+      <p class="msp-hint">{t("reader.settings.perMangaDesc")}</p>
     </div>
   {/if}
 
@@ -316,7 +375,20 @@
 </MediaSettingsPanel>
 
 <style>
+  .msp-layout-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .msp-seg-btn { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .msp-tap-zones { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .msp-tap-zone-set { display: flex; flex-direction: column; gap: var(--sp-1); }
+  .msp-zone-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    background: color-mix(in srgb, var(--bg-void) 45%, transparent);
+    border: 1px solid var(--frost-border);
+    border-radius: var(--radius-md);
+  }
+  .msp-zone-grid .msp-seg-btn { min-width: 0; min-height: 28px; padding: 5px 3px; line-height: 1.2; }
 
   .rp-new {
     font-family: var(--font-ui); font-size: var(--text-2xs);
@@ -370,5 +442,11 @@
   .rp-empty {
     font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint);
     margin: 0; padding: var(--sp-1) 0; text-align: center;
+  }
+  .msp-hint {
+    margin: -4px 0 0;
+    color: var(--text-faint);
+    font-size: var(--text-2xs);
+    line-height: 1.4;
   }
 </style>

@@ -372,10 +372,11 @@
 
 <style>
 	.app-root {
+		position: fixed;
+		inset: 0;
 		display: flex;
 		flex-direction: column;
-		width: 100%;
-		height: 100%;
+		min-height: 0;
 		overflow: hidden;
 	}
 
@@ -426,6 +427,7 @@
 		background: var(--bg-surface);
 		transform: translateZ(0);
 		contain: layout style;
+		min-height: 0;
 		min-width: 0;
 	}
 </style>

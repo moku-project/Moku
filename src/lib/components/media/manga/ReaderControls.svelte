@@ -5,7 +5,7 @@
     Bookmark, Download, GearSix, Sliders,
     ArrowsOut, ArrowsIn,
   } from "phosphor-svelte";
-  import { readerState, ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
+  import { readerState, ZOOM_STEP, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import { tsunagu }           from "#lib/server-adapters/tsunagu/index.ts";
   import { platformService }   from "#lib/platform-service/index.ts";
   import { fly }               from "svelte/transition";
@@ -23,14 +23,14 @@
     visibleChunkLastPage: number;
     zoom:                 number;
     zoomPct:              number;
+    zoomMin:              number;
     isFullscreen:         boolean;
     isBookmarked:         boolean;
     uiVisible:            boolean;
     rtl:                  boolean;
     barPosition:          "top" | "left" | "right";
     progressBar?:         Snippet;
-    onCaptureZoomAnchor:  () => void;
-    onRestoreZoomAnchor:  () => void;
+    onSetZoom:            (zoom: number) => void;
     onMaybeMarkRead:      () => void;
     onToggleBookmark:     () => void;
     onClampZoom:          (z: number) => number;
@@ -43,11 +43,11 @@
 
   const {
     displayChapter, adjacent, visibleChunkLastPage,
-    zoom, zoomPct, isFullscreen,
+    zoom, zoomPct, zoomMin, isFullscreen,
     isBookmarked,
     uiVisible, rtl,
     barPosition, progressBar,
-    onCaptureZoomAnchor, onRestoreZoomAnchor,
+    onSetZoom,
     onMaybeMarkRead, onToggleBookmark,
     onClampZoom, onApplySettings, onSettingsOpen, onOpenPreview, onJumpToPage,
     perMangaEnabled,
@@ -88,15 +88,11 @@
   );
 
   function adjustZoom(delta: number) {
-    onCaptureZoomAnchor();
-    onApplySettings({ readerZoom: onClampZoom(zoom + delta) });
-    onRestoreZoomAnchor();
+    onSetZoom(onClampZoom(zoom + delta));
   }
 
   function resetZoom() {
-    onCaptureZoomAnchor();
-    onApplySettings({ readerZoom: 1.0 });
-    onRestoreZoomAnchor();
+    onSetZoom(onClampZoom(1.0));
   }
 
   async function toggleFullscreen() {
@@ -314,7 +310,7 @@
   <div class="bar-end">
 
     <div class="zoom-cluster">
-      <button class="icon-btn zoom-step-btn" onclick={() => adjustZoom(-ZOOM_STEP)} title={t("reader.controls.zoomOut")} disabled={zoom <= ZOOM_MIN}>
+      <button class="icon-btn zoom-step-btn" onclick={() => adjustZoom(-ZOOM_STEP)} title={t("reader.controls.zoomOut")} disabled={zoom <= zoomMin}>
         <MagnifyingGlassMinus size={13} weight="regular" />
       </button>
       <button class="zoom-pct-btn" onclick={() => { readerState.zoomOpen = !readerState.zoomOpen; readerState.actionsOpen = false; readerState.chapterPickerOpen = false; }} title={t("reader.controls.adjustZoom")}>
@@ -327,9 +323,9 @@
       {#if readerState.zoomOpen}
         <div class="popover zoom-popover popover-{popoverSide}" role="presentation" onclick={(e) => e.stopPropagation()}>
           <div class="zoom-row">
-            <button class="zoom-step-sm" onclick={() => adjustZoom(-ZOOM_STEP)} disabled={zoom <= ZOOM_MIN}>−</button>
-            <input type="range" class="zoom-slider" min={10} max={200} step={5} value={zoomPct}
-              oninput={(e) => { onCaptureZoomAnchor(); onApplySettings({ readerZoom: onClampZoom(Number(e.currentTarget.value) / 100) }); onRestoreZoomAnchor(); }} />
+            <button class="zoom-step-sm" onclick={() => adjustZoom(-ZOOM_STEP)} disabled={zoom <= zoomMin}>−</button>
+            <input type="range" class="zoom-slider" min={Math.round(zoomMin * 100)} max={Math.round(ZOOM_MAX * 100)} step={5} value={zoomPct}
+              oninput={(e) => onSetZoom(Number(e.currentTarget.value) / 100)} />
             <button class="zoom-step-sm" onclick={() => adjustZoom(ZOOM_STEP)} disabled={zoom >= ZOOM_MAX}>+</button>
           </div>
           <div class="zoom-footer">

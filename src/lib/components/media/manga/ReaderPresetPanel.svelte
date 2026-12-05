@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import {
     X, Check, Trash, PencilSimple,
     Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
@@ -64,6 +65,24 @@
     presetNameInput = "";
     presetEditId    = null;
   }
+
+  function handleTapZoneFocusIn(event: FocusEvent) {
+    if (event.target instanceof HTMLElement && event.target.matches(":focus-visible")) {
+      onTapZonesHover("focus", true);
+    }
+  }
+
+  function handleTapZoneFocusOut(event: FocusEvent) {
+    const group = event.currentTarget;
+    if (group instanceof HTMLElement && !group.contains(event.relatedTarget as Node | null)) {
+      onTapZonesHover("focus", false);
+    }
+  }
+
+  onDestroy(() => {
+    onTapZonesHover("pointer", false);
+    onTapZonesHover("focus", false);
+  });
 
   function commitSavePreset() {
     if (!presetNameInput.trim()) return;
@@ -193,9 +212,8 @@
     {/if}
     <div class="msp-tap-zones" role="group" aria-label={t("reader.settings.tapZones")}
       onmouseenter={() => onTapZonesHover("pointer", true)} onmouseleave={() => onTapZonesHover("pointer", false)}
-      onfocusin={() => onTapZonesHover("focus", true)} onfocusout={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onTapZonesHover("focus", false);
-      }}>
+      onpointerdown={() => onTapZonesHover("focus", false)}
+      onfocusin={handleTapZoneFocusIn} onfocusout={handleTapZoneFocusOut}>
       <div class="msp-tap-zone-set">
         <p class="msp-label">{t("reader.settings.tapZones")}</p>
         <div class="msp-zone-grid">

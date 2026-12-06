@@ -513,7 +513,7 @@
     if (zoom > 1) return false;
     if (!pageReady) return false;
     if (style === "double") return (await playSpreadFlip(dir)) || playBoundaryFlip(dir);
-    if (style !== "single" && style !== "auto") return false;
+    if (style !== "single") return false;
     if (!currentSrc) return false;
 
     const from = readerState.pageNumber;

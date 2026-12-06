@@ -65,6 +65,9 @@ function actionFor(region: TapZoneRegion, rtl: boolean): TapZoneAction {
   return region;
 }
 
+// A layout name this version doesn't know (a newer version's, say) reads as the default.
+const gridFor = (layout: TapZoneLayout) => ZONE_GRIDS[layout] ?? ZONE_GRIDS.default;
+
 function sourceCell(column: number, row: number, invert: TapZoneInvert): [number, number] {
   const horizontal = invert === "horizontal" || invert === "both";
   const vertical = invert === "vertical" || invert === "both";
@@ -81,7 +84,7 @@ export function getTapZoneAction(
   const column = Math.max(0, Math.min(2, Math.floor(x * 3)));
   const row = Math.max(0, Math.min(2, Math.floor(y * 3)));
   const [sourceColumn, sourceRow] = sourceCell(column, row, invert);
-  return actionFor(ZONE_GRIDS[layout][sourceRow][sourceColumn], rtl);
+  return actionFor(gridFor(layout)[sourceRow][sourceColumn], rtl);
 }
 
 export function getTapZoneCells(layout: TapZoneLayout, invert: TapZoneInvert, rtl: boolean): TapZoneCell[] {
@@ -92,7 +95,7 @@ export function getTapZoneCells(layout: TapZoneLayout, invert: TapZoneInvert, rt
     return {
       column,
       row,
-      action: actionFor(ZONE_GRIDS[layout][sourceRow][sourceColumn], rtl),
+      action: actionFor(gridFor(layout)[sourceRow][sourceColumn], rtl),
     };
   });
 }

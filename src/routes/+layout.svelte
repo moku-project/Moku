@@ -426,6 +426,7 @@
 		background: var(--bg-surface);
 		transform: translateZ(0);
 		contain: layout style;
+		min-height: 0;
 		min-width: 0;
 	}
 </style>

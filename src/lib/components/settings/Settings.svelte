@@ -4,6 +4,7 @@
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { app } from '#lib/state/app.svelte.ts'
   import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
   import { selectPortal } from '#lib/core/ui/selectPortal.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
@@ -97,7 +98,7 @@
       e.preventDefault(); e.stopPropagation()
       const bind = eventToKeybind(e)
       if (!bind) return
-      updateSettings({ keybinds: { ...settingsState.settings.keybinds, [listeningKey!]: bind } })
+      updateSettings({ keybinds: { ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds, [listeningKey!]: bind } })
       listeningKey = null
     }
     window.addEventListener('keydown', capture, true)

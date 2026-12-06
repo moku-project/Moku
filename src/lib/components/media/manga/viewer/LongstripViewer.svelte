@@ -20,11 +20,12 @@
     flatPages:      StripPage[];
     imgCls:         string;
     effectiveWidth: number | undefined;
+    pageGap:        boolean;
     resolveUrl:     (url: string, priority?: number) => Promise<string>;
     barPosition:    "top" | "left" | "right";
   }
 
-  const { containerEl, flatPages, imgCls, effectiveWidth, resolveUrl, barPosition }: Props = $props();
+  const { containerEl, flatPages, imgCls, effectiveWidth, pageGap, resolveUrl, barPosition }: Props = $props();
 
   const LOAD_RADIUS   = 5;
   const UNLOAD_RADIUS = 10;
@@ -205,12 +206,25 @@
 
 
   let autoScrollPaused     = false;
+  let manualScrollActive   = false;
   let autoScrollPauseTimer: ReturnType<typeof setTimeout> | null = null;
 
   export function pauseAutoScroll() {
     autoScrollPaused = true;
     if (autoScrollPauseTimer) clearTimeout(autoScrollPauseTimer);
-    autoScrollPauseTimer = setTimeout(() => { autoScrollPaused = false; }, 2500);
+    autoScrollPauseTimer = manualScrollActive
+      ? null
+      : setTimeout(() => { autoScrollPaused = false; }, 2500);
+  }
+
+  export function beginManualScroll() {
+    manualScrollActive = true;
+    pauseAutoScroll();
+  }
+
+  export function endManualScroll() {
+    manualScrollActive = false;
+    pauseAutoScroll();
   }
 
   $effect(() => {
@@ -283,7 +297,9 @@
 
   let stripDragging    = false;
   let stripDragMoved   = false;
+  let stripDragStartX  = 0;
   let stripDragStartY  = 0;
+  let stripScrollStartX = 0;
   let stripScrollStart = 0;
 
   function setDragCursor(dragging: boolean) {
@@ -300,7 +316,9 @@
     }
     stripDragging    = true;
     stripDragMoved   = false;
+    stripDragStartX  = e.clientX;
     stripDragStartY  = e.clientY;
+    stripScrollStartX = containerEl?.scrollLeft ?? 0;
     stripScrollStart = containerEl?.scrollTop ?? 0;
     setDragCursor(true);
     pauseAutoScroll();
@@ -310,9 +328,13 @@
   export function onMouseMove(e: MouseEvent) {
     midScrollCurrentY = e.clientY;
     if (!stripDragging) return;
+    const dx = e.clientX - stripDragStartX;
     const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) containerEl.scrollTop = stripScrollStart - dy;
+    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
+    if (containerEl) {
+      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
+      containerEl.scrollTop = stripScrollStart - dy;
+    }
   }
 
   export function onMouseUp() {
@@ -324,7 +346,9 @@
     if ((e.target as Element).closest(".bar")) return;
     stripDragging    = true;
     stripDragMoved   = false;
+    stripDragStartX  = e.clientX;
     stripDragStartY  = e.clientY;
+    stripScrollStartX = containerEl?.scrollLeft ?? 0;
     stripScrollStart = containerEl?.scrollTop ?? 0;
     setDragCursor(true);
     pauseAutoScroll();
@@ -332,9 +356,13 @@
 
   export function onPointerMove(e: PointerEvent) {
     if (!stripDragging) return;
+    const dx = e.clientX - stripDragStartX;
     const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) containerEl.scrollTop = stripScrollStart - dy;
+    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
+    if (containerEl) {
+      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
+      containerEl.scrollTop = stripScrollStart - dy;
+    }
   }
 
   export function onPointerUp() {
@@ -379,7 +407,7 @@
         data-local-page={page.localIndex + 1}
         data-chapter={page.chapterId}
         data-total={page.total}
-        class="{imgCls}{settingsState.settings.pageGap ? ' strip-gap' : ''}"
+        class="{imgCls}{pageGap ? ' strip-gap' : ''}"
         loading="lazy"
         decoding="async"
         draggable="false"
@@ -416,7 +444,14 @@
 {/snippet}
 
 <style>
-  .strip-slot { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .strip-slot {
+    width: max-content;
+    min-width: 100%;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   .strip-failed {
     align-items: center; justify-content: center; padding: 16px; border: 1px dashed var(--border-strong, currentColor);
     background: transparent; color: var(--text-muted, inherit); font-size: var(--text-sm); cursor: pointer; text-align: center;
@@ -425,6 +460,7 @@
   .strip-placeholder {
     width: var(--effective-width, 100%);
     max-width: var(--effective-width, 100%);
+    zoom: var(--reader-zoom, 1);
     aspect-ratio: var(--aspect, 0.667);
     border-radius: var(--radius-sm);
     display: flex;

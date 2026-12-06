@@ -2,11 +2,13 @@
   import { readerState }        from "#lib/state/mangaReader.svelte.ts";
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
-  import { createPageGestures } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT }      from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
+  import TapZonePreview         from "#lib/components/media/manga/TapZonePreview.svelte";
+  import type { FitMode, TapZoneInvert, TapZoneLayout } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
   import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
   import {
@@ -37,6 +39,14 @@
     style:            string;
     imgCls:           string;
     effectiveWidth:   number | undefined;
+    effectiveHeight:  number | undefined;
+    fitMode:          FitMode;
+    zoom:             number;
+    pageGap:          boolean;
+    offsetDoubleSpreads: boolean;
+    tapZoneLayout:    TapZoneLayout;
+    tapZoneInvert:    TapZoneInvert;
+    tapZonePreviewVisible: boolean;
     loading:          boolean;
     error:            string | null;
     pageReady:        boolean;
@@ -68,7 +78,7 @@
   }
 
   const {
-    style, imgCls, effectiveWidth, loading, error, pageReady,
+    style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, tapZoneLayout, tapZoneInvert, tapZonePreviewVisible, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
@@ -411,13 +421,13 @@
       if (gi !== groups.length - 1) return false;
       adjacentUrls = getNextPrefetchUrls();
       if (!adjacentUrls) return false;
-      const nextGroups = buildPageGroups(adjacentUrls, settingsState.settings.offsetDoubleSpreads ?? false);
+      const nextGroups = buildPageGroups(adjacentUrls, offsetDoubleSpreads);
       toFile = nextGroups.length > 1 ? nextGroups[1] : nextGroups[0];
     } else {
       if (gi !== 0) return false;
       adjacentUrls = getPrevPrefetchUrls();
       if (!adjacentUrls) return false;
-      const prevGroups = buildPageGroups(adjacentUrls, settingsState.settings.offsetDoubleSpreads ?? false);
+      const prevGroups = buildPageGroups(adjacentUrls, offsetDoubleSpreads);
       const last = prevGroups[prevGroups.length - 1];
       toFile = last.length === 1 && prevGroups.length > 1 ? prevGroups[prevGroups.length - 2] : last;
     }
@@ -500,7 +510,7 @@
   /** Auto corner-peel or spread flip. Commits pageNumber after the outgoing layer is gone. */
   export async function playPeel(dir: 1 | -1): Promise<boolean> {
     if (readerState.turning) return false;
-    if (readerState.inspectScale > 1) return false;
+    if (zoom > 1) return false;
     if (!pageReady) return false;
     if (style === "double") return (await playSpreadFlip(dir)) || playBoundaryFlip(dir);
     if (style !== "single" && style !== "auto") return false;
@@ -657,20 +667,20 @@
   export function restoreAnchor()              { stripRef?.restoreAnchor(); }
   export function notifyScrollCenter(idx: number)        { stripRef?.notifyScrollCenter(idx); }
   export async function scrollToFlatIndex(idx: number)   { await stripRef?.scrollToFlatIndex(idx); }
+  export function pauseAutoScroll()            { stripRef?.pauseAutoScroll(); }
+  export function beginManualScroll()           { stripRef?.beginManualScroll(); }
+  export function endManualScroll()             { stripRef?.endManualScroll(); }
+  export function focusViewer()                { containerEl?.focus({ preventScroll: true }); }
 
   const gestures = createPageGestures({
     getContainer:    () => containerEl,
     isLongstrip:     () => style === "longstrip",
-    getInspectScale: () => readerState.inspectScale,
+    getZoom:         () => zoom,
     getPan:          () => ({ x: readerState.inspectPanX, y: readerState.inspectPanY }),
-    setInspect:      (scale, panX, panY) => {
-      readerState.inspectScale = scale;
-      readerState.inspectPanX  = panX;
-      readerState.inspectPanY  = panY;
-    },
+    setPan:          (x, y) => { readerState.inspectPanX = x; readerState.inspectPanY = y; },
     getPinch:        () => pinch,
     onSwipe:         (forward) => onSwipe(forward),
-    onWheelNav:      (e) => onWheel(e),
+    onWheelZoom:     (e) => onWheel(e),
     getStrip:        () => stripRef,
   });
 
@@ -685,19 +695,30 @@
   $effect(() => {
     if (pinchZoomEnabled) {
       pinch = createPinchTracker({
-        getZoom:         onGetZoom,
-        setZoom:         onSetZoom,
-        getInspectScale: () => readerState.inspectScale,
-        setInspectScale: (s) => { readerState.inspectScale = s; },
-        resetInspectPan: () => { readerState.inspectPanX = 0; readerState.inspectPanY = 0; },
-        isLongstrip:     () => style === "longstrip",
+        getZoom: onGetZoom,
+        setZoom: onSetZoom,
       });
     } else {
       pinch = null;
     }
   });
 
-  $effect(() => { if (style !== "longstrip") readerState.resetInspect(); });
+  $effect(() => {
+    void effectiveWidth;
+    void effectiveHeight;
+    void currentGroup;
+    void pageReady;
+    if (style === "longstrip" || zoom <= 1) { readerState.resetInspect(); return; }
+    const [panX, panY] = clampInspectPan(
+      queryInspectImage(containerEl),
+      containerEl,
+      zoom,
+      readerState.inspectPanX,
+      readerState.inspectPanY,
+    );
+    if (panX !== readerState.inspectPanX) readerState.inspectPanX = panX;
+    if (panY !== readerState.inspectPanY) readerState.inspectPanY = panY;
+  });
 
   let tapTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -725,15 +746,21 @@
   }
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   use:setContainer
   class="viewer"
   class:strip={style === "longstrip"}
+  class:paged={style !== "longstrip"}
+  class:zoomed={zoom !== 1}
+  class:fit-original={imgCls.includes("fit-original")}
   class:swipeable={style !== "longstrip"}
-  class:inspect-active={readerState.inspectScale > 1}
-  style={effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}
-  role="presentation"
-  tabindex="-1"
+  class:inspect-active={zoom > 1}
+  style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}`}
+  role="application"
+  aria-label={t("reader.viewerLabel")}
+  tabindex="0"
   onclick={handleTap}
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
@@ -780,6 +807,7 @@
       {flatPages}
       {imgCls}
       {effectiveWidth}
+      {pageGap}
       {resolveUrl}
       {barPosition}
     />
@@ -793,11 +821,20 @@
       {#if style === "double"}
         <DoubleViewer
           {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={spreadFlip}
+          {effectiveWidth} {effectiveHeight} {fitMode} {zoom}
           boundaryPrevSrc={readerState.boundaryPrevSrc} boundaryNextSrc={readerState.boundaryNextSrc}
           onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} onError={onPageImgError} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
+      {/if}
+      {#if style !== "longstrip"}
+        <TapZonePreview
+          layout={tapZoneLayout}
+          invert={tapZoneInvert}
+          {rtl}
+          visible={tapZonePreviewVisible}
+        />
       {/if}
     </div>
   {/if}
@@ -814,13 +851,15 @@
 {/snippet}
 
 <style>
-  .viewer { flex: 1; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; }
+  .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
+  .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }
-  .viewer.inspect-active { cursor: grab; overflow: hidden; }
+  .viewer.inspect-active { cursor: grab; }
   .viewer.inspect-active:active { cursor: grabbing; }
 
   .viewer.swipeable { touch-action: pan-y; }
+  .viewer.swipeable.inspect-active { touch-action: none; }
   :global(.pinch-active) .viewer { touch-action: none; }
 
   .page-stage {
@@ -858,11 +897,14 @@
   }
 
   :global(.img) { display: block; user-select: none; -webkit-user-drag: none; image-rendering: auto; }
+  .viewer.strip :global(.img) { zoom: var(--reader-zoom, 1); }
+  .viewer.strip :global(.fit-width) { width: var(--effective-width, 100%); }
   :global(.img.optimize-contrast) { image-rendering: -webkit-optimize-contrast; }
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
   :global(.fit-height)   { max-height: calc(var(--visual-vh, 100vh) - 80px); width: auto; max-width: var(--effective-width, 100%); height: auto; }
   :global(.fit-screen)   { max-width: var(--effective-width, 100%); max-height: calc(var(--visual-vh, 100vh) - 80px); object-fit: contain; height: auto; }
   :global(.fit-original) { max-width: 100%; width: auto; height: auto; }
+  .viewer.zoomed :global(.fit-original) { max-width: none; }
   :global(.strip-gap)    { margin-bottom: 8px; }
 
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }

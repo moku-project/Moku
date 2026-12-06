@@ -14,11 +14,13 @@
     mediaId?:       string;
     allManga:       Manga[];
     anilistCoverUrl?: string | null;
+    /** Covers the title's other sources have for it. */
+    sourceCovers?:  { url: string; label: string }[];
     onApplied?:     (url: string | null) => void;
     onClose:        () => void;
   }
 
-  let { manga, mediaId, allManga, anilistCoverUrl = null, onApplied, onClose }: Props = $props();
+  let { manga, mediaId, allManga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
 
   function normUrl(u: string): string {
     try { const x = new URL(u); x.search = ""; return x.href.toLowerCase(); } catch { return u.toLowerCase(); }
@@ -46,6 +48,11 @@
 
     dedupeByImage(snap).then(merged => {
       const current = resolvedCover(manga.id, manga.thumbnailUrl);
+      for (const s of sourceCovers) {
+        if (!merged.some(c => normUrl(c.url) === normUrl(s.url))) {
+          merged = [...merged, { mangaId: "__source__", url: s.url, label: s.label, isActive: normUrl(s.url) === normUrl(current) }];
+        }
+      }
       if (anilistCoverUrl && !merged.some(c => normUrl(c.url) === normUrl(anilistCoverUrl))) {
         merged = [...merged, { mangaId: "__anilist__", url: anilistCoverUrl, label: "AniList", isActive: normUrl(anilistCoverUrl) === normUrl(current) }];
       }

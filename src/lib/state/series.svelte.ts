@@ -132,7 +132,6 @@ function mapChapter(
 		mangaId,
 		uploadDate: c.uploadedAt,
 		scanlator: c.scanlator ?? null,
-		sourceId: c.sourceId,
 	}
 }
 

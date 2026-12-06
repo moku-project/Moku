@@ -3,6 +3,7 @@
   import { X, ArrowUp, ArrowDown, Plus, Warning, CircleNotch } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -84,9 +85,10 @@
       <ol class="source-list">
         {#each sources as s, i (s.id)}
           <li class="source-row" class:source-active={s.active}>
-            <ExtensionIcon src={icons[s.packageName] ?? null} alt={s.extensionName} class="source-icon" size={28} />
+            <Thumbnail src={s.coverUrl} alt={s.title || title} class="source-cover" />
             <div class="source-info">
               <span class="source-name">
+                <ExtensionIcon src={icons[s.packageName] ?? null} alt={s.extensionName} class="source-icon" size={14} />
                 {s.kind === "local" ? t("series.sources.localLibrary") : s.extensionName}
                 {#if s.active}<span class="tag tag-active">{t("series.sources.active")}</span>
                 {:else}<span class="tag">{t("series.sources.fallback", { n: i })}</span>{/if}
@@ -162,6 +164,7 @@
   .source-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-raised); }
   .source-active { border-color: var(--accent-dim); }
   :where(.source-row) :global(.source-icon) { border-radius: var(--radius-sm); flex-shrink: 0; }
+  :where(.source-row) :global(.source-cover) { width: 36px; height: 52px; object-fit: cover; border-radius: var(--radius-sm); flex-shrink: 0; background: var(--bg-surface); }
   .source-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
   .source-name { font-size: var(--text-xs); color: var(--text-secondary); display: flex; align-items: center; gap: var(--sp-2); }
   .source-meta { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

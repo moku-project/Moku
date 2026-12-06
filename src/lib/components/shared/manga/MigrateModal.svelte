@@ -10,6 +10,7 @@
   import type { Manga, Chapter } from "#lib/types/index.ts";
   import type { Extension, PreviewChapter } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { GraphQLError } from "#lib/graphql/client.ts";
 
   interface Props {
     manga:           Manga;
@@ -104,6 +105,8 @@
   let loadingMatchId: string | null = $state(null);
   let migrating      = $state(false);
   let error: string | null = $state(null);
+  // The picked entry belongs to a title matched to a different work; adding it again merges anyway.
+  let forceAdd = $state(false);
 
   const readCount   = $derived(currentChapters.filter(c => c.read).length);
   const totalCount  = $derived(currentChapters.length);
@@ -193,10 +196,15 @@
     migrating = true; error = null;
     if (mode === "add") {
       try {
-        await tsunagu.addMediaSource(fromMediaId, selectedExtension.id, selectedMatch.hit.sourceEntryId, false);
+        await tsunagu.addMediaSource(fromMediaId, selectedExtension.id, selectedMatch.hit.sourceEntryId, false, forceAdd);
         onMigrated(manga);
       } catch (e: any) {
-        error = e.message;
+        if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") {
+          forceAdd = true;
+          error = t("shared.migrate.differentWorks");
+        } else {
+          error = e.message;
+        }
         migrating = false;
       }
       return;
@@ -441,12 +449,12 @@
           {#if error}<p class="error"><Warning size={13} weight="light" /> {error}</p>{/if}
 
           <div class="confirm-actions">
-            <button class="back-btn" onclick={() => step = "search"} disabled={migrating}>{t("common.back")}</button>
+            <button class="back-btn" onclick={() => { step = "search"; forceAdd = false; error = null; }} disabled={migrating}>{t("common.back")}</button>
             <button class="migrate-btn" onclick={migrate} disabled={migrating}>
               {#if migrating}
                 <CircleNotch size={13} weight="light" class="anim-spin" /> {mode === "add" ? t("shared.migrate.adding") : t("shared.migrate.migrating")}
               {:else}
-                <Check size={13} weight="bold" /> {mode === "add" ? t("shared.migrate.addSource") : t("shared.migrate.migrate")}
+                <Check size={13} weight="bold" /> {mode === "add" ? (forceAdd ? t("shared.migrate.addAnyway") : t("shared.migrate.addSource")) : t("shared.migrate.migrate")}
               {/if}
             </button>
           </div>

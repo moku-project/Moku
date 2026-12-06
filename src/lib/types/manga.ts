@@ -64,5 +64,7 @@ export interface Manga {
   trackLinks?: import('#lib/server-adapters/types.ts').TrackLink[]
   /** Where the title is read from, active first; absent from servers before title sources. */
   sources?: import('#lib/server-adapters/types.ts').MediaSource[]
+  /** Every name the title goes by; absent from servers before title sources. */
+  names?: import('#lib/server-adapters/types.ts').TitleName[]
 }
 

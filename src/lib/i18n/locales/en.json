@@ -1349,8 +1349,7 @@
     },
     "chapterList": {
       "downloaded": "Downloaded",
-      "pageShort": "p.{{page}}",
-      "fromSource": "From {{source}}: the active source doesn't have this chapter"
+      "pageShort": "p.{{page}}"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",
@@ -1513,7 +1512,7 @@
     },
     "sources": {
       "title": "Sources",
-      "hint": "Chapters and details come from the active source. When it doesn't have a chapter, or can't open one, the next source down is used. Progress, bookmarks and downloads stay with the title whichever source you use.",
+      "hint": "Chapters and details come from the active source. If it can't open a chapter, the same chapter is tried on the sources below it, in order. Switching sources marks the new source's matching chapters as read. Progress, bookmarks and downloads stay with the title whichever source you use.",
       "localLibrary": "Local library",
       "active": "Active",
       "fallback": "Fallback {{n}}",
@@ -1546,7 +1545,12 @@
       "noSuggestions": "No suggestions — search your library above.",
       "mergeTitle": "Merge into this title",
       "mergeHint": "Pick the same series on another source. It becomes a source of this title, and its progress, folders and tracking join this one.",
-      "confirmMerge": "Click again to merge"
+      "confirmMerge": "Click again to merge",
+      "confirmForce": "Matched to a different work. Click to merge anyway",
+      "sameWork": "Same work",
+      "sameWorkHint": "Both titles are matched to the same metadata entry",
+      "notSame": "Not the same",
+      "notSameHint": "Stop suggesting this title"
     },
     "migrate": {
       "eyebrow": "Migrate source",
@@ -1569,10 +1573,12 @@
       "migrating": "Migrating…",
       "migrate": "Migrate",
       "addEyebrow": "Add source",
-      "addNote": "The title keeps its current source; this one fills in chapters it doesn't have, and you can switch to it from Sources.",
+      "addNote": "The title keeps its current source. This one is added below it: it's tried when the active source can't open a chapter, and you can switch to it from Sources.",
       "noteKeepsSource": "Your progress, folders and tracking stay with the title. The current source stays attached as a fallback, so you can switch back from Sources.",
       "adding": "Adding…",
-      "addSource": "Add source"
+      "addSource": "Add source",
+      "differentWorks": "That entry is already a title matched to a different work. Add it anyway to merge the two.",
+      "addAnyway": "Add anyway"
     },
     "preview": {
       "episodeFallback": "episode",

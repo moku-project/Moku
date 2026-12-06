@@ -1,8 +1,8 @@
 import { gql, baseUrl } from './gql'
 import { GraphQLError } from '#lib/graphql/client.ts'
-import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate } from '#lib/server-adapters/types.ts'
+import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, DuplicateTitle } from '#lib/server-adapters/types.ts'
 
-const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
+const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
 
 // Servers before title sources reject the sources fields; each server's answer is remembered so the
 // title query only falls back once.
@@ -147,7 +147,7 @@ export const library = {
 					unreadCount downloadCount: downloadedCount downloadFolderPath
 					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
 					chapters {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource${withSources ? ' sourceId' : ''}
+						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
 					}
 					readingProgress {
 						id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
@@ -159,7 +159,7 @@ export const library = {
 						startedAt finishedAt private lastSyncedAt
 					}
 					metadata { ${METADATA_FIELDS} }
-					${withSources ? `sources { ${SOURCE_FIELDS} }` : ''}
+					${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
 				}
 			}`,
 			{ id },
@@ -233,13 +233,16 @@ export const library = {
 		return data.migrateMedia
 	},
 
-	/** Adds an entry from a source to a title; an entry that is already another title merges it in. */
-	async addMediaSource(mediaId: string, extensionId: string, externalId: string, makeActive = false): Promise<LibraryEntry> {
+	/**
+	 * Adds an entry from a source to a title; an entry that is already another title merges it in. A title
+	 * matched to a different work is refused with code DIFFERENT_WORKS unless force is set.
+	 */
+	async addMediaSource(mediaId: string, extensionId: string, externalId: string, makeActive = false, force = false): Promise<LibraryEntry> {
 		const data = await gql<{ addMediaSource: LibraryEntry }>(
-			`mutation AddMediaSource($mediaId: ID!, $extensionId: ID!, $externalId: String!, $makeActive: Boolean) {
-				addMediaSource(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId, makeActive: $makeActive) { id }
+			`mutation AddMediaSource($mediaId: ID!, $extensionId: ID!, $externalId: String!, $makeActive: Boolean, $force: Boolean) {
+				addMediaSource(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId, makeActive: $makeActive, force: $force) { id }
 			}`,
-			{ mediaId, extensionId, externalId, makeActive },
+			{ mediaId, extensionId, externalId, makeActive, force },
 			baseUrl(),
 		)
 		return data.addMediaSource
@@ -272,11 +275,30 @@ export const library = {
 		return data.splitMediaSource.id
 	},
 
-	/** Folds one title into another. */
-	async mergeMedia(intoMediaId: string, fromMediaId: string): Promise<void> {
+	/** Folds one title into another; titles matched to different works only with force (DIFFERENT_WORKS). */
+	async mergeMedia(intoMediaId: string, fromMediaId: string, force = false): Promise<void> {
 		await gql(
-			`mutation MergeMedia($intoMediaId: ID!, $fromMediaId: ID!) { mergeMedia(intoMediaId: $intoMediaId, fromMediaId: $fromMediaId) { id } }`,
-			{ intoMediaId, fromMediaId },
+			`mutation MergeMedia($intoMediaId: ID!, $fromMediaId: ID!, $force: Boolean) { mergeMedia(intoMediaId: $intoMediaId, fromMediaId: $fromMediaId, force: $force) { id } }`,
+			{ intoMediaId, fromMediaId, force },
+			baseUrl(),
+		)
+	},
+
+	/** Library titles that look like the same work as a title, certain ones (same metadata entry) first. */
+	async duplicateTitles(mediaId: string, limit = 10): Promise<DuplicateTitle[]> {
+		const data = await gql<{ duplicateTitles: { media: { id: string; title: string }; certain: boolean; score: number }[] }>(
+			`query DuplicateTitles($mediaId: ID!, $limit: Int) { duplicateTitles(mediaId: $mediaId, limit: $limit) { media { id title } certain score } }`,
+			{ mediaId, limit },
+			baseUrl(),
+		)
+		return data.duplicateTitles.map(d => ({ mediaId: d.media.id, title: d.media.title, certain: d.certain, score: d.score }))
+	},
+
+	/** Records that two titles aren't the same work, so they aren't suggested again. */
+	async dismissDuplicate(mediaId: string, otherMediaId: string): Promise<void> {
+		await gql(
+			`mutation DismissDuplicate($mediaId: ID!, $otherMediaId: ID!) { dismissDuplicate(mediaId: $mediaId, otherMediaId: $otherMediaId) }`,
+			{ mediaId, otherMediaId },
 			baseUrl(),
 		)
 	},

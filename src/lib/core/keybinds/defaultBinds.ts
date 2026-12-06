@@ -3,6 +3,10 @@ import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 export interface Keybinds {
   turnPageRight:          string;
   turnPageLeft:           string;
+  scrollUp:               string;
+  scrollDown:             string;
+  pageUp:                 string;
+  pageDown:               string;
   firstPage:              string;
   lastPage:               string;
   turnChapterRight:       string;
@@ -19,6 +23,10 @@ export interface Keybinds {
 export const DEFAULT_KEYBINDS: Keybinds = {
   turnPageRight:          "ArrowRight",
   turnPageLeft:           "ArrowLeft",
+  scrollUp:               "ArrowUp",
+  scrollDown:             "ArrowDown",
+  pageUp:                 "PageUp",
+  pageDown:               "PageDown",
   firstPage:              "ctrl+ArrowLeft",
   lastPage:               "ctrl+ArrowRight",
   turnChapterRight:       "]",
@@ -35,6 +43,10 @@ export const DEFAULT_KEYBINDS: Keybinds = {
 export const KEYBIND_LABELS: Record<keyof Keybinds, MessageKey> = {
   turnPageRight:          "keybinds.turnPageRight",
   turnPageLeft:           "keybinds.turnPageLeft",
+  scrollUp:               "keybinds.scrollUp",
+  scrollDown:             "keybinds.scrollDown",
+  pageUp:                 "keybinds.pageUp",
+  pageDown:               "keybinds.pageDown",
   firstPage:              "keybinds.firstPage",
   lastPage:               "keybinds.lastPage",
   turnChapterRight:       "keybinds.turnChapterRight",

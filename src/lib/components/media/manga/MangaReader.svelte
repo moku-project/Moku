@@ -1,16 +1,18 @@
 <script lang="ts">
   import { onMount, untrack, tick }        from "svelte";
-  import { readerState, PAGE_STYLES, TRANSITIONS }      from "#lib/state/mangaReader.svelte.ts";
+  import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN } from "#lib/state/mangaReader.svelte.ts";
   import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
-  import { fetchPages, resolveUrl, preloadImage, measureAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { fetchPages, resolveUrl, preloadImage, measureAspect, measureNear, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
-  import { createReaderKeyHandler }                          from "#lib/components/media/manga/lib/readerKeybinds.ts";
+  import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
+  import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
+  import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, scheduleResumeDismiss, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
@@ -30,22 +32,49 @@
   const effectiveReaderSettings = $derived.by(() => {
     const mangaId  = readerState.activeManga?.id;
     const override = mangaId != null ? (settingsState.settings.mangaReaderSettings ?? {})[mangaId] : undefined;
-    return override ? { ...settingsState.settings, ...override } : settingsState.settings;
+    const merged = override ? { ...settingsState.settings, ...override } : settingsState.settings;
+    const tapZoneLayout = override?.tapZoneLayout
+      ?? (typeof override?.tapZones === "boolean"
+        ? (override.tapZones ? "default" : "disabled")
+        : (settingsState.settings.tapZoneLayout ?? (settingsState.settings.tapZones === false ? "disabled" : "default")));
+    return {
+      ...merged,
+      tapZoneLayout,
+      tapZoneInvert: override?.tapZoneInvert ?? settingsState.settings.tapZoneInvert ?? "none",
+    };
   });
 
   const rtl            = $derived(effectiveReaderSettings.readingDirection === "rtl");
   const fit            = $derived((effectiveReaderSettings.fitMode ?? "width") as ReaderSettings["fitMode"]);
-  const rawStyle       = $derived((effectiveReaderSettings.pageStyle ?? "single") as typeof PAGE_STYLES[number]);
+  const rawStyle       = $derived((effectiveReaderSettings.pageStyle ?? "auto") as typeof PAGE_STYLES[number]);
+  const zoomMin        = $derived(effectiveReaderSettings.readerZoomMinFit ? 1 : ZOOM_MIN);
   const wideContainer  = $derived(readerState.containerWidth > 0 && readerState.containerHeight > 0 && readerState.containerWidth / readerState.containerHeight > 1.25);
-  const style          = $derived(rawStyle === "auto" ? (wideContainer ? "double" : "single") : rawStyle);
+  let layoutAspectRevision = $state(0);
+  const autoDoubleFits = $derived.by(() => {
+    void layoutAspectRevision;
+    if (!readerState.containerWidth || !readerState.containerHeight || !readerState.pageUrls.length) return false;
+    const firstPage = effectiveReaderSettings.offsetDoubleSpreads ? 1 : 0;
+    const urls = readerState.pageUrls.slice(firstPage, firstPage + 2);
+    const spreadAspect = urls.reduce((sum, url) => sum + (getCachedAspect(url) ?? 2 / 3), 0);
+    if (!spreadAspect) return false;
+    if (fit === "screen") return true;
+    return readerState.containerWidth / spreadAspect <= readerState.containerHeight;
+  });
+  const style          = $derived(
+    rawStyle === "auto"
+      ? !wideContainer ? "longstrip" : autoDoubleFits ? "double" : "single"
+      : rawStyle === "strip" ? "longstrip"
+      : effectiveReaderSettings.doublePage ? "double" : "single"
+  );
   const transition     = $derived((effectiveReaderSettings.transition ?? "none") as typeof TRANSITIONS[number]);
-  const zoom           = $derived(effectiveReaderSettings.readerZoom ?? 1.0);
+  const zoom           = $derived(clampZoom(effectiveReaderSettings.readerZoom ?? 1.0, zoomMin));
   const markOnNext     = $derived(settingsState.settings.markReadOnNext ?? true);
   const tapToToggleBar = $derived(settingsState.settings.tapToToggleBar ?? false);
   const barPosition    = $derived((settingsState.settings.barPosition ?? "top") as "top" | "left" | "right");
   const isVerticalBar  = $derived(barPosition === "left" || barPosition === "right");
   const lastPage       = $derived(readerState.pageUrls.length);
-  const effectiveWidth = $derived(readerState.containerWidth > 0 ? Math.round(readerState.containerWidth * zoom) : undefined);
+  const effectiveWidth = $derived(readerState.containerWidth > 0 ? Math.round(readerState.containerWidth) : undefined);
+  const effectiveHeight = $derived(readerState.containerHeight > 0 ? Math.round(readerState.containerHeight) : undefined);
   const zoomPct        = $derived(Math.round(zoom * 100));
   const pinchZoomEnabled = $derived(settingsState.settings.pinchZoom ?? false);
   const containerized  = $derived(settingsState.settings.readerContainerized ?? false);
@@ -132,7 +161,7 @@
 
   let containerEl: HTMLDivElement | null = null;
   let pageViewRef: PageView;
-  let zoomAnchor         = { el: null as HTMLElement | null, offset: 0 };
+  let zoomAnchor = { el: null as HTMLElement | null, ratioX: 0.5, ratioY: 0.5, viewportX: 0, viewportY: 0 };
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
   let markedRead         = new Set<string>();
   let appending          = false;
@@ -141,6 +170,17 @@
   let startPosRef        = { current: "first" as "first" | "last" | "boundaryForward" | "boundaryBack" | "exact", exactPage: 1 };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
   let progressTimer: ReturnType<typeof setTimeout> | null = null;
+
+  $effect(() => {
+    if (rawStyle !== "auto" || !wideContainer || !readerState.pageUrls.length) return;
+    const firstPage = effectiveReaderSettings.offsetDoubleSpreads ? 1 : 0;
+    const urls = readerState.pageUrls.slice(firstPage, firstPage + 2);
+    let active = true;
+    void Promise.all(urls.map(url => measureAspect(url, useBlob, 999, "spread"))).then(() => {
+      if (active) layoutAspectRevision++;
+    });
+    return () => { active = false; };
+  });
 
   function maybeMarkCurrentRead() {
     const ch = displayChapter ?? readerState.activeChapter;
@@ -167,16 +207,112 @@
   }
 
   function handleTap(e: MouseEvent) {
-    const x = e.clientX / window.innerWidth;
-    if (x > 0.6) goNext(); else if (x < 0.4) goPrev();
+    if (!containerEl) return;
+    const rect = containerEl.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    const action = getTapZoneAction(
+      effectiveReaderSettings.tapZoneLayout ?? "default",
+      effectiveReaderSettings.tapZoneInvert ?? "none",
+      x,
+      y,
+      rtl,
+    );
+    if (action === "previous") goPrev();
+    else if (action === "next") goNext();
+    else if (action === "menu" && !tapToToggleBar) toggleUiVisibility();
+  }
+
+  let verticalScrollRaf: number | null = null;
+  let verticalScrollDirection: -1 | 1 | null = null;
+  let verticalScrollLastFrame = 0;
+
+  function stopVerticalScroll() {
+    if (verticalScrollRaf !== null) cancelAnimationFrame(verticalScrollRaf);
+    verticalScrollRaf = null;
+    verticalScrollLastFrame = 0;
+    if (verticalScrollDirection !== null) pageViewRef.endManualScroll();
+    verticalScrollDirection = null;
+  }
+
+  function startVerticalScroll(direction: -1 | 1, repeat: boolean) {
+    if (style !== "longstrip") {
+      moveVertical(direction, false);
+      return;
+    }
+    if (repeat || !containerEl || verticalScrollDirection === direction) return;
+
+    stopVerticalScroll();
+    verticalScrollDirection = direction;
+    pageViewRef.beginManualScroll();
+    const tickScroll = (time: number) => {
+      if (verticalScrollDirection !== direction || style !== "longstrip" || !containerEl) {
+        stopVerticalScroll();
+        return;
+      }
+      if (verticalScrollLastFrame !== 0) {
+        const speed = Math.max(160, containerEl.clientHeight * 0.75);
+        containerEl.scrollTop += direction * speed * (time - verticalScrollLastFrame) / 1000;
+      }
+      verticalScrollLastFrame = time;
+      verticalScrollRaf = requestAnimationFrame(tickScroll);
+    };
+    verticalScrollRaf = requestAnimationFrame(tickScroll);
+  }
+
+  function moveVertical(direction: -1 | 1, byPage: boolean) {
+    if (style !== "longstrip") {
+      if (direction < 0) goPrev(); else goNext();
+      return;
+    }
+
+    if (!containerEl) return;
+    pageViewRef.pauseAutoScroll();
+    const distance = Math.max(40, containerEl.clientHeight * (byPage ? 0.85 : 0.12));
+    containerEl.scrollBy({ top: direction * distance, behavior: "smooth" });
   }
 
   function handleWheel(e: WheelEvent) {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    captureZoomAnchor(containerEl, style, zoomAnchor);
-    applySettings({ readerZoom: clampZoom(zoom + (e.deltaY < 0 ? 0.05 : -0.05)) });
-    restoreZoomAnchor(containerEl, zoomAnchor);
+    setReaderZoom(zoom + (e.deltaY < 0 ? 0.05 : -0.05), e.clientX, e.clientY);
+  }
+
+  function setReaderZoom(value: number, clientX?: number, clientY?: number) {
+    const next = clampZoom(value, zoomMin);
+    if (next === zoom) return;
+    if (style === "longstrip") {
+      captureZoomAnchor(containerEl, style, zoomAnchor, clientX, clientY);
+      applySettings({ readerZoom: next });
+      restoreZoomAnchor(containerEl, zoomAnchor);
+      return;
+    }
+
+    const container = containerEl;
+    const target = queryInspectImage(container);
+    if (container && target && zoom > 0) {
+      const rect = target.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2 - readerState.inspectPanX;
+      const centerY = rect.top + rect.height / 2 - readerState.inspectPanY;
+      const anchorX = clientX ?? containerRect.left + container.clientWidth / 2;
+      const anchorY = clientY ?? containerRect.top + container.clientHeight / 2;
+      const relativeX = anchorX - centerX;
+      const relativeY = anchorY - centerY;
+      const ratio = next / zoom;
+      const [panX, panY] = clampInspectPan(
+        target,
+        container,
+        next,
+        relativeX + (readerState.inspectPanX - relativeX) * ratio,
+        relativeY + (readerState.inspectPanY - relativeY) * ratio,
+      );
+      readerState.inspectPanX = panX;
+      readerState.inspectPanY = panY;
+    }
+    if (next <= 1) readerState.resetInspect();
+    applySettings({ readerZoom: next });
   }
 
   const startAtLast          = () => { startPosRef.current = "last"; };
@@ -234,21 +370,24 @@
   function retryChapter() {
     const ch = readerState.activeChapter, manga = readerState.activeManga;
     if (!ch || !manga) return;
-    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", adjacent);
+    loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
   }
 
   function handleCloseReader() {
     readerState.closeReader();
   }
 
-  const onKey = createReaderKeyHandler({
+  const readerKeys = createReaderKeyHandlers({
     goNext:           () => goNext(),
     goPrev:           () => goPrev(),
     closeReader:      () => handleCloseReader(),
     goToPage:         (p) => primedJump(p),
+    scrollKeyDown:    startVerticalScroll,
+    stopVerticalScroll,
+    moveVertical,
     lastPage:         () => lastPage,
-    adjustZoom:       (d) => { captureZoomAnchor(containerEl, style, zoomAnchor); applySettings({ readerZoom: clampZoom(zoom + d) }); restoreZoomAnchor(containerEl, zoomAnchor); },
-    resetZoom:        () => { captureZoomAnchor(containerEl, style, zoomAnchor); applySettings({ readerZoom: 1.0 }); restoreZoomAnchor(containerEl, zoomAnchor); },
+    adjustZoom:       (d) => setReaderZoom(zoom + d),
+    resetZoom:        () => setReaderZoom(1.0),
     cycleStyle:       () => { const idx = PAGE_STYLES.indexOf(rawStyle); applySettings({ pageStyle: PAGE_STYLES[(idx + 1) % PAGE_STYLES.length] as PageStyle }); },
     toggleDirection:  () => applySettings({ readingDirection: rtl ? "ltr" : "rtl" }),
     openSettings:     () => { app.setSettingsOpen(true); },
@@ -263,7 +402,60 @@
       if (ch) readerState.openReader(ch, readerState.activeManga);
     },
     closePopovers: () => readerState.closeAllPopovers(),
-    getKeybinds:   () => settingsState.settings.keybinds ?? DEFAULT_KEYBINDS,
+    getKeybinds:   () => ({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds }),
+  });
+
+  let tapZonePreviewVisible = $state(false);
+  let tapZonePreviewHovered = false;
+  let tapZonePreviewTimer: ReturnType<typeof setTimeout> | null = null;
+  let tapZoneHoverDelayTimer: ReturnType<typeof setTimeout> | null = null;
+  let tapZonePointerInside = false;
+  let tapZoneFocusInside = false;
+  let previousTapZoneConfig: string | null = null;
+  const TAP_ZONE_CHANGE_PREVIEW_MS = 900;
+  const TAP_ZONE_HOVER_DELAY_MS = 350;
+  const TAP_ZONE_HOVER_EXIT_MS = 250;
+
+  function showTapZonePreview() {
+    tapZonePreviewVisible = true;
+    if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
+    tapZonePreviewTimer = tapZonePreviewHovered
+      ? null
+      : setTimeout(() => { tapZonePreviewVisible = false; tapZonePreviewTimer = null; }, TAP_ZONE_CHANGE_PREVIEW_MS);
+  }
+
+  function setTapZonePreviewHovered(source: "pointer" | "focus", hovered: boolean) {
+    if (source === "pointer") tapZonePointerInside = hovered;
+    else tapZoneFocusInside = hovered;
+
+    if (tapZonePointerInside || tapZoneFocusInside) {
+      if (tapZonePreviewHovered || tapZoneHoverDelayTimer) return;
+      tapZoneHoverDelayTimer = setTimeout(() => {
+        tapZoneHoverDelayTimer = null;
+        if (!tapZonePointerInside && !tapZoneFocusInside) return;
+        tapZonePreviewHovered = true;
+        tapZonePreviewVisible = true;
+        if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
+        tapZonePreviewTimer = null;
+      }, TAP_ZONE_HOVER_DELAY_MS);
+      return;
+    }
+
+    if (tapZoneHoverDelayTimer) clearTimeout(tapZoneHoverDelayTimer);
+    tapZoneHoverDelayTimer = null;
+    if (!tapZonePreviewHovered) return;
+    tapZonePreviewHovered = false;
+    if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
+    tapZonePreviewTimer = setTimeout(() => {
+      tapZonePreviewVisible = false;
+      tapZonePreviewTimer = null;
+    }, TAP_ZONE_HOVER_EXIT_MS);
+  }
+
+  $effect(() => {
+    const config = `${effectiveReaderSettings.tapZoneLayout ?? "default"}:${effectiveReaderSettings.tapZoneInvert ?? "none"}`;
+    if (previousTapZoneConfig !== null && previousTapZoneConfig !== config) showTapZonePreview();
+    previousTapZoneConfig = config;
   });
 
   function bindContainer(el: HTMLDivElement) { containerEl = el; }
@@ -271,10 +463,14 @@
   function captureCurrentReaderSettings(): ReaderSettings {
     return {
       pageStyle:           rawStyle as PageStyle,
+      doublePage:          effectiveReaderSettings.doublePage ?? false,
       transition,
       fitMode:             fit,
-      readingDirection:    (settingsState.settings.readingDirection ?? "ltr") as ReaderSettings["readingDirection"],
+      readingDirection:    (effectiveReaderSettings.readingDirection ?? "ltr") as ReaderSettings["readingDirection"],
       readerZoom:          zoom,
+      readerZoomMinFit:    effectiveReaderSettings.readerZoomMinFit ?? false,
+      tapZoneLayout:       effectiveReaderSettings.tapZoneLayout ?? "default",
+      tapZoneInvert:       effectiveReaderSettings.tapZoneInvert ?? "none",
       pageGap:             effectiveReaderSettings.pageGap ?? true,
       optimizeContrast:    effectiveReaderSettings.optimizeContrast ?? false,
       offsetDoubleSpreads: effectiveReaderSettings.offsetDoubleSpreads ?? false,
@@ -305,11 +501,16 @@
   }
 
   function handleApplyPreset(settings: ReaderSettings) {
+    const normalized = {
+      ...settings,
+      tapZoneLayout: settings.tapZoneLayout ?? (settings.tapZones === false ? "disabled" : "default"),
+      tapZoneInvert: settings.tapZoneInvert ?? "none",
+    };
     const mangaId = readerState.activeManga?.id;
     if (mangaId != null && (settingsState.settings.mangaReaderSettings ?? {})[mangaId]) {
-      readerState.setMangaReaderSettings(mangaId, settings);
+      readerState.setMangaReaderSettings(mangaId, normalized);
     } else {
-      updateSettings(settings);
+      updateSettings(normalized);
     }
   }
 
@@ -325,7 +526,7 @@
           manga.id, manga.title, manga.thumbnailUrl,
           ch.id, ch.name, readerState.pageNumber,
         );
-        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", adjacent);
+        loadChapter(manga.id, ch.id, useBlob, abortCtrl, startPosRef, markedRead, style === "double", effectiveReaderSettings.offsetDoubleSpreads ?? false, adjacent);
       });
     }
   });
@@ -371,8 +572,6 @@
       pageViewRef.loadStrip(ch.id, ch.name, urls, resumeTo);
     }
   });
-
-  $effect(() => { if (style !== "longstrip") readerState.resetInspect(); });
 
   $effect(() => {
     const chId = visibleChapterId;
@@ -526,7 +725,10 @@
 
   onMount(() => {
     showUi();
-    window.addEventListener("keydown", onKey);
+    pageViewRef.focusViewer();
+    window.addEventListener("keydown", readerKeys.onKeyDown);
+    window.addEventListener("keyup", readerKeys.onKeyUp);
+    window.addEventListener("blur", readerKeys.onBlur);
     window.addEventListener("mousemove", pageViewRef.onInspectMouseMove);
     window.addEventListener("mouseup",  pageViewRef.onInspectMouseUp);
     window.addEventListener("pointermove", pageViewRef.onPointerMove);
@@ -548,8 +750,13 @@
       abortCtrl.current?.abort();
       if (hideTimer) clearTimeout(hideTimer);
       if (roTimer) clearTimeout(roTimer);
+      if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
+      if (tapZoneHoverDelayTimer) clearTimeout(tapZoneHoverDelayTimer);
+      stopVerticalScroll();
       flushProgress();
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", readerKeys.onKeyDown);
+      window.removeEventListener("keyup", readerKeys.onKeyUp);
+      window.removeEventListener("blur", readerKeys.onBlur);
       window.removeEventListener("mousemove", pageViewRef.onInspectMouseMove);
       window.removeEventListener("mouseup",  pageViewRef.onInspectMouseUp);
       window.removeEventListener("pointermove", pageViewRef.onPointerMove);
@@ -583,17 +790,16 @@
 >
   <ReaderControls
     {displayChapter} {adjacent} {visibleChunkLastPage}
-    {zoom} {zoomPct} {rtl}
+    {zoom} {zoomPct} {zoomMin} {rtl}
     isFullscreen={readerState.isFullscreen}
     {isBookmarked}
     uiVisible={readerState.uiVisible}
     {barPosition}
     progressBar={isVerticalBar ? progressBarSnippet : undefined}
-    onCaptureZoomAnchor={() => captureZoomAnchor(containerEl, style, zoomAnchor)}
-    onRestoreZoomAnchor={() => restoreZoomAnchor(containerEl, zoomAnchor)}
+    onSetZoom={setReaderZoom}
     onMaybeMarkRead={maybeMarkCurrentRead}
     onToggleBookmark={() => toggleBookmark(displayChapter, readerState.pageNumber)}
-    onClampZoom={clampZoom}
+    onClampZoom={(z) => clampZoom(z, zoomMin)}
     onApplySettings={applySettings}
     onSettingsOpen={() => { app.setSettingsOpen(true); }}
     onOpenPreview={() => { if (readerState.activeManga) setPreviewManga(readerState.activeManga); }}
@@ -604,6 +810,8 @@
   {#if readerState.presetOpen}
     <ReaderPresetPanel
       {fit} {style} {rawStyle} {transition} {rtl} {zoom} {zoomPct}
+      tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
+      tapZoneInvert={effectiveReaderSettings.tapZoneInvert ?? "none"}
       {perMangaEnabled}
       {barPosition}
       onTogglePerManga={handleTogglePerManga}
@@ -612,9 +820,9 @@
       onApplyPreset={handleApplyPreset}
       onUpdatePreset={(id, patch) => readerState.updateReaderPreset(id, patch)}
       onDeletePreset={(id) => readerState.deleteReaderPreset(id)}
-      onCaptureZoomAnchor={() => captureZoomAnchor(containerEl, style, zoomAnchor)}
-      onRestoreZoomAnchor={() => restoreZoomAnchor(containerEl, zoomAnchor)}
-      onClampZoom={clampZoom}
+      onTapZonesHover={setTapZonePreviewHovered}
+      onSetZoom={setReaderZoom}
+      onClampZoom={(z) => clampZoom(z, zoomMin)}
     />
   {/if}
 
@@ -629,7 +837,12 @@
 
   <PageView
     bind:this={pageViewRef}
-    {style} {imgCls} {effectiveWidth}
+    {style} {imgCls} {effectiveWidth} {effectiveHeight} fitMode={fit} {zoom}
+    pageGap={effectiveReaderSettings.pageGap ?? true}
+    offsetDoubleSpreads={effectiveReaderSettings.offsetDoubleSpreads ?? false}
+    tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
+    tapZoneInvert={effectiveReaderSettings.tapZoneInvert ?? "none"}
+    tapZonePreviewVisible={tapZonePreviewVisible}
     loading={readerState.loading}
     error={readerState.error}
     onRetry={retryChapter}
@@ -645,7 +858,7 @@
     {useBlob}
     {barPosition}
     onGetZoom={() => zoom}
-    onSetZoom={(z) => { captureZoomAnchor(containerEl, style, zoomAnchor); applySettings({ readerZoom: z }); restoreZoomAnchor(containerEl, zoomAnchor); }}
+    onSetZoom={setReaderZoom}
     resolveUrl={(url, priority) => resolveUrl(url, useBlob, priority)}
     onTap={handleTap}
     onWheel={handleWheel}

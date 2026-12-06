@@ -3,6 +3,7 @@
   import type { Settings, FitMode } from '#lib/types/settings.ts'
   import type { Action } from 'svelte/action'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { TAP_ZONE_LAYOUT_OPTIONS, TAP_ZONE_INVERT_OPTIONS } from '#lib/components/media/manga/lib/tapZones.ts'
 
   interface Props {
     selectOpen:      string | null
@@ -20,8 +21,10 @@
   let triggerReadingDir = $state<HTMLButtonElement>(null!)
   let triggerFitMode    = $state<HTMLButtonElement>(null!)
   let triggerBarPos     = $state<HTMLButtonElement>(null!)
+  let triggerTapLayout  = $state<HTMLButtonElement>(null!)
+  let triggerTapInvert  = $state<HTMLButtonElement>(null!)
 
-  const PAGE_STYLE_OPTIONS: [string, MessageKey][] = [['single','settings.reader.pageSingle'],['double','settings.reader.pageDouble'],['auto','settings.reader.pageAuto'],['longstrip','settings.reader.pageLongstrip']]
+  const PAGE_STYLE_OPTIONS: [string, MessageKey][] = [['auto','settings.reader.pageAuto'],['paged','settings.reader.pagePaged'],['strip','settings.reader.pageStrip']]
   const TRANSITION_OPTIONS: [string, MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
   const READING_DIR_OPTIONS: [string, MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
   const BAR_POS_OPTIONS: [string, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
@@ -37,6 +40,8 @@
   $effect(() => { if (triggerReadingDir) registerTrigger('reading-dir', triggerReadingDir) })
   $effect(() => { if (triggerFitMode)    registerTrigger('fit-mode',    triggerFitMode)    })
   $effect(() => { if (triggerBarPos)     registerTrigger('bar-pos',     triggerBarPos)     })
+  $effect(() => { if (triggerTapLayout)  registerTrigger('tap-layout',  triggerTapLayout)  })
+  $effect(() => { if (triggerTapInvert)  registerTrigger('tap-invert',  triggerTapInvert)  })
 </script>
 
 <div class="s-panel">
@@ -60,6 +65,18 @@
           {/if}
         </div>
       </div>
+      {#if settingsState.settings.pageStyle === 'paged'}
+        <label class="s-row">
+          <div class="s-row-info"><span class="s-label">{t('settings.reader.doublePage')}</span><span class="s-desc">{t('settings.reader.doublePageDesc')}</span></div>
+          <button role="switch" aria-checked={settingsState.settings.doublePage} aria-label={t('settings.reader.doublePage')} class="s-toggle" class:on={settingsState.settings.doublePage} onclick={() => updateSettings({ doublePage: !settingsState.settings.doublePage })}><span class="s-toggle-thumb"></span></button>
+        </label>
+      {/if}
+      {#if settingsState.settings.pageStyle === 'auto' || (settingsState.settings.pageStyle === 'paged' && settingsState.settings.doublePage)}
+        <label class="s-row">
+          <div class="s-row-info"><span class="s-label">{t('settings.reader.singleCoverPage')}</span><span class="s-desc">{t('settings.reader.singleCoverPageDesc')}</span></div>
+          <button role="switch" aria-checked={settingsState.settings.offsetDoubleSpreads} aria-label={t('settings.reader.singleCoverPage')} class="s-toggle" class:on={settingsState.settings.offsetDoubleSpreads} onclick={() => updateSettings({ offsetDoubleSpreads: !settingsState.settings.offsetDoubleSpreads })}><span class="s-toggle-thumb"></span></button>
+        </label>
+      {/if}
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.transition')}</span><span class="s-desc">{t('settings.reader.transitionDesc')}</span></div>
         <div class="s-select">
@@ -122,6 +139,38 @@
         <div class="s-row-info"><span class="s-label">{t('settings.reader.tapToggle')}</span><span class="s-desc">{t('settings.reader.tapToggleDesc')}</span></div>
         <button role="switch" aria-checked={settingsState.settings.tapToToggleBar ?? false} aria-label={t('settings.reader.tapToggle')} class="s-toggle" class:on={settingsState.settings.tapToToggleBar ?? false} onclick={() => updateSettings({ tapToToggleBar: !(settingsState.settings.tapToToggleBar ?? false) })}><span class="s-toggle-thumb"></span></button>
       </label>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.tapZones')}</span><span class="s-desc">{t('settings.reader.tapZonesDesc')}</span></div>
+        <div class="s-select">
+          <button bind:this={triggerTapLayout} class="s-select-btn" onclick={() => toggleSelect('tap-layout')}>
+            <span>{optionLabel(TAP_ZONE_LAYOUT_OPTIONS, settingsState.settings.tapZoneLayout ?? 'default')}</span>
+            <svg class="s-select-caret" class:open={selectOpen === 'tap-layout'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
+          </button>
+          {#if selectOpen === 'tap-layout' || closingSelect === 'tap-layout'}
+            <div use:selectPortal={getTrigger('tap-layout')} class="s-select-menu" class:anims class:closing={closingSelect === 'tap-layout'}>
+              {#each TAP_ZONE_LAYOUT_OPTIONS as [value, label]}
+                <button class="s-select-option" class:active={(settingsState.settings.tapZoneLayout ?? 'default') === value} onclick={() => { updateSettings({ tapZoneLayout: value }); toggleSelect('tap-layout') }}>{t(label)}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </div>
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.reader.tapZoneInvert')}</span><span class="s-desc">{t('settings.reader.tapZoneInvertDesc')}</span></div>
+        <div class="s-select">
+          <button bind:this={triggerTapInvert} class="s-select-btn" onclick={() => toggleSelect('tap-invert')}>
+            <span>{optionLabel(TAP_ZONE_INVERT_OPTIONS, settingsState.settings.tapZoneInvert ?? 'none')}</span>
+            <svg class="s-select-caret" class:open={selectOpen === 'tap-invert'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
+          </button>
+          {#if selectOpen === 'tap-invert' || closingSelect === 'tap-invert'}
+            <div use:selectPortal={getTrigger('tap-invert')} class="s-select-menu" class:anims class:closing={closingSelect === 'tap-invert'}>
+              {#each TAP_ZONE_INVERT_OPTIONS as [value, label]}
+                <button class="s-select-option" class:active={(settingsState.settings.tapZoneInvert ?? 'none') === value} onclick={() => { updateSettings({ tapZoneInvert: value }); toggleSelect('tap-invert') }}>{t(label)}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.containerized')}</span><span class="s-desc">{t('settings.reader.containerizedDesc')}</span></div>
         <button role="switch" aria-checked={settingsState.settings.readerContainerized ?? false} aria-label={t('settings.reader.containerizedAria')} class="s-toggle" class:on={settingsState.settings.readerContainerized ?? false} onclick={() => updateSettings({ readerContainerized: !(settingsState.settings.readerContainerized ?? false) })}><span class="s-toggle-thumb"></span></button>

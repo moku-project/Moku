@@ -154,6 +154,7 @@
   :global(.msp-tiles) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   :global(.msp-tile) {
     display: flex; flex-direction: column; align-items: center; gap: 5px;
+    min-width: 0;
     padding: 9px 4px; border-radius: var(--radius-md);
     border: 1px solid var(--frost-border); background: none;
     color: var(--text-muted); cursor: pointer;

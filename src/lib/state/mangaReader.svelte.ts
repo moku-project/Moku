@@ -6,7 +6,7 @@ import { chromeState } from "#lib/state/chrome.svelte.ts";
 import { DEFAULT_MANGA_PREFS } from "#lib/types/settings.ts";
 import { goto }                                          from "$app/navigation";
 
-export const PAGE_STYLES   = ["single", "double", "auto", "longstrip"] as const;
+export const PAGE_STYLES   = ["auto", "paged", "strip"] as const;
 export type  PageStyle     = typeof PAGE_STYLES[number];
 
 export const TRANSITIONS   = ["none", "fade", "slide", "flip"] as const;
@@ -14,7 +14,7 @@ export type  PageTransition = typeof TRANSITIONS[number];
 
 export const ZOOM_STEP = 0.05;
 export const ZOOM_MIN  = 0.1;
-export const ZOOM_MAX  = 1.0;
+export const ZOOM_MAX  = 3.0;
 
 export type { BookmarkEntry } from "#lib/types/history.ts";
 export type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
@@ -67,15 +67,14 @@ class ReaderState {
   turning          = $state(false);
   turnDir          = $state<1 | -1>(1);
 
+  inspectPanX      = $state(0);
+  inspectPanY      = $state(0);
+
   resumePage       = $state(0);
   resumeDismissed  = $state(false);
   resumeFading     = $state(false);
   resumeVisible    = $state(false);
   stripResumeReady = $state(false);
-
-  inspectScale     = $state(1);
-  inspectPanX      = $state(0);
-  inspectPanY      = $state(0);
 
   containerWidth   = $state(0);
   containerHeight  = $state(0);
@@ -117,9 +116,8 @@ class ReaderState {
   }
 
   resetInspect() {
-    this.inspectScale = 1;
-    this.inspectPanX  = 0;
-    this.inspectPanY  = 0;
+    this.inspectPanX = 0;
+    this.inspectPanY = 0;
   }
 
   closeAllPopovers(): boolean {

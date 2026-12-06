@@ -114,13 +114,29 @@
     jumpTo(el, 0);
     const saved = progress.find(p => p.chapterId === c.id);
     const sec   = el.querySelector<HTMLElement>(`[data-cid="${c.id}"]`);
-    if (!saved || saved.completed || saved.progress <= 0.01 || saved.progress >= 0.98 || !sec) return;
-    if (st.paged) {
-      const start = pageOf(el, along(el, sec));
-      goPage(el, start + Math.round(saved.progress * Math.max(0, pageCount(el) - 1 - start)));
-    } else {
-      el.scrollTop = sec.offsetTop + saved.progress * Math.max(0, sec.offsetHeight - el.clientHeight);
+    if (saved && !saved.completed && saved.progress > 0.01 && saved.progress < 0.98 && sec) {
+      if (st.paged) {
+        const start = pageOf(el, along(el, sec));
+        goPage(el, start + Math.round(saved.progress * Math.max(0, pageCount(el) - 1 - start)));
+      } else {
+        el.scrollTop = sec.offsetTop + saved.progress * Math.max(0, sec.offsetHeight - el.clientHeight);
+      }
     }
+    void fillScreen();
+  }
+
+  // The next chapter loads as the reader scrolls near the end, but a chapter shorter than the screen gives
+  // nothing to scroll. Light novels open each volume with chapters that have no text at all (the cover,
+  // inserts and title page are only images), so the reader sat on a blank page. Keep loading until there
+  // is something to scroll, as scrolling would.
+  async function fillScreen() {
+    await tick();
+    const el = scrollEl;
+    if (!el) return;
+    const pos  = st.paged ? el.scrollLeft : el.scrollTop;
+    const end  = st.paged ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    const near = st.paged ? geo.step * 2 : 1500;
+    if (end - pos < near) void appendNext();
   }
 
   // A failed neighbour load stops further automatic tries (scrolling would retry on every event) until the
@@ -144,6 +160,7 @@
       if (gen !== segGen || !seg || st.hasSegment(next.id)) return;
       if (st.segments[st.segments.length - 1]?.chapterId !== last.chapterId) return;
       st.segments = [...st.segments, seg];
+      void fillScreen();
     } catch {
       if (gen === segGen) appendFailed = true;
     } finally {

@@ -113,6 +113,18 @@ export function cancelMeasureQueue(group?: MeasureGroup): void {
   }
 }
 
+/**
+ * Reorders the measurements still waiting so the pages nearest `at` (an index into `urls`) go first: after
+ * a jump, the spreads around the new page pair up before the ones around where the chapter was opened.
+ */
+export function measureNear(urls: string[], at: number): void {
+  const index = new Map(urls.map((u, i) => [u, i]));
+  for (const w of measureQueue) {
+    const i = index.get(w.url);
+    if (i !== undefined && w.group === "spread") w.priority = -Math.abs(i - at);
+  }
+}
+
 export function measureAspect(url: string, useBlob: boolean, priority = 0, group: MeasureGroup = "spread"): Promise<number> {
   if (aspectCache.has(url)) return Promise.resolve(aspectCache.get(url)!);
   const pending = measuring.get(url);

@@ -5,7 +5,7 @@
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
-  import { fetchPages, resolveUrl, preloadImage, measureAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { fetchPages, resolveUrl, preloadImage, measureAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandler }                          from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
@@ -191,8 +191,8 @@
     readerState.openReader(ch, readerState.activeManga);
   }
 
-  function primedJump(page: number, commit = true) {
-    if (useBlob && commit && style !== "longstrip") {
+  function primedJump(page: number) {
+    if (useBlob && style !== "longstrip") {
       cancelQueuedFetches();
       const urls = readerState.pageUrls;
       const lo   = Math.max(0, page - 2);
@@ -211,11 +211,11 @@
 
   // Progress-bar slots are group indices in "double" style, but jumpToPage expects a
   // real page number to resolve the group from — convert before jumping.
-  function jumpSlot(slot: number, commit = true) {
+  function jumpSlot(slot: number) {
     const page = style === "double" && readerState.pageGroups[slot - 1]
       ? readerState.pageGroups[slot - 1][0]
       : slot;
-    primedJump(page, commit);
+    primedJump(page);
   }
 
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
@@ -409,6 +409,14 @@
     } else {
       readerState.pageGroups = [];
     }
+  });
+
+  // Spread measuring was queued nearest the page the chapter opened on; follow the reader as it moves.
+  $effect(() => {
+    if (style !== "double") return;
+    const urls = readerState.pageUrls;
+    const at   = readerState.pageNumber - 1;
+    untrack(() => measureNear(urls, at));
   });
 
   $effect(() => {
@@ -692,7 +700,7 @@
       {barPosition}
       onGoPrev={goPrev}
       onGoNext={goNext}
-      onJumpToPage={(p, commit) => jumpSlot(p, commit)}
+      onJumpToPage={jumpSlot}
     />
   {/snippet}
 
@@ -707,7 +715,7 @@
       {barPosition}
       onGoPrev={goPrev}
       onGoNext={goNext}
-      onJumpToPage={(p, commit) => jumpSlot(p, commit)}
+      onJumpToPage={jumpSlot}
     />
   {/if}
 </div>

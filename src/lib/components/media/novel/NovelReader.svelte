@@ -608,7 +608,9 @@
 </div>
 
 <style>
-  .root { position: fixed; inset: 0; background: #000; z-index: var(--z-reader); }
+  /* Reader controls and settings sit on the page itself, often white paper or a white manga page; see-through
+     frost took on the page's colour and washed their text out. Nearly solid here, wherever the reader is. */
+  .root { position: fixed; inset: 0; background: #000; z-index: var(--z-reader); --frost-bg: color-mix(in srgb, var(--bg-surface) 94%, transparent); }
 
   .novel { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .novel.is-paged { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }

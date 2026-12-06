@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql, baseUrl, allLibraryPages } from './gql'
 import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
 
 const TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
@@ -21,9 +21,10 @@ export interface TrackedMedia {
 
 export const trackers = {
 	async trackedMedia(): Promise<TrackedMedia[]> {
-		const data = await gql<{ library: { items: TrackedMedia[] } }>(
-			`query TrackedMedia {
-				library(limit: 1000) {
+		const items = await allLibraryPages<TrackedMedia>(
+			`query TrackedMedia($limit: Int, $offset: Int) {
+				library(limit: $limit, offset: $offset) {
+					hasMore
 					items {
 						id extensionId externalId title thumbnailUrl contentType sourceName
 						unreadCount
@@ -34,10 +35,8 @@ export const trackers = {
 					}
 				}
 			}`,
-			undefined,
-			baseUrl(),
 		)
-		return data.library.items.filter((m) => m.trackLinks && m.trackLinks.length > 0)
+		return items.filter((m) => m.trackLinks && m.trackLinks.length > 0)
 	},
 
 	async pullTracker(mediaId: string): Promise<TrackLink[]> {

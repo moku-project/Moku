@@ -2,6 +2,11 @@ import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds
 import type { LibrarySortOption, LibraryStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
+
+/** Reader zoom: 1 fits the page to the view; strips go as narrow as ZOOM_MIN. */
+export const ZOOM_STEP = 0.05
+export const ZOOM_MIN = 0.1
+export const ZOOM_MAX = 3.0
 export type PageTransition = 'none' | 'fade' | 'slide' | 'flip'
 export type FitMode = 'width' | 'height' | 'screen' | 'original'
 export type ReadingDirection = 'ltr' | 'rtl'
@@ -121,7 +126,6 @@ export interface ReaderSettings {
 	readerZoomMinFit: boolean
 	tapZoneLayout: TapZoneLayout
 	tapZoneInvert: TapZoneInvert
-	tapZones?: boolean
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
@@ -144,7 +148,6 @@ export interface Settings {
 	readerZoomMinFit: boolean
 	tapZoneLayout: TapZoneLayout
 	tapZoneInvert: TapZoneInvert
-	tapZones?: boolean
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean

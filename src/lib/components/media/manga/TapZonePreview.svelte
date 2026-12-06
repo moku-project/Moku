@@ -55,7 +55,10 @@
     background: rgb(0 0 0 / 22%);
     color: white;
     text-shadow: 0 1px 3px black;
-    font: 600 0.8rem/1.2 sans-serif;
+    font-family: var(--font-ui);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   .tap-zone-cell span {

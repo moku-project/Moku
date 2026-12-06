@@ -9,6 +9,7 @@
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
+  import { TapZonePreviewState }                             from "#lib/components/media/manga/lib/tapZonePreview.svelte.ts";
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
@@ -32,16 +33,7 @@
   const effectiveReaderSettings = $derived.by(() => {
     const mangaId  = readerState.activeManga?.id;
     const override = mangaId != null ? (settingsState.settings.mangaReaderSettings ?? {})[mangaId] : undefined;
-    const merged = override ? { ...settingsState.settings, ...override } : settingsState.settings;
-    const tapZoneLayout = override?.tapZoneLayout
-      ?? (typeof override?.tapZones === "boolean"
-        ? (override.tapZones ? "default" : "disabled")
-        : (settingsState.settings.tapZoneLayout ?? (settingsState.settings.tapZones === false ? "disabled" : "default")));
-    return {
-      ...merged,
-      tapZoneLayout,
-      tapZoneInvert: override?.tapZoneInvert ?? settingsState.settings.tapZoneInvert ?? "none",
-    };
+    return override ? { ...settingsState.settings, ...override } : settingsState.settings;
   });
 
   const rtl            = $derived(effectiveReaderSettings.readingDirection === "rtl");
@@ -405,56 +397,12 @@
     getKeybinds:   () => ({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds }),
   });
 
-  let tapZonePreviewVisible = $state(false);
-  let tapZonePreviewHovered = false;
-  let tapZonePreviewTimer: ReturnType<typeof setTimeout> | null = null;
-  let tapZoneHoverDelayTimer: ReturnType<typeof setTimeout> | null = null;
-  let tapZonePointerInside = false;
-  let tapZoneFocusInside = false;
+  const tapZonePreview = new TapZonePreviewState();
   let previousTapZoneConfig: string | null = null;
-  const TAP_ZONE_CHANGE_PREVIEW_MS = 900;
-  const TAP_ZONE_HOVER_DELAY_MS = 350;
-  const TAP_ZONE_HOVER_EXIT_MS = 250;
-
-  function showTapZonePreview() {
-    tapZonePreviewVisible = true;
-    if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
-    tapZonePreviewTimer = tapZonePreviewHovered
-      ? null
-      : setTimeout(() => { tapZonePreviewVisible = false; tapZonePreviewTimer = null; }, TAP_ZONE_CHANGE_PREVIEW_MS);
-  }
-
-  function setTapZonePreviewHovered(source: "pointer" | "focus", hovered: boolean) {
-    if (source === "pointer") tapZonePointerInside = hovered;
-    else tapZoneFocusInside = hovered;
-
-    if (tapZonePointerInside || tapZoneFocusInside) {
-      if (tapZonePreviewHovered || tapZoneHoverDelayTimer) return;
-      tapZoneHoverDelayTimer = setTimeout(() => {
-        tapZoneHoverDelayTimer = null;
-        if (!tapZonePointerInside && !tapZoneFocusInside) return;
-        tapZonePreviewHovered = true;
-        tapZonePreviewVisible = true;
-        if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
-        tapZonePreviewTimer = null;
-      }, TAP_ZONE_HOVER_DELAY_MS);
-      return;
-    }
-
-    if (tapZoneHoverDelayTimer) clearTimeout(tapZoneHoverDelayTimer);
-    tapZoneHoverDelayTimer = null;
-    if (!tapZonePreviewHovered) return;
-    tapZonePreviewHovered = false;
-    if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
-    tapZonePreviewTimer = setTimeout(() => {
-      tapZonePreviewVisible = false;
-      tapZonePreviewTimer = null;
-    }, TAP_ZONE_HOVER_EXIT_MS);
-  }
 
   $effect(() => {
     const config = `${effectiveReaderSettings.tapZoneLayout ?? "default"}:${effectiveReaderSettings.tapZoneInvert ?? "none"}`;
-    if (previousTapZoneConfig !== null && previousTapZoneConfig !== config) showTapZonePreview();
+    if (previousTapZoneConfig !== null && previousTapZoneConfig !== config) tapZonePreview.flash();
     previousTapZoneConfig = config;
   });
 
@@ -501,16 +449,11 @@
   }
 
   function handleApplyPreset(settings: ReaderSettings) {
-    const normalized = {
-      ...settings,
-      tapZoneLayout: settings.tapZoneLayout ?? (settings.tapZones === false ? "disabled" : "default"),
-      tapZoneInvert: settings.tapZoneInvert ?? "none",
-    };
     const mangaId = readerState.activeManga?.id;
     if (mangaId != null && (settingsState.settings.mangaReaderSettings ?? {})[mangaId]) {
-      readerState.setMangaReaderSettings(mangaId, normalized);
+      readerState.setMangaReaderSettings(mangaId, settings);
     } else {
-      updateSettings(normalized);
+      updateSettings(settings);
     }
   }
 
@@ -750,8 +693,7 @@
       abortCtrl.current?.abort();
       if (hideTimer) clearTimeout(hideTimer);
       if (roTimer) clearTimeout(roTimer);
-      if (tapZonePreviewTimer) clearTimeout(tapZonePreviewTimer);
-      if (tapZoneHoverDelayTimer) clearTimeout(tapZoneHoverDelayTimer);
+      tapZonePreview.dispose();
       stopVerticalScroll();
       flushProgress();
       window.removeEventListener("keydown", readerKeys.onKeyDown);
@@ -820,7 +762,7 @@
       onApplyPreset={handleApplyPreset}
       onUpdatePreset={(id, patch) => readerState.updateReaderPreset(id, patch)}
       onDeletePreset={(id) => readerState.deleteReaderPreset(id)}
-      onTapZonesHover={setTapZonePreviewHovered}
+      onTapZonesHover={(source, inside) => tapZonePreview.setHovered(source, inside)}
       onSetZoom={setReaderZoom}
       onClampZoom={(z) => clampZoom(z, zoomMin)}
     />
@@ -842,7 +784,7 @@
     offsetDoubleSpreads={effectiveReaderSettings.offsetDoubleSpreads ?? false}
     tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
     tapZoneInvert={effectiveReaderSettings.tapZoneInvert ?? "none"}
-    tapZonePreviewVisible={tapZonePreviewVisible}
+    tapZonePreviewVisible={tapZonePreview.visible}
     loading={readerState.loading}
     error={readerState.error}
     onRetry={retryChapter}

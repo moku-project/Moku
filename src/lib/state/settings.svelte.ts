@@ -1,5 +1,5 @@
 import type { Settings }    from '#lib/types/settings.ts'
-import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
+import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
 import { saveSettings }     from '#lib/core/persistence/persist.ts'
 
 export const settingsState = $state({
@@ -7,11 +7,20 @@ export const settingsState = $state({
   loaded:   false,
 })
 
+/**
+ * Brings reader settings saved by older versions up to date, wherever they are stored: the global settings,
+ * a title's own settings, or a preset. Layouts single/double/longstrip became paged (with or without double
+ * pages) and strip, and the tap-zones switch became a layout.
+ */
 function migrateReaderSettings(value: Record<string, unknown>): Record<string, unknown> {
   const migrated = { ...value }
   if (typeof migrated.readerZoom === 'number' && Number.isFinite(migrated.readerZoom)) {
-    const minZoom = migrated.readerZoomMinFit === true ? 1 : 0.5
-    migrated.readerZoom = Math.max(minZoom, Math.min(3, migrated.readerZoom))
+    const minZoom = migrated.readerZoomMinFit === true ? 1 : ZOOM_MIN
+    migrated.readerZoom = Math.max(minZoom, Math.min(ZOOM_MAX, migrated.readerZoom))
+  }
+  if (typeof migrated.tapZones === 'boolean') {
+    migrated.tapZoneLayout ??= migrated.tapZones ? 'default' : 'disabled'
+    delete migrated.tapZones
   }
   switch (migrated.pageStyle) {
     case 'single':
@@ -57,9 +66,6 @@ export async function loadSettingsIntoState(raw: unknown) {
             : {}),
         }
       })
-    }
-    if (!migrated.tapZoneLayout && typeof migrated.tapZones === 'boolean') {
-      migrated.tapZoneLayout = migrated.tapZones ? 'default' : 'disabled'
     }
     Object.assign(settingsState.settings, migrated)
   }

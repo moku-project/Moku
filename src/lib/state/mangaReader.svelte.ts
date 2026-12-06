@@ -12,9 +12,7 @@ export type  PageStyle     = typeof PAGE_STYLES[number];
 export const TRANSITIONS   = ["none", "fade", "slide", "flip"] as const;
 export type  PageTransition = typeof TRANSITIONS[number];
 
-export const ZOOM_STEP = 0.05;
-export const ZOOM_MIN  = 0.1;
-export const ZOOM_MAX  = 3.0;
+export { ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "#lib/types/settings.ts";
 
 export type { BookmarkEntry } from "#lib/types/history.ts";
 export type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";

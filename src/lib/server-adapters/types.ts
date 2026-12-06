@@ -65,6 +65,27 @@ export interface LibraryEntry {
 	metadata?: MediaMetadata | null
 	/** Where the title is read from, active first. Absent from servers before title sources. */
 	sources?: MediaSource[]
+	/** Every name the title goes by: its sources' names, then its metadata match's. */
+	names?: TitleName[]
+}
+
+/** One name a title goes by. */
+export interface TitleName {
+	name: string
+	/** source: what one of the title's sources calls it; metadata: a name its metadata match lists. */
+	origin: 'source' | 'metadata'
+	/** english, romaji, native or synonym, for metadata names. */
+	kind: string | null
+}
+
+/** A library title that looks like the same work as another. */
+export interface DuplicateTitle {
+	mediaId: string
+	title: string
+	/** Both are matched to the same metadata entry. */
+	certain: boolean
+	/** How alike their closest names are, 0 to 1. */
+	score: number
 }
 
 /** One place a title is read from: an entry in an extension's source, or the local library. */
@@ -75,7 +96,9 @@ export interface MediaSource {
 	extensionName: string
 	packageName: string
 	externalId: string
+	/** What the source calls the entry, and its cover there. */
 	title: string
+	coverUrl: string | null
 	active: boolean
 	priority: number
 	chapterCount: number
@@ -103,8 +126,6 @@ export interface Chapter {
 	pageCount: number | null
 	pdfSource: boolean
 	videoUrl: string | null
-	/** The source this chapter comes from (servers with title sources). */
-	sourceId?: string
 }
 
 export type DownloadStatus = 'QUEUED' | 'DOWNLOADING' | 'DONE' | 'FAILED'

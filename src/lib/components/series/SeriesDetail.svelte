@@ -73,6 +73,19 @@
     await seriesState.loadChapters(mangaId, { force: true, mediaId: m?.mediaId ?? m?.libraryEntryId ?? null })
     loadLibrary(true)
   }
+  // Merging titles on the server, for the merge dialog: the server's duplicate suggestions, dismissing
+  // one, and the merge itself, which the server refuses for titles matched to different works unless forced.
+  function titleMerge(mediaId: string) {
+    return {
+      suggest: () => tsunagu.duplicateTitles(mediaId),
+      dismiss: (otherId: string) => tsunagu.dismissDuplicate(mediaId, otherId),
+      merge:   async (otherId: string, force: boolean) => {
+        await tsunagu.mergeMedia(mediaId, otherId, force)
+        addToast({ kind: 'success', title: t('series.sources.merged') })
+        await reloadAfterSourceChange()
+      },
+    }
+  }
   let linkPickerOpen:  boolean      = $state(false)
   let coverPickerOpen: boolean      = $state(false)
   let allMangaForLink: Manga[]      = $state([])
@@ -202,6 +215,7 @@
       libraryEntryId: entry.inLibrary ? entry.id : null,
       metadata:       entry.metadata ?? null,
       sources:        entry.sources,
+      names:          entry.names,
     }
   }
 
@@ -669,7 +683,6 @@
       onEnqueue={enqueue}
       onDeleteDownload={deleteDownloaded}
       {buildCtxItems}
-      sources={manga?.sources}
     />
   </div>
 </div>
@@ -703,7 +716,7 @@
   <div class="modal-overlay" role="presentation" onclick={() => linkPickerOpen = false}>
     <div class="modal-dialog" role="presentation" onclick={(e) => e.stopPropagation()}>
       <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false}
-        onMerge={manga.sources && realMediaId ? async (otherId) => { await tsunagu.mergeMedia(realMediaId, otherId); addToast({ kind: 'success', title: t('series.sources.merged') }); await reloadAfterSourceChange() } : undefined} />
+        merge={manga.sources && realMediaId ? titleMerge(realMediaId) : undefined} />
     </div>
   </div>
 {/if}
@@ -716,6 +729,7 @@
         mediaId={realMediaId}
         allManga={allMangaForLink}
         anilistCoverUrl={manga.metadata?.coverUrl ?? null}
+        sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
         onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; mangaCache.delete(mangaId); loadLibrary(true) }}
         onClose={() => coverPickerOpen = false}
       />

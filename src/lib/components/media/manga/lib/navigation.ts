@@ -1,4 +1,5 @@
 import { readerState, openReader, closeReader } from "#lib/state/mangaReader.svelte.ts";
+import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
 interface Adjacent {
@@ -30,6 +31,30 @@ function advanceGroup(
   }
 }
 
+// How long the fade back in waits for the new page to load before showing it anyway.
+const TURN_LOAD_WAIT_MS = 400;
+
+/** The images of the page or spread now shown. */
+function shownPageUrls(): string[] {
+  const urls  = readerState.pageUrls;
+  const group = readerState.pageGroups.find(g => g.includes(readerState.pageNumber));
+  return (group ?? [readerState.pageNumber]).map(p => urls[p - 1]).filter(Boolean);
+}
+
+/** Resolves once the shown page's images have loaded (they usually were preloaded), or after maxMs. */
+function shownPagesLoaded(maxMs: number): Promise<void> {
+  const loads = shownPageUrls().map(url => {
+    const img = new Image();
+    img.src = withServerAuth(url);
+    return img.decode().catch(() => {});
+  });
+  return Promise.race([Promise.all(loads).then(() => {}), new Promise<void>(r => setTimeout(r, maxMs))]);
+}
+
+/**
+ * Turns the page behind a fade or slide: out, change the page, then back in once the new page has loaded.
+ * Fading back in straight away showed the new page still blank, so it just popped in afterwards.
+ */
 export async function animateTurn(transition: string, dir: 1 | -1, fn: () => void) {
   if (transition === "none" || !transition) { fn(); return; }
   if (readerState.turning) return;
@@ -37,7 +62,7 @@ export async function animateTurn(transition: string, dir: 1 | -1, fn: () => voi
   readerState.turning = true;
   await new Promise(r => setTimeout(r, 100));
   fn();
-  await new Promise(r => setTimeout(r, 20));
+  await shownPagesLoaded(TURN_LOAD_WAIT_MS);
   readerState.turning = false;
 }
 
@@ -85,7 +110,7 @@ export function goForward(
       void tryPeel(1, playPeel, () => fadeAcrossBoundary(1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {})));
       return;
     }
-    advanceGroup(true, adjacent, startBoundaryForward, () => {});
+    animateTurn(transition, 1, () => advanceGroup(true, adjacent, startBoundaryForward, () => {}));
     return;
   }
   if (!readerState.pageUrls.length) return;
@@ -121,7 +146,7 @@ export function goBack(
       void tryPeel(-1, playPeel, () => fadeAcrossBoundary(-1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack)));
       return;
     }
-    advanceGroup(false, adjacent, () => {}, startBoundaryBack);
+    animateTurn(transition, -1, () => advanceGroup(false, adjacent, () => {}, startBoundaryBack));
     return;
   }
   if (!readerState.pageUrls.length) return;

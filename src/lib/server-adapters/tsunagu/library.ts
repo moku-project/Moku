@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql, baseUrl, allLibraryPages } from './gql'
 import { GraphQLError } from '#lib/graphql/client.ts'
 import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, DuplicateTitle } from '#lib/server-adapters/types.ts'
 
@@ -64,26 +64,22 @@ const LIST_ITEM_FIELDS = `
 `
 
 export const library = {
-	async library(contentType?: ContentType): Promise<LibraryEntry[]> {
-		const data = await gql<{ library: { items: LibraryEntry[] } }>(
-			`query Library($filter: LibraryFilter) {
-				library(filter: $filter, limit: 1000) { items { ${LIST_ITEM_FIELDS} } }
+	library(contentType?: ContentType): Promise<LibraryEntry[]> {
+		return allLibraryPages<LibraryEntry>(
+			`query Library($filter: LibraryFilter, $limit: Int, $offset: Int) {
+				library(filter: $filter, limit: $limit, offset: $offset) { hasMore items { ${LIST_ITEM_FIELDS} } }
 			}`,
 			{ filter: contentType ? { contentType } : undefined },
-			baseUrl()
 		)
-		return data.library.items
 	},
 
-	async orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
-		const data = await gql<{ library: { items: LibraryEntry[] } }>(
-			`query OrphanedDownloads($filter: LibraryFilter) {
-				library(filter: $filter, limit: 1000) { items { ${LIST_ITEM_FIELDS} } }
+	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
+		return allLibraryPages<LibraryEntry>(
+			`query OrphanedDownloads($filter: LibraryFilter, $limit: Int, $offset: Int) {
+				library(filter: $filter, limit: $limit, offset: $offset) { hasMore items { ${LIST_ITEM_FIELDS} } }
 			}`,
 			{ filter: { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true } },
-			baseUrl()
 		)
-		return data.library.items
 	},
 
 	async rescanLocalMedia(): Promise<Array<{ id: string; title: string; contentType: ContentType; chapterCount: number }>> {

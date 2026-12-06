@@ -13,7 +13,7 @@ export const TRANSITIONS   = ["none", "fade", "slide", "flip"] as const;
 export type  PageTransition = typeof TRANSITIONS[number];
 
 export const ZOOM_STEP = 0.05;
-export const ZOOM_MIN  = 0.5;
+export const ZOOM_MIN  = 0.1;
 export const ZOOM_MAX  = 3.0;
 
 export type { BookmarkEntry } from "#lib/types/history.ts";

@@ -11,7 +11,7 @@
   import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
-  import { loadChapter, scheduleResumeDismiss, teardownReader } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, scheduleResumeDismiss, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
@@ -416,22 +416,26 @@
     const current = readerState.pageUrls[readerState.pageNumber - 1];
     const pageNum = readerState.pageNumber;
     const urls    = readerState.pageUrls;
+    // Set when the next chapter's page list arrives, so a reader already on the last pages preloads into
+    // it then rather than on the next page turn.
+    const nextReady = readerState.boundaryNextSrc;
     if (!current) return;
     const t = setTimeout(() => {
+      // The pages after this one; near the end the window runs on into the next chapter's first pages, so
+      // turning into it doesn't wait on the source, as the long strip already does.
+      const upcoming = urls.slice(pageNum, pageNum + ahead);
+      if (upcoming.length < ahead && nextReady) {
+        upcoming.push(...(getNextPrefetchUrls() ?? []).slice(0, ahead - upcoming.length));
+      }
+      const behind = urls[pageNum - 2];
       if (useBlob) {
         import("#lib/core/cache/imageCache.ts").then(({ getBlobUrl, preloadBlobUrls }) => {
           getBlobUrl(current, 999);
-          const upcoming = Array.from({ length: ahead }, (_, i) => urls[pageNum + i]).filter(Boolean) as string[];
-          const behind   = urls[pageNum - 2];
           preloadBlobUrls(upcoming, ahead);
           if (behind) preloadBlobUrls([behind], 0);
         });
       } else {
-        for (let i = 1; i <= ahead; i++) {
-          const url = urls[pageNum - 1 + i];
-          if (url) preloadImage(url, useBlob);
-        }
-        const behind = urls[pageNum - 2];
+        for (const url of upcoming) preloadImage(url, useBlob);
         if (behind) preloadImage(behind, useBlob);
       }
     }, 150);

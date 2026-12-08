@@ -2,12 +2,10 @@
   let {
     blur    = 8,
     dim     = 0.6,
-    zIndex  = 'var(--z-settings)',
     animate = true,
   }: {
     blur?:    number
     dim?:     number
-    zIndex?:  string | number
     animate?: boolean
   } = $props()
 </script>
@@ -15,7 +13,7 @@
 <div
   class="modal-blur"
   class:animate
-  style="--blur:{blur}px; --dim:{dim}; --z:{zIndex}"
+  style="--blur:{blur}px; --dim:{dim}"
 ></div>
 
 <style>
@@ -26,7 +24,7 @@
     -webkit-backdrop-filter: blur(var(--blur));
     background: rgba(0, 0, 0, var(--dim));
     pointer-events: none;
-    z-index: var(--z);
+    z-index: var(--z-modal);
   }
 
   .modal-blur.animate {

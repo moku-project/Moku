@@ -417,7 +417,7 @@
   .sort-menu {
     position: absolute; top: calc(100% + 4px); left: 0; min-width: 160px;
     background: var(--bg-raised); border: 1px solid var(--border-base);
-    border-radius: var(--radius-md); padding: var(--sp-1); z-index: 200;
+    border-radius: var(--radius-md); padding: var(--sp-1); z-index: var(--z-dropdown);
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     animation: scaleIn 0.1s ease both; transform-origin: top left;
   }
@@ -446,7 +446,7 @@
   .jump-popover {
     position: absolute; top: calc(100% + 4px); right: 0; width: 220px;
     background: var(--bg-raised); border: 1px solid var(--border-base);
-    border-radius: var(--radius-md); padding: var(--sp-2); z-index: 200;
+    border-radius: var(--radius-md); padding: var(--sp-2); z-index: var(--z-dropdown);
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     animation: scaleIn 0.1s ease both; transform-origin: top right;
     display: flex; flex-direction: column; gap: var(--sp-1);
@@ -472,7 +472,7 @@
   .fp-menu {
     position: absolute; top: calc(100% + 4px); right: 0; min-width: 180px;
     background: var(--bg-raised); border: 1px solid var(--border-base);
-    border-radius: var(--radius-md); padding: var(--sp-1); z-index: 200;
+    border-radius: var(--radius-md); padding: var(--sp-1); z-index: var(--z-dropdown);
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     animation: scaleIn 0.1s ease both; transform-origin: top right;
   }
@@ -518,7 +518,7 @@
   .dl-dropdown {
     position: absolute; top: calc(100% + 4px); right: 0; min-width: 220px;
     background: var(--bg-raised); border: 1px solid var(--border-base);
-    border-radius: var(--radius-lg); padding: var(--sp-1); z-index: 200;
+    border-radius: var(--radius-lg); padding: var(--sp-1); z-index: var(--z-dropdown);
     box-shadow: 0 8px 32px rgba(0,0,0,0.5);
     animation: scaleIn 0.1s ease both; transform-origin: top right;
   }
@@ -598,7 +598,7 @@
 
   .scan-filter-wrap { position: relative; }
   .scan-filter-panel {
-    position: absolute; top: calc(100% + 6px); right: 0; z-index: 200; min-width: 200px;
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-dropdown); min-width: 200px;
     background: var(--bg-raised); border: 1px solid var(--border-base);
     border-radius: var(--radius-lg); padding: var(--sp-1);
     box-shadow: 0 8px 32px rgba(0,0,0,0.5);

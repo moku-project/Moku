@@ -713,28 +713,20 @@
 {/if}
 
 {#if linkPickerOpen && manga}
-  <div class="modal-overlay" role="presentation" onclick={() => linkPickerOpen = false}>
-    <div class="modal-dialog" role="presentation" onclick={(e) => e.stopPropagation()}>
-      <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false}
-        merge={manga.sources && realMediaId ? titleMerge(realMediaId) : undefined} />
-    </div>
-  </div>
+  <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false}
+    merge={manga.sources && realMediaId ? titleMerge(realMediaId) : undefined} />
 {/if}
 
 {#if coverPickerOpen && manga}
-  <div class="modal-overlay" role="presentation" onclick={() => coverPickerOpen = false}>
-    <div class="modal-dialog" role="presentation" onclick={(e) => e.stopPropagation()}>
-      <CoverPickerPanel
-        {manga}
-        mediaId={realMediaId}
-        allManga={allMangaForLink}
-        anilistCoverUrl={manga.metadata?.coverUrl ?? null}
-        sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
-        onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; mangaCache.delete(mangaId); loadLibrary(true) }}
-        onClose={() => coverPickerOpen = false}
-      />
-    </div>
-  </div>
+  <CoverPickerPanel
+    {manga}
+    mediaId={realMediaId}
+    allManga={allMangaForLink}
+    anilistCoverUrl={manga.metadata?.coverUrl ?? null}
+    sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
+    onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; mangaCache.delete(mangaId); loadLibrary(true) }}
+    onClose={() => coverPickerOpen = false}
+  />
 {/if}
 
 {#if migrateOpen && manga}
@@ -773,7 +765,4 @@
   .list-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   @keyframes fadeIn   { from { opacity: 0 }                               to { opacity: 1 } }
   @keyframes drawerIn { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: translateX(0) } }
-  .modal-overlay { position: fixed; inset: 0; z-index: var(--z-settings); display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); animation: fadeIn 0.12s ease both; }
-  .modal-dialog { width: 480px; max-width: 90vw; max-height: 80vh; background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-lg); box-shadow: 0 8px 48px rgba(0,0,0,0.5); display: flex; flex-direction: column; animation: modalIn 0.18s cubic-bezier(0.16,1,0.3,1) both; }
-  @keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(8px) } to { opacity: 1; transform: scale(1) translateY(0) } }
 </style>

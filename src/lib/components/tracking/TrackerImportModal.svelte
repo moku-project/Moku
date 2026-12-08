@@ -1207,7 +1207,7 @@
 </div>
 
 <style>
-  .overlay { position: fixed; inset: 0; padding: 24px; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: calc(var(--z-settings) + 2); animation: fadeIn 0.1s ease both; }
+  .overlay { position: fixed; inset: 0; padding: 24px; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 560px; max-height: calc(100vh - 48px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
   .modal-wide { width: min(860px, 100%); }
   .modal-fill { align-self: stretch; }

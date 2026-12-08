@@ -36,7 +36,7 @@
 
 <style>
   .backdrop {
-    position: fixed; inset: 0; z-index: 10000;
+    position: fixed; inset: 0; z-index: var(--z-system);
     background: rgba(0, 0, 0, 0.5);
     display: flex; align-items: center; justify-content: center;
     animation: s-fade-in 0.15s ease both;

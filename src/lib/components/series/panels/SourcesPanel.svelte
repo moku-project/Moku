@@ -138,7 +138,7 @@
 
 <style>
   .backdrop {
-    position: fixed; inset: 0; z-index: 300;
+    position: fixed; inset: 0; z-index: var(--z-modal);
     background: rgba(0,0,0,0.6);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.1s ease both;

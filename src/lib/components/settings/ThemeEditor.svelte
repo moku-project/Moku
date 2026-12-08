@@ -276,7 +276,7 @@
   .backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.72);
-    z-index: 200;
+    z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     animation: backdropIn 0.14s ease both;
   }

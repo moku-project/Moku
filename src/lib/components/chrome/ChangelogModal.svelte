@@ -128,8 +128,8 @@
 {/if}
 
 <style>
-  .scrim { position:fixed; inset:0; z-index:10599; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); animation:overlayIn 0.28s cubic-bezier(0,0,0.2,1) both; }
-  .card-wrap { position:fixed; inset:0; z-index:10600; display:flex; align-items:center; justify-content:center; pointer-events:none; padding: var(--sp-5); }
+  .scrim { position:fixed; inset:0; z-index:var(--z-tour); background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); animation:overlayIn 0.28s cubic-bezier(0,0,0.2,1) both; }
+  .card-wrap { position:fixed; inset:0; z-index:var(--z-tour); display:flex; align-items:center; justify-content:center; pointer-events:none; padding: var(--sp-5); }
 
   .card {
     pointer-events:auto;

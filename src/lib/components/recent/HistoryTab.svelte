@@ -365,7 +365,7 @@
   .empty-hint { font-size: var(--text-xs); color: var(--text-faint); }
 
   .modal-backdrop {
-    position: fixed; inset: 0; z-index: var(--z-settings, 1000);
+    position: fixed; inset: 0; z-index: var(--z-modal);
     background: rgba(0, 0, 0, 0.5);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.12s ease both;

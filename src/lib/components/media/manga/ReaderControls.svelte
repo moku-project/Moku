@@ -436,7 +436,7 @@
     align-items: center;
     gap: 2px;
     position: fixed;
-    z-index: 40;
+    z-index: var(--z-reader-bars);
     isolation: isolate;
     border-radius: var(--radius-lg);
     background: transparent;
@@ -668,7 +668,7 @@
     border: 1px solid var(--border-base);
     border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgba(0,0,0,0.55);
-    z-index: 100;
+    z-index: 1;
     animation: scaleIn 0.12s ease both;
   }
   .popover-bottom { top: calc(100% + 8px); left: 50%; translate: -50% 0; transform-origin: top center; }

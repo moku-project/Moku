@@ -18,7 +18,7 @@
 {/if}
 
 <style>
-  .overlay { position:fixed; inset:0; z-index:10000; display:flex; align-items:center; justify-content:center; background:rgba(6,7,9,0.62); backdrop-filter:blur(2px); animation:overlayIn 0.8s cubic-bezier(0.16,1,0.3,1) both; }
+  .overlay { position:fixed; inset:0; z-index:var(--z-tour); display:flex; align-items:center; justify-content:center; background:rgba(6,7,9,0.62); backdrop-filter:blur(2px); animation:overlayIn 0.8s cubic-bezier(0.16,1,0.3,1) both; }
 
   .card { width:min(320px, calc(100vw - 48px)); background:var(--bg-surface); border:1px solid var(--border-base); border-radius:var(--radius-xl); padding:var(--sp-6) var(--sp-5); display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); box-shadow:0 32px 90px rgba(0,0,0,0.7); text-align:center; animation:cardIn 0.9s cubic-bezier(0.16,1,0.3,1) 0.12s both; }
 

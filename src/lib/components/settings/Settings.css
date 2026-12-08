@@ -9,7 +9,7 @@
 .s-backdrop {
   position: fixed; inset: 0;
 
-  z-index: var(--z-settings);
+  z-index: var(--z-modal);
   display: flex; align-items: center; justify-content: center;
   animation: s-fade-in 0.14s ease both;
 }
@@ -381,7 +381,7 @@
   border: 1px solid var(--border-base);
   border-radius: var(--radius-md);
   padding: var(--sp-1);
-  z-index: 9999;
+  z-index: var(--z-popover);
   box-shadow: 0 8px 28px rgba(0,0,0,0.45);
   transform-origin: top right;
 }

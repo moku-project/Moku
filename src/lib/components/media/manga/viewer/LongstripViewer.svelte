@@ -483,7 +483,7 @@
 
   .midscroll-bar {
     position: fixed; top: 50%; transform: translateY(-50%);
-    z-index: 200; display: flex; flex-direction: column; align-items: center;
+    z-index: var(--z-reader-overlay); display: flex; flex-direction: column; align-items: center;
     gap: 8px; padding: 10px 6px;
     background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
     border: 1px solid var(--border-base); border-radius: 10px;

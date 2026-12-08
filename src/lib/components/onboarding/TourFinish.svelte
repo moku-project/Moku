@@ -104,9 +104,9 @@
 
 
 <style>
-  .scrim    { position:fixed; inset:0; z-index:10599; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); animation:overlayIn 0.28s cubic-bezier(0,0,0.2,1) both; }
-  .confetti { position:fixed; inset:0; z-index:10600; pointer-events:none; width:100vw; height:100vh; }
-  .card-wrap { position:fixed; inset:0; z-index:10601; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  .scrim    { position:fixed; inset:0; z-index:var(--z-tour); background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); animation:overlayIn 0.28s cubic-bezier(0,0,0.2,1) both; }
+  .confetti { position:fixed; inset:0; z-index:var(--z-tour); pointer-events:none; width:100vw; height:100vh; }
+  .card-wrap { position:fixed; inset:0; z-index:var(--z-tour); display:flex; align-items:center; justify-content:center; pointer-events:none; }
 
   .card { pointer-events:auto; width:min(320px, calc(100vw - 48px)); background:var(--bg-surface); border:1px solid var(--border-base); border-radius:var(--radius-xl); padding:var(--sp-6) var(--sp-5); display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); box-shadow:0 32px 80px rgba(0,0,0,0.75); text-align:center; animation:cardIn 0.38s cubic-bezier(0.22,1,0.36,1) 0.06s both; }
 

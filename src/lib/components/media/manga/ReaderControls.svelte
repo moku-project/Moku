@@ -440,7 +440,7 @@
     align-items: center;
     gap: 2px;
     position: fixed;
-    z-index: 40;
+    z-index: 42;
     isolation: isolate;
     border-radius: var(--radius-lg);
     background: transparent;

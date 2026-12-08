@@ -200,7 +200,7 @@
 
 <style>
   .bar, .bottombar {
-    position: fixed; z-index: 40;
+    position: fixed; z-index: 42;
     display: flex; align-items: center;
     border-radius: var(--radius-lg);
     user-select: none;

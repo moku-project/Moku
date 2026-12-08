@@ -125,6 +125,7 @@
     kw_abortCtrl = ctrl;
 
     kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false }));
+    kw_renderCount = RENDER_PAGE;
     const idxOf = new Map(visible.map((src, i) => [src.id, i]));
 
     await Promise.allSettled(visible.map(async (src) => {
@@ -207,11 +208,6 @@
 
   const kw_renderedResults = $derived(kw_flatResults.slice(0, kw_renderCount));
   const pop_renderedResults = $derived(popularResults.slice(0, pop_renderCount));
-
-  $effect(() => {
-    kw_flatResults.length;
-    untrack(() => { kw_renderCount = RENDER_PAGE; });
-  });
 
   $effect(() => {
     kw_observer?.disconnect();

@@ -10,6 +10,7 @@
   import Thumbnail         from '#lib/components/shared/manga/Thumbnail.svelte'
   import ExtensionIcon     from '#lib/components/extensions/ExtensionIcon.svelte'
   import { resolvedCover } from '#lib/core/cover/coverResolver.ts'
+  import { renderMarkdown } from '#lib/core/markdown.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -180,7 +181,7 @@
 
       {#if manga?.description}
         <div class="desc-wrap">
-          <p class="desc" class:desc-open={descExpanded}>{manga.description}</p>
+          <div class="desc" class:desc-open={descExpanded}>{@html renderMarkdown(manga.description)}</div>
           <button class="expand-toggle" onclick={() => descExpanded = !descExpanded}>{descExpanded ? t('series.header.showLess') : t('series.header.readMore')}</button>
         </div>
       {/if}

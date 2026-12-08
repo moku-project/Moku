@@ -677,7 +677,7 @@
 </div>
 
 <style>
-  .splash  { position:fixed; inset:0; z-index:9999; background:var(--bg-base); overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; animation:spIn 0.35s cubic-bezier(0,0,0.2,1) both; }
+  .splash  { position:fixed; inset:0; z-index:var(--z-splash); background:var(--bg-base); overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; animation:spIn 0.35s cubic-bezier(0,0,0.2,1) both; }
   .exiting { animation:spOut 320ms cubic-bezier(0.4,0,1,1) both; }
 
   @keyframes spIn        { from { opacity:0; transform:scale(1.015) } to { opacity:1; transform:scale(1) } }

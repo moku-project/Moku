@@ -358,7 +358,7 @@
   .sk-progress-row { display: flex; align-items: center; gap: var(--sp-2); }
 
   .modal-backdrop {
-    position: fixed; inset: 0; z-index: 1000;
+    position: fixed; inset: 0; z-index: var(--z-modal);
     background: rgba(0, 0, 0, 0.5);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.12s ease both;

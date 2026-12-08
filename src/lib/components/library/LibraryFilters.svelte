@@ -106,7 +106,7 @@
   .icon-btn.active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
 
   .panel {
-    position: absolute; top: calc(100% + 6px); right: 0; z-index: 9999;
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-dropdown);
     min-width: 220px; background: var(--bg-raised);
     border: 1px solid var(--border-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);

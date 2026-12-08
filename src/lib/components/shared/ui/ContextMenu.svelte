@@ -191,7 +191,7 @@
 
 <style>
   .menu {
-    position: fixed; z-index: 200;
+    position: fixed; z-index: var(--z-popover);
     background: var(--bg-raised); border: 1px solid var(--border-base);
     border-radius: var(--radius-lg); padding: var(--sp-1); min-width: 190px;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.35), 0 16px 40px rgba(0,0,0,0.25);
@@ -202,7 +202,7 @@
     position: absolute;
     left: 100%;
     top: 0;
-    z-index: 201;
+    z-index: 1;
     animation: scaleIn 0.08s ease both;
     transform-origin: top left;
   }

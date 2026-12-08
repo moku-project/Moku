@@ -143,7 +143,7 @@
 	.panel {
 		position: fixed;
 		inset: auto 0 0 0;
-		z-index: 100000;
+		z-index: var(--z-system);
 		display: flex;
 		flex-direction: column;
 		background: var(--bg-base);

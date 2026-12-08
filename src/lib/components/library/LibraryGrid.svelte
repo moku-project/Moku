@@ -316,7 +316,7 @@
     display: flex; align-items: center; gap: var(--sp-2);
     padding: var(--sp-2) var(--sp-6);
     background: var(--bg-raised); border-bottom: 1px solid var(--border-dim);
-    flex-shrink: 0; z-index: 10; position: relative;
+    flex-shrink: 0; z-index: var(--z-raised); position: relative;
     animation: fadeIn 0.1s ease both;
   }
   .sel-right { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
@@ -353,7 +353,7 @@
     border: 1px solid var(--border-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
     animation: fadeIn 0.1s ease both;
-    position: absolute; top: calc(100% + 4px); right: 0; z-index: 9999;
+    position: absolute; top: calc(100% + 4px); right: 0; z-index: var(--z-dropdown);
   }
 
   .move-item {

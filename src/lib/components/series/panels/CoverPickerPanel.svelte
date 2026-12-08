@@ -184,7 +184,7 @@
   .backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.72);
-    z-index: calc(var(--z-settings) + 2);
+    z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     animation: fadeIn 0.1s ease both;

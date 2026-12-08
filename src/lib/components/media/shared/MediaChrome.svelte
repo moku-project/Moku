@@ -200,7 +200,7 @@
 
 <style>
   .bar, .bottombar {
-    position: fixed; z-index: 40;
+    position: fixed; z-index: var(--z-reader-bars);
     display: flex; align-items: center;
     border-radius: var(--radius-lg);
     user-select: none;
@@ -266,7 +266,7 @@
     background: var(--bg-raised); border: 1px solid var(--border-base); border-radius: var(--radius-sm);
     padding: 3px 7px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;
-    z-index: 50; animation: tip-in 0.1s ease both;
+    z-index: 1; animation: tip-in 0.1s ease both;
   }
   :global(.bottombar [data-tip]:hover)::after { top: auto; bottom: calc(100% + 6px); }
   @keyframes tip-in { from { opacity: 0; transform: translate(-50%, 2px) } to { opacity: 1; transform: translate(-50%, 0) } }
@@ -309,7 +309,7 @@
     position: absolute; top: calc(100% + 6px); left: 0;
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-md); box-shadow: 0 8px 32px rgba(0,0,0,0.45);
-    overflow: hidden; z-index: 50;
+    overflow: hidden; z-index: 1;
   }
 
   .actions-wrap { position: relative; }
@@ -318,7 +318,7 @@
     min-width: 168px; padding: 4px;
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-md); box-shadow: 0 8px 32px rgba(0,0,0,0.45);
-    z-index: 50;
+    z-index: 1;
   }
   .action-row {
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;

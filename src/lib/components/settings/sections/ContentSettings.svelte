@@ -368,7 +368,7 @@
 
   .cf-actions { display: flex; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-3); }
 
-  .cf-modal { position: fixed; inset: 0; z-index: var(--z-settings); display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); }
+  .cf-modal { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); }
   .cf-modal-card { width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-lg); }
   .cf-modal-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
   .cf-modal-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }

@@ -214,7 +214,7 @@
     border-radius: var(--radius-sm); padding: 4px 8px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;
-    z-index: 9999; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: var(--z-popover); box-shadow: 0 4px 16px rgba(0,0,0,0.5);
     display: none;
   }
 </style>

@@ -92,10 +92,27 @@
   --tracking-wide:    0.06em;
   --tracking-wider:   0.1em;
 
-  --z-reader:   50;
-  --z-chrome:   60;
-  --z-modal:    100;
-  --z-settings: 150;
+  /* Stacking layers. Anything that overlays something outside its own component takes one of
+     these; small numbers only order a component's own parts. Pages render inside .main, its own
+     stacking context, so a page's layers only compete with each other. A dialog opened from
+     another shares its layer and comes after it in the DOM. */
+  --z-raised:   10;   /* bars that sit over the page content */
+  --z-header:   20;   /* page headers, whose menus drop over the content */
+  --z-dropdown: 30;   /* menus and panels anchored in the page */
+  --z-reader:   50;   /* the readers and the player */
+  --z-chrome:   60;   /* the window title bar */
+  --z-modal:    100;  /* dialogs and side panels */
+  --z-splash:   200;
+  --z-toast:    300;
+  --z-tour:     400;  /* onboarding, the tour and the changelog */
+  --z-system:   500;  /* the backend log and prompts that block everything */
+  --z-popover:  600;  /* menus, selects and tooltips, above whatever opened them */
+
+  /* Inside a reader or the player, which are their own stacking context. */
+  --z-reader-overlay: 10;  /* banners, subtitles and buttons over the page */
+  --z-reader-panel:   20;  /* the settings panel, below the bars so they stay usable */
+  --z-reader-bars:    30;
+  --z-reader-dialog:  40;
 
   --titlebar-slide: 0px;
 }

@@ -68,7 +68,7 @@
   .backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.62);
-    z-index: var(--z-settings);
+    z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.1s ease both;
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);

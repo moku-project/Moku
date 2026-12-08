@@ -6,7 +6,6 @@ export function selectPortal(
 
   node.style.position   = 'fixed'
   node.style.visibility = 'hidden'
-  node.style.zIndex     = '99999'
   document.body.appendChild(node)
 
   function getZoom(): number {

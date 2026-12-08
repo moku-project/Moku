@@ -145,7 +145,7 @@
 
 <style>
   .bottombar {
-    position: fixed; z-index: 40;
+    position: fixed; z-index: var(--z-reader-bars);
     bottom: var(--sp-4); left: 50%; transform: translateX(-50%);
     width: min(1320px, calc(100vw - var(--sp-8)));
     display: flex; align-items: center; gap: var(--sp-3);

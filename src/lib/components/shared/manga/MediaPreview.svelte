@@ -742,7 +742,7 @@
 <style>
   .backdrop {
     position: fixed; inset: 0;
-    z-index: var(--z-settings);
+    z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.12s ease both;
   }

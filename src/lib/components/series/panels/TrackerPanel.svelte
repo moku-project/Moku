@@ -423,7 +423,7 @@
 {#if confirmUnlinkId !== null}
   {@const rec = local.find((l) => l.id === confirmUnlinkId)}
   {@const trk = rec ? connected.find((tr) => tr.key === rec.trackerKey) : null}
-  <ModalBlur blur={2} dim={0.45} zIndex="calc(var(--z-settings) + 1)" />
+  <ModalBlur blur={2} dim={0.45} />
   <div class="confirm-backdrop" role="button" tabindex="-1" aria-label={t("common.cancel")}
     onclick={() => (confirmUnlinkId = null)}
     onkeydown={(e) => { if (e.key === "Escape") confirmUnlinkId = null; }}>
@@ -441,7 +441,7 @@
 
 <style>
   .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-settings);
+    position: fixed; inset: 0; z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     animation: fadeIn 0.12s ease both;
   }
@@ -575,7 +575,7 @@
   .result-row:hover:not(:disabled) .result-action { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .result-action-on { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
 
-  .confirm-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-settings) + 1); display: flex; align-items: center; justify-content: center; animation: fadeIn 0.1s ease both; }
+  .confirm-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; animation: fadeIn 0.1s ease both; }
   .confirm-modal { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-xl); padding: var(--sp-5); width: 260px; display: flex; flex-direction: column; gap: var(--sp-3); box-shadow: 0 16px 48px rgba(0,0,0,0.5); animation: scaleIn 0.15s ease both; }
   .confirm-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0; }
   .confirm-body { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); line-height: 1.5; margin: 0; letter-spacing: var(--tracking-wide); }

@@ -101,7 +101,7 @@
 
 <style>
   .header {
-    position: relative; z-index: 100;
+    position: relative; z-index: var(--z-header);
     display: flex; align-items: center; gap: var(--sp-4);
     padding: var(--sp-4) var(--sp-6);
     border-bottom: 1px solid var(--border-dim);

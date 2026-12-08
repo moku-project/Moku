@@ -495,7 +495,7 @@
     border-radius: var(--radius-md); padding: 6px 14px; user-select: all;
   }
   .sy-backdrop {
-    position: fixed; inset: 0; z-index: calc(var(--z-settings) + 1);
+    position: fixed; inset: 0; z-index: var(--z-modal);
     display: flex; align-items: center; justify-content: center;
     background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);
     animation: sy-fade 0.14s ease both;

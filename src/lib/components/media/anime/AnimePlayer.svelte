@@ -1348,7 +1348,7 @@
     padding: 0 6vw;
     text-align: center;
     pointer-events: none;
-    z-index: 35;
+    z-index: var(--z-reader-overlay);
     transition: transform 0.2s ease;
   }
   /* Lifting with transform keeps subtitles off the layout path while controls show and hide. */
@@ -1420,7 +1420,7 @@
     backdrop-filter: var(--frost-blur); -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
     transition: transform 0.2s ease, background var(--t-fast), border-color var(--t-fast);
-    z-index: 41;
+    z-index: var(--z-reader-overlay);
   }
   .skip-btn:hover { background: var(--accent-muted); border-color: var(--accent-dim); }
   .skip-btn.raised { transform: translateY(calc(var(--sp-6) - (var(--sp-4) + 54px + var(--sp-3)))); }
@@ -1429,7 +1429,7 @@
   .flash-fwd  { left: 78%; transform: translate(-50%, -50%); }
 
   .abar {
-    position: fixed; z-index: 40;
+    position: fixed; z-index: var(--z-reader-bars);
     left: 50%; bottom: var(--sp-4); transform: translateX(-50%);
     width: min(1320px, calc(100vw - var(--sp-8)));
     display: flex; align-items: center; gap: var(--sp-2);
@@ -1548,7 +1548,7 @@
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-md);
     box-shadow: 0 8px 32px color-mix(in srgb, var(--bg-void) 55%, transparent);
-    z-index: 50;
+    z-index: 1;
   }
   .stack-pop { padding: 4px; gap: 1px; min-width: 56px; }
   .stack-opt {
@@ -1594,7 +1594,7 @@
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-md);
     box-shadow: 0 8px 32px color-mix(in srgb, var(--bg-void) 55%, transparent);
-    z-index: 50;
+    z-index: 1;
   }
   .cc-menu-wide { width: max-content; max-width: min(440px, 82vw); }
   .cc-menu-wide .cc-row { white-space: nowrap; }
@@ -1645,6 +1645,6 @@
     background: var(--bg-raised); border: 1px solid var(--border-base);
     border-radius: var(--radius-sm); padding: 3px 7px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
-    letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none; z-index: 60;
+    letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none; z-index: 1;
   }
 </style>

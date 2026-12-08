@@ -175,7 +175,7 @@
 {/if}
 
 <style>
-  .frame  { position: fixed; inset: 0; z-index: 10500; pointer-events: none; }
+  .frame  { position: fixed; inset: 0; z-index: var(--z-tour); pointer-events: none; }
   .panel  {
     position: fixed; background: rgba(8,9,11,0.62); pointer-events: none;
   }

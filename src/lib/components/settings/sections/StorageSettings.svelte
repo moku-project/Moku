@@ -5,6 +5,7 @@
   import { addToast as toast } from '#lib/state/notifications.svelte.ts'
   import { settingsState, updateSettings, flushSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
+  import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
   import { loadBackups, saveBackups, saveSettings } from '#lib/core/persistence/persist.ts'
   import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
@@ -49,47 +50,6 @@
     resetItems = resetItems.map(i => i.key === key ? { ...i, ...update } : i)
   }
 
-  function showExitCountdown(): Promise<void> {
-    return new Promise(resolve => {
-      const backdrop = document.createElement('div')
-      backdrop.className = 's-backdrop'
-      backdrop.style.cssText = 'z-index:99999'
-      const modal = document.createElement('div')
-      modal.style.cssText = 'background:var(--bg-surface);border:1px solid var(--border-base);border-radius:var(--radius-2xl);box-shadow:0 0 0 1px rgba(255,255,255,0.04) inset,0 24px 80px rgba(0,0,0,0.7);width:min(400px,calc(100vw - 40px));display:flex;flex-direction:column;overflow:hidden;animation:s-scale-in 0.2s cubic-bezier(0.16,1,0.3,1) both'
-      const header = document.createElement('div')
-      header.style.cssText = 'padding:var(--sp-4) var(--sp-5) var(--sp-3);border-bottom:1px solid var(--border-dim)'
-      const title = document.createElement('p')
-      title.style.cssText = 'margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--text-primary);letter-spacing:0.01em'
-      title.textContent = t('settings.storage.exitTitle')
-      header.appendChild(title)
-      const body = document.createElement('div')
-      body.style.cssText = 'padding:var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2)'
-      const sub = document.createElement('p')
-      sub.style.cssText = 'margin:0;font-family:var(--font-ui);font-size:var(--text-xs);color:var(--text-faint);letter-spacing:var(--tracking-wide);line-height:var(--leading-snug)'
-      sub.textContent = t('settings.storage.exitBody')
-      const counter = document.createElement('p')
-      counter.style.cssText = 'margin:0;font-family:var(--font-ui);font-size:var(--text-xs);color:var(--text-faint);letter-spacing:var(--tracking-wide)'
-      counter.textContent = t('settings.storage.closingIn', { count: 3 })
-      body.append(sub, counter)
-      const footer = document.createElement('div')
-      footer.style.cssText = 'padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border-dim);display:flex;justify-content:flex-end'
-      const btn = document.createElement('button')
-      btn.className = 's-btn s-btn-danger'
-      btn.textContent = t('settings.storage.closeNow')
-      footer.appendChild(btn)
-      modal.append(header, body, footer)
-      backdrop.appendChild(modal)
-      document.body.appendChild(backdrop)
-      let secs = 3
-      const tick = setInterval(() => {
-        secs--
-        counter.textContent = secs > 0 ? t('settings.storage.closingIn', { count: secs }) : t('settings.storage.closing')
-        if (secs <= 0) { clearInterval(tick); backdrop.remove(); resolve() }
-      }, 1000)
-      btn.addEventListener('click', () => { clearInterval(tick); backdrop.remove(); resolve() })
-    })
-  }
-
   async function clearAllCaches(): Promise<void> {
     clearBlobCache()
     queryCache.clearAll()
@@ -118,7 +78,7 @@
           await flushSettings()
           await saveSettings({ settings: DEFAULT_SETTINGS, storeVersion: 2 })
           patchReset(key, { state: 'done' })
-          await showExitCountdown()
+          await showExitCountdown(t('settings.storage.exitTitle'), t('settings.storage.exitBody'))
           platformService.exitApp()
           return
       }

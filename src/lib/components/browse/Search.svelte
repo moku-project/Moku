@@ -123,9 +123,9 @@
       if (shouldHideNsfw(m as any, settingsState.settings)) continue;
       if (popular_seenIds.has(m.id)) continue;
       const norm = m.title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim();
-      if (popular_seenTitles.has(norm)) continue;
+      if (norm && popular_seenTitles.has(norm)) continue;
       popular_seenIds.add(m.id);
-      popular_seenTitles.add(norm);
+      if (norm) popular_seenTitles.add(norm);
       toAdd.push(m);
     }
     if (!toAdd.length) return;

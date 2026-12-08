@@ -81,7 +81,11 @@
 
     const srcs = allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings));
     const seenIds    = new Set(tag_fanOut.map((m) => m.id));
-    const seenTitles = new Set(tag_fanOut.map((m) => normalizeTitle(m.title)));
+    const seenTitles = new Set(
+      tag_fanOut
+        .map((m) => normalizeTitle(m.title))
+        .filter((title): title is string => title !== null),
+    );
     let anySourceHasMore = false;
 
     await runConcurrent(srcs, async (src) => {
@@ -118,9 +122,9 @@
         for (const m of candidates) {
           if (seenIds.has(m.id)) continue;
           const norm = normalizeTitle(m.title);
-          if (seenTitles.has(norm)) continue;
+          if (norm !== null && seenTitles.has(norm)) continue;
           seenIds.add(m.id);
-          seenTitles.add(norm);
+          if (norm !== null) seenTitles.add(norm);
           toAdd.push(m);
         }
         if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);

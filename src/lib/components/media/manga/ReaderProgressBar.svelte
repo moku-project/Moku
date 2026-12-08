@@ -16,7 +16,7 @@
     barPosition:  "top" | "left" | "right";
     onGoPrev:     () => void;
     onGoNext:     () => void;
-    onJumpToPage: (page: number, commit?: boolean) => void;
+    onJumpToPage: (page: number) => void;
   }
 
   const {
@@ -42,20 +42,19 @@
     return `${slot} / ${sliderMax}`;
   }
 
-  function jump(slot: number, commit: boolean) {
-    onJumpToPage(slot, commit);
-  }
+  // Dragging only previews: the bar and its tooltip follow the pointer, and the reader jumps once, where the
+  // drag ends. Jumping to every page passed over loaded each one (and the pages around it) from the source,
+  // so the page you stopped on waited behind all of them.
+  const shownPage = $derived(dragging && hoverSlot != null ? hoverSlot : sliderPage);
 
   function onSegDown(e: PointerEvent, slot: number) {
     if (e.button !== 0) return;
     dragging = true;
     hoverSlot = slot;
-    jump(slot, false);
   }
 
   function onSegEnter(slot: number) {
     hoverSlot = slot;
-    if (dragging) jump(slot, false);
   }
 
   function onSegLeave(slot: number) {
@@ -63,15 +62,16 @@
     if (hoverSlot === slot) hoverSlot = null;
   }
 
+  // A pointer press ends in endDrag; this is for keyboard activation.
   function onSegClick(slot: number) {
-    if (dragging) return;
-    jump(slot, true);
+    if (dragging || slot === sliderPage) return;
+    onJumpToPage(slot);
   }
 
   function endDrag() {
     if (!dragging) return;
     dragging = false;
-    if (hoverSlot != null) jump(hoverSlot, true);
+    if (hoverSlot != null && hoverSlot !== sliderPage) onJumpToPage(hoverSlot);
   }
 
   function onWinUp() { endDrag(); }
@@ -93,8 +93,8 @@
   <button
     type="button"
     class="seg"
-    class:done={slot < sliderPage}
-    class:current={slot === sliderPage}
+    class:done={slot < shownPage}
+    class:current={slot === shownPage}
     disabled={loading}
     onpointerdown={(e) => onSegDown(e, slot)}
     onpointerenter={() => onSegEnter(slot)}

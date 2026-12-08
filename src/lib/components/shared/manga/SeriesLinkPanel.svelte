@@ -1,17 +1,77 @@
 <script lang="ts">
+  import { onMount }                          from "svelte";
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { settingsState, updateSettings }      from "#lib/state/settings.svelte.ts";
+  import { addToast }                           from "#lib/state/notifications.svelte.ts";
+  import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga }                         from "#lib/types/index.ts";
+  import type { DuplicateTitle }                from "#lib/server-adapters/types.ts";
   import { t }                                  from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     manga:    Manga;
     allManga: Manga[];
     onClose:  () => void;
+    /**
+     * Merging titles on the server, given by servers that keep several sources per title: the same series
+     * on two sources becomes one title instead of a link on this device. The server suggests titles that
+     * look like the same work, and refuses titles matched to different works unless forced.
+     */
+    merge?: {
+      suggest: () => Promise<DuplicateTitle[]>;
+      dismiss: (otherMediaId: string) => Promise<void>;
+      merge:   (otherMediaId: string, force: boolean) => Promise<void>;
+    };
   }
 
-  let { manga, allManga, onClose }: Props = $props();
+  let { manga, allManga, onClose, merge: titleMerge }: Props = $props();
+
+  const mergeMode = $derived(!!titleMerge);
+  let pendingMerge = $state<string | null>(null);
+  let merging      = $state<string | null>(null);
+  // The server said this one is matched to a different work; the next click merges anyway.
+  let forceMerge   = $state<string | null>(null);
+  let serverSuggestions = $state<DuplicateTitle[]>([]);
+
+  onMount(() => {
+    titleMerge?.suggest().then(s => { serverSuggestions = s; }).catch(() => {});
+  });
+
+  function mediaIdOf(m: Manga): string | null {
+    return m.mediaId ?? m.libraryEntryId ?? (/^\d+$/.test(m.id) ? m.id : null);
+  }
+
+  async function merge(other: Manga) {
+    const id = mediaIdOf(other);
+    if (!titleMerge || !id) return;
+    const force = forceMerge === other.id;
+    if (!force && pendingMerge !== other.id) { pendingMerge = other.id; forceMerge = null; return; }
+    merging = other.id;
+    try {
+      await titleMerge.merge(id, force);
+      // The two are one title now; a link between them on this device says nothing more.
+      unlinkManga(manga.id, other.id);
+      onClose();
+    } catch (e) {
+      if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") forceMerge = other.id;
+      else addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+    } finally {
+      merging = null;
+      pendingMerge = null;
+    }
+  }
+
+  async function dismiss(other: Manga) {
+    const id = mediaIdOf(other);
+    if (!titleMerge || !id) return;
+    try {
+      await titleMerge.dismiss(id);
+      serverSuggestions = serverSuggestions.filter(s => s.mediaId !== id);
+    } catch (e) {
+      addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+    }
+  }
 
   let query = $state("");
 
@@ -46,11 +106,21 @@
 
   const others = $derived(allManga.filter(m => m.id !== manga.id));
 
+  // When merging, the server's suggestions: matched to the same metadata entry, or a name alike enough.
+  const mergeSuggestions = $derived.by(() => {
+    const byMediaId = new Map(others.map(m => [mediaIdOf(m), m]));
+    return serverSuggestions.flatMap(s => {
+      const m = byMediaId.get(s.mediaId);
+      return m ? [{ manga: m, score: s.score, certain: s.certain }] : [];
+    });
+  });
+
   const suggestions = $derived.by(() => {
+    if (mergeMode) return mergeSuggestions;
     if (linkedIds.length === others.length) return [];
     return others
       .filter(m => !linkedIds.includes(m.id))
-      .map(m => ({ manga: m, score: titleSimilarity(manga.title, m.title) }))
+      .map(m => ({ manga: m, score: titleSimilarity(manga.title, m.title), certain: false }))
       .filter(r => r.score >= 0.65)
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
@@ -67,10 +137,21 @@
   const linked = $derived(others.filter(m => linkedIds.includes(m.id)));
 
   function toggle(other: Manga) {
+    if (mergeMode) { void merge(other); return; }
     if (linkedIds.includes(other.id)) unlinkManga(manga.id, other.id);
     else linkManga(manga.id, other.id);
   }
 </script>
+
+{#snippet rowIcon(m: Manga, isLinked: boolean)}
+  <span class="row-icon">
+    {#if mergeMode && merging === m.id}…
+    {:else if mergeMode && forceMerge === m.id}<span class="confirm-merge">{t("shared.seriesLink.confirmForce")}</span>
+    {:else if mergeMode && pendingMerge === m.id}<span class="confirm-merge">{t("shared.seriesLink.confirmMerge")}</span>
+    {:else if isLinked && !mergeMode}<LinkBreak size={14} />
+    {:else}<LinkSimple size={14} />{/if}
+  </span>
+{/snippet}
 
 <div
   class="backdrop"
@@ -78,13 +159,13 @@
   onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
   onkeydown={(e) => e.key === "Escape" && onClose()}
 >
-  <div class="modal" role="dialog" aria-label={t("shared.seriesLink.title")}>
+  <div class="modal" role="dialog" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
-      <span class="title">{t("shared.seriesLink.title")}</span>
+      <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
       <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
     </div>
 
-    <p class="hint">{t("shared.seriesLink.hint")}</p>
+    <p class="hint">{mergeMode ? t("shared.seriesLink.mergeHint") : t("shared.seriesLink.hint")}</p>
 
     <div class="search-wrap">
       <input class="search" placeholder={t("shared.seriesLink.searchPlaceholder")} bind:value={query} />
@@ -103,7 +184,7 @@
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
               </div>
-              <span class="row-icon">{#if isLinked}<LinkBreak size={14} />{:else}<LinkSimple size={14} />{/if}</span>
+              {@render rowIcon(m, isLinked)}
             </button>
           {/each}
         {/if}
@@ -118,7 +199,7 @@
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
               </div>
-              <span class="row-icon"><LinkBreak size={14} /></span>
+              {@render rowIcon(m, true)}
             </button>
           {/each}
         {/if}
@@ -128,18 +209,27 @@
             <Sparkle size={10} weight="fill" style="color:var(--accent)" />
             {t("shared.seriesLink.suggested")}
           </p>
-          {#each suggestions as { manga: m, score } (m.id)}
-            <button class="row" onclick={() => toggle(m)}>
-              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" contentType={m.contentType} />
-              <div class="info">
-                <span class="manga-title">{m.title}</span>
-                {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
-              </div>
-              <span class="sim-bar">
-                <span class="sim-fill" style="width:{Math.round(score * 100)}%"></span>
-              </span>
-              <span class="row-icon"><LinkSimple size={14} /></span>
-            </button>
+          {#each suggestions as { manga: m, score, certain } (m.id)}
+            <div class="row-wrap">
+              <button class="row" onclick={() => toggle(m)}>
+                <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" contentType={m.contentType} />
+                <div class="info">
+                  <span class="manga-title">{m.title}</span>
+                  {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
+                </div>
+                {#if certain}
+                  <span class="same-work" title={t("shared.seriesLink.sameWorkHint")}>{t("shared.seriesLink.sameWork")}</span>
+                {:else}
+                  <span class="sim-bar">
+                    <span class="sim-fill" style="width:{Math.round(score * 100)}%"></span>
+                  </span>
+                {/if}
+                {@render rowIcon(m, false)}
+              </button>
+              {#if mergeMode}
+                <button class="not-same" onclick={() => dismiss(m)} title={t("shared.seriesLink.notSameHint")}>{t("shared.seriesLink.notSame")}</button>
+              {/if}
+            </div>
           {/each}
         {/if}
 
@@ -152,6 +242,21 @@
 </div>
 
 <style>
+  .confirm-merge { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); white-space: nowrap; }
+  .row-wrap { display: flex; align-items: center; gap: var(--sp-1); }
+  .row-wrap > .row { flex: 1; min-width: 0; }
+  .same-work {
+    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
+    padding: 1px 6px; border-radius: var(--radius-full);
+    background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);
+  }
+  .not-same {
+    flex-shrink: 0; margin-right: var(--sp-3);
+    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
+    padding: 3px 8px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer;
+  }
+  .not-same:hover { color: var(--text-primary); border-color: var(--border-strong); }
   .backdrop {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.72);

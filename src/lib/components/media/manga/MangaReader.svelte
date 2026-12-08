@@ -5,7 +5,7 @@
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
-  import { fetchPages, resolveUrl, preloadImage, measureAspect, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { fetchPages, resolveUrl, preloadImage, measureAspect, getCachedAspect, measureNear, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
@@ -13,7 +13,7 @@
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { loadChapter, scheduleResumeDismiss, teardownReader } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, scheduleResumeDismiss, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
@@ -327,8 +327,8 @@
     readerState.openReader(ch, readerState.activeManga);
   }
 
-  function primedJump(page: number, commit = true) {
-    if (useBlob && commit && style !== "longstrip") {
+  function primedJump(page: number) {
+    if (useBlob && style !== "longstrip") {
       cancelQueuedFetches();
       const urls = readerState.pageUrls;
       const lo   = Math.max(0, page - 2);
@@ -347,11 +347,11 @@
 
   // Progress-bar slots are group indices in "double" style, but jumpToPage expects a
   // real page number to resolve the group from — convert before jumping.
-  function jumpSlot(slot: number, commit = true) {
+  function jumpSlot(slot: number) {
     const page = style === "double" && readerState.pageGroups[slot - 1]
       ? readerState.pageGroups[slot - 1][0]
       : slot;
-    primedJump(page, commit);
+    primedJump(page);
   }
 
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
@@ -610,27 +610,39 @@
     }
   });
 
+  // Spread measuring was queued nearest the page the chapter opened on; follow the reader as it moves.
+  $effect(() => {
+    if (style !== "double") return;
+    const urls = readerState.pageUrls;
+    const at   = readerState.pageNumber - 1;
+    untrack(() => measureNear(urls, at));
+  });
+
   $effect(() => {
     const ahead   = settingsState.settings.preloadPages ?? 3;
     const current = readerState.pageUrls[readerState.pageNumber - 1];
     const pageNum = readerState.pageNumber;
     const urls    = readerState.pageUrls;
+    // Set when the next chapter's page list arrives, so a reader already on the last pages preloads into
+    // it then rather than on the next page turn.
+    const nextReady = readerState.boundaryNextSrc;
     if (!current) return;
     const t = setTimeout(() => {
+      // The pages after this one; near the end the window runs on into the next chapter's first pages, so
+      // turning into it doesn't wait on the source, as the long strip already does.
+      const upcoming = urls.slice(pageNum, pageNum + ahead);
+      if (upcoming.length < ahead && nextReady) {
+        upcoming.push(...(getNextPrefetchUrls() ?? []).slice(0, ahead - upcoming.length));
+      }
+      const behind = urls[pageNum - 2];
       if (useBlob) {
         import("#lib/core/cache/imageCache.ts").then(({ getBlobUrl, preloadBlobUrls }) => {
           getBlobUrl(current, 999);
-          const upcoming = Array.from({ length: ahead }, (_, i) => urls[pageNum + i]).filter(Boolean) as string[];
-          const behind   = urls[pageNum - 2];
           preloadBlobUrls(upcoming, ahead);
           if (behind) preloadBlobUrls([behind], 0);
         });
       } else {
-        for (let i = 1; i <= ahead; i++) {
-          const url = urls[pageNum - 1 + i];
-          if (url) preloadImage(url, useBlob);
-        }
-        const behind = urls[pageNum - 2];
+        for (const url of upcoming) preloadImage(url, useBlob);
         if (behind) preloadImage(behind, useBlob);
       }
     }, 150);
@@ -901,7 +913,7 @@
       {barPosition}
       onGoPrev={goPrev}
       onGoNext={goNext}
-      onJumpToPage={(p, commit) => jumpSlot(p, commit)}
+      onJumpToPage={jumpSlot}
     />
   {/snippet}
 
@@ -916,13 +928,15 @@
       {barPosition}
       onGoPrev={goPrev}
       onGoNext={goNext}
-      onJumpToPage={(p, commit) => jumpSlot(p, commit)}
+      onJumpToPage={jumpSlot}
     />
   {/if}
 </div>
 
 <style>
-  .root { position: fixed; inset: 0; background: var(--bg-void); display: flex; flex-direction: column; z-index: var(--z-reader); transform: translateZ(0); will-change: transform; }
+  /* Reader controls and settings sit on the page itself, often white paper or a white manga page; see-through
+     frost took on the page's colour and washed their text out. Nearly solid here, wherever the reader is. */
+  .root { position: fixed; inset: 0; background: var(--bg-void); display: flex; flex-direction: column; z-index: var(--z-reader); transform: translateZ(0); will-change: transform; --frost-bg: color-mix(in srgb, var(--bg-surface) 94%, transparent); }
   .root.containerized { position: relative; inset: auto; flex: 1; height: 100%; z-index: 0; transform: none; will-change: auto; }
 
   .root :global(.viewer) { height: 100%; }

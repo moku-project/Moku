@@ -8,3 +8,20 @@ export function baseUrl(): string {
 }
 
 export { gql }
+
+const LIBRARY_PAGE = 500
+
+/**
+ * Every title a `library` query matches, fetched a page at a time. `query` takes `$limit` and `$offset`
+ * and asks for `hasMore`. One request with a fixed limit used to cut libraries off at 1,000 titles.
+ */
+export async function allLibraryPages<T>(query: string, variables: Record<string, unknown> = {}): Promise<T[]> {
+	const out: T[] = []
+	for (let offset = 0; ; offset += LIBRARY_PAGE) {
+		const data = await gql<{ library: { items: T[]; hasMore: boolean } }>(
+			query, { ...variables, limit: LIBRARY_PAGE, offset }, baseUrl(),
+		)
+		out.push(...data.library.items)
+		if (!data.library.hasMore || data.library.items.length === 0) return out
+	}
+}

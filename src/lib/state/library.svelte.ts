@@ -362,7 +362,7 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
     sourceEntryId:  entry.externalId,
     mediaId:        entry.id,
     libraryEntryId: entry.id,
-    prefsKey:       entry.extensionId ? `${entry.extensionId}:${entry.externalId}` : entry.id,
+    prefsKey:       entry.id,
     metadata:       entry.metadata ?? null,
     trackLinks:     entry.trackLinks ?? [],
   } as Manga;
@@ -403,6 +403,7 @@ export async function loadLibrary(force = false) {
         tsunagu.folders(),
       ]);
       if (seq !== loadSeq) return;
+      rekeySeriesPrefs(entries);
       const items = entries.map(mapEntryToManga);
 
       const seen = new Set(items.map(m => m.id));
@@ -436,3 +437,23 @@ export async function loadLibrary(force = false) {
 
 export const loadFolders = (force = true) => loadLibrary(force);
 
+
+/**
+ * Per-title settings (reader options, custom cover, preferred video source) used to be keyed by the
+ * title's source, `extension:externalId`, which changes when a title switches source. They are keyed
+ * by the title's id now; this moves settings saved under the old key onto it, once per title.
+ */
+function rekeySeriesPrefs(entries: LibraryEntry[]) {
+  const prefs = settingsState.settings.mangaPrefs;
+  if (!prefs) return;
+  let next: typeof prefs | null = null;
+  for (const e of entries) {
+    if (!e.extensionId) continue;
+    const legacy = `${e.extensionId}:${e.externalId}`;
+    if (!(legacy in prefs) || legacy === e.id) continue;
+    next ??= { ...prefs };
+    if (!(e.id in next)) next[e.id] = next[legacy];
+    delete next[legacy];
+  }
+  if (next) updateSettings({ mangaPrefs: next });
+}

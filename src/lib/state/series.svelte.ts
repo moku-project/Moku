@@ -33,13 +33,19 @@ export function seriesHref(m: {
 
 type SeriesIds = Pick<Manga, 'id' | 'prefsKey' | 'extensionId' | 'sourceEntryId' | 'mediaId' | 'libraryEntryId'>
 
-/** extension:externalId, or the media id for local series. */
+/**
+ * The key a title's settings are stored under: its media id, which stays the same when the title
+ * switches source. A browsed entry not resolved to a title yet falls back to extension:externalId.
+ */
 export function seriesKey(m: SeriesIds | null | undefined): string {
   if (!m) return ''
-  return m.prefsKey
+  return m.mediaId ?? m.libraryEntryId
+    ?? (m.prefsKey && /^\d+$/.test(m.prefsKey) ? m.prefsKey : null)
+    ?? (/^\d+$/.test(m.id) ? m.id : null)
+    ?? m.prefsKey
     ?? (m.id.includes(':') ? m.id : null)
     ?? (m.extensionId && m.sourceEntryId ? `${m.extensionId}:${m.sourceEntryId}` : null)
-    ?? m.mediaId ?? m.libraryEntryId ?? m.id
+    ?? m.id
 }
 
 export function seriesAliases(m: SeriesIds | null | undefined): string[] {

@@ -91,7 +91,7 @@
   .msp-sub {
     flex: 1; min-width: 0; text-align: right;
     font-family: var(--font-ui); font-size: var(--text-xs);
-    color: var(--text-faint); letter-spacing: var(--tracking-wide);
+    color: var(--text-muted); letter-spacing: var(--tracking-wide);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .msp-close {
@@ -114,7 +114,7 @@
   :global(.msp-label) {
     font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wider); text-transform: uppercase;
-    color: var(--text-faint); margin: 0;
+    color: var(--text-muted); margin: 0;
   }
   :global(.msp-row) {
     display: flex; align-items: center; justify-content: space-between;
@@ -125,13 +125,13 @@
   }
   :global(.msp-readout) {
     font-family: var(--font-ui); font-size: var(--text-2xs);
-    color: var(--text-faint); letter-spacing: var(--tracking-wide);
+    color: var(--text-muted); letter-spacing: var(--tracking-wide);
     font-variant-numeric: tabular-nums;
   }
   :global(.msp-hr) { height: 1px; background: var(--frost-border); margin: 2px 0; }
   :global(.msp-badge) {
     font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
-    text-transform: uppercase; color: var(--text-faint);
+    text-transform: uppercase; color: var(--text-muted);
     border: 1px solid var(--frost-border); border-radius: 3px;
     padding: 1px 4px; margin-left: 6px; vertical-align: middle;
   }
@@ -157,7 +157,7 @@
     min-width: 0;
     padding: 9px 4px; border-radius: var(--radius-md);
     border: 1px solid var(--frost-border); background: none;
-    color: var(--text-faint); cursor: pointer;
+    color: var(--text-muted); cursor: pointer;
     transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
   }
   :global(.msp-tile:hover) { color: var(--text-secondary); border-color: var(--border-base); }

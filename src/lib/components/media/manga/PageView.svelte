@@ -19,7 +19,6 @@
   import { spreadLayout, buildPageGroups, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
-  import { withServerAuth } from "#lib/core/net/serverFetch.ts";
   import { t }              from "#lib/i18n/index.svelte.ts";
 
   export interface StripChapter {
@@ -204,17 +203,6 @@
       }).catch(fail);
     }
     return () => { cancelled = true; };
-  });
-
-  $effect(() => {
-    if (style === "longstrip" || !currentSrc) return;
-    const n    = readerState.pageNumber;
-    const urls = readerState.pageUrls;
-    for (const url of [urls[n], urls[n - 2]]) {
-      if (!url) continue;
-      const img = new Image();
-      img.src = withServerAuth(url);
-    }
   });
 
   $effect(() => {

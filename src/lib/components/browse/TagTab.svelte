@@ -4,6 +4,7 @@
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/util.ts";
   import { runConcurrent, filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { getCachedFilterOptions, getTagSearchRoute, type FilterOptionsResult } from "#lib/components/browse/lib/filterOptionsCache.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
@@ -39,25 +40,22 @@
   const tag_hasActiveFilters = $derived(tag_activeTags.length > 0 || tag_activeStatuses.length > 0);
 
   let tag_fanOut:      Manga[] = $state([]);
+  let tag_filterErrors: string[] = $state([]);
   let tag_loading              = $state(false);
   let tag_loadingMore          = $state(false);
   let tag_page                 = $state(1);
   let tag_hasMore              = $state(false);
   let tag_abort: AbortController | null = null;
 
-  const filterNodeCache = new Map<string, FilterNode[] | null>();
+  const filterNodeCache = new Map<string, FilterNode[]>();
 
-  async function getFilterNodes(sourceId: string, signal: AbortSignal): Promise<FilterNode[] | null> {
-    if (filterNodeCache.has(sourceId)) return filterNodeCache.get(sourceId) ?? null;
-    try {
-      const nodes = await tsunagu.filterOptions(sourceId);
-      if (signal.aborted) return null;
-      filterNodeCache.set(sourceId, nodes);
-      return nodes;
-    } catch {
-      filterNodeCache.set(sourceId, null);
-      return null;
-    }
+  async function getFilterNodes(sourceId: string, signal: AbortSignal): Promise<FilterOptionsResult<FilterNode[]> | null> {
+    const result = await getCachedFilterOptions(
+      filterNodeCache,
+      sourceId,
+      () => tsunagu.filterOptions(sourceId),
+    );
+    return signal.aborted ? null : result;
   }
 
   $effect(() => {
@@ -71,13 +69,13 @@
   async function runTagSearch(tags: string[], mode: TagMode, statuses: string[], startPage: number, append: boolean) {
     tag_abort?.abort();
     if (tags.length === 0 && statuses.length === 0) {
-      tag_fanOut = []; tag_loading = false; tag_hasMore = false; tag_page = 1;
+      tag_fanOut = []; tag_filterErrors = []; tag_loading = false; tag_hasMore = false; tag_page = 1;
       return;
     }
     const ctrl = new AbortController();
     tag_abort = ctrl;
     if (append) tag_loadingMore = true;
-    else { tag_fanOut = []; tag_loading = true; tag_page = 1; }
+    else { tag_fanOut = []; tag_filterErrors = []; tag_loading = true; tag_page = 1; }
 
     const srcs = allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings));
     const seenIds    = new Set(tag_fanOut.map((m) => m.id));
@@ -85,17 +83,30 @@
     let anySourceHasMore = false;
 
     await runConcurrent(srcs, async (src) => {
-      const nodes = tags.length > 0 ? await getFilterNodes(src.id, ctrl.signal) : null;
-      if (ctrl.signal.aborted) return;
-      const built = nodes ? buildGenreFilterInputs(nodes, tags) : { inputs: [], matched: 0 };
+      const filterOptions: FilterOptionsResult<FilterNode[]> | null = tags.length > 0
+        ? await getFilterNodes(src.id, ctrl.signal)
+        : { kind: "loaded", options: [] };
+      if (ctrl.signal.aborted || !filterOptions) return;
+      const built = filterOptions.kind === "loaded"
+        ? buildGenreFilterInputs(filterOptions.options, tags)
+        : { inputs: [], matched: 0 };
+      const searchRoute = tags.length === 0
+        ? "popular"
+        : getTagSearchRoute(filterOptions, built.matched > 0);
+
+      if (searchRoute === "skip") {
+        const message = t("browse.tag.filterOptionsFailed", { source: src.displayName });
+        if (!tag_filterErrors.includes(message)) tag_filterErrors = [...tag_filterErrors, message];
+        return;
+      }
 
       for (let p = startPage; p < startPage + PAGES_PER_PASS; p++) {
         if (ctrl.signal.aborted) return;
         let result;
         try {
-          if (tags.length > 0 && built.matched > 0) {
+          if (searchRoute === "source-filter") {
             result = await tsunagu.search(src.id, "", p, built.inputs, ctrl.signal);
-          } else if (tags.length > 0) {
+          } else if (searchRoute === "keyword") {
             result = await tsunagu.search(src.id, tags[0], p, undefined, ctrl.signal);
           } else {
             result = await tsunagu.popularManga(src.id, p, ctrl.signal);
@@ -256,6 +267,10 @@
         </div>
       </div>
 
+      {#if tag_filterErrors.length > 0}
+        <p class="tagFilterError" role="alert">{tag_filterErrors.join(" ")}</p>
+      {/if}
+
       <div class="splitContentHeader">
         <span class="splitContentTitle">
           {#if tag_activeStatuses.length > 0 && tag_activeTags.length === 0}
@@ -345,6 +360,7 @@
   .splitContentTitle    { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: var(--tracking-tight); }
   .splitResultCount     { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); flex-shrink: 0; }
   .tagActiveBar         { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; flex-wrap: wrap; }
+  .tagFilterError       { margin: 0; padding: var(--sp-2) var(--sp-4); color: var(--color-error); font-size: var(--text-xs); border-bottom: 1px solid var(--border-dim); }
   .tagPillRow           { display: flex; flex-wrap: wrap; gap: var(--sp-1); flex: 1; min-width: 0; }
   .tagPill              { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; background: var(--accent-muted); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); }
   .tagPillStatus        { background: color-mix(in srgb, var(--color-info, #4a90d9) 12%, transparent); border-color: color-mix(in srgb, var(--color-info, #4a90d9) 30%, transparent); color: var(--color-info, #4a90d9); }

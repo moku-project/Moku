@@ -1821,6 +1821,7 @@
       "clearAll": "Clear all",
       "resultCount": "{{shown}} results",
       "caching": "· caching…",
+      "filterOptionsFailed": "Could not load filters for {{source}}; results from it were skipped. Change a filter to retry.",
       "noResultsHintAnd": "Try OR mode or fewer tags.",
       "noResultsHint": "Try a different genre or status."
     },

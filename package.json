@@ -14,6 +14,7 @@
     "check": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsgo --tsconfig ./tsconfig.json --watch",
     "check:i18n": "node scripts/check-i18n.mjs",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
     "build:static": "cross-env MOKU_TARGET=static vite build",
     "build:node": "MOKU_TARGET=node vite build",
     "tauri:dev": "tauri dev --config src-tauri/tauri.dev.conf.json",

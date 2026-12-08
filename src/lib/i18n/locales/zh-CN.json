@@ -80,6 +80,7 @@
 			"emptyHint": "选择状态或类型以查找匹配的漫画。",
 			"emptyTitle": "按标签浏览",
 			"filterPlaceholder": "筛选类型…",
+			"filterOptionsFailed": "无法加载 {{source}} 的筛选项；已跳过该来源的结果。更改筛选条件可重试。",
 			"genre": "类型",
 			"matchAll": "匹配全部标签",
 			"matchAny": "匹配任意标签",

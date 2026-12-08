@@ -6,6 +6,7 @@ import {
 import { t } from "#lib/i18n/index.svelte.ts";
 import { flushSettings } from "#lib/state/settings.svelte.ts";
 import { platformService } from "#lib/platform-service/index.ts";
+import { showExitCountdown } from "#lib/core/ui/exitCountdown.ts";
 
 // History, stats and resume points live on the server and are backed up with it, so only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {
@@ -49,7 +50,7 @@ export async function importAppData(): Promise<boolean> {
 
   // The desktop app closes so it starts fresh with the restored files; a page just reloads.
   if (platformService.isSupported("native-window")) {
-    await showExitModal();
+    await showExitCountdown(t("backup.importCompleteTitle"), t("backup.importCompleteBody"));
     await platformService.exitApp();
   } else {
     await platformService.restartApp();
@@ -64,69 +65,6 @@ export async function autoBackupAppData(): Promise<void> {
   } catch (e) {
     console.warn("[moku] auto-backup failed:", e);
   }
-}
-
-function showExitModal(): Promise<void> {
-  return new Promise(resolve => {
-    const backdrop = document.createElement("div");
-    backdrop.className = "s-backdrop";
-    backdrop.style.cssText = "z-index:99999";
-
-    const modal = document.createElement("div");
-    modal.style.cssText = [
-      "background:var(--bg-surface)",
-      "border:1px solid var(--border-base)",
-      "border-radius:var(--radius-2xl)",
-      "box-shadow:0 0 0 1px rgba(255,255,255,0.04) inset,0 24px 80px rgba(0,0,0,0.7),0 8px 24px rgba(0,0,0,0.4)",
-      "width:min(400px,calc(100vw - 40px))",
-      "display:flex",
-      "flex-direction:column",
-      "overflow:hidden",
-      "animation:s-scale-in 0.2s cubic-bezier(0.16,1,0.3,1) both",
-    ].join(";");
-
-    const header = document.createElement("div");
-    header.style.cssText = "padding:var(--sp-4) var(--sp-5) var(--sp-3);border-bottom:1px solid var(--border-dim)";
-
-    const title = document.createElement("p");
-    title.style.cssText = "margin:0;font-size:var(--text-sm);font-weight:var(--weight-medium);color:var(--text-primary);letter-spacing:0.01em";
-    title.textContent = t("backup.importCompleteTitle");
-    header.appendChild(title);
-
-    const body = document.createElement("div");
-    body.style.cssText = "padding:var(--sp-4) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-2)";
-
-    const sub = document.createElement("p");
-    sub.style.cssText = "margin:0;font-family:var(--font-ui);font-size:var(--text-xs);color:var(--text-faint);letter-spacing:var(--tracking-wide);line-height:var(--leading-snug)";
-    sub.textContent = t("backup.importCompleteBody");
-
-    const counter = document.createElement("p");
-    counter.style.cssText = "margin:0;font-family:var(--font-ui);font-size:var(--text-xs);color:var(--text-faint);letter-spacing:var(--tracking-wide)";
-    counter.textContent = t("backup.closingIn", { count: 3 });
-
-    body.append(sub, counter);
-
-    const footer = document.createElement("div");
-    footer.style.cssText = "padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--border-dim);display:flex;justify-content:flex-end";
-
-    const btn = document.createElement("button");
-    btn.className = "s-btn s-btn-danger";
-    btn.textContent = t("backup.closeNow");
-
-    footer.appendChild(btn);
-    modal.append(header, body, footer);
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-
-    let secs = 3;
-    const tick = setInterval(() => {
-      secs--;
-      counter.textContent = secs > 0 ? t("backup.closingIn", { count: secs }) : t("backup.closing");
-      if (secs <= 0) { clearInterval(tick); backdrop.remove(); resolve(); }
-    }, 1000);
-
-    btn.addEventListener("click", () => { clearInterval(tick); backdrop.remove(); resolve(); });
-  });
 }
 
 function crc32(data: Uint8Array): number {

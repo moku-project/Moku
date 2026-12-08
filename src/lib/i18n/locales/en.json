@@ -40,7 +40,11 @@
     "all": "All",
     "default": "Default",
     "unknown": "Unknown",
-    "error": "Error"
+    "error": "Error",
+    "closingIn_one": "Closing in {{count}}…",
+    "closingIn_other": "Closing in {{count}}…",
+    "closeNow": "Close now",
+    "closing": "Closing…"
   },
   "nav": {
     "home": "Home",
@@ -786,10 +790,6 @@
       "resetSettingsDesc": "Restores all app settings to their defaults. Does not affect library data.",
       "exitTitle": "Reset complete",
       "exitBody": "Moku will close so you can relaunch with the reset applied.",
-      "closingIn_one": "Closing in {{count}}…",
-      "closingIn_other": "Closing in {{count}}…",
-      "closeNow": "Close now",
-      "closing": "Closing…",
       "rescannedToast": "Local library rescanned",
       "localTitleCount_one": "{{count}} local title",
       "localTitleCount_other": "{{count}} local titles",
@@ -966,11 +966,7 @@
   "backup": {
     "missingFile": "Backup is missing {{name}}",
     "importCompleteTitle": "Import complete",
-    "importCompleteBody": "Your settings have been restored. Moku will close so you can relaunch with the imported data.",
-    "closingIn_one": "Closing in {{count}}…",
-    "closingIn_other": "Closing in {{count}}…",
-    "closeNow": "Close now",
-    "closing": "Closing…"
+    "importCompleteBody": "Your settings have been restored. Moku will close so you can relaunch with the imported data."
   },
   "trackerImport": {
     "epAbbr": "ep.",

@@ -1,9 +1,5 @@
 {
 	"backup": {
-		"closeNow": "立即关闭",
-		"closing": "正在关闭…",
-		"closingIn_one": "{{count}} 秒后关闭…",
-		"closingIn_other": "{{count}} 秒后关闭…",
 		"importCompleteBody": "设置已恢复。Moku 将关闭，请重新启动以加载导入的数据。",
 		"importCompleteTitle": "导入完成",
 		"missingFile": "备份缺少 {{name}}"
@@ -163,6 +159,10 @@
 		"cancel": "取消",
 		"clear": "清除",
 		"close": "关闭",
+		"closeNow": "立即关闭",
+		"closing": "正在关闭…",
+		"closingIn_one": "{{count}} 秒后关闭…",
+		"closingIn_other": "{{count}} 秒后关闭…",
 		"confirm": "确认",
 		"continue": "继续",
 		"copied": "已复制",
@@ -1806,10 +1806,6 @@
 			"clearCachesTitle": "清理缓存",
 			"clearFailedToast": "清理失败",
 			"clearedToast": "已清理",
-			"closeNow": "立即关闭",
-			"closing": "正在关闭…",
-			"closingIn_one": "{{count}} 秒后关闭…",
-			"closingIn_other": "{{count}} 秒后关闭…",
 			"convert": "转换",
 			"convertExisting": "转换已下载内容",
 			"convertExistingDesc": "将已下载的所有内容重新打包为上述格式。",

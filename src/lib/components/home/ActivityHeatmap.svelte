@@ -6,21 +6,77 @@
     dailyReadCounts: Record<string, number>
   } = $props()
 
-  function intensity(count: number): 0 | 1 | 2 | 3 | 4 {
-    if (count === 0) return 0
-    if (count === 1) return 1
-    if (count <= 3)  return 2
-    if (count <= 6)  return 3
-    return 4
+  const OUTLIER_K = 3
+  /** Absolute floor for outlier detection — only truly extreme days (e.g. library imports) count. */
+  const OUTLIER_ABSOLUTE_MIN = 300
+
+  function percentile(sorted: number[], p: number): number {
+    const n = sorted.length
+    if (n === 0) return 0
+    if (n === 1) return sorted[0]
+    const rank = p * (n - 1)
+    const lower = Math.floor(rank)
+    const upper = Math.min(lower + 1, n - 1)
+    const frac = rank - lower
+    return sorted[lower] + (sorted[upper] - sorted[lower]) * frac
+  }
+
+  function computeStats(counts: number[]) {
+    if (counts.length === 0) return null
+    const sorted = [...counts].sort((a, b) => a - b)
+    const median = percentile(sorted, 0.5)
+    const q1 = percentile(sorted, 0.25)
+    const q3 = percentile(sorted, 0.75)
+    const iqr = q3 - q1
+    const outlierThreshold = Math.max(OUTLIER_ABSOLUTE_MIN, median + OUTLIER_K * iqr)
+    return { median, q1, q3, iqr, outlierThreshold }
+  }
+
+  const nonZeroCounts = $derived(Object.values(dailyReadCounts).filter((c): c is number => c > 0))
+  const stats = $derived(computeStats(nonZeroCounts))
+
+  /** Highest count among non-outlier days; tops out the normal intensity scale. */
+  const normalMax = $derived((() => {
+    if (!stats) return 1
+    const { outlierThreshold } = stats
+    let max = 1
+    for (const c of nonZeroCounts) {
+      if (c <= outlierThreshold && c > max) max = c
+    }
+    return max
+  })())
+
+  /** Chapter-count boundaries where each intensity level kicks in, for the legend tooltip. */
+  const levelBoundaries = $derived((() => {
+    if (!stats || normalMax <= 1) return [0, 1, 2, 3, 4, 5, 6]
+    const n = normalMax
+    const b2 = Math.ceil(n ** (1 / 5))
+    const b3 = Math.ceil(n ** (2 / 5))
+    const b4 = Math.ceil(n ** (3 / 5))
+    const b5 = Math.ceil(n ** (4 / 5))
+    return [0, 1, Math.max(2, b2), Math.max(3, b3), Math.max(4, b4), Math.max(5, b5), n]
+  })())
+
+  type IntensityLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6
+  interface CellIntensity { level: IntensityLevel; outlier: boolean }
+
+  function intensity(count: number): CellIntensity {
+    if (count === 0) return { level: 0, outlier: false }
+    if (!stats) return { level: 1, outlier: false }
+    if (count > stats.outlierThreshold) return { level: 6, outlier: true }
+    if (normalMax <= 1) return { level: 1, outlier: false }
+    const level = 1 + Math.floor(5 * Math.log(count) / Math.log(normalMax))
+    return { level: Math.min(6, Math.max(1, level)) as IntensityLevel, outlier: false }
   }
 
   let tipEl: HTMLDivElement | null = null
 
-  function showTip(e: MouseEvent | FocusEvent, cell: { dateStr: string; count: number }) {
+  function showTip(e: MouseEvent | FocusEvent, cell: { dateStr: string; count: number; outlier: boolean }) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    const label = cell.count === 0
+    const base = cell.count === 0
       ? t('home.heatmap.tipNothing', { date: fmtDate(cell.dateStr) })
       : t('home.heatmap.tipCount', { count: cell.count, date: fmtDate(cell.dateStr) })
+    const label = cell.outlier ? `${base} — ${t('home.heatmap.tipOutlier')}` : base
     if (!tipEl) {
       tipEl = document.createElement('div')
       tipEl.className = 'moku-heatmap-tip'
@@ -35,6 +91,29 @@
 
   function hideTip() {
     if (tipEl) tipEl.style.display = 'none'
+  }
+
+  function showLegendTip(e: MouseEvent | FocusEvent, lvl: number) {
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const bounds = levelBoundaries
+    const lo = bounds[lvl]
+    const hi = lvl === 6 ? Infinity : bounds[lvl + 1]
+    const label =
+      lvl === 0
+        ? t('home.heatmap.legendNone')
+        : hi === Infinity
+          ? t('home.heatmap.legendOutlier', { min: lo })
+          : t('home.heatmap.legendRange', { min: lo, max: hi })
+    if (!tipEl) {
+      tipEl = document.createElement('div')
+      tipEl.className = 'moku-heatmap-tip'
+      document.body.appendChild(tipEl)
+    }
+    tipEl.textContent = label
+    const zoom = parseFloat(document.documentElement.style.zoom) || 1
+    tipEl.style.left = `${(rect.left + rect.width / 2) / zoom}px`
+    tipEl.style.top  = `${(rect.top - 6) / zoom}px`
+    tipEl.style.display = 'block'
   }
 
   $effect(() => () => { tipEl?.remove(); tipEl = null })
@@ -78,14 +157,16 @@
     const weekEnd  = new Date(today)
     weekEnd.setDate(weekEnd.getDate() + (6 - endDow))
 
-    const weeks: { dateStr: string; count: number; isToday: boolean; isFuture: boolean }[][] = []
+    const weeks: { dateStr: string; count: number; level: IntensityLevel; outlier: boolean; isToday: boolean; isFuture: boolean }[][] = []
     for (let wi = numWeeks - 1; wi >= 0; wi--) {
       const week: typeof weeks[0] = []
       for (let di = 0; di < 7; di++) {
         const d = new Date(weekEnd)
         d.setDate(d.getDate() - wi * 7 - (6 - di))
         const dateStr = localDateStr(d)
-        week.push({ dateStr, count: dailyReadCounts[dateStr] ?? 0, isToday: dateStr === todayStr, isFuture: d > today })
+        const count = dailyReadCounts[dateStr] ?? 0
+        const { level, outlier } = intensity(count)
+        week.push({ dateStr, count, level, outlier, isToday: dateStr === todayStr, isFuture: d > today })
       }
       weeks.push(week)
     }
@@ -132,7 +213,8 @@
         <div class="week-col">
           {#each week as cell}
             <button
-              class="cell intensity-{intensity(cell.count)}"
+              class="cell intensity-{cell.level}"
+              class:cell-outlier={cell.outlier}
               class:cell-today={cell.isToday}
               class:cell-future={cell.isFuture}
               onmouseover={(e) => showTip(e, cell)}
@@ -149,8 +231,17 @@
 
   <div class="legend">
     <span class="legend-label">{t('home.heatmap.less')}</span>
-    {#each [0, 1, 2, 3, 4] as lvl}
-      <div class="legend-cell intensity-{lvl}"></div>
+    {#each [0, 1, 2, 3, 4, 5, 6] as lvl}
+      <div
+        class="legend-cell intensity-{lvl}"
+        role="button"
+        tabindex="0"
+        aria-label={t('home.heatmap.legendLabel', { level: lvl })}
+        onmouseover={(e) => showLegendTip(e, lvl)}
+        onmouseleave={hideTip}
+        onfocus={(e) => showLegendTip(e, lvl)}
+        onblur={hideTip}
+      ></div>
     {/each}
     <span class="legend-label">{t('home.heatmap.more')}</span>
   </div>
@@ -200,6 +291,14 @@
   .intensity-2 { background: var(--accent-dim);    border: 1px solid var(--accent);     opacity: 0.7; }
   .intensity-3 { background: var(--accent);        border: 1px solid var(--accent-bright); opacity: 0.85; }
   .intensity-4 { background: var(--accent-bright); border: 1px solid var(--accent-fg); }
+  .intensity-5 { background: var(--accent-fg);     border: 1px solid var(--text-primary); opacity: 0.9; }
+  .intensity-6 { background: var(--text-primary);  border: 1px solid var(--text-primary); }
+
+  .cell-outlier {
+    background: var(--accent-fg);
+    border: 1px solid var(--accent-bright);
+    background-image: repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.25) 2px, rgba(0,0,0,0.25) 4px);
+  }
 
   .cell-today  { outline: 1.5px solid var(--accent-fg); outline-offset: 1px; }
   .cell-future { opacity: 0.2; cursor: default; pointer-events: none; }

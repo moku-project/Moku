@@ -6,14 +6,15 @@
   import LibraryFilters from "./LibraryFilters.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import type { Folder as FolderType } from "#lib/server-adapters/types.ts";
-  import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
+  import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
 
   interface Props {
     tab:              string;
     tabSortMode:      LibrarySortOption;
     tabSortDir:       LibrarySortDir;
-    tabStatus:        LibraryStatusFilter;
-    tabFilters:       Partial<Record<LibraryContentFilter, boolean>>;
+    tabStatus:           LibraryStatusFilter;
+    tabTrackerStatus:    LibraryTrackerStatusFilter;
+    tabFilters:          Partial<Record<LibraryContentFilter, boolean>>;
     hasActiveFilters: boolean;
     anims?:           boolean;
     visibleFolders:   FolderType[];
@@ -33,9 +34,10 @@
     onTabChange:         (f: string) => void;
     onSortChange:        (mode: LibrarySortOption) => void;
     onSortDirToggle:     () => void;
-    onStatusChange:      (s: LibraryStatusFilter) => void;
-    onFilterToggle:      (f: LibraryContentFilter) => void;
-    onFiltersClear:      () => void;
+    onStatusChange:         (s: LibraryStatusFilter) => void;
+    onTrackerStatusChange:  (s: LibraryTrackerStatusFilter) => void;
+    onFilterToggle:         (f: LibraryContentFilter) => void;
+    onFiltersClear:         () => void;
     onSortPanelToggle:   () => void;
     onFilterPanelToggle: () => void;
     onViewModeChange:    (mode: LibraryViewMode) => void;
@@ -46,13 +48,13 @@
   }
 
   let {
-    tab, tabSortMode, tabSortDir, tabStatus, tabFilters, hasActiveFilters,
+    tab, tabSortMode, tabSortDir,     tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
     anims = false, visibleFolders, visibleTabIds, completedFolderId,
     counts, search, viewMode,
     activeDragKind, dragInsertIdx, dragTabId, dragOverTabId, sortPanelOpen, filterPanelOpen,
     tabsEl = $bindable(),
     onSearchChange, onTabChange, onSortChange, onSortDirToggle, onStatusChange,
-    onFilterToggle, onFiltersClear, onSortPanelToggle, onFilterPanelToggle,
+    onTrackerStatusChange, onFilterToggle, onFiltersClear, onSortPanelToggle, onFilterPanelToggle,
     onViewModeChange, refreshingLibrary, onRefreshLibrary,
     onTabPointerDown, onTabContextMenu,
   }: Props = $props();
@@ -211,11 +213,13 @@
 
     <LibraryFilters
       status={tabStatus}
+      trackerStatus={tabTrackerStatus}
       filters={tabFilters}
       hasActive={hasActiveFilters}
       open={filterPanelOpen}
       onToggle={onFilterPanelToggle}
       {onStatusChange}
+      {onTrackerStatusChange}
       {onFilterToggle}
       onClear={onFiltersClear}
     />

@@ -492,6 +492,7 @@
 			"statusHiatus": "休刊",
 			"statusOngoing": "连载中",
 			"statusPublishingFinished": "连载结束",
+			"trackerStatus": "追踪状态",
 			"unread": "未读"
 		},
 		"grid": {

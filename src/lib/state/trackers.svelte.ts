@@ -2,6 +2,15 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import type { ContentType, Tracker } from "#lib/server-adapters/types.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 
+export const DEFAULT_TRACKER_STATUSES: { value: number; label: string }[] = [
+  { value: 1, label: t("notices.trackStatus.reading") },
+  { value: 2, label: t("notices.trackStatus.planToRead") },
+  { value: 3, label: t("notices.trackStatus.completed") },
+  { value: 4, label: t("notices.trackStatus.onHold") },
+  { value: 5, label: t("notices.trackStatus.dropped") },
+  { value: 6, label: t("notices.trackStatus.rereading") },
+];
+
 export const TRACK_STATUSES: { value: number; label: string }[] = [
   { value: 1, get label() { return t("notices.trackStatus.reading"); } },
   { value: 2, get label() { return t("notices.trackStatus.planToRead"); } },

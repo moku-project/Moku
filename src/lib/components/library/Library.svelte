@@ -424,6 +424,7 @@
       tabSortMode={libraryState.tabSort[libraryState.tab]?.mode ?? 'az'}
       tabSortDir={libraryState.tabSort[libraryState.tab]?.dir ?? 'asc'}
       tabStatus={libraryState.tabStatus[libraryState.tab] ?? 'ALL'}
+      tabTrackerStatus={libraryState.tabTrackerStatus[libraryState.tab] ?? 'ALL'}
       tabFilters={libraryState.tabFilters[libraryState.tab] ?? {}}
       hasActiveFilters={libraryState.hasActiveFilters}
       visibleFolders={libraryState.visibleFolders}
@@ -445,6 +446,7 @@
       onSortDirToggle={() => libraryState.toggleTabSortDir(libraryState.tab)}
       onSortPanelToggle={() => sortPanelOpen = !sortPanelOpen}
       onStatusChange={(s) => libraryState.setTabStatus(libraryState.tab, s)}
+      onTrackerStatusChange={(s) => libraryState.setTabTrackerStatus(libraryState.tab, s)}
       onFilterToggle={(f) => libraryState.toggleTabFilter(libraryState.tab, f)}
       onFiltersClear={() => libraryState.clearTabFilters(libraryState.tab)}
       onFilterPanelToggle={() => filterPanelOpen = !filterPanelOpen}

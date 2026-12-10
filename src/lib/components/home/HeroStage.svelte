@@ -71,6 +71,23 @@
       : new Date(v as string)
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
   }
+
+  function dynamicDescriptionClamp(node: HTMLElement) {
+    const observer = new ResizeObserver(([entry]) => {
+      const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight)
+      if (!Number.isFinite(lineHeight) || lineHeight <= 0) return
+
+      const lines = Math.max(1, Math.floor(entry.contentRect.height / lineHeight))
+      node.style.setProperty('--hero-desc-lines', String(lines))
+    })
+    observer.observe(node)
+
+    return {
+      destroy() {
+        observer.disconnect()
+      },
+    }
+  }
 </script>
 
 <div class="hero-stage">
@@ -143,7 +160,7 @@
       {/if}
 
       {#if heroManga?.description}
-        <div class="hero-desc md" use:externalLinks>{@html renderMarkdown(heroManga.description)}</div>
+        <div class="hero-desc md" use:externalLinks use:dynamicDescriptionClamp>{@html renderMarkdown(heroManga.description)}</div>
       {/if}
 
       <div class="hero-actions">
@@ -346,7 +363,8 @@
   .hero-prog-time { margin-left: auto; color: rgba(255,255,255,0.3); }
   .hero-desc {
     font-size: var(--text-xs); color: rgba(255,255,255,0.38); line-height: 1.6;
-    display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-shrink: 0;
+    display: -webkit-box; -webkit-line-clamp: var(--hero-desc-lines, 3); line-clamp: var(--hero-desc-lines, 3); -webkit-box-orient: vertical; overflow: hidden;
+    flex: 1 1 0; min-height: 0;
   }
   .hero-empty-title { font-size: var(--text-base); font-weight: var(--weight-medium); color: rgba(255,255,255,0.48); flex-shrink: 0; }
   .hero-empty-sub {

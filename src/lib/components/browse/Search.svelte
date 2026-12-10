@@ -8,6 +8,7 @@
   import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
+  import { normalizeTitle }     from "#lib/core/util.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
@@ -122,10 +123,10 @@
     for (const m of incoming) {
       if (shouldHideNsfw(m as any, settingsState.settings)) continue;
       if (popular_seenIds.has(m.id)) continue;
-      const norm = m.title.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim();
-      if (popular_seenTitles.has(norm)) continue;
+      const key = normalizeTitle(m.title);
+      if (key && popular_seenTitles.has(key)) continue;
       popular_seenIds.add(m.id);
-      popular_seenTitles.add(norm);
+      if (key) popular_seenTitles.add(key);
       toAdd.push(m);
     }
     if (!toAdd.length) return;

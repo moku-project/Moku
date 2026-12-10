@@ -96,18 +96,15 @@ export function shouldHideNsfw(
   return genreMatchesBlocklist(manga.genre ?? [], blockedTagsForSettings(settings));
 }
 
+// The key two sources' names for the same title share. It's empty when the name has no letters or
+// digits, which says nothing about the title, so callers never match on an empty key.
 export function normalizeTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\(official\)|\(web comic\)|\(webtoon\)|\(manhwa\)|\(manhua\)/gi, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/^(the|a|an)\s+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return norm(title.replace(/\((official|web comic|webtoon|manhwa|manhua)\)/gi, "")).replace(/^(the|a|an) /, "");
 }
 
+// Folds text for comparing: case, width and punctuation don't count, in any script.
 function norm(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]/g, " ").replace(/\s+/g, " ").trim();
+  return s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 }
 
 function descFingerprint(desc: string | null | undefined): string | null {
@@ -145,7 +142,7 @@ export function dedupeMangaByTitle<T extends {
     const linkedIdx   = linkedIds.map(lid => byId.get(lid)).find(i => i !== undefined);
     const existingIdx =
       linkedIdx ??
-      byTitle.get(tk) ??
+      (tk ? byTitle.get(tk) : undefined) ??
       (dk ? byDesc.get(dk)       : undefined) ??
       (ak ? byAuthorDesc.get(ak) : undefined);
 
@@ -157,7 +154,7 @@ export function dedupeMangaByTitle<T extends {
 
       if (mBetter) {
         out[existingIdx] = m;
-        byTitle.set(tk, existingIdx);
+        if (tk) byTitle.set(tk, existingIdx);
         byId.set(m.id, existingIdx);
         if (dk) byDesc.set(dk, existingIdx);
         if (ak) byAuthorDesc.set(ak, existingIdx);
@@ -167,7 +164,7 @@ export function dedupeMangaByTitle<T extends {
 
     const idx = out.length;
     out.push(m);
-    byTitle.set(tk, idx);
+    if (tk) byTitle.set(tk, idx);
     byId.set(m.id, idx);
     if (dk) byDesc.set(dk, idx);
     if (ak) byAuthorDesc.set(ak, idx);

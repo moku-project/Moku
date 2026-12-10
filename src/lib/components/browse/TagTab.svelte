@@ -45,19 +45,15 @@
   let tag_hasMore              = $state(false);
   let tag_abort: AbortController | null = null;
 
-  const filterNodeCache = new Map<string, FilterNode[] | null>();
+  const filterNodeCache = new Map<string, FilterNode[]>();
 
-  async function getFilterNodes(sourceId: string, signal: AbortSignal): Promise<FilterNode[] | null> {
-    if (filterNodeCache.has(sourceId)) return filterNodeCache.get(sourceId) ?? null;
-    try {
-      const nodes = await tsunagu.filterOptions(sourceId);
-      if (signal.aborted) return null;
-      filterNodeCache.set(sourceId, nodes);
-      return nodes;
-    } catch {
-      filterNodeCache.set(sourceId, null);
-      return null;
-    }
+  // Throws when the filters don't load, and the failure isn't cached, so the next search asks again.
+  async function getFilterNodes(sourceId: string): Promise<FilterNode[]> {
+    const cached = filterNodeCache.get(sourceId);
+    if (cached) return cached;
+    const nodes = await tsunagu.filterOptions(sourceId);
+    filterNodeCache.set(sourceId, nodes);
+    return nodes;
   }
 
   $effect(() => {
@@ -85,7 +81,11 @@
     let anySourceHasMore = false;
 
     await runConcurrent(srcs, async (src) => {
-      const nodes = tags.length > 0 ? await getFilterNodes(src.id, ctrl.signal) : null;
+      let nodes: FilterNode[] | null = null;
+      if (tags.length > 0) {
+        // Skipped like a source whose search failed: searching the tag as text would bring back titles without it.
+        try { nodes = await getFilterNodes(src.id); } catch { return; }
+      }
       if (ctrl.signal.aborted) return;
       const built = nodes ? buildGenreFilterInputs(nodes, tags) : { inputs: [], matched: 0 };
 

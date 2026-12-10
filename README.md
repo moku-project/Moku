@@ -184,6 +184,39 @@ pnpm install
 pnpm tauri:dev
 ```
 
+### Backend (Tsunagu) sidecars
+
+The desktop app bundles the [Tsunagu](https://github.com/moku-project/Tsunagu) backend binary and a Java sandbox as Tauri sidecars. Before running `pnpm tauri:dev`, stage them into `src-tauri/resources`:
+
+```bash
+./scripts/stage-sidecar.sh
+```
+
+The script finds a Tsunagu checkout automatically — it checks `$TSUNAGU_DIR`, siblings of the Moku checkout, `~/Repos/Tsunagu`, `~/Repos/Moku/Tsunagu`, and a nested `Tsunagu/` folder — so it works from plain clones and worktrees like `~/Repos/Moku.worktrees/<anything>/...` without editing anything.
+
+If the Tsunagu checkout doesn't have `dist/sandbox/` built yet, the script runs `make dist` there for you (it needs Gradle + JDK 21, available inside `nix develop`).
+
+If you don't have a local Tsunagu, point Moku at a running instance instead via **Settings → General → Server URL** (defaults to `http://127.0.0.1:6007`).
+
+### VS Code tasks
+
+Open the folder in VS Code and use the tasks in `.vscode/tasks.json`:
+
+- **check: types** — `pnpm check` (default build task)
+- **check: i18n** — `pnpm check:i18n`
+- **build: frontend (static)** — `pnpm build:static`
+- **sidecar: stage tsunagu + sandbox** — `./scripts/stage-sidecar.sh`
+- **tsunagu: make dist** — `make dist` in `$TSUNAGU_DIR`
+- **tauri: dev** — `pnpm tauri:dev` (runs in the background)
+
+A typical first-time flow:
+
+1. `nix develop` (or install Rust/Node/pnpm directly)
+2. Build Tsunagu: `make dist` (in the Tsunagu checkout)
+3. Stage sidecars: `./scripts/stage-sidecar.sh` (or the VS Code task)
+4. `pnpm install`
+5. `pnpm tauri:dev`
+
 ---
 
 ## Stack

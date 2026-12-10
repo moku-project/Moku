@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
   import { timeAgo } from '#lib/core/util.ts'
+  import { renderMarkdown, externalLinks } from '#lib/core/markdown.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import type { Manga } from '#lib/types/index.ts'
   import type { Chapter } from '#lib/types/index.ts'
@@ -142,7 +143,7 @@
       {/if}
 
       {#if heroManga?.description}
-        <p class="hero-desc">{heroManga.description}</p>
+        <div class="hero-desc md" use:externalLinks>{@html renderMarkdown(heroManga.description)}</div>
       {/if}
 
       <div class="hero-actions">

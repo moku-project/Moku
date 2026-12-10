@@ -42,9 +42,11 @@
     "@tauri-apps/plugin-os": "^2.4.0",
     "@tauri-apps/plugin-shell": "^2.6.0",
     "dashjs": "^5.3.0",
+    "dompurify": "3.5.0",
     "hls.js": "^1.7.4",
     "jassub": "^2.5.38",
     "mammoth": "^1.13.0",
+    "marked": "18.3.0",
     "pdfjs-dist": "^6.5.438",
     "tauri-plugin-discord-rpc-api": "github:Youwes09/tauri-plugin-discord-rpc",
     "uqr": "0.1.3"

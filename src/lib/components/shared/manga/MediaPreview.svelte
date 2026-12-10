@@ -13,6 +13,7 @@
   import { goto }         from "$app/navigation";
   import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
   import { resolvedCover }     from "#lib/core/cover/coverResolver.ts";
+  import { renderMarkdown, externalLinks } from "#lib/core/markdown.ts";
   import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { loadLibrary }       from "#lib/state/library.svelte.ts";
@@ -645,7 +646,7 @@
           </div>
         {:else if displayManga?.description}
           <div class="desc-block">
-            <p class="desc" class:desc-open={descExpanded}>{displayManga.description}</p>
+            <div class="desc md" class:desc-open={descExpanded} use:externalLinks>{@html renderMarkdown(displayManga.description)}</div>
             {#if displayManga.description.length > 220}
               <button class="desc-toggle" onclick={() => descExpanded = !descExpanded}>
                 {descExpanded ? t("series.header.showLess") : t("shared.preview.showMore")}

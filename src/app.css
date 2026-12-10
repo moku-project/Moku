@@ -240,3 +240,14 @@ body {
   border-radius: var(--radius-sm);
 }
 .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.4s ease infinite; }
+
+/* Rendered markdown keeps its container's text style; its blocks only add spacing. */
+.md > * { margin: 0; }
+.md > * + * { margin-top: 0.6em; }
+.md :is(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: var(--weight-medium); }
+.md :is(ul, ol) { padding-left: 1.4em; }
+.md blockquote { padding-left: var(--sp-3); border-left: 2px solid var(--border-base); }
+.md :is(code, pre) { font-family: var(--font-ui); }
+.md pre { white-space: pre-wrap; }
+.md hr { border: none; border-top: 1px solid var(--border-dim); }
+.md a { color: var(--accent-fg); text-decoration: underline; text-underline-offset: 2px; }

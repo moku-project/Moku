@@ -23,7 +23,7 @@
   onMount(() => {
     downloadStore.drawerOpen = true;
     void downloadStore.poll();
-    return () => { downloadStore.drawerOpen = false; };
+    return () => downloadStore.closeDrawer();
   });
 
   let selectAnchor = $state<string | null>(null);
@@ -67,7 +67,7 @@
       </button>
       <button class="tab" class:active={tab === "history"} onclick={() => tab = "history"}>
         <ClockCounterClockwise size={11} weight="bold" />
-        {t("downloads.tabHistory")}{#if downloadStore.completed.length}<span class="tab-count">{downloadStore.completed.length}</span>{/if}
+        {t("downloads.tabHistory")}{#if downloadStore.completed.length}<span class="tab-count">{downloadStore.completed.length}{downloadStore.historyCapped ? "+" : ""}</span>{/if}
       </button>
     </div>
 

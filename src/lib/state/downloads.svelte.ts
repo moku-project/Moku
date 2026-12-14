@@ -135,6 +135,28 @@ class DownloadStore {
     void this.poll();
   }
 
+  // True when older finished downloads exist past the ones fetched.
+  get historyCapped() { return this.completed.length >= this.historyLimit; }
+
+  closeDrawer() {
+    this.drawerOpen = false;
+    this.historyLimit = HISTORY_PAGE;
+  }
+
+  resetForServer() {
+    this.queue = [];
+    this.completed = [];
+    this.downloaderStatusVal = null;
+    this.selected = new Set();
+    this.prevQueue = [];
+    this.lastSample = null;
+    this.pagesPerSec = null;
+    this.eta = null;
+    this.historyLimit = HISTORY_PAGE;
+    this.lastCounts = "";
+    this.lastFullFetch = 0;
+  }
+
   // The full list is fetched only when the counts move or the drawer shows it.
   private needsFullFetch(status: DownloaderStatus): boolean {
     const counts = `${status.isRunning}:${status.queuedCount}:${status.downloadingCount}:${status.failedCount}`;

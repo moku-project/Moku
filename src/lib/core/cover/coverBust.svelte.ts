@@ -28,11 +28,9 @@ function persist(): void {
 
 export function bustCover(...ids: Array<string | number | null | undefined>): void {
 	const now = Date.now()
-	coverBust.all = now
-	for (const id of ids) {
-		if (id == null || id === '') continue
-		coverBust.ids[String(id)] = now
-	}
+	const known = ids.filter(id => id != null && id !== '')
+	if (!known.length) coverBust.all = now
+	for (const id of known) coverBust.ids[String(id)] = now
 	persist()
 }
 

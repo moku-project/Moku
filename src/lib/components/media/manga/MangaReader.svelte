@@ -24,6 +24,7 @@
   import type { ReaderSettings }                             from "#lib/state/mangaReader.svelte.ts";
   import ReaderControls                                      from "#lib/components/media/manga/ReaderControls.svelte";
   import PageView                                            from "#lib/components/media/manga/PageView.svelte";
+  import TapZonePreview                                      from "#lib/components/media/manga/TapZonePreview.svelte";
   import ReaderProgressBar                                   from "#lib/components/media/manga/ReaderProgressBar.svelte";
   import ReaderOverlay                                       from "#lib/components/media/manga/ReaderOverlay.svelte";
   import ReaderPresetPanel                                   from "#lib/components/media/manga/ReaderPresetPanel.svelte";
@@ -775,8 +776,6 @@
     {style} {imgCls} {effectiveWidth} {effectiveHeight} fitMode={fit} {zoom}
     pageGap={effectiveReaderSettings.pageGap ?? true}
     offsetDoubleSpreads={effectiveReaderSettings.offsetDoubleSpreads ?? false}
-    tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
-    tapZonePreviewVisible={tapZonePreview.visible}
     loading={readerState.loading}
     error={readerState.error}
     onRetry={retryChapter}
@@ -836,6 +835,10 @@
     }}
   />
 
+  {#if style !== "longstrip"}
+    <TapZonePreview layout={effectiveReaderSettings.tapZoneLayout ?? "default"} {rtl} visible={tapZonePreview.visible} />
+  {/if}
+
   {#snippet progressBarSnippet()}
     <ReaderProgressBar
       {style}
@@ -877,6 +880,8 @@
 
   .root.bar-left  :global(.viewer) { margin-left: 64px; }
   .root.bar-right :global(.viewer) { margin-right: 64px; }
+  .root.bar-left  :global(.tap-zone-preview) { left: 64px; }
+  .root.bar-right :global(.tap-zone-preview) { right: 64px; }
 
   .root.pinch-active :global(.viewer) { touch-action: none; }
 </style>

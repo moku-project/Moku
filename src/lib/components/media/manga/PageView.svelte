@@ -7,8 +7,7 @@
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
-  import TapZonePreview         from "#lib/components/media/manga/TapZonePreview.svelte";
-  import type { FitMode, TapZoneLayout } from "#lib/types/settings.ts";
+  import type { FitMode } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
   import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
   import {
@@ -44,8 +43,6 @@
     zoom:             number;
     pageGap:          boolean;
     offsetDoubleSpreads: boolean;
-    tapZoneLayout:    TapZoneLayout;
-    tapZonePreviewVisible: boolean;
     loading:          boolean;
     error:            string | null;
     pageReady:        boolean;
@@ -77,7 +74,7 @@
   }
 
   const {
-    style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, tapZoneLayout, tapZonePreviewVisible, loading, error, pageReady,
+    style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
@@ -833,13 +830,6 @@
         />
       {:else}
         <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
-      {/if}
-      {#if style !== "longstrip"}
-        <TapZonePreview
-          layout={tapZoneLayout}
-          {rtl}
-          visible={tapZonePreviewVisible}
-        />
       {/if}
     </div>
   {/if}

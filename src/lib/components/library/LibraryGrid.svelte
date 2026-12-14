@@ -193,7 +193,7 @@
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="thumb" class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" id={m.id} contentType={m.contentType} loading="eager" />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" id={m.id} contentType={m.contentType} loading="eager" />
           </div>
           <div class="info">
             <span class="row-title">{m.title}</span>
@@ -243,7 +243,7 @@
           oncontextmenu={(e) => onCardContextMenu(e, m)}
         >
           <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" id={m.id} contentType={m.contentType} loading="eager" />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" id={m.id} contentType={m.contentType} loading="eager" />
             {#if showTypeTag && m.contentType}
               <span class="type-tag" title={m.contentType}>
                 {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />

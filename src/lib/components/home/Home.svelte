@@ -3,10 +3,9 @@
   import { goto } from '$app/navigation'
   import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
   import { homeState, setHeroSlot } from '#lib/state/home.svelte.ts'
-  import { seriesState, resolveMediaId, seriesHref, seriesKey } from '#lib/state/series.svelte.ts'
-  import { buildChapterList, pickResume, type ResumeTarget } from '#lib/components/series/lib/chapterList.ts'
+  import { seriesState, seriesHref, scanlatorPrefs } from '#lib/state/series.svelte.ts'
+  import { buildChapterList, pickResume, type ResumeTarget } from '#lib/core/chapterList.ts'
   import { settingsState }          from '#lib/state/settings.svelte.ts'
-  import { DEFAULT_MANGA_PREFS } from '#lib/types/settings.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import type { ReadSession } from '#lib/types/history.ts'
   import HeroStage       from '#lib/components/home/HeroStage.svelte'
@@ -103,30 +102,19 @@
     if (id) untrack(() => { void loadHeroChapters(id) })
   })
 
-  async function loadHeroChapters(rawId: string) {
-    heroChaptersFor     = rawId
+  async function loadHeroChapters(mangaId: string) {
+    heroChaptersFor     = mangaId
     loadingHeroChapters = true
     heroChapters        = []
     heroAllChapters     = []
     heroResume          = null
     try {
-      const mangaId = await resolveMediaId(rawId)
-      if (heroChaptersFor !== rawId) return
-      await seriesState.loadChapters(mangaId, { mediaId: mangaId })
-      if (heroChaptersFor !== rawId) return
-      const chapters = seriesState.chaptersFor(mangaId)
-      const prefs = seriesState.prefsOf(heroManga ? seriesKey(heroManga) : mangaId)
-      const all = buildChapterList(chapters, {
-        sortMode:           'source',
-        sortDir:            'asc',
-        preferredScanlator: prefs.preferredScanlator  ?? DEFAULT_MANGA_PREFS.preferredScanlator,
-        scanlatorFilter:    prefs.scanlatorFilter     ?? DEFAULT_MANGA_PREFS.scanlatorFilter,
-        scanlatorBlacklist: prefs.scanlatorBlacklist  ?? DEFAULT_MANGA_PREFS.scanlatorBlacklist,
-        scanlatorForce:     prefs.scanlatorForce      ?? DEFAULT_MANGA_PREFS.scanlatorForce,
-      })
+      await seriesState.loadChapters(mangaId)
+      if (heroChaptersFor !== mangaId) return
+      const all = buildChapterList(seriesState.chaptersFor(mangaId), { ...scanlatorPrefs(seriesState.prefsFor(mangaId)), sortMode: 'source', sortDir: 'asc' })
       heroAllChapters = all
       const session = heroEntry ? { chapterId: heroEntry.endChapterId, pageNumber: heroEntry.endPage } : null
-      heroResume = pickResume(all, seriesState.findBookmark([rawId, mangaId]) ?? session)
+      heroResume = pickResume(all, seriesState.findBookmark(mangaId) ?? session)
       const startIdx = heroResume ? Math.max(0, all.indexOf(heroResume.chapter)) : 0
       heroChapters = all.slice(startIdx, startIdx + 5)
     } catch {
@@ -155,7 +143,7 @@
 
   function viewSeries() {
     if (heroManga) { goto(seriesHref(heroManga)); return }
-    if (heroMangaId) goto(seriesHref({ mediaId: heroMangaId }))
+    if (heroMangaId) goto(seriesHref({ id: heroMangaId }))
   }
 
   function cycleNext() { activeIdx = (activeIdx + 1) % TOTAL_SLOTS; heroChapters = []; heroAllChapters = [] }

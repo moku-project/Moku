@@ -16,18 +16,19 @@
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
-  import { seriesState, openReaderForChapter, acknowledgeUpdate, setBookmark, seriesHref } from '#lib/state/series.svelte.ts'
+  import { seriesState, seriesHref, loadSeries, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState, loadLibrary, setInLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
+  import { markChaptersRead }          from '#lib/state/reading.ts'
+  import { linksOf }                   from '#lib/state/links.ts'
   import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
-  import { DEFAULT_MANGA_PREFS }       from '#lib/state/series.svelte.ts'
   import type { MangaPrefs }           from '#lib/types/settings.ts'
   import { addToast }                  from '#lib/state/notifications.svelte.ts'
-  import { trackingState }             from '#lib/state/tracking.svelte.ts'
-  import { getPref, setPref }          from '#lib/state/series.svelte.ts'
-  import { hasOverrides, loadMediaAutomation, readTriggersAutomation } from '#lib/state/automation.svelte.ts'
+  import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
+  import { pickResume }                from '#lib/core/chapterList.ts'
+  import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
   import AutomationPanel  from '#lib/components/series/panels/AutomationPanel.svelte'
@@ -37,22 +38,18 @@
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
   import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
-  import { pickResume }        from '#lib/components/series/lib/chapterList.ts'
 
   interface Props { extensionId: string; sourceEntryId: string; mid?: string }
   let { extensionId, sourceEntryId, mid }: Props = $props()
 
-  const mangaId = $derived(
-    extensionId === '_' && mid ? mid : `${extensionId}:${sourceEntryId}`
-  )
+  const hasSource = $derived(extensionId !== '_' && sourceEntryId !== '_')
 
-  let manga = $state<Manga | null>(null)
+  let mediaId = $state<string | null>(null)
+  let manga   = $state<Manga | null>(null)
 
-  const realMediaId = $derived(manga?.mediaId ?? manga?.libraryEntryId ?? '')
-  const isLocal = $derived(manga != null && !manga.extensionId)
-
-  const MANGA_TTL_MS  = 5 * 60 * 1000
-  const mangaCache: Map<string, { data: Manga; fetchedAt: number }> = new Map()
+  const isLocal      = $derived(manga != null && !manga.extensionId)
+  const inLibrary    = $derived(manga ? isInLibrary(manga) : false)
+  const mangaFolders = $derived(mediaId ? foldersOf(mediaId) : [])
 
   let loadingManga:    boolean      = $state(false)
   let enqueueing:      Set<string>  = $state(new Set())
@@ -65,45 +62,23 @@
   let sourcesOpen:     boolean      = $state(false)
   let addSourceOpen:   boolean      = $state(false)
   let autoOpen:        boolean      = $state(false)
-
-  async function reloadAfterSourceChange() {
-    mangaCache.delete(mangaId)
-    const m = await loadMangaData(mangaId)
-    await seriesState.loadChapters(mangaId, { force: true, mediaId: m?.mediaId ?? m?.libraryEntryId ?? null })
-    loadLibrary(true)
-  }
-  function titleMerge(mediaId: string) {
-    return {
-      suggest: () => tsunagu.duplicateTitles(mediaId),
-      dismiss: (otherId: string) => tsunagu.dismissDuplicate(mediaId, otherId),
-      merge:   async (otherId: string, force: boolean) => {
-        await tsunagu.mergeMedia(mediaId, otherId, force)
-        addToast({ kind: 'success', title: t('series.sources.merged') })
-        await reloadAfterSourceChange()
-      },
-    }
-  }
   let linkPickerOpen:  boolean      = $state(false)
   let coverPickerOpen: boolean      = $state(false)
-  let allMangaForLink: Manga[]      = $state([])
   let loadingLinkList: boolean      = $state(false)
-  let mangaFolders:    Folder[]     = $state([])
-  let allFolders:      Folder[]     = $state([])
-  let catsLoading:     boolean      = $state(false)
   let trackLinks:      TrackLink[]  = $state([])
   let trackerOpen:     boolean      = $state(false)
   let metadataOpen:    boolean      = $state(false)
   let chapterListEl:   HTMLDivElement | null = $state(null)
   let chapterListRef:  ChapterList | undefined = $state(undefined)
 
-  let mangaAbort:  AbortController | null = null
-  let prevMangaId: string | null = null
+  let openAbort:   AbortController | null = null
+  let prevMediaId: string | null = null
 
-  const get = <K extends keyof MangaPrefs>(key: K) => getPref(mangaId, key)
-  const set = <K extends keyof MangaPrefs>(key: K, value: MangaPrefs[K]) => setPref(mangaId, key, value)
+  const get = <K extends keyof MangaPrefs>(key: K) => mediaId ? seriesState.getPref(mediaId, key) : undefined
+  const set = <K extends keyof MangaPrefs>(key: K, value: MangaPrefs[K]) => { if (mediaId) seriesState.setPref(mediaId, key, value) }
 
-  const chapters        = $derived(seriesState.chaptersFor(mangaId))
-  const loadingChapters = $derived(seriesState.isLoadingChapters(mangaId))
+  const chapters        = $derived(mediaId ? seriesState.chaptersFor(mediaId) : [])
+  const loadingChapters = $derived(mediaId ? seriesState.isLoadingChapters(mediaId) : false)
 
   const sortedChapters  = $derived(seriesState.activeChapterList)
   const hasSelection    = $derived(selectedIds.size > 0)
@@ -113,25 +88,22 @@
       .sort((a, b) => a.localeCompare(b))
   )
 
-  const scanlatorFilter    = $derived(get('scanlatorFilter')    as string[])
-  const scanlatorBlacklist = $derived(get('scanlatorBlacklist') as string[])
-  const scanlatorForce     = $derived(get('scanlatorForce')     as boolean)
+  const scanlatorFilter    = $derived((get('scanlatorFilter')    ?? []) as string[])
+  const scanlatorBlacklist = $derived((get('scanlatorBlacklist') ?? []) as string[])
+  const scanlatorForce     = $derived((get('scanlatorForce')     ?? false) as boolean)
 
   const readCount       = $derived(sortedChapters.filter(c => c.read).length)
   const totalCount      = $derived(sortedChapters.length)
   const progressPct     = $derived(totalCount > 0 ? (readCount / totalCount) * 100 : 0)
   const downloadedCount = $derived(chapters.filter(c => c.downloaded).length)
 
-  const continueChapter = $derived(pickResume(seriesState.readerChapterList, seriesState.findBookmark([mangaId, realMediaId].filter(Boolean))))
+  const continueChapter = $derived(mediaId ? pickResume(seriesState.readerChapterList, seriesState.findBookmark(mediaId)) : null)
 
-  const hasAnyAutomation = $derived(
-    (!!realMediaId && hasOverrides(realMediaId)) ||
-    !!(get('preferredScanlator') as string)
-  )
+  const hasAnyAutomation = $derived((!!mediaId && hasOverrides(mediaId)) || !!get('preferredScanlator'))
 
-  $effect(() => { if (realMediaId) untrack(() => loadMediaAutomation(realMediaId)) })
+  $effect(() => { if (mediaId) { const id = mediaId; untrack(() => loadMediaAutomation(id)) } })
 
-  const linkedIds = $derived(seriesState.linksOf(mangaId))
+  const linkedIds = $derived(mediaId ? linksOf(mediaId) : [])
 
   function clearSelection() { selectedIds = new Set() }
 
@@ -142,210 +114,121 @@
     selectedIds = next
   }
 
-  async function loadFolders(id: string) {
-    catsLoading = true
+  // The route names the source entry; the server's media id is in ?mid= when the link came from Moku.
+  async function routeMediaId(): Promise<string | null> {
+    if (mid) return mid
+    const lib = libraryState.items.find(m => m.sourceEntryId === sourceEntryId && m.extensionId === extensionId)
+    if (lib) return lib.id
+    return hasSource ? resolveMediaId(`${extensionId}:${sourceEntryId}`) : null
+  }
+
+  async function open(force = false): Promise<Manga | null> {
+    openAbort?.abort()
+    const ctrl = new AbortController()
+    openAbort = ctrl
+    loadingManga = !manga
     try {
-      const [all, entry] = await Promise.all([tsunagu.folders(), tsunagu.libraryEntry(id)])
-      allFolders   = all
-      mangaFolders = entry?.folders ?? []
-      trackLinks   = entry?.trackLinks ?? []
-    } catch (e) {
-      console.error(e)
+      const id = await routeMediaId()
+      if (ctrl.signal.aborted) return null
+      if (!id) throw new Error(t('series.detail.unknownError'))
+      if (hasSource) adoptLegacyKeys([[`${extensionId}:${sourceEntryId}`, id]])
+      mediaId = id
+      const m = await loadSeries({ id, inLibrary: isInLibrary({ id, inLibrary: false }), extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
+      if (ctrl.signal.aborted) return null
+      manga = m
+      seriesState.activeManga = m
+      trackLinks = m.trackLinks ?? []
+      void pullTracker(id)
+      return m
+    } catch (e: any) {
+      if (e?.name === 'AbortError') return null
+      console.error('series: load failed', e)
+      if (!manga) addToast({ kind: 'error', title: t('series.detail.loadFailed'), body: errorMessage(e) })
+      return null
     } finally {
-      catsLoading = false
+      if (!ctrl.signal.aborted) loadingManga = false
     }
-    maybePullTracker(id)
   }
 
   let pulledMediaId: string | null = null
-  async function maybePullTracker(id: string) {
-    if (!id || pulledMediaId === id || trackLinks.length === 0) return
+  async function pullTracker(id: string) {
+    if (pulledMediaId === id || trackLinks.length === 0) return
     pulledMediaId = id
     try {
       trackLinks = await tsunagu.pullTracker(id)
-      await seriesState.loadChapters(mangaId, { force: true, mediaId: id })
+      await seriesState.loadChapters(id, true)
     } catch (e) {
       console.error('pullTracker', e)
     }
   }
 
-  async function checkAndMarkCompleted(_id: string, _chaps: Chapter[]) {}
+  async function reloadAfterSourceChange() {
+    await open(true)
+    void loadLibrary(true)
+  }
 
-  function mapEntryToManga(entry: Awaited<ReturnType<typeof tsunagu.libraryEntry>>, key: string): Manga | null {
-    if (!entry) return null
+  function titleMerge(id: string) {
     return {
-      id: key,
-      title: entry.title,
-      thumbnailUrl: entry.thumbnailUrl ?? '',
-      hasCoverOverride: entry.hasCoverOverride,
-      downloadFolderPath: entry.downloadFolderPath,
-      inLibrary: entry.inLibrary ?? false,
-      contentType: entry.contentType,
-      description: entry.description,
-      status: entry.status,
-      author: entry.author,
-      artist: entry.artist,
-      genre: entry.genres,
-      tags: entry.tags,
-      unreadCount: entry.unreadCount,
-      downloadCount: entry.downloadCount,
-      extensionId:    entry.extensionId ?? entry.source?.id,
-      sourceName:     entry.sourceName ?? entry.extensionName ?? null,
-      source:         entry.source
-        ? { id: entry.source.id, name: entry.source.name, displayName: entry.source.displayName, isNsfw: entry.source.isNsfw, iconUrl: entry.source.iconUrl }
-        : null,
-      sourceEntryId:  entry.externalId,
-      mediaId:        entry.id,
-      libraryEntryId: entry.inLibrary ? entry.id : null,
-      metadata:       entry.metadata ?? null,
-      sources:        entry.sources,
-      names:          entry.names,
+      suggest: () => tsunagu.duplicateTitles(id),
+      dismiss: (otherId: string) => tsunagu.dismissDuplicate(id, otherId),
+      merge:   async (otherId: string, force: boolean) => {
+        await tsunagu.mergeMedia(id, otherId, force)
+        addToast({ kind: 'success', title: t('series.sources.merged') })
+        await reloadAfterSourceChange()
+      },
     }
   }
 
-  function knownMediaId(): string | null {
-    if (mid && /^\d+$/.test(mid)) return mid
-    const lib = libraryState.items.find(m =>
-      m.sourceEntryId === sourceEntryId &&
-      String(m.extensionId ?? '') === String(extensionId))
-    return lib?.mediaId ?? lib?.libraryEntryId ?? null
-  }
-
-  async function resolveViaSource(signal: AbortSignal): Promise<string | null> {
-    const info = await tsunagu.mangaInfo(extensionId, sourceEntryId, false)
-    return signal.aborted ? null : (info?.id ?? null)
-  }
-
-  async function resolveOpenId(signal: AbortSignal): Promise<string | null> {
-    return knownMediaId() ?? await resolveViaSource(signal)
-  }
-
-  function loadMangaData(id: string): Promise<Manga | null> {
-    mangaAbort?.abort()
-    const ctrl = new AbortController()
-    mangaAbort = ctrl
-
-    const cached = mangaCache.get(id)
-    if (cached) {
-      manga = cached.data
-      loadingManga = false
-      seriesState.setActiveManga(cached.data)
-      if (Date.now() - cached.fetchedAt < MANGA_TTL_MS) return Promise.resolve(cached.data)
-    } else {
-      manga = null
-      seriesState.setActiveManga(null)
-      loadingManga = true
-    }
-
-    return (async () => {
-      try {
-        let realId = cached?.data.mediaId ?? cached?.data.libraryEntryId ?? await resolveOpenId(ctrl.signal)
-        if (ctrl.signal.aborted) return cached?.data ?? null
-        if (!realId) throw new Error('Could not resolve a media id for this entry')
-
-        let entry = await tsunagu.libraryEntry(realId)
-        if (ctrl.signal.aborted) return cached?.data ?? null
-        if (!entry) {
-          realId = await resolveViaSource(ctrl.signal)
-          if (ctrl.signal.aborted) return cached?.data ?? null
-          entry = realId ? await tsunagu.libraryEntry(realId) : null
-        }
-        if (!entry) throw new Error(`Media ${realId} not found`)
-
-        const m = mapEntryToManga(entry, id)
-        if (!m) return cached?.data ?? null
-        mangaCache.set(id, { data: m, fetchedAt: Date.now() })
-        manga = m
-        seriesState.setActiveManga(m)
-        seriesState.ingestEntry(id, entry)
-        return m
-      } catch (e: any) {
-        if (e?.name === 'AbortError') return cached?.data ?? null
-        console.error(`loadMangaData: failed to load ${id}`, e)
-        if (!cached) addToast({ kind: 'error', title: t('series.detail.loadFailed'), body: e?.message ?? t('series.detail.unknownError') })
-        return cached?.data ?? null
-      } finally {
-        if (!ctrl.signal.aborted) loadingManga = false
-      }
-    })()
+  function refreshTitle() {
+    if (mediaId) cache.clear(CACHE_KEYS.MANGA(mediaId))
+    void loadLibrary(true)
   }
 
   async function openFolderFresh() {
-    if (!manga) return
-    mangaCache.delete(mangaId)
-    const fresh = await loadMangaData(mangaId)
+    const fresh = await open(true)
     if (fresh) await openMangaFolder(fresh)
   }
 
   $effect(() => {
-    const id             = mangaId
-    const extId          = extensionId
-    const srcId          = sourceEntryId
-    const shouldAutoLink = seriesState.settings.autoLinkOnOpen
+    void extensionId; void sourceEntryId; void mid
     untrack(() => {
-      acknowledgeUpdate(id)
-      loadMangaData(id).then(m => {
-        seriesState.loadChapters(id, {
-          mediaId: m?.mediaId ?? m?.libraryEntryId ?? null,
-        }).then(() => {
-          checkAndMarkCompleted(id, seriesState.chaptersFor(id))
-        })
-        if (m?.libraryEntryId) loadFolders(m.libraryEntryId)
-      })
-      if (shouldAutoLink) {
-        console.warn('autoLinkOnOpen: not wired to tsunagu yet, skipping')
-      }
+      manga = null
+      mediaId = null
+      seriesState.activeManga = null
+      void open()
     })
   })
 
   let hadChapterOpen = false
   $effect(() => {
     const isOpen = seriesState.activeChapter !== null
-    if (hadChapterOpen && !isOpen) {
-      untrack(() => seriesState.loadChapters(mangaId, { force: true, mediaId: realMediaId }))
+    if (hadChapterOpen && !isOpen && mediaId) {
+      const id = mediaId
+      untrack(() => seriesState.loadChapters(id, true))
     }
     hadChapterOpen = isOpen
   })
 
   $effect(() => {
-    const id = mangaId
-    if (id === prevMangaId) return
-    if (chapterListEl && prevMangaId !== null) saveScroll(`series:${prevMangaId}`, chapterListEl.scrollTop)
-    prevMangaId = id
+    const id = mediaId
+    if (!id || id === prevMediaId) return
+    if (chapterListEl && prevMediaId !== null) saveScroll(`series:${prevMediaId}`, chapterListEl.scrollTop)
+    prevMediaId = id
     if (chapterListEl) chapterListEl.scrollTo({ top: getScroll(`series:${id}`) })
   })
 
-  $effect(() => () => { mangaAbort?.abort() })
-
-  $effect(() => {
-    if (!manga || !realMediaId) return
-    const next = libraryState.membership[realMediaId]
-    if (next === undefined || next === manga.inLibrary) return
-    untrack(() => {
-      if (!manga) return
-      manga.inLibrary = next
-      manga.libraryEntryId = next ? realMediaId : null
-      if (next) loadFolders(realMediaId)
-      else mangaFolders = []
-    })
-  })
+  $effect(() => () => { openAbort?.abort() })
 
   async function toggleLibrary() {
-    if (!manga || !realMediaId || togglingLibrary) return
-    const next = !manga.inLibrary
-    if (!next && mangaFolders.length && !confirm(
-      mangaFolders.length === 1
-        ? t('series.detail.confirmRemoveInFolder', { folder: mangaFolders[0].name })
-        : t('series.detail.confirmRemoveInFolders', { count: mangaFolders.length })
-    )) return
+    if (!manga || togglingLibrary) return
+    const next = !inLibrary
+    if (!next && !confirmLibraryRemoval(mangaFolders)) return
     togglingLibrary = true
     try {
-      await setInLibrary(realMediaId, next)
-      mangaCache.delete(mangaId)
-      cache.clear(CACHE_KEYS.MANGA(mangaId))
+      await setInLibrary(manga.id, next)
       addToast({ kind: 'success', title: next ? t('series.detail.addedToLibrary') : t('series.detail.removedFromLibrary') })
     } catch (e) {
-      addToast({ kind: 'error', title: next ? t('series.detail.addFailed') : t('series.detail.removeFailed'), body: String(e) })
+      addToast({ kind: 'error', title: next ? t('series.detail.addFailed') : t('series.detail.removeFailed'), body: errorMessage(e) })
     } finally {
       togglingLibrary = false
     }
@@ -353,95 +236,50 @@
 
   async function enqueue(ch: Chapter, e: MouseEvent) {
     e.stopPropagation()
+    if (!mediaId) return
     enqueueing = new Set(enqueueing).add(ch.id)
-    const allowed = await downloadStore.enqueue(ch.id, realMediaId)
+    const allowed = await downloadStore.enqueue(ch.id, mediaId)
     if (allowed) addToast({ kind: 'download', title: t('series.detail.downloadQueued'), body: ch.name })
     enqueueing.delete(ch.id); enqueueing = new Set(enqueueing)
-    seriesState.loadChapters(mangaId, { force: true, mediaId: realMediaId })
+    seriesState.loadChapters(mediaId, true)
   }
 
   async function enqueueMultiple(chapterIds: string[]) {
-    if (!chapterIds.length) return
-    if (!(await downloadStore.enqueueMany(chapterIds, realMediaId))) return
+    if (!chapterIds.length || !mediaId) return
+    if (!(await downloadStore.enqueueMany(chapterIds, mediaId))) return
     addToast({ kind: 'download', title: t('series.detail.downloadQueued'), body: t('series.detail.chaptersAdded', { count: chapterIds.length }) })
-    seriesState.loadChapters(mangaId, { force: true, mediaId: realMediaId })
-  }
-
-  async function pushTrackerProgress() {
-    if (trackLinks.length === 0) return
-    const chaps   = seriesState.chaptersFor(mangaId)
-    const highest = chaps.reduce((m, c) => (c.read && c.chapterNumber > m ? c.chapterNumber : m), 0)
-    if (highest <= 0) return
-
-    const updated = await Promise.all(
-      trackLinks.map(async (l) => {
-        if (highest <= l.lastChapterRead) return l
-        try { return await tsunagu.updateTrack(l.id, { lastChapterRead: highest }) }
-        catch { return l }
-      }),
-    )
-    trackLinks = updated
-    trackingState.loadAll(true).catch(() => {})
+    seriesState.loadChapters(mediaId, true)
   }
 
   function markRead(chapterId: string, isRead: boolean) {
     return markBulk([chapterId], isRead)
   }
 
-  // Delete-after-read and download rules run on the server.
   async function markBulk(ids: string[], isRead: boolean) {
-    if (!ids.length) return
-    const mediaId = realMediaId
-    if (!mediaId) { console.warn('markBulk: no media id'); return }
+    if (!mediaId) return
     try {
-      await tsunagu.markChaptersRead(mediaId, ids, isRead)
+      await markChaptersRead(mediaId, ids, isRead)
     } catch (e) {
       addToast({ kind: 'error', title: t(isRead ? 'series.detail.markReadFailed' : 'series.detail.markUnreadFailed'), body: errorMessage(e) })
-      return
-    }
-    const key = mangaId
-    const idSet = new Set(ids)
-    const flipped = seriesState.chaptersFor(key).filter(c => idSet.has(c.id) && !!c.read !== isRead).length
-    if (flipped) libraryState.patchUnreadCount(mediaId, isRead ? -flipped : flipped)
-    cache.clear(CACHE_KEYS.RECENT_UPDATES)
-    seriesState.patchChapters(key, chaps => chaps.map(c => idSet.has(c.id) ? { ...c, read: isRead } : c))
-    checkAndMarkCompleted(key, seriesState.chaptersFor(key))
-    if (!isRead) return
-    pushTrackerProgress().catch(console.error)
-    if (readTriggersAutomation(mediaId)) {
-      setTimeout(() => {
-        seriesState.loadChapters(key, { force: true, mediaId }).catch(console.error)
-        loadLibrary(true).catch(console.error)
-      }, 1500)
     }
   }
 
-  async function deleteChapterDownloads(ids: string[]): Promise<boolean> {
-    if (!ids.length) return true
-    const mediaId = realMediaId
-    const key = mangaId
+  async function deleteChapterDownloads(ids: string[]) {
+    if (!mediaId) return
     try {
-      await tsunagu.deleteDownloads(mediaId, ids)
+      await downloadStore.deleteChapters(mediaId, ids)
     } catch (e) {
       addToast({ kind: 'error', title: t('series.detail.deleteFailed', { count: ids.length }), body: errorMessage(e) })
-      // Some may have gone before the failure; the server's chapter list says which.
-      seriesState.loadChapters(key, { force: true, mediaId }).catch(console.error)
-      loadLibrary(true).catch(console.error)
-      return false
     }
-    seriesState.markChaptersDeleted(key, ids)
-    libraryState.patchDownloadCount(mediaId, -ids.length)
-    return true
   }
 
   async function deleteSelected() {
-    const ids = [...selectedIds].filter(id => seriesState.chaptersFor(mangaId).find(c => c.id === id)?.downloaded)
-    await deleteChapterDownloads(ids)
+    await deleteChapterDownloads([...selectedIds].filter(id => chapters.find(c => c.id === id)?.downloaded))
     clearSelection()
   }
 
   async function downloadSelected() {
-    await enqueueMultiple([...selectedIds].filter(id => !seriesState.chaptersFor(mangaId).find(c => c.id === id)?.downloaded))
+    await enqueueMultiple([...selectedIds].filter(id => !chapters.find(c => c.id === id)?.downloaded))
     clearSelection()
   }
 
@@ -460,7 +298,7 @@
   }
 
   async function deleteAllDownloads() {
-    const ids = seriesState.chaptersFor(mangaId).filter(c => c.downloaded).map(c => c.id)
+    const ids = chapters.filter(c => c.downloaded).map(c => c.id)
     if (!ids.length) return
     deletingAll = true
     try { await deleteChapterDownloads(ids) }
@@ -468,18 +306,19 @@
   }
 
   async function refreshChapters() {
-    if (refreshing || isLocal) return
-    if (!manga?.libraryEntryId) { addToast({ kind: 'error', title: t('series.detail.addToLibraryFirst'), body: t('series.detail.refreshNotInLibrary') }); return }
+    if (refreshing || isLocal || !mediaId) return
+    if (!inLibrary) { addToast({ kind: 'error', title: t('series.detail.addToLibraryFirst'), body: t('series.detail.refreshNotInLibrary') }); return }
+    const id = mediaId
     refreshing = true
-    seriesState.invalidateChapters(mangaId)
-    tsunagu.syncChapters(manga.libraryEntryId)
-      .then(() => seriesState.loadChapters(mangaId, { force: true, mediaId: realMediaId }))
-      .then(() => {
-        const count = seriesState.chaptersFor(mangaId).length
-        addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count }) })
-      })
-      .catch(e => addToast({ kind: 'error', title: t('series.detail.refreshFailed'), body: e?.message }))
-      .finally(() => { refreshing = false })
+    try {
+      await tsunagu.syncChapters(id)
+      await seriesState.loadChapters(id, true)
+      addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count: seriesState.chaptersFor(id).length }) })
+    } catch (e) {
+      addToast({ kind: 'error', title: t('series.detail.refreshFailed'), body: errorMessage(e) })
+    } finally {
+      refreshing = false
+    }
   }
 
   function buildCtxItems(ch: Chapter, idx: number): MenuEntry[] {
@@ -497,10 +336,11 @@
       { label: t(anime ? 'series.menu.markBelowWatched' : 'series.menu.markBelowRead'),   icon: ArrowFatLinesDown, onClick: () => markBelowRead(idx),   disabled: idx === last || below.filter(c => !c.read).length === 0 },
       { label: t(anime ? 'series.menu.markBelowUnwatched' : 'series.menu.markBelowUnread'), icon: ArrowFatLineDown,  onClick: () => markBelowUnread(idx), disabled: idx === last || below.filter(c => c.read).length === 0 },
     ]
-    if (!isLocal) {
+    if (!isLocal && mediaId) {
+      const id = mediaId
       items.push(
         { separator: true },
-        { label: ch.downloaded ? t('series.menu.deleteDownload') : t('series.menu.download'), icon: ch.downloaded ? Trash : Download, danger: ch.downloaded, onClick: () => ch.downloaded ? deleteDownloaded(ch.id) : downloadStore.enqueue(ch.id, realMediaId) },
+        { label: ch.downloaded ? t('series.menu.deleteDownload') : t('series.menu.download'), icon: ch.downloaded ? Trash : Download, danger: ch.downloaded, onClick: () => ch.downloaded ? deleteDownloaded(ch.id) : downloadStore.enqueue(ch.id, id) },
         { separator: true },
         { label: t('series.menu.downloadNext5'), icon: DownloadSimple, onClick: () => enqueueMultiple(sortedChapters.slice(idx, idx + 5).filter(c => !c.downloaded).map(c => c.id)) },
         { label: t('series.menu.downloadAllFromHere'),    icon: DownloadSimple, onClick: () => enqueueMultiple(sortedChapters.slice(idx).filter(c => !c.downloaded).map(c => c.id)) },
@@ -517,70 +357,55 @@
   }
 
   function openReaderWithAhead(ch: Chapter, inProgress: boolean) {
+    if (!manga) return
     if (inProgress && ch.lastPageRead && ch.lastPageRead > 1) {
-      setBookmark({
-        mangaId,
-        mangaTitle:   manga!.title,
-        thumbnailUrl: manga!.thumbnailUrl,
+      seriesState.setBookmark({
+        mangaId:      manga.id,
+        mangaTitle:   manga.title,
+        thumbnailUrl: manga.thumbnailUrl,
         chapterId:    ch.id,
         chapterName:  ch.name,
         pageNumber:   ch.lastPageRead,
-      }, [realMediaId].filter(Boolean))
+      })
     }
-    openReaderForChapter(ch, manga)
-  }
-
-  interface ContinueChapter { chapter: Chapter; type: 'start' | 'continue' | 'reread'; resumePage: number | null }
-  function handleContinue(cc: ContinueChapter) {
-    openReaderForChapter(cc.chapter, manga)
+    seriesState.openReaderForChapter(ch, manga)
   }
 
   async function ensureMangaList() {
-    if (allMangaForLink.length) return
+    if (libraryState.items.length) return
     loadingLinkList = true
-    try {
-      if (!libraryState.items.length) await loadLibrary()
-      allMangaForLink = libraryState.items
-    } finally {
-      loadingLinkList = false
-    }
+    try { await loadLibrary() }
+    finally { loadingLinkList = false }
   }
 
-  async function openLinkPicker() {
+  function openLinkPicker() {
     linkPickerOpen = true
-    ensureMangaList()
+    void ensureMangaList()
   }
 
-  async function openCoverPicker() {
+  function openCoverPicker() {
     coverPickerOpen = true
-    ensureMangaList()
+    void ensureMangaList()
   }
 
   async function toggleFolder(folder: Folder) {
-    if (!manga?.libraryEntryId) { addToast({ kind: 'error', title: t('series.detail.addToLibraryFirst'), body: t('series.detail.foldersNeedLibrary') }); return }
+    if (!mediaId) return
     const inFolder = mangaFolders.some(f => f.id === folder.id)
     try {
-      if (inFolder) await tsunagu.removeEntryFromFolder(manga.libraryEntryId, folder.id)
-      else          await tsunagu.addEntryToFolder(manga.libraryEntryId, folder.id)
-      mangaFolders = inFolder ? mangaFolders.filter(f => f.id !== folder.id) : [...mangaFolders, folder]
-      cache.clear(CACHE_KEYS.MANGA(mangaId))
-      cache.clear(CACHE_KEYS.MANGA(manga.libraryEntryId))
-      void loadLibrary(true)
-    } catch (e) { console.error(e) }
+      await setInFolder(mediaId, folder.id, !inFolder)
+    } catch (e) {
+      addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+    }
   }
 
   async function createNewFolder(name: string) {
-    if (!name) return
-    if (!manga?.libraryEntryId) { addToast({ kind: 'error', title: t('series.detail.addToLibraryFirst'), body: t('series.detail.foldersNeedLibrary') }); return }
+    if (!name || !mediaId) return
     try {
-      const folder = await tsunagu.createFolder(name)
-      await tsunagu.addEntryToFolder(manga.libraryEntryId, folder.id)
-      allFolders   = [...allFolders, folder]
-      mangaFolders = [...mangaFolders, folder]
-      cache.clear(CACHE_KEYS.MANGA(mangaId))
-      cache.clear(CACHE_KEYS.MANGA(manga.libraryEntryId))
-      void loadLibrary(true)
-    } catch (e) { console.error(e) }
+      const folder = await createFolder(name)
+      await setInFolder(mediaId, folder.id, true)
+    } catch (e) {
+      addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+    }
   }
 </script>
 
@@ -598,12 +423,13 @@
     {continueChapter}
     {hasAnyAutomation}
     {linkedIds}
-    {allMangaForLink}
+    allMangaForLink={libraryState.items}
     {loadingLinkList}
     {mangaFolders}
+    {inLibrary}
     {togglingLibrary}
     trackLinkCount={trackLinks.length}
-    onRead={(ch) => handleContinue(ch)}
+    onRead={(cc) => { if (manga) seriesState.openReaderForChapter(cc.chapter, manga) }}
     onToggleLibrary={toggleLibrary}
     onDeleteAll={deleteAllDownloads}
     onMigrateOpen={() => migrateOpen = true}
@@ -621,8 +447,8 @@
       {isLocal}
       {chapters}
       {sortedChapters}
-      sortMode={seriesState.settings.chapterSortMode}
-      sortDir={seriesState.settings.chapterSortDir}
+      sortMode={settingsState.settings.chapterSortMode}
+      sortDir={settingsState.settings.chapterSortDir}
       {viewMode}
       {downloadedCount}
       {totalCount}
@@ -634,9 +460,9 @@
       {scanlatorFilter}
       {scanlatorBlacklist}
       {scanlatorForce}
-      {allFolders}
+      allFolders={libraryState.folders}
       {mangaFolders}
-      {catsLoading}
+      catsLoading={libraryState.loading}
       {refreshing}
       onViewModeToggle={() => updateSettings({ chapterViewMode: viewMode === 'list' ? 'grid' : 'list' })}
       onDownloadSelected={downloadSelected}
@@ -676,43 +502,42 @@
 </div>
 
 {#if autoOpen && manga}
-  <AutomationPanel mangaId={manga.id} mediaId={realMediaId} {manga} onClose={() => autoOpen = false} />
+  <AutomationPanel mediaId={manga.id} {manga} onClose={() => autoOpen = false} />
 {/if}
 
-{#if trackerOpen && manga && realMediaId}
+{#if trackerOpen && manga}
   <TrackerPanel
-    mediaId={realMediaId}
+    mediaId={manga.id}
     {manga}
     links={trackLinks}
-    onChanged={() => { if (realMediaId) loadFolders(realMediaId); loadLibrary(true) }}
+    onChanged={refreshTitle}
     onClose={() => trackerOpen = false}
   />
 {/if}
 
 
-{#if metadataOpen && manga && realMediaId}
+{#if metadataOpen && manga}
   <MetadataMatchPanel
     {manga}
-    mediaId={realMediaId}
+    mediaId={manga.id}
     metadata={(manga.metadata ?? null) as import("#lib/server-adapters/types.ts").MediaMetadata | null}
-    onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId); cache.clear(CACHE_KEYS.MANGA(mangaId)); loadLibrary(true) }}
+    onChanged={(m) => { if (manga) manga.metadata = m; refreshTitle() }}
     onClose={() => metadataOpen = false}
   />
 {/if}
 
 {#if linkPickerOpen && manga}
-  <SeriesLinkPanel {manga} allManga={allMangaForLink} onClose={() => linkPickerOpen = false}
-    merge={manga.sources && realMediaId ? titleMerge(realMediaId) : undefined} />
+  <SeriesLinkPanel {manga} allManga={libraryState.items} onClose={() => linkPickerOpen = false}
+    merge={manga.sources ? titleMerge(manga.id) : undefined} />
 {/if}
 
 {#if coverPickerOpen && manga}
   <CoverPickerPanel
     {manga}
-    mediaId={realMediaId}
-    allManga={allMangaForLink}
+    allManga={libraryState.items}
     anilistCoverUrl={manga.metadata?.coverUrl ?? null}
     sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
-    onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; mangaCache.delete(mangaId); loadLibrary(true) }}
+    onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}
     onClose={() => coverPickerOpen = false}
   />
 {/if}
@@ -726,9 +551,9 @@
   />
 {/if}
 
-{#if sourcesOpen && manga && manga.sources && realMediaId}
+{#if sourcesOpen && manga && manga.sources}
   <SourcesPanel
-    mediaId={realMediaId}
+    mediaId={manga.id}
     title={manga.title}
     sources={manga.sources}
     onChanged={reloadAfterSourceChange}

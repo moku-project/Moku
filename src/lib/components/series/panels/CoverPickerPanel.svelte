@@ -1,6 +1,6 @@
 <script lang="ts">
   import { X, CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
-  import { setPref }                               from "#lib/state/series.svelte.ts";
+  import { seriesState }                               from "#lib/state/series.svelte.ts";
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
@@ -11,7 +11,6 @@
 
   interface Props {
     manga:          Manga;
-    mediaId?:       string;
     allManga:       Manga[];
     anilistCoverUrl?: string | null;
     sourceCovers?:  { url: string; label: string }[];
@@ -19,7 +18,7 @@
     onClose:        () => void;
   }
 
-  let { manga, mediaId, allManga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
+  let { manga, allManga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
 
   function normUrl(u: string): string {
     try { const x = new URL(u); x.search = ""; return x.href.toLowerCase(); } catch { return u.toLowerCase(); }
@@ -71,20 +70,18 @@
     const reset = current.mangaId === manga.id;
     const url   = reset ? null : current.url;
 
-    if (mediaId) {
-      saving = true;
-      try {
-        await tsunagu.setMediaCover(mediaId, url);
-      } catch (e: any) {
-        addToast({ kind: "error", title: t("series.coverPicker.setFailed"), body: e?.message ?? String(e) });
-        saving = false;
-        return;
-      }
+    saving = true;
+    try {
+      await tsunagu.setMediaCover(manga.id, url);
+    } catch (e: any) {
+      addToast({ kind: "error", title: t("series.coverPicker.setFailed"), body: e?.message ?? String(e) });
+      return;
+    } finally {
       saving = false;
     }
 
-    setPref(manga.id, "coverUrl", (reset ? undefined : url) as any);
-    bustCover(mediaId, manga.id, manga.mediaId);
+    seriesState.setPref(manga.id, "coverUrl", (reset ? undefined : url) as any);
+    bustCover(manga.id);
     onApplied?.(url);
     onClose();
   }
@@ -92,11 +89,11 @@
   let refetching = $state(false);
 
   async function refetchFromSource() {
-    if (!mediaId || refetching) return;
+    if (refetching) return;
     refetching = true;
     try {
-      const res = await tsunagu.refetchMediaCover(mediaId);
-      bustCover(mediaId, manga.id, manga.mediaId);
+      const res = await tsunagu.refetchMediaCover(manga.id);
+      bustCover(manga.id);
       addToast({ kind: "success", title: t("series.coverPicker.refetched") });
       onApplied?.(res.thumbnailUrl ?? null);
       onClose();
@@ -167,11 +164,9 @@
     {/if}
 
     <div class="footer">
-      {#if mediaId}
-        <button class="refetch-btn" onclick={refetchFromSource} disabled={refetching || saving} title={t("series.coverPicker.refetchHint")}>
+      <button class="refetch-btn" onclick={refetchFromSource} disabled={refetching || saving} title={t("series.coverPicker.refetchHint")}>
           {refetching ? t("series.coverPicker.refetching") : t("series.coverPicker.refetch")}
         </button>
-      {/if}
       <button class="confirm-btn" onclick={confirm} disabled={saving || !current}>
         {saving ? t("series.coverPicker.saving") : current && current.mangaId === manga.id ? t("series.coverPicker.resetToSource") : t("series.coverPicker.useThis")}
       </button>

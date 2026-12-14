@@ -4,7 +4,7 @@
   import { longPress } from "#lib/core/ui/touchscreen.ts";
   import type { Download } from "#lib/server-adapters/types.ts";
   import { libraryState } from "#lib/state/library.svelte.ts";
-  import { pageProgress } from "#lib/components/downloads/lib/downloadQueue.ts";
+  import { pageProgress } from "#lib/core/downloadQueue.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {

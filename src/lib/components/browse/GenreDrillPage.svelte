@@ -3,7 +3,7 @@
   import { untrack }             from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
-  import { setPreviewManga }     from "#lib/state/series.svelte.ts";
+  import { seriesState }     from "#lib/state/series.svelte.ts";
   import { dedupeMangaById, shouldHideNsfw } from "#lib/core/util.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -196,9 +196,9 @@
   {:else}
     <div class="grid">
       {#each visibleItems as m, i (`${m.extensionId}-${m.sourceEntryId}`)}
-        <button class="card" onclick={() => setPreviewManga(m)} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }}>
+        <button class="card" onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }}>
           <div class="cover-wrap">
-            <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
             {#if isInLibrary(m)}<span class="in-library-badge">{t("browse.common.saved")}</span>{/if}
           </div>
           <p class="card-title">{m.title}</p>

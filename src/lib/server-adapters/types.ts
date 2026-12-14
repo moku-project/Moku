@@ -169,7 +169,7 @@ export interface SearchResponse {
 }
 
 export interface MangaInfo {
-	id:            string | null
+	id:            string
 	extensionId:   string | null
 	externalId:    string
 	contentType:   ContentType

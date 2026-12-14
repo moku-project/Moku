@@ -2,8 +2,7 @@
   import { page }        from "$app/state";
   import { goto }        from "$app/navigation";
   import { readerState } from "#lib/state/mangaReader.svelte.ts";
-  import { seriesState, resolveMediaId }  from "#lib/state/series.svelte.ts";
-  import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
+  import { seriesState, resolveMediaId, loadSeries }  from "#lib/state/series.svelte.ts";
   import MediaViewer     from "#lib/components/media/MediaViewer.svelte";
   import { t }           from "#lib/i18n/index.svelte.ts";
 
@@ -33,40 +32,18 @@
         const realId = await resolveMediaId(mId);
         if (cancelled) return;
         if (realId !== mId) {
-          goto(`/media/${encodeURIComponent(realId)}/${encodeURIComponent(cId)}`, { replace: true });
+          goto(`/media/${encodeURIComponent(realId)}/${encodeURIComponent(cId)}`, { replaceState: true });
           return;
         }
 
-        const entry = await tsunagu.libraryEntry(realId);
-        if (cancelled) return;
-        if (!entry) throw new Error(`Manga ${realId} not found`);
-        seriesState.ingestEntry(realId, entry);
-
-        await seriesState.loadChapters(realId, { mediaId: realId });
+        const manga = await loadSeries({ id: realId });
         if (cancelled) return;
 
-        const chapterList = seriesState.chaptersFor(realId);
-        const chapter = chapterList.find(c => c.id === cId);
+        const chapter = seriesState.chaptersFor(realId).find(c => c.id === cId);
         if (!chapter) throw new Error(`Chapter ${cId} not found in chapter list`);
 
-        seriesState.setActiveManga({
-          id: entry.id,
-          mediaId: entry.id,
-          libraryEntryId: entry.id,
-          prefsKey: entry.extensionId ? `${entry.extensionId}:${entry.externalId}` : String(entry.id),
-          contentType: entry.contentType,
-          title: entry.title,
-          thumbnailUrl: entry.thumbnailUrl ?? "",
-          inLibrary: entry.inLibrary ?? true,
-          description: entry.description,
-          status: entry.status,
-          author: entry.author,
-          artist: entry.artist,
-          genre: entry.genres,
-          tags: entry.tags,
-          metadata: entry.metadata ?? null,
-        });
-        readerState.activeChapter     = chapter;
+        seriesState.activeManga   = manga;
+        readerState.activeChapter = chapter;
         booted = true;
       } catch (e) {
         if (!cancelled) error = e instanceof Error ? e.message : String(e);
@@ -80,7 +57,7 @@
 {#if error}
   <div class="error">
     <p>{error}</p>
-    <button onclick={() => goto(-1 as any)}>{t("series.route.goBack")}</button>
+    <button onclick={() => history.back()}>{t("series.route.goBack")}</button>
   </div>
 {:else if booted}
   <MediaViewer />

@@ -1344,7 +1344,6 @@
       "customRules": "Custom rules for this series",
       "usingGlobal": "Using the global defaults",
       "resetHint": "Use the global defaults for this series",
-      "needsLibrary": "Add this series to your library to set automation rules.",
       "disabledNotice": "Automation is turned off in Settings → Automation, so these rules won't run.",
       "enforcedNotice": "Global defaults are enforced in Settings → Automation; per-series rules are ignored.",
       "sectionDownloads": "Downloads",
@@ -1402,11 +1401,11 @@
       "chaptersAvailable_one": "{{count}} chapter available",
       "chaptersAvailable_other": "{{count}} chapters available",
       "refreshFailed": "Refresh failed",
-      "foldersNeedLibrary": "Folders only apply to series in your library.",
       "markReadFailed": "Couldn't mark as read",
       "markUnreadFailed": "Couldn't mark as unread",
       "deleteFailed_one": "Couldn't delete {{count}} download",
-      "deleteFailed_other": "Couldn't delete {{count}} downloads"
+      "deleteFailed_other": "Couldn't delete {{count}} downloads",
+      "folderFailed": "Couldn't update folders"
     },
     "menu": {
       "markRead": "Mark as read",
@@ -2244,8 +2243,6 @@
       "openChapterFailed": "Couldn't open chapter",
       "openedSeriesInstead": "Opened the series instead.",
       "downloadQueued": "Download queued",
-      "downloadFailed": "Download failed",
-      "queueFailed": "Could not queue chapter.",
       "deleteFailed": "Delete failed",
       "deleteDownloadFailed": "Could not delete download."
     },

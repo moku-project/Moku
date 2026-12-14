@@ -15,7 +15,7 @@ export function chapterNav() {
   function open(ch: Chapter | null) {
     if (!ch) return;
     const m = seriesState.activeManga;
-    const mediaId = m?.mediaId ?? m?.libraryEntryId ?? m?.id;
+    const mediaId = m?.id;
     if (!mediaId) return;
     goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replace: true });
   }

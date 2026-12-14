@@ -5,7 +5,7 @@
     Rows, BookOpen, MonitorPlay, Sparkle, Prohibit,
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
-  import type { ReaderSettings, ReaderPreset } from "#lib/state/mangaReader.svelte.ts";
+  import type { ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
   import type { FitMode, TapZoneLayout } from "#lib/types/settings.ts";
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";

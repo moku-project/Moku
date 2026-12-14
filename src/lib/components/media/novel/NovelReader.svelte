@@ -2,7 +2,7 @@
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { TextT, BookmarkSimple } from "phosphor-svelte";
-  import { seriesState, setPreviewManga, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
+  import { seriesState } from "#lib/state/series.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { novelReaderState, resolvedNovelFont, type NovelSegment } from "#lib/state/novelReader.svelte.ts";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
@@ -30,7 +30,7 @@
   let scrollEl = $state<HTMLDivElement | null>(null);
 
   const st = novelReaderState;
-  const mediaId = $derived(manga?.mediaId ?? manga?.libraryEntryId ?? manga?.id ?? "");
+  const mediaId = $derived(manga?.id ?? "");
 
   $effect(() => {
     if (manga && chapter) setReading(manga, chapter).catch(() => {});
@@ -50,18 +50,18 @@
   let cfgOpen = $state(false);
 
   const isBookmarked = $derived(
-    !!(chapter && seriesState.findBookmark(seriesAliases(manga), chapter.id)),
+    !!(chapter && manga && seriesState.findBookmark(manga.id, chapter.id)),
   );
   function toggleBookmark() {
     const c = chapter, m = manga;
     if (!c || !m) return;
     if (isBookmarked) {
-      seriesState.removeBookmark(seriesAliases(m));
+      seriesState.removeBookmark(m.id);
     } else {
       seriesState.setBookmark({
-        mangaId: seriesKey(m), mangaTitle: m.title, thumbnailUrl: m.thumbnailUrl ?? "",
+        mangaId: m.id, mangaTitle: m.title, thumbnailUrl: m.thumbnailUrl ?? "",
         chapterId: c.id, chapterName: c.name, pageNumber: 0,
-      }, seriesAliases(m));
+      });
     }
   }
 
@@ -565,7 +565,7 @@
     onPrev={nav.goPrev}
     onNext={nav.goNext}
     onClose={nav.close}
-    onOpenPreview={() => { if (manga) setPreviewManga(manga); }}
+    onOpenPreview={() => { if (manga) seriesState.previewManga = manga; }}
     chapters={seriesState.readerChapterList}
     currentChapterId={chapter?.id ?? null}
     onSelectChapter={(ch) => nav.open(ch)}

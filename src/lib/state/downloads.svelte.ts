@@ -3,16 +3,15 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { addToast }                      from "#lib/state/notifications.svelte.ts";
 import { t }                             from "#lib/i18n/index.svelte.ts";
-import { libraryState }                  from "#lib/state/library.svelte.ts";
+import { libraryState, loadLibrary }     from "#lib/state/library.svelte.ts";
 import { seriesState }                   from "#lib/state/series.svelte.ts";
 import {
   isRunning, getErrored, calcSpeed, estimateEta, estimateQueueBytes,
   type SpeedSample,
-} from "#lib/components/downloads/lib/downloadQueue.ts";
-import { startAutoRetry, type AutoRetryHandle } from "#lib/components/downloads/lib/autoRetry.ts";
-import { mount, unmount }                        from "svelte";
+} from "#lib/core/downloadQueue.ts";
+import { startAutoRetry, type AutoRetryHandle } from "#lib/core/autoRetry.ts";
 import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
-import StorageWarningDialog                       from "#lib/components/downloads/StorageWarningDialog.svelte";
+import { confirmStorageOverrun }                 from "#lib/core/ui/storageWarning.ts";
 
 const FULL_FETCH_IDLE_MS = 10_000;
 
@@ -51,8 +50,8 @@ class DownloadStore {
   get toastsEnabled()    { return settingsState.settings.downloadToastsEnabled ?? true; }
   get autoRetryEnabled() { return settingsState.settings.downloadAutoRetry ?? false; }
 
-  private mangaTitleFor(libraryEntryId: string): string {
-    return libraryState.items.find(m => m.id === libraryEntryId)?.title ?? t("notices.downloads.unknownSeries");
+  private mangaTitleFor(mediaId: string): string {
+    return libraryState.items.find(m => m.id === mediaId)?.title ?? t("notices.downloads.unknownSeries");
   }
 
   private mediaIdFor(chapterId: string): string {
@@ -82,24 +81,10 @@ class DownloadStore {
     } catch { }
   }
 
-  private confirmStorageOverrun(): Promise<boolean> {
-    return new Promise(resolve => {
-      const target = document.createElement("div");
-      document.body.appendChild(target);
-      const instance = mount(StorageWarningDialog, {
-        target,
-        props: {
-          onConfirm: () => { unmount(instance); target.remove(); resolve(true);  },
-          onCancel:  () => { unmount(instance); target.remove(); resolve(false); },
-        },
-      });
-    });
-  }
-
   private async guardStorage(queueAfter: Download[]): Promise<boolean> {
     if (this.freeBytes === null) return true;
     if (estimateQueueBytes(queueAfter) <= this.freeBytes * 0.95) return true;
-    return this.confirmStorageOverrun();
+    return confirmStorageOverrun();
   }
 
   detectTransitions(next: Download[], done: Download[]) {
@@ -166,6 +151,21 @@ class DownloadStore {
     } catch { } finally {
       this.loading = false;
     }
+  }
+
+  // Removes the downloaded files of some chapters of one title and updates the views that count them.
+  async deleteChapters(mediaId: string, chapterIds: string[]): Promise<void> {
+    if (!chapterIds.length) return;
+    try {
+      await tsunagu.deleteDownloads(mediaId, chapterIds);
+    } catch (e) {
+      // Some may have gone before the failure; the server's lists say which.
+      seriesState.loadChapters(mediaId, true).catch(console.error);
+      loadLibrary(true).catch(console.error);
+      throw e;
+    }
+    seriesState.markChaptersDeleted(mediaId, chapterIds);
+    libraryState.patchDownloadCount(mediaId, -chapterIds.length);
   }
 
   enqueue(chapterId: string, mediaId: string): Promise<boolean> {

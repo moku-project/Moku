@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, loadFolders, setInLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, loadFolders, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
+  import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import type { LibrarySortOption, LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -14,7 +15,7 @@
   import ContextMenu, { type MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
 
   import type { Manga } from '#lib/types/index.ts'
-  import type { Folder, LibraryEntry } from '#lib/server-adapters/types.ts'
+  import type { Folder } from '#lib/server-adapters/types.ts'
   import {
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
@@ -22,12 +23,11 @@
   } from 'phosphor-svelte'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-  import { runBulk, reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
+  import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
 
   const SIDEBAR_W      = 52
   const TITLEBAR_H     = 36
   const CTX_FOLDER_CAP = 4
-  const COMPLETED_NAME = 'Completed'
 
   let tabsEl: HTMLDivElement = $state() as HTMLDivElement
   let ctx:      { x: number; y: number; manga: Manga } | null = $state(null)
@@ -67,9 +67,7 @@
   }
 
   async function doRemove(m: Manga) {
-    const inFolders = libraryState.folders
-      .filter(f => (libraryState.folderMangaMap.get(f.id) ?? []).some(x => x.id === m.id))
-      .map(f => f.name)
+    const inFolders = foldersOf(m.id).map(f => f.name)
     if (inFolders.length && !confirm(
       inFolders.length === 1
         ? t('library.confirm.removeInFolder', { title: m.title, folder: inFolders[0] })
@@ -85,17 +83,11 @@
 
   async function doDeleteDownloads(m: Manga) {
     try {
-      const entry       = await tsunagu.libraryEntry(m.id)
-      const downloaded  = (entry?.chapters ?? []).filter(c => c.downloaded).map(c => c.id)
-      if (!downloaded.length) return
-      await tsunagu.deleteDownloads(m.id, downloaded)
-      libraryState.items = libraryState.items.map(x =>
-        x.id === m.id ? { ...x, downloadCount: 0 } : x
-      )
-      seriesState.markChaptersDeleted(m.id, downloaded)
+      const entry      = await tsunagu.libraryEntry(m.id)
+      const downloaded = (entry?.chapters ?? []).filter(c => c.downloaded).map(c => c.id)
+      await downloadStore.deleteChapters(m.id, downloaded)
     } catch (e) {
       addToast({ kind: 'error', title: t('library.toast.deleteDownloadsFailed'), body: `${m.title}: ${errorMessage(e)}` })
-      loadLibrary(true).catch(console.error)
     }
   }
 
@@ -114,38 +106,30 @@
     }
   }
 
-  export async function checkAndMarkCompleted(_mangaId: string) {}
+  function folderFailed(e: unknown) {
+    addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+  }
 
   async function toggleMangaFolder(manga: Manga, folder: Folder) {
-    const inFolder = (libraryState.folderMangaMap.get(folder.id) ?? []).some(m => m.id === manga.id)
-    try {
-      if (inFolder) await tsunagu.removeEntryFromFolder(manga.id, folder.id)
-      else          await tsunagu.addEntryToFolder(manga.id, folder.id)
-      if (!inFolder) libraryState.bumpFolderFrecency(folder.id)
-      await loadFolders()
-    } catch (e) { console.error(e) }
+    const inFolder = foldersOf(manga.id).some(f => f.id === folder.id)
+    try { await setInFolder(manga.id, folder.id, !inFolder) }
+    catch (e) { folderFailed(e) }
   }
 
   async function createAndAssign(manga: Manga) {
-    const name = prompt(t('library.prompt.folderName'))
-    if (!name?.trim()) return
+    const name = prompt(t('library.prompt.folderName'))?.trim()
+    if (!name) return
     try {
-      const folder = await tsunagu.createFolder(name.trim())
-      libraryState.addFolder(folder)
-      await tsunagu.addEntryToFolder(manga.id, folder.id)
-      libraryState.bumpFolderFrecency(folder.id)
-      await loadFolders()
-    } catch (e) { console.error(e) }
+      const folder = await createFolder(name)
+      await setInFolder(manga.id, folder.id, true)
+    } catch (e) { folderFailed(e) }
   }
 
   async function bulkMove(folder: Folder) {
     bulkWorking = true
     try {
-      const result = await runBulk([...libraryState.selected], id => tsunagu.addEntryToFolder(id, folder.id))
-      reportBulkFailures(result, t('library.toast.bulkMoveFailed'))
-      await loadFolders()
-    } catch (e) { console.error(e) }
-    finally { bulkWorking = false; libraryState.exitSelect() }
+      reportBulkFailures(await setManyInFolder([...libraryState.selected], folder.id, true), t('library.toast.bulkMoveFailed'))
+    } finally { bulkWorking = false; libraryState.exitSelect() }
   }
 
   async function bulkRemoveFromFolder() {
@@ -153,26 +137,19 @@
     if (folderId === 'library' || folderId === 'downloaded') return
     bulkWorking = true
     try {
-      const result = await runBulk([...libraryState.selected], id => tsunagu.removeEntryFromFolder(id, folderId))
-      reportBulkFailures(result, t('library.toast.bulkRemoveFromFolderFailed'))
-      await loadFolders()
-    } catch (e) { console.error(e) }
-    finally { bulkWorking = false; libraryState.exitSelect() }
+      reportBulkFailures(await setManyInFolder([...libraryState.selected], folderId, false), t('library.toast.bulkRemoveFromFolderFailed'))
+    } finally { bulkWorking = false; libraryState.exitSelect() }
   }
 
   async function onBulkRemove() {
     const ids = [...libraryState.selected]
-    const foldered = ids.filter(id =>
-      libraryState.folders.some(f => (libraryState.folderMangaMap.get(f.id) ?? []).some(x => x.id === id))
-    ).length
+    const foldered = ids.filter(id => foldersOf(id).length).length
     if (foldered && !confirm(
       t('library.confirm.bulkRemoveInFolders', { count: foldered, total: ids.length })
     )) return
     bulkWorking = true
     try {
-      const result = await runBulk(ids, id => tsunagu.removeFromLibrary(id))
-      reportBulkFailures(result, t('library.toast.bulkRemoveFailed'))
-      await loadLibrary(true)
+      reportBulkFailures(await setManyInLibrary(ids, false), t('library.toast.bulkRemoveFailed'))
       libraryState.exitSelect()
     } finally { bulkWorking = false }
   }
@@ -259,12 +236,10 @@
     return [{
       label: t('library.menu.newFolder'), icon: FolderSimplePlus,
       onClick: async () => {
-        const name = prompt(t('library.prompt.folderName'))
-        if (!name?.trim()) return
-        try {
-          const folder = await tsunagu.createFolder(name.trim())
-          libraryState.addFolder(folder)
-        } catch (e) { console.error(e) }
+        const name = prompt(t('library.prompt.folderName'))?.trim()
+        if (!name) return
+        try { await createFolder(name) }
+        catch (e) { folderFailed(e) }
       },
     }]
   }

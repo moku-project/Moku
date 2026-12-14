@@ -11,6 +11,7 @@
   import type { Extension, PreviewChapter } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { GraphQLError } from "#lib/graphql/client.ts";
+  import { mapEntryToManga } from "#lib/core/manga.ts";
 
   interface Props {
     manga:           Manga;
@@ -191,7 +192,7 @@
 
   async function migrate() {
     if (!selectedMatch || !selectedExtension) return;
-    const fromMediaId = manga.mediaId ?? manga.libraryEntryId ?? manga.id;
+    const fromMediaId = manga.id;
     migrating = true; error = null;
     if (mode === "add") {
       try {
@@ -214,18 +215,7 @@
         selectedExtension.id,
         selectedMatch.hit.sourceEntryId,
       );
-      onMigrated({
-        id: entry.id,
-        title: entry.title,
-        thumbnailUrl: entry.thumbnailUrl ?? "",
-        inLibrary: true,
-        description: entry.description,
-        status: entry.status,
-        extensionId:    entry.source?.id ?? entry.extensionId ?? selectedExtension.id,
-        sourceEntryId:  entry.externalId,
-        mediaId:        entry.id,
-        libraryEntryId: entry.id,
-      });
+      onMigrated(mapEntryToManga(entry));
     } catch (e: any) {
       error = e.message;
       migrating = false;

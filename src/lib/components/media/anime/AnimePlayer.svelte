@@ -8,7 +8,7 @@
   } from "phosphor-svelte";
   import type HlsType from "hls.js";
   import type { MediaPlayerClass } from "dashjs";
-  import { seriesState, setPreviewManga, seriesKey } from "#lib/state/series.svelte.ts";
+  import { seriesState } from "#lib/state/series.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
@@ -36,7 +36,6 @@
   const aps        = animePlayerState;
   const manga      = $derived(seriesState.activeManga);
   const chapter    = $derived(seriesState.activeChapter);
-  const prefsKey   = $derived(seriesKey(manga));
   const reportProg = throttledProgressReporter(5000);
 
   trackHistory(() => aps.positionSeconds);
@@ -612,7 +611,7 @@
     aps.resetForEpisode();
     mediaViewState.loading = true;
 
-    const mediaId = m.mediaId ?? m.libraryEntryId ?? m.id;
+    const mediaId = m.id;
 
     aps.resolving = true;
     const probe = await probeStream(mediaId, c.id);
@@ -683,19 +682,12 @@
   }
 
   function savedVideoSource(): string | undefined {
-    const prefs = settingsState.settings.mangaPrefs ?? {};
-    for (const k of [prefsKey, manga?.mediaId, manga?.libraryEntryId, manga?.id]) {
-      const v = k ? prefs[k]?.preferredVideoSource : undefined;
-      if (v) return v;
-    }
-    return undefined;
+    return manga ? seriesState.prefsFor(manga.id).preferredVideoSource : undefined;
   }
 
   function savePreferredSource(label: string | undefined) {
-    if (!label || !prefsKey) return;
-    const prefs = settingsState.settings.mangaPrefs ?? {};
-    if (prefs[prefsKey]?.preferredVideoSource === label) return;
-    updateSettings({ mangaPrefs: { ...prefs, [prefsKey]: { ...prefs[prefsKey], preferredVideoSource: label } } });
+    if (!label || !manga || savedVideoSource() === label) return;
+    seriesState.setPref(manga.id, "preferredVideoSource", label);
   }
 
   async function attach() {
@@ -1075,7 +1067,7 @@
     onPrev={nav.goPrev}
     onNext={nav.goNext}
     onClose={nav.close}
-    onOpenPreview={() => { if (manga) setPreviewManga(manga); }}
+    onOpenPreview={() => { if (manga) seriesState.previewManga = manga; }}
     chapters={seriesState.readerChapterList}
     currentChapterId={chapter?.id ?? null}
     onSelectChapter={(ch) => nav.open(ch)}

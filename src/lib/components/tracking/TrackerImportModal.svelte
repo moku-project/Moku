@@ -7,7 +7,7 @@
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
-  import { loadLibrary } from "#lib/state/library.svelte.ts";
+  import { loadLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
@@ -610,8 +610,7 @@
     if (!entry.match?.sourceEntryId) throw new Error(t('trackerImport.noMatchError'));
     const info = await tsunagu.mangaInfo(src.id, entry.match.sourceEntryId, true);
     const mediaId = info.id;
-    if (!mediaId) throw new Error(t('trackerImport.noMatchError'));
-    if (!info.inLibrary) await tsunagu.setInLibrary(mediaId, true);
+    if (!info.inLibrary) await setInLibrary(mediaId, true);
     const existing = info.inLibrary
       ? (await tsunagu.libraryEntry(mediaId).catch(() => null))?.trackLinks
           ?.find(l => l.trackerKey === trackerKey && l.remoteId === entry.remote.remoteId)

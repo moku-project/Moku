@@ -48,8 +48,8 @@
     const style     = getComputedStyle(document.documentElement);
     const sidebarW  = parseFloat(style.getPropertyValue('--sidebar-width'))  || 52;
     const titlebarH = parseFloat(style.getPropertyValue('--titlebar-height')) || 36;
-    const vw    = window.innerWidth  / zoom;
-    const vh    = window.innerHeight / zoom;
+    const vw    = (window.innerWidth  - sidebarW)  / zoom;
+    const vh    = (window.innerHeight - titlebarH) / zoom;
     const sx    = x / zoom - sidebarW  / zoom;
     const sy    = y / zoom - titlebarH / zoom;
     const menuW = el.offsetWidth;

@@ -122,6 +122,10 @@ export class TauriAdapter implements PlatformAdapter {
     }
   }
 
+  async autoBackup(bytes: Uint8Array): Promise<void> {
+    await invoke('auto_backup_app_data', bytes)
+  }
+
   async saveAppBackup(_name: string, bytes: Uint8Array): Promise<boolean> {
     try {
       await invoke('export_app_data', bytes)

@@ -82,6 +82,8 @@ export class WebAdapter implements PlatformAdapter {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
     return true
   }
+  // A browser has no folder to keep backups in.
+  async autoBackup(_bytes: Uint8Array): Promise<void> {}
   async openAppBackup(): Promise<Uint8Array | null> {
     return (await pickBrowserBytes('.zip'))?.bytes ?? null
   }

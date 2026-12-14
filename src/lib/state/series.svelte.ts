@@ -269,8 +269,7 @@ export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
   const key = CACHE_KEYS.MANGA(m.id)
   if (force) cache.clear(key)
   const manga = await cache.get(key, async () => {
-    // A title found by browsing has no stored chapters until its source is read once. The server's
-    // stored copy still opens when the source is down.
+    // A browsed title has no chapters until its source is read once; the stored copy still opens if the source is down.
     if (m.inLibrary === false && m.extensionId && m.sourceEntryId) {
       await tsunagu.mangaInfo(m.extensionId, m.sourceEntryId, true).catch(e => console.warn('series: source sync failed', e))
     }

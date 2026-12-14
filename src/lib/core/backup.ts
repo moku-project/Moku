@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import {
   loadSettings, saveSettings,
   saveLibrary, migrateLibrary, libraryVersion,
@@ -59,7 +58,7 @@ export async function importAppData(): Promise<boolean> {
 export async function autoBackupAppData(): Promise<void> {
   try {
     const zip = buildZip(await collectStoreFiles());
-    await invoke("auto_backup_app_data", zip);
+    await platformService.autoBackup(zip);
   } catch (e) {
     console.warn("[moku] auto-backup failed:", e);
   }

@@ -37,6 +37,7 @@
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
   import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
+  import { pickResume }        from '#lib/components/series/lib/chapterList.ts'
 
   interface Props { extensionId: string; sourceEntryId: string; mid?: string }
   let { extensionId, sourceEntryId, mid }: Props = $props()
@@ -121,20 +122,7 @@
   const progressPct     = $derived(totalCount > 0 ? (readCount / totalCount) * 100 : 0)
   const downloadedCount = $derived(chapters.filter(c => c.downloaded).length)
 
-  const continueChapter = $derived((() => {
-    const asc = seriesState.readerChapterList
-    if (!asc.length) return null
-    const anyRead  = asc.some(c => c.read)
-    const bookmark = seriesState.findBookmark([mangaId, realMediaId].filter(Boolean))
-    const bookmarkedCh = bookmark ? asc.find(c => c.id === bookmark.chapterId) : null
-    if (bookmarkedCh && !bookmarkedCh.read)
-      return { chapter: bookmarkedCh, type: (anyRead ? 'continue' : 'start') as 'continue' | 'start', resumePage: bookmark!.pageNumber }
-    const inProgress  = asc.find(c => !c.read && (c.lastPageRead ?? 0) > 0)
-    const firstUnread = asc.find(c => !c.read)
-    const target      = inProgress ?? firstUnread
-    if (target) return { chapter: target, type: (anyRead ? 'continue' : 'start') as 'continue' | 'start', resumePage: null }
-    return { chapter: asc[0], type: 'reread' as const, resumePage: null }
-  })())
+  const continueChapter = $derived(pickResume(seriesState.readerChapterList, seriesState.findBookmark([mangaId, realMediaId].filter(Boolean))))
 
   const hasAnyAutomation = $derived(
     (!!realMediaId && hasOverrides(realMediaId)) ||

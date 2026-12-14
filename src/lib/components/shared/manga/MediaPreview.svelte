@@ -9,6 +9,7 @@
   import ExtensionIcon    from "#lib/components/extensions/ExtensionIcon.svelte";
   import CoverPickerPanel from "#lib/components/series/panels/CoverPickerPanel.svelte";
   import SeriesLinkPanel  from "#lib/components/shared/manga/SeriesLinkPanel.svelte";
+  import { pickResume, chaptersAscending } from "#lib/components/series/lib/chapterList.ts";
   import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
   import { goto }         from "$app/navigation";
   import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
@@ -95,30 +96,8 @@
   const assignedFolders = $derived(mangaFolders);
 
   const continueChapter = $derived.by(() => {
-    if (!chapters.length) return null;
-    const asc = [...chapters].sort(
-      (a, b) => (a.sourceOrder - b.sourceOrder) || (a.chapterNumber - b.chapterNumber),
-    );
-    const anyRead  = asc.some((c) => c.read);
-    const bookmark = displayManga
-      ? seriesState.findBookmark(seriesAliases(displayManga))
-      : null;
-
-    if (bookmark) {
-      const ch = asc.find((c) => c.id === bookmark.chapterId);
-      if (ch) {
-        const isLastChapter = asc[asc.length - 1]?.id === ch.id;
-        const allRead       = asc.every((c) => c.read);
-        if (!(isLastChapter && allRead))
-          return { ch, type: "continue" as const, resumePage: bookmark.pageNumber };
-      }
-    }
-
-    const inProgress  = asc.find((c) => !c.read && (c.lastPageRead ?? 0) > 0);
-    if (inProgress)   return { ch: inProgress, type: "continue" as const, resumePage: inProgress.lastPageRead! };
-    const firstUnread = asc.find((c) => !c.read);
-    if (firstUnread)  return { ch: firstUnread, type: (anyRead ? "continue" as const : "start" as const), resumePage: null };
-    return { ch: asc[0], type: "reread" as const, resumePage: null };
+    const r = pickResume(chaptersAscending(chapters), displayManga ? seriesState.findBookmark(seriesAliases(displayManga)) : null);
+    return r && { ch: r.chapter, type: r.type, resumePage: r.resumePage };
   });
 
   const isAnime  = $derived(displayManga?.contentType === "ANIME");

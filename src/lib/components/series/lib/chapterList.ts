@@ -82,3 +82,18 @@ export function buildChapterList(chapters: Chapter[], prefs: ChapterDisplayPrefs
 export function chaptersAscending(chapters: Chapter[]): Chapter[] {
   return [...chapters].sort((a, b) => a.sourceOrder - b.sourceOrder)
 }
+
+export interface ResumeTarget { chapter: Chapter; type: 'start' | 'continue' | 'reread'; resumePage: number | null }
+
+export function pickResume(asc: Chapter[], bookmark?: { chapterId: string; pageNumber: number } | null): ResumeTarget | null {
+  if (!asc.length) return null
+  const lastRead = asc.findLastIndex(c => c.read)
+  const type = lastRead >= 0 ? 'continue' : 'start'
+  const marked = bookmark ? asc.find(c => c.id === bookmark.chapterId && !c.read) : undefined
+  if (marked) return { chapter: marked, type, resumePage: bookmark!.pageNumber || null }
+  const inProgress = asc.find(c => !c.read && (c.lastPageRead ?? 0) > 0)
+  if (inProgress) return { chapter: inProgress, type, resumePage: inProgress.lastPageRead ?? null }
+  const next = asc.find((c, i) => i > lastRead && !c.read) ?? asc.find(c => !c.read)
+  if (next) return { chapter: next, type, resumePage: null }
+  return { chapter: asc[0], type: 'reread', resumePage: null }
+}

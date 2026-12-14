@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
   import { X, CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
   import { seriesState }                               from "#lib/state/series.svelte.ts";
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
@@ -11,14 +13,15 @@
 
   interface Props {
     manga:          Manga;
-    allManga:       Manga[];
     anilistCoverUrl?: string | null;
     sourceCovers?:  { url: string; label: string }[];
     onApplied?:     (url: string | null) => void;
     onClose:        () => void;
   }
 
-  let { manga, allManga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
+  let { manga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
+
+  onMount(() => { void loadLibrary(); });
 
   function normUrl(u: string): string {
     try { const x = new URL(u); x.search = ""; return x.href.toLowerCase(); } catch { return u.toLowerCase(); }
@@ -28,7 +31,7 @@
 
   type MangaWithTitle = Manga & { title: string };
 
-  const mangaById = $derived(new Map(allManga.map(m => [m.id, m as MangaWithTitle])));
+  const mangaById = $derived(new Map(libraryState.items.map(m => [m.id, m as MangaWithTitle])));
 
   const syncCandidates = $derived(
     coverCandidatesSync(manga.id, manga.title, manga.thumbnailUrl, mangaById, manga.hasCoverOverride)

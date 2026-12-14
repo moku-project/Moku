@@ -50,7 +50,6 @@
   let folderRef: HTMLDivElement   = $state() as HTMLDivElement;
 
   let linkPickerOpen           = $state(false);
-  let loadingLinkList          = $state(false);
   let coverPickerOpen          = $state(false);
 
   const displayManga    = $derived(manga ?? seriesState.previewManga);
@@ -113,23 +112,6 @@
     return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
 
-  async function ensureLibraryList() {
-    if (libraryState.items.length) return;
-    loadingLinkList = true;
-    try { await loadLibrary(); }
-    finally { loadingLinkList = false; }
-  }
-
-  function openLinkPicker() {
-    linkPickerOpen = true;
-    void ensureLibraryList();
-  }
-
-  function openCoverPicker() {
-    coverPickerOpen = true;
-    void ensureLibraryList();
-  }
-
   $effect(() => {
     const focal = seriesState.previewManga;
     if (!focal) return;
@@ -140,7 +122,7 @@
   });
 
   async function autoLink(focal: Manga) {
-    await ensureLibraryList();
+    await loadLibrary();
     const n = await autoLinkLibrary(focal, libraryState.items);
     if (n > 0) addToast({ kind: "success", title: t("shared.preview.seriesLinked"), body: t("shared.preview.newLinksFound", { count: n }) });
   }
@@ -354,7 +336,7 @@
         <button
           class="action-btn"
           class:active={linkedIds.length > 0}
-          onclick={openLinkPicker}
+          onclick={() => linkPickerOpen = true}
         >
           <span class="action-icon">
             <LinkSimpleHorizontalBreak size={13} weight={linkedIds.length > 0 ? "fill" : "light"} />
@@ -367,7 +349,7 @@
         <button
           class="action-btn"
           class:active={hasCoverOverride}
-          onclick={openCoverPicker}
+          onclick={() => coverPickerOpen = true}
         >
           <span class="action-icon">
             <Image size={13} weight={hasCoverOverride ? "fill" : "light"} />
@@ -555,7 +537,6 @@
 {#if linkPickerOpen && seriesState.previewManga}
   <SeriesLinkPanel
     manga={displayManga ?? seriesState.previewManga}
-    allManga={libraryState.items}
     onClose={() => { linkPickerOpen = false; }}
   />
 {/if}
@@ -563,7 +544,6 @@
 {#if coverPickerOpen && seriesState.previewManga}
   <CoverPickerPanel
     manga={displayManga ?? seriesState.previewManga}
-    allManga={libraryState.items}
     onApplied={() => { if (mangaId) cache.clear(CACHE_KEYS.MANGA(mangaId)); void loadLibrary(true); }}
     onClose={() => { coverPickerOpen = false; }}
   />

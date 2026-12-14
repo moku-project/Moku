@@ -14,6 +14,7 @@ import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
 import { confirmStorageOverrun }                 from "#lib/core/ui/storageWarning.ts";
 
 const FULL_FETCH_IDLE_MS = 10_000;
+const HISTORY_PAGE = 300;
 
 function fakeChapter(chapterId: string, mediaId: string): Chapter {
   return {
@@ -125,8 +126,16 @@ class DownloadStore {
   private wasActive = false;
   private lastFullFetch = 0;
   private lastCounts = "";
+  private historyLimit = HISTORY_PAGE;
 
-  // downloadQueue returns the whole history, so it's polled only while the drawer shows it.
+  // The history view asks for older finished downloads only once it has scrolled through these.
+  showMoreHistory() {
+    if (this.completed.length < this.historyLimit) return;
+    this.historyLimit += HISTORY_PAGE;
+    void this.poll();
+  }
+
+  // The full list is fetched only when the counts move or the drawer shows it.
   private needsFullFetch(status: DownloaderStatus): boolean {
     const counts = `${status.isRunning}:${status.queuedCount}:${status.downloadingCount}:${status.failedCount}`;
     const changed = counts !== this.lastCounts;
@@ -136,7 +145,7 @@ class DownloadStore {
 
   async poll(known?: Awaited<ReturnType<typeof tsunagu.downloaderStatus>>) {
     try {
-      const [all, status] = await Promise.all([tsunagu.downloadQueue(), known ?? tsunagu.downloaderStatus()]);
+      const [all, status] = await Promise.all([tsunagu.downloadQueue(this.historyLimit), known ?? tsunagu.downloaderStatus()]);
       this.lastFullFetch = Date.now();
       const active = all.filter(d => d.status !== "DONE");
       const done   = all.filter(d => d.status === "DONE")

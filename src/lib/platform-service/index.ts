@@ -36,6 +36,7 @@ export const platformService = {
   importMihonBackupFile: ()                                => get().importMihonBackupFile(),
   pickExtensionFile: ()                                    => get().pickExtensionFile(),
   saveAppBackup:   (name: string, bytes: Uint8Array)        => get().saveAppBackup(name, bytes),
+  autoBackup:      (bytes: Uint8Array)                     => get().autoBackup(bytes),
   openAppBackup:   ()                                      => get().openAppBackup(),
   pickImportPaths: (directory: boolean)                    => get().pickImportPaths(directory),
   checkPathExists: (path: string)                          => get().checkPathExists(path),

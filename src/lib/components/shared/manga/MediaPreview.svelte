@@ -122,7 +122,7 @@
   });
 
   async function autoLink(focal: Manga) {
-    await loadLibrary();
+    if (!libraryState.items.length) await loadLibrary();
     const n = await autoLinkLibrary(focal, libraryState.items);
     if (n > 0) addToast({ kind: "success", title: t("shared.preview.seriesLinked"), body: t("shared.preview.newLinksFound", { count: n }) });
   }

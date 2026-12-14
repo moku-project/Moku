@@ -21,7 +21,7 @@
 
   let { manga, anilistCoverUrl = null, sourceCovers = [], onApplied, onClose }: Props = $props();
 
-  onMount(() => { void loadLibrary(); });
+  onMount(() => { if (!libraryState.items.length) void loadLibrary(); });
 
   function normUrl(u: string): string {
     try { const x = new URL(u); x.search = ""; return x.href.toLowerCase(); } catch { return u.toLowerCase(); }

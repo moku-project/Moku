@@ -56,6 +56,36 @@ export function createPageGestures(opts: PageGestureOpts) {
   let swipeStartX    = 0;
   let swipeStartY    = 0;
   let justSwiped     = false;
+  let scrolling      = false;
+  let scrollStartX   = 0;
+  let scrollStartY   = 0;
+
+  function overflows(c: HTMLElement): boolean {
+    return c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
+  }
+
+  function startScrollDrag(e: MouseEvent) {
+    const c = opts.getContainer();
+    if (!c || !overflows(c)) return;
+    scrolling    = true;
+    dragMoved    = false;
+    dragStartX   = e.clientX;
+    dragStartY   = e.clientY;
+    scrollStartX = c.scrollLeft;
+    scrollStartY = c.scrollTop;
+    c.style.cursor = "grabbing";
+    e.preventDefault();
+  }
+
+  function applyScroll(clientX: number, clientY: number) {
+    const c = opts.getContainer();
+    if (!c) return;
+    const dx = clientX - dragStartX;
+    const dy = clientY - dragStartY;
+    if (!dragMoved && Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+    c.scrollLeft = scrollStartX - dx;
+    c.scrollTop  = scrollStartY - dy;
+  }
 
   function startPan(e: MouseEvent | PointerEvent): boolean {
     const container = opts.getContainer();
@@ -85,6 +115,11 @@ export function createPageGestures(opts: PageGestureOpts) {
     opts.setPan(panX, panY);
   }
 
+  function overflowingContainer(): boolean {
+    const c = opts.getContainer();
+    return !!c && overflows(c);
+  }
+
   function swipeEligible(): boolean {
     return !opts.isLongstrip() && opts.getZoom() <= 1 && !opts.getPinch()?.isPinching();
   }
@@ -93,16 +128,23 @@ export function createPageGestures(opts: PageGestureOpts) {
     if (e.button !== 0 || (e.target as Element).closest(".bar")) return;
     if (opts.isLongstrip()) { opts.getStrip()?.onMouseDown(e); return; }
     if (opts.getZoom() > 1) startPan(e);
+    else startScrollDrag(e);
   }
 
   function onInspectMouseMove(e: MouseEvent) {
     if (opts.isLongstrip()) { opts.getStrip()?.onMouseMove(e); return; }
     if (dragging) applyPan(e.clientX, e.clientY);
+    else if (scrolling) applyScroll(e.clientX, e.clientY);
   }
 
   function onInspectMouseUp() {
     if (opts.isLongstrip()) { opts.getStrip()?.onMouseUp(); return; }
     dragging = false;
+    if (scrolling) {
+      scrolling = false;
+      const c = opts.getContainer();
+      if (c) c.style.cursor = "";
+    }
   }
 
   function onPointerDown(e: PointerEvent) {
@@ -112,7 +154,7 @@ export function createPageGestures(opts: PageGestureOpts) {
     if (pinch?.isPinching()) { dragging = false; swipeActive = false; return; }
     if (opts.isLongstrip()) { opts.getStrip()?.onPointerDown(e); return; }
     if (e.pointerType !== "mouse" && opts.getZoom() > 1) startPan(e);
-    else if (swipeEligible()) {
+    else if (swipeEligible() && !(e.pointerType === "mouse" && overflowingContainer())) {
       swipeActive = true;
       swipeStartX = e.clientX;
       swipeStartY = e.clientY;

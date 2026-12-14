@@ -4,7 +4,7 @@
   tsunagu = "0.8.1";
 
   frontend = {
-    pnpmHash = "sha256-5WG80/KHikIL61J9lrFtM8DaOFqgP9+kF3msuSg0/+Q=";
+    pnpmHash = "sha256-m02CJ7FWRYxPN2LYSBKJJXBYTuZ5cFFde1UAnnYmayk=";
   };
 
   gitDeps = {

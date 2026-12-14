@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
@@ -62,12 +63,19 @@
   const renderedItems = $derived(items.slice(0, visibleCount))
   const hasMore       = $derived(visibleCount < items.length)
 
+  // A new tab starts from the top; a reload keeps the depth so the scroll position holds.
   $effect(() => {
-    items
+    tab
     visibleCount = PAGE
+  })
+  $effect(() => {
+    const len = items.length
+    if (len < untrack(() => visibleCount)) visibleCount = Math.max(PAGE, len)
   })
 
   $effect(() => {
+    // An observer only reports changes, so it is re-armed after each batch in case the sentinel is still on screen.
+    visibleCount
     observer?.disconnect()
     if (!sentinel) return
     observer = new IntersectionObserver((entries) => {

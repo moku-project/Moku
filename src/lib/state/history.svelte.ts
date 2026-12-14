@@ -262,12 +262,15 @@ class HistoryStore {
 
   // A session that couldn't be sent waits for the next one, so a short server hiccup loses nothing.
   async #send() {
+    const gen = this.#generation
     const batch = this.#unsent.filter(s => !this.#sending.has(s.id))
     for (const s of batch) {
+      // After a server switch the rest belong to the old server, which keeps them for later.
+      if (gen !== this.#generation) return
       this.#sending.add(s.id)
       try {
         await tsunagu.recordReadingSession(s)
-        this.#unsent = this.#unsent.filter(u => u !== s)
+        if (gen === this.#generation) this.#unsent = this.#unsent.filter(u => u !== s)
       } catch (e) {
         if (historyUnsupported(e)) { this.supported = false; return }
         console.warn('[moku] session not saved yet:', e)

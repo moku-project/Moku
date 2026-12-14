@@ -1,11 +1,14 @@
 import type { Manga }  from "#lib/types/index.ts";
 import type { Folder } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+import { untrack } from "svelte";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
+
+const titleCollator = new Intl.Collator();
 
 export type LibrarySortOption =
   | "az"
@@ -33,10 +36,10 @@ export type LibraryStatusFilter =
 export type LibraryTrackerStatusFilter = "ALL" | number;
 
 class LibraryState {
-  items   = $state<Manga[]>([]);
-  membership = $state<Record<string, boolean>>({});
-  folders = $state<Folder[]>([]);
-  folderMembership = $state<Record<string, Manga[]>>({});
+  items   = $state.raw<Manga[]>([]);
+  membership = $state.raw<Record<string, boolean>>({});
+  folders = $state.raw<Folder[]>([]);
+  folderMembership = $state.raw<Record<string, Manga[]>>({});
   loading    = $state(false);
   error      = $state<string | null>(null);
   refreshing = $state(false);
@@ -71,25 +74,23 @@ class LibraryState {
 
   readonly COMPLETED_NAME = "Completed";
 
-  get completedFolderId(): string | null {
-    return this.folders.find(f => f.name === this.COMPLETED_NAME)?.id ?? null;
-  }
+  completedFolderId = $derived(this.folders.find(f => f.name === this.COMPLETED_NAME)?.id ?? null);
 
-  get folderMangaMap(): Map<string, Manga[]> {
+  folderMangaMap = $derived.by(() => {
     const map = new Map<string, Manga[]>();
     for (const folder of this.folders) {
       map.set(folder.id, this.folderMembership[folder.id] ?? []);
     }
     return map;
-  }
+  });
 
-  get uncategorizedManga(): Manga[] {
+  uncategorizedManga = $derived.by(() => {
     const inAnyFolder = new Set<string>();
     for (const mangas of Object.values(this.folderMembership)) {
       for (const m of mangas) inAnyFolder.add(m.id);
     }
     return this.items.filter(m => m.inLibrary && !inAnyFolder.has(m.id));
-  }
+  });
 
   // A folder with no designated content types shows under every type.
   folderMatchesType = (f: Folder): boolean => {
@@ -97,7 +98,7 @@ class LibraryState {
     return !ct || ct === "all" || !f.contentTypes?.length || f.contentTypes.includes(ct);
   };
 
-  get allTabIds(): string[] {
+  allTabIds = $derived.by(() => {
     const folderIds = this.folders.filter(this.folderMatchesType).map(f => f.id);
     const BUILTIN    = ["library", "downloaded"];
     const known      = new Set([...BUILTIN, ...folderIds]);
@@ -110,13 +111,11 @@ class LibraryState {
       if (!inOrder.has(id)) { ordered.push(id); inOrder.add(id); }
     }
     return ordered;
-  }
+  });
 
-  get visibleTabIds(): string[] {
-    return this.allTabIds.filter(id => !this.hiddenTabs.has(id));
-  }
+  visibleTabIds = $derived(this.allTabIds.filter(id => !this.hiddenTabs.has(id)));
 
-  get visibleFolders(): Folder[] {
+  visibleFolders = $derived.by(() => {
     const pinned   = this.pinnedTabOrder;
     const defId    = this.defaultFolderId;
     const folders  = this.folders.filter(f => !this.hiddenTabs.has(f.id) && this.folderMatchesType(f));
@@ -127,14 +126,14 @@ class LibraryState {
       const pd = pinOrder(a.id) - pinOrder(b.id);
       return pd !== 0 ? pd : a.sortOrder - b.sortOrder;
     });
-  }
+  });
 
   private matchesContentType = (m: Manga): boolean => {
     const ct = settingsState.settings.contentTypeFilter;
     return !ct || ct === "all" || m.contentType === ct;
   };
 
-  get counts(): Record<string, number> {
+  counts = $derived.by(() => {
     const inType = (arr: Manga[]) => arr.filter(this.matchesContentType);
     const m: Record<string, number> = {
       library:    this.showAllInSaved
@@ -146,7 +145,7 @@ class LibraryState {
       m[folder.id] = inType(this.folderMangaMap.get(folder.id) ?? []).length;
     }
     return m;
-  }
+  });
 
   filteredItems = $derived.by(() => {
     const tab = this.tab;
@@ -204,7 +203,7 @@ class LibraryState {
         case "totalChapters":  return (b.chapters?.totalCount ?? 0) - (a.chapters?.totalCount ?? 0);
         case "latestFetched":  return Number(b.latestFetchedChapter?.uploadDate ?? 0) - Number(a.latestFetchedChapter?.uploadDate ?? 0);
         case "latestUploaded": return Number(b.latestUploadedChapter?.uploadDate ?? 0) - Number(a.latestUploadedChapter?.uploadDate ?? 0);
-        default:               return a.title.localeCompare(b.title);
+        default:               return titleCollator.compare(a.title, b.title);
       }
     });
 
@@ -268,16 +267,18 @@ class LibraryState {
     libraryTabTrackerStatus?:    Record<string, LibraryTrackerStatusFilter>;
     libraryTabFilters?:          Record<string, Partial<Record<LibraryContentFilter, boolean>>>;
   }) {
-    if (s.hiddenLibraryTabs)                        this.hiddenTabs          = new Set(s.hiddenLibraryTabs);
-    if (s.libraryPinnedTabOrder)                    this.pinnedTabOrder      = s.libraryPinnedTabOrder;
+    // The library writes these settings itself; assigning the same values back would rerun every tab and filter.
+    const same = (cur: () => unknown, next: unknown) => untrack(() => JSON.stringify(cur()) === JSON.stringify(next));
+    if (s.hiddenLibraryTabs && !same(() => [...this.hiddenTabs], s.hiddenLibraryTabs)) this.hiddenTabs = new Set(s.hiddenLibraryTabs);
+    if (s.libraryPinnedTabOrder && !same(() => this.pinnedTabOrder, s.libraryPinnedTabOrder)) this.pinnedTabOrder = s.libraryPinnedTabOrder;
     if (s.defaultLibraryCategoryId !== undefined)   this.defaultFolderId    = s.defaultLibraryCategoryId ?? null;
     if (s.libraryShowAllInSaved !== undefined)       this.showAllInSaved      = s.libraryShowAllInSaved;
     if (s.libraryHideCompletedInSaved !== undefined) this.hideCompletedInSaved = s.libraryHideCompletedInSaved;
     if (s.libraryViewMode !== undefined)             this.viewMode            = s.libraryViewMode;
-    if (s.libraryTabSort)                            this.tabSort             = s.libraryTabSort;
-    if (s.libraryTabStatus)                          this.tabStatus           = s.libraryTabStatus;
-    if (s.libraryTabTrackerStatus !== undefined)     this.tabTrackerStatus    = s.libraryTabTrackerStatus;
-    if (s.libraryTabFilters)                         this.tabFilters          = s.libraryTabFilters;
+    if (s.libraryTabSort && !same(() => this.tabSort, s.libraryTabSort)) this.tabSort = s.libraryTabSort;
+    if (s.libraryTabStatus && !same(() => this.tabStatus, s.libraryTabStatus)) this.tabStatus = s.libraryTabStatus;
+    if (s.libraryTabTrackerStatus !== undefined && !same(() => this.tabTrackerStatus, s.libraryTabTrackerStatus)) this.tabTrackerStatus = s.libraryTabTrackerStatus;
+    if (s.libraryTabFilters && !same(() => this.tabFilters, s.libraryTabFilters)) this.tabFilters = s.libraryTabFilters;
   }
 
   setViewMode(mode: LibraryViewMode) {
@@ -308,24 +309,24 @@ class LibraryState {
     this.folderFrecency = { ...this.folderFrecency, [folderId]: (this.folderFrecency[folderId] ?? 0) + 1 };
   }
 
+  // Folder tabs hold the same objects as the main list, so both swap together.
+  #patchItem(mediaId: string, patch: (m: Manga) => Partial<Manga>) {
+    const cur = this.items.find(m => m.id === mediaId);
+    if (!cur) return;
+    const next = { ...cur, ...patch(cur) };
+    const swap = (list: Manga[]) => list.map(m => m === cur ? next : m);
+    this.items = swap(this.items);
+    const membership: Record<string, Manga[]> = {};
+    for (const [id, list] of Object.entries(this.folderMembership)) membership[id] = list.includes(cur) ? swap(list) : list;
+    this.folderMembership = membership;
+  }
+
   patchUnreadCount(mediaId: string, delta: number) {
-    let hit = false;
-    const next = this.items.map(m => {
-      if (m.id !== mediaId) return m;
-      hit = true;
-      return { ...m, unreadCount: Math.max(0, (m.unreadCount ?? 0) + delta) };
-    });
-    if (hit) this.items = next;
+    this.#patchItem(mediaId, m => ({ unreadCount: Math.max(0, (m.unreadCount ?? 0) + delta) }));
   }
 
   patchDownloadCount(mediaId: string, delta: number) {
-    let hit = false;
-    const next = this.items.map(m => {
-      if (m.id !== mediaId) return m;
-      hit = true;
-      return { ...m, downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) };
-    });
-    if (hit) this.items = next;
+    this.#patchItem(mediaId, m => ({ downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) }));
   }
 
   enterSelect(id?: string) {
@@ -396,6 +397,12 @@ export async function loadLibrary(force = false) {
       const seen = new Set(items.map(m => m.id));
       for (const o of orphans) {
         if (!seen.has(o.id)) items.push(mapEntryToManga(o));
+      }
+      // Unchanged titles keep their object, so a reload only rerenders the cards that changed.
+      const prev = new Map(libraryState.items.map(m => [m.id, m]));
+      for (let i = 0; i < items.length; i++) {
+        const old = prev.get(items[i].id);
+        if (old && JSON.stringify(old) === JSON.stringify(items[i])) items[i] = old;
       }
       libraryState.items = items;
       const inLibrary: Record<string, boolean> = {};

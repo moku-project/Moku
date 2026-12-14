@@ -1,4 +1,5 @@
 import { gql, baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
+import { serverFetch } from "#lib/core/net/serverFetch.ts";
 import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
 
 export interface EpisodeStreamSource {
@@ -97,5 +98,27 @@ export async function resolveSkipTimestamps(chapterId: string, episodeLengthMs: 
   } catch (e) {
     console.warn("[aniskip] skipTimestamps failed", e);
     return [];
+  }
+}
+
+export interface ProbeResult {
+  ok: boolean;
+  stage?: "resolve" | "verify";
+  streamType?: string;
+  status?: number;
+  error?: string;
+}
+
+// The server tries the episode's stream before the player does; null when it can't say.
+export async function probeStream(mediaId: string, chapterId: string): Promise<ProbeResult | null> {
+  const ctl = new AbortController();
+  const to  = setTimeout(() => ctl.abort(), 45_000);
+  try {
+    const r = await serverFetch(`${pageServerUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
+    return (await r.json()) as ProbeResult;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(to);
   }
 }

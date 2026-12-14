@@ -6,47 +6,16 @@ import fontUrl from "jassub/dist/default.woff2?url";
 
 export interface AssRenderer {
   destroy(): void;
-  ready?: Promise<unknown>;
+  ready: Promise<unknown>;
 }
 
-type Logger = (...a: unknown[]) => void;
-
-export function mountAss(video: HTMLVideoElement, subContent: string, log: Logger = () => {}): AssRenderer {
-  log("assSubs: asset URLs", { workerUrl, wasmUrl, modernWasmUrl, fontUrl });
-
-  const inst = new JASSUB({
-    video,
-    subContent,
-    workerUrl,
-    wasmUrl,
-    modernWasmUrl,
-    fonts: [fontUrl],
-  });
-
-  log("assSubs: JASSUB constructed", inst);
+export function mountAss(video: HTMLVideoElement, subContent: string): AssRenderer {
+  const inst = new JASSUB({ video, subContent, workerUrl, wasmUrl, modernWasmUrl, fonts: [fontUrl] });
   const ready = (inst as unknown as { ready?: Promise<unknown> }).ready;
-  if (ready && typeof ready.then === "function") {
-    ready.then(
-      () => log("assSubs: JASSUB ready ✓"),
-      (e: unknown) => log("assSubs: JASSUB ready REJECTED", e),
-    );
-  }
-
-  const w = (inst as unknown as { _worker?: Worker })._worker;
-  if (w) {
-    w.addEventListener("error", (e) => log("assSubs: worker error", e.message ?? e));
-    w.addEventListener("messageerror", (e) => log("assSubs: worker messageerror", e));
-  }
-
-  const readyProm = ready && typeof ready.then === "function" ? ready : Promise.resolve();
-
   return {
-    ready: readyProm,
+    ready: ready && typeof ready.then === "function" ? ready : Promise.resolve(),
     destroy() {
-      try {
-        inst.destroy();
-      } catch {
-      }
+      try { inst.destroy(); } catch { }
     },
   };
 }

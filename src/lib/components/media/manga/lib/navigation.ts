@@ -1,4 +1,4 @@
-import { readerState, openReader, closeReader } from "#lib/state/mangaReader.svelte.ts";
+import { readerState } from "#lib/state/mangaReader.svelte.ts";
 import { withServerAuth } from "#lib/core/net/serverFetch.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
@@ -22,12 +22,12 @@ function advanceGroup(
     else if (adjacent.next) {
       if (readerState.pageGroups[gi].length === 1) startBoundaryForward();
       readerState.pageNumber = 1;
-      openReader(adjacent.next);
+      readerState.openReader(adjacent.next);
     }
-    else closeReader();
+    else readerState.closeReader();
   } else {
     if (gi > 0) readerState.pageNumber = readerState.pageGroups[gi - 1][0];
-    else if (adjacent.prev) { startBoundaryBack(); openReader(adjacent.prev); }
+    else if (adjacent.prev) { startBoundaryBack(); readerState.openReader(adjacent.prev); }
   }
 }
 
@@ -96,7 +96,7 @@ export function goForward(
   if (readerState.loading) return;
   if (readerState.turning) return;
   if (style === "longstrip") {
-    if (adjacent.next) { onMaybeMarkRead(); openReader(adjacent.next); }
+    if (adjacent.next) { onMaybeMarkRead(); readerState.openReader(adjacent.next); }
     return;
   }
   if (style === "double" && readerState.pageGroups.length) {
@@ -117,8 +117,8 @@ export function goForward(
   } else if (adjacent.next) {
     onMaybeMarkRead();
     readerState.pageNumber = 1;
-    openReader(adjacent.next);
-  } else closeReader();
+    readerState.openReader(adjacent.next);
+  } else readerState.closeReader();
 }
 
 export function goBack(
@@ -132,7 +132,7 @@ export function goBack(
   if (readerState.loading) return;
   if (readerState.turning) return;
   if (style === "longstrip") {
-    if (adjacent.prev) { startAtLastPage(); openReader(adjacent.prev); }
+    if (adjacent.prev) { startAtLastPage(); readerState.openReader(adjacent.prev); }
     return;
   }
   if (style === "double" && readerState.pageGroups.length) {
@@ -150,7 +150,7 @@ export function goBack(
       return;
     }
     animateTurn(transition, -1, () => { readerState.pageNumber--; });
-  } else if (adjacent.prev) { startAtLastPage(); openReader(adjacent.prev); }
+  } else if (adjacent.prev) { startAtLastPage(); readerState.openReader(adjacent.prev); }
 }
 
 export function jumpToPage(

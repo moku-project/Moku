@@ -5,7 +5,8 @@
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { seriesState }    from "#lib/state/series.svelte.ts";
-  import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { toCachedManga, toBrowseManga, toSource, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { shouldHideNsfw } from "#lib/core/util.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { normalizeTitle }     from "#lib/core/titles.ts";

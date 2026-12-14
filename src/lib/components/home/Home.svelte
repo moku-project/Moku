@@ -5,7 +5,6 @@
   import { homeState, setHeroSlot } from '#lib/state/home.svelte.ts'
   import { seriesState, seriesHref, scanlatorPrefs } from '#lib/state/series.svelte.ts'
   import { buildChapterList, pickResume, type ResumeTarget } from '#lib/core/chapterList.ts'
-  import { settingsState }          from '#lib/state/settings.svelte.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import type { ReadSession } from '#lib/types/history.ts'
   import HeroStage       from '#lib/components/home/HeroStage.svelte'

@@ -16,8 +16,7 @@
   import UpdatesTab     from './UpdatesTab.svelte'
   import HistoryTab     from './HistoryTab.svelte'
   import type { Manga } from '#lib/types/index.ts'
-  import type { RecentUpdate, UpdateGroup } from './lib/recentUpdates'
-  import type { HistoryGroup }              from './lib/recentHistory'
+  import type { RecentUpdate }              from './lib/recentUpdates'
   import type { LibraryUpdateStatus }       from '#lib/server-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
 

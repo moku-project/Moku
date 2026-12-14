@@ -1,22 +1,25 @@
 <script lang="ts">
   import { Check, Funnel } from 'phosphor-svelte'
-  import type { LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
+  import type { LibraryContentFilter, LibraryStatusFilter, LibraryTrackerStatusFilter } from '#lib/state/library.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { TRACK_STATUSES } from '#lib/state/trackers.svelte.ts'
 
   interface Props {
     status:        LibraryStatusFilter
+    trackerStatus: LibraryTrackerStatusFilter
     filters:       Partial<Record<LibraryContentFilter, boolean>>
     hasActive:     boolean
     open:          boolean
     onToggle:      () => void
     onStatusChange: (s: LibraryStatusFilter) => void
+    onTrackerStatusChange: (s: LibraryTrackerStatusFilter) => void
     onFilterToggle: (f: LibraryContentFilter) => void
     onClear:       () => void
   }
 
   let {
-    status, filters, hasActive, open,
-    onToggle, onStatusChange, onFilterToggle, onClear,
+    status, trackerStatus, filters, hasActive, open,
+    onToggle, onStatusChange, onTrackerStatusChange, onFilterToggle, onClear,
   }: Props = $props()
 
   const CONTENT_FILTERS: [LibraryContentFilter, MessageKey][] = [
@@ -85,6 +88,23 @@
             {#if status === s}<Check size={9} weight="bold" />{/if}
           </span>
           {t(label)}
+        </button>
+      {/each}
+
+      <div class="divider"></div>
+      <p class="section-label">{t('library.filters.trackerStatus')}</p>
+
+      {#each TRACK_STATUSES as { value, label }}
+        <button
+          class="item"
+          class:item-active={trackerStatus === value}
+          role="menuitem"
+          onclick={() => onTrackerStatusChange(trackerStatus === value ? 'ALL' : value)}
+        >
+          <span class="check" class:check-on={trackerStatus === value}>
+            {#if trackerStatus === value}<Check size={9} weight="bold" />{/if}
+          </span>
+          {label}
         </button>
       {/each}
     </div>

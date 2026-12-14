@@ -12,9 +12,9 @@
     tab:              string;
     tabSortMode:      LibrarySortOption;
     tabSortDir:       LibrarySortDir;
-    tabStatus:           LibraryStatusFilter;
-    tabTrackerStatus:    LibraryTrackerStatusFilter;
-    tabFilters:          Partial<Record<LibraryContentFilter, boolean>>;
+    tabStatus:        LibraryStatusFilter;
+    tabTrackerStatus: LibraryTrackerStatusFilter;
+    tabFilters:       Partial<Record<LibraryContentFilter, boolean>>;
     hasActiveFilters: boolean;
     anims?:           boolean;
     visibleFolders:   FolderType[];
@@ -34,10 +34,10 @@
     onTabChange:         (f: string) => void;
     onSortChange:        (mode: LibrarySortOption) => void;
     onSortDirToggle:     () => void;
-    onStatusChange:         (s: LibraryStatusFilter) => void;
-    onTrackerStatusChange:  (s: LibraryTrackerStatusFilter) => void;
-    onFilterToggle:         (f: LibraryContentFilter) => void;
-    onFiltersClear:         () => void;
+    onStatusChange:      (s: LibraryStatusFilter) => void;
+    onTrackerStatusChange: (s: LibraryTrackerStatusFilter) => void;
+    onFilterToggle:      (f: LibraryContentFilter) => void;
+    onFiltersClear:      () => void;
     onSortPanelToggle:   () => void;
     onFilterPanelToggle: () => void;
     onViewModeChange:    (mode: LibraryViewMode) => void;
@@ -48,7 +48,7 @@
   }
 
   let {
-    tab, tabSortMode, tabSortDir,     tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
+    tab, tabSortMode, tabSortDir, tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
     anims = false, visibleFolders, visibleTabIds, completedFolderId,
     counts, search, viewMode,
     activeDragKind, dragInsertIdx, dragTabId, dragOverTabId, sortPanelOpen, filterPanelOpen,

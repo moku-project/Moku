@@ -2,18 +2,19 @@
   import { Check, Funnel } from 'phosphor-svelte'
   import type { LibraryContentFilter, LibraryStatusFilter, LibraryTrackerStatusFilter } from '#lib/state/library.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { TRACK_STATUSES } from '#lib/state/trackers.svelte.ts'
 
   interface Props {
-    status:           LibraryStatusFilter
-    trackerStatus:    LibraryTrackerStatusFilter
-    filters:          Partial<Record<LibraryContentFilter, boolean>>
-    hasActive:        boolean
-    open:             boolean
-    onToggle:         () => void
-    onStatusChange:   (s: LibraryStatusFilter) => void
+    status:        LibraryStatusFilter
+    trackerStatus: LibraryTrackerStatusFilter
+    filters:       Partial<Record<LibraryContentFilter, boolean>>
+    hasActive:     boolean
+    open:          boolean
+    onToggle:      () => void
+    onStatusChange: (s: LibraryStatusFilter) => void
     onTrackerStatusChange: (s: LibraryTrackerStatusFilter) => void
-    onFilterToggle:   (f: LibraryContentFilter) => void
-    onClear:          () => void
+    onFilterToggle: (f: LibraryContentFilter) => void
+    onClear:       () => void
   }
 
   let {
@@ -34,16 +35,7 @@
     ['ON_HIATUS',           'library.filters.statusHiatus'],
     ['CANCELLED',           'library.filters.statusCancelled'],
     ['PUBLISHING_FINISHED', 'library.filters.statusPublishingFinished'],
-  ];
-
-  const TRACKER_STATUSES: [LibraryTrackerStatusFilter, MessageKey][] = [
-    [1, 'notices.trackStatus.reading'],
-    [2, 'notices.trackStatus.planToRead'],
-    [3, 'notices.trackStatus.completed'],
-    [4, 'notices.trackStatus.onHold'],
-    [5, 'notices.trackStatus.dropped'],
-    [6, 'notices.trackStatus.rereading'],
-  ];
+  ]
 </script>
 
 <div class="wrap">
@@ -102,8 +94,7 @@
       <div class="divider"></div>
       <p class="section-label">{t('library.filters.trackerStatus')}</p>
 
-      {#each TRACKER_STATUSES as [value, labelKey]}
-        {@const label = t(labelKey)}
+      {#each TRACK_STATUSES as { value, label }}
         <button
           class="item"
           class:item-active={trackerStatus === value}

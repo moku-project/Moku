@@ -8,10 +8,6 @@ import type {
   AutomationSettings, AutomationSettingsInput, MediaAutomation, MediaAutomationInput, RefreshInterval,
 } from "#lib/server-adapters/types.ts";
 
-// Automation rules live on the server, which applies them (delete after read,
-// download ahead, auto-download, scheduled updates). This module only mirrors
-// them for the settings UI.
-
 class AutomationState {
   settings  = $state<AutomationSettings | null>(null);
   overrides = $state<Record<string, MediaAutomation>>({});
@@ -75,7 +71,6 @@ export function hasOverrides(mediaId: string): boolean {
   return !!m && OVERRIDE_KEYS.some(k => m[k] !== null && m[k] !== undefined);
 }
 
-/** Sets one per-series override; `null` returns that rule to the global default. */
 export async function setMediaOverride<K extends keyof MediaAutomationInput>(
   mediaId: string, key: K, value: MediaAutomationInput[K],
 ): Promise<void> {
@@ -102,10 +97,6 @@ const LEGACY_INTERVAL: Record<string, RefreshInterval | undefined> = {
   daily: "DAILY", weekly: "WEEKLY", manual: "MANUAL",
 };
 
-// Before automation moved server-side, rules lived in this client's settings.
-// Push them up once, the first time any client talks to a server that has
-// never been configured. Only values that differ from the old defaults move,
-// so untouched series inherit the global rules.
 async function migrateLocalRules(): Promise<void> {
   const s = settingsState.settings;
   const g = s.automationDefaults ?? {};
@@ -165,8 +156,6 @@ function clearLegacyRules(): void {
 
 let appOpenUpdateDone = false;
 
-/** Library update on app open. The server applies the user's "update on
- *  open" setting, a cooldown, and skips paused/manual series. */
 async function runAppOpenUpdate(): Promise<void> {
   if (appOpenUpdateDone) return;
   appOpenUpdateDone = true;
@@ -187,7 +176,6 @@ async function runAppOpenUpdate(): Promise<void> {
   }
 }
 
-/** Called once the app reaches the server on launch. */
 export async function onServerConnected(): Promise<void> {
   try {
     await loadAutomation();
@@ -206,8 +194,6 @@ export async function onServerConnected(): Promise<void> {
   }
 }
 
-/** True when marking a chapter of this series read may make the server
- *  delete or queue downloads (so chapter download state should be refetched). */
 export function readTriggersAutomation(mediaId: string): boolean {
   const s = automationState.settings;
   if (!s?.enabled) return false;

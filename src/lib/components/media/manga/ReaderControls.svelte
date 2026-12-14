@@ -74,8 +74,6 @@
 
   const isVertical  = $derived(barPosition === "left" || barPosition === "right");
 
-  // In RTL manga, reading progresses right-to-left, so the horizontal bar's left/right
-  // chapter buttons swap which chapter they jump to (vertical up/down bars are unaffected).
   const leftChapter  = $derived(rtl && !isVertical ? adjacent.next : adjacent.prev);
   const rightChapter = $derived(rtl && !isVertical ? adjacent.prev : adjacent.next);
   const leftTitle    = $derived(rtl && !isVertical ? t("reader.controls.nextChapter") : t("reader.controls.previousChapter"));

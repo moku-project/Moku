@@ -16,7 +16,6 @@ export interface SpreadLayout {
   right: number | null;
 }
 
-/** Display-order pages → left/right slots. A lone page sits on the recto/verso by parity. */
 export function spreadLayout(vis: number[], rtl: boolean): SpreadLayout {
   if (vis.length >= 2) return { left: vis[0], right: vis[1] };
   const pg = vis[0];

@@ -1,14 +1,12 @@
 import type { ReadSession, StatsLedger } from '#lib/types/history.ts'
 
-// Reads the stats Moku kept itself before Tsunagu did, only so they can be uploaded once.
-// Chapter IDs are sorted, disjoint inclusive ranges flattened to [a0, b0, a1, b1, ...].
+// Chapter IDs: sorted disjoint inclusive ranges, flattened [a0, b0, a1, b1, ...]
 
 export function emptyLedger(): StatsLedger {
   return { days: {}, series: [], chapters: [], otherChapters: [], firstReadAt: 0, lastReadAt: 0 }
 }
 
 
-/** Adds id to the flattened range list r in place; false if it was already there. */
 export function addToRanges(r: number[], id: number): boolean {
   let lo = 0
   let hi = r.length / 2
@@ -48,12 +46,6 @@ function addDay(l: StatsLedger, key: string, seconds: number, chapters: number) 
 }
 
 
-/**
- * Seeds a ledger from pre-ledger data so nobody's numbers drop on upgrade.
- * Sessions only kept their first and last chapter, which is also all the old
- * stats counted. The old daily counts were keyed by UTC date, so the sessions
- * are too here, and those counts outlived the session cap, so they win.
- */
 export function ledgerFromHistory(sessions: ReadSession[], dailyReadCounts: Record<string, number>): StatsLedger {
   const l = emptyLedger()
   for (const s of sessions) {
@@ -71,7 +63,6 @@ export function ledgerFromHistory(sessions: ReadSession[], dailyReadCounts: Reco
   return l
 }
 
-/** Accepts a stored ledger, dropping anything malformed instead of trusting it. */
 export function normalizeLedger(raw: unknown): StatsLedger | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>

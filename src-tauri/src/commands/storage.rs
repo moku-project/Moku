@@ -123,10 +123,7 @@ pub fn create_directory(path: String) -> Result<(), String> {
     std::fs::create_dir_all(path.trim()).map_err(|e| e.to_string())
 }
 
-/// Copies one file into the local source library, for importing comics, novels and videos the user picked or
-/// dropped. The webview's own file access is limited to library folders and doesn't reach files nested inside
-/// a dropped folder, so the copy happens here; the destination must still be inside a library folder, so this
-/// can't be used to write anywhere else.
+// The library-folder check is what stops this writing anywhere on disk.
 #[tauri::command(async)]
 pub fn copy_into_library(from: String, to: String) -> Result<(), String> {
     let from = PathBuf::from(from);

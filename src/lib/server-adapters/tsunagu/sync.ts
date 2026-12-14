@@ -27,9 +27,7 @@ export interface SyncStatus {
 	pendingTitles: number
 	addresses: string[]
 	missingExtensions: SyncMissingExtension[]
-	/** The port this device is reached on for pairing and sync. Null from servers older than 0.8.2. */
 	syncPort?: number | null
-	/** Why other devices may not reach this one, e.g. the sync port was taken and it moved to another. */
 	listenProblem?: string | null
 }
 
@@ -37,7 +35,6 @@ export interface SyncNearbyDevice {
 	node: string
 	name: string
 	address: string
-	/** Every address it advertised, best first. Absent from servers older than 0.8.2. */
 	addresses?: string[]
 	paired: boolean
 }
@@ -51,7 +48,6 @@ export interface SyncPairPreview {
 	folders: number
 	readChapters: number
 	mergingFolders: string[]
-	/** Which of the addresses answered. */
 	address?: string | null
 }
 
@@ -111,7 +107,6 @@ export const sync = {
 		return data.createSyncPairingCode
 	},
 
-	/** With addresses, the server tries them all at once and uses whichever answers. */
 	async previewSyncPeer(address: string, code: string, addresses: string[] = []): Promise<SyncPairPreview> {
 		const fields = 'node name titles newTitles sentTitles folders readChapters mergingFolders'
 		const older = () =>

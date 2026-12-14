@@ -8,7 +8,6 @@ import type {
 
 declare const __APP_VERSION__: string
 
-/** Opens the browser's file picker; resolves null when the user cancels. */
 function pickBrowserFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')

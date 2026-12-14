@@ -6,7 +6,6 @@ const LEGACY_TOKEN_KEY = 'serverAuthToken'
 const tokenKey = (origin: string) => `serverAuthToken:${origin}`
 
 export const authState = $state({
-	/** Origin → token for every server whose token has been loaded this session. */
 	tokens: {} as Record<string, string>,
 })
 
@@ -22,7 +21,6 @@ function currentOrigin(): string {
 	return appState.serverUrl ? serverOrigin(appState.serverUrl) : ''
 }
 
-/** The token for the server Moku is connected to, if it has one. */
 export function currentToken(): string | null {
 	const origin = currentOrigin()
 	return (origin && authState.tokens[origin]) || null
@@ -30,7 +28,6 @@ export function currentToken(): string | null {
 
 const loaded = new Set<string>()
 
-/** Loads the saved token for `url`'s server. The old single token moves to whichever server asks first. */
 export async function loadTokenFor(url: string): Promise<void> {
 	const origin = serverOrigin(url)
 	if (!origin || loaded.has(origin)) return
@@ -89,7 +86,6 @@ export function handleUnauthorized(baseUrl: string): void {
 	appState.status = 'auth-required'
 }
 
-/** Called when a server accepts the app again, so a later 401 is reported anew. */
 export function resetUnauthorized(): void {
 	unauthorizedHandled = false
 }

@@ -13,7 +13,6 @@ async function resolveExtensionId(idOrPkg: string): Promise<string> {
 	return hit.id
 }
 
-/** Whether any bookmark points at this title, so its chapters are worth fetching before it moves. */
 export function hasBookmarks(mediaId: string): boolean {
 	return seriesState.bookmarks.some((b) => b.mangaId === mediaId)
 }
@@ -26,7 +25,6 @@ export function carryOverPrefs(fromMediaId: string, toMediaId: string | null | u
 	}
 }
 
-/** Points bookmarks on the old title at the same-numbered chapters of the new one; ones with no match go. */
 export function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], entry: LibraryEntry) {
 	const oldNumById = new Map(oldChapters.map((c) => [c.id, c.number ?? -1]))
 	const numToNew = new Map<number, string>()

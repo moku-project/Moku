@@ -2,7 +2,6 @@ import type { Manga, Source } from "#lib/types/index.ts";
 import type { Settings }      from "#lib/types/index.ts";
 import { t, currentLocale } from "#lib/i18n/index.svelte.ts";
 
-/** The URL if it is http(s), else null: extension-supplied links are never opened as javascript:, file: or the like. */
 export function httpUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {

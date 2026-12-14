@@ -7,7 +7,7 @@ export function isPdfPageUrl(url: string): boolean {
 
 let release: ((chapterId: string) => void) | null = null;
 
-/** Set by pdfRender once it has loaded, so freeing a chapter never pulls PDF.js in. */
+// Set by pdfRender so this module never imports PDF.js
 export function onPdfRelease(fn: (chapterId: string) => void): void {
   release = fn;
 }

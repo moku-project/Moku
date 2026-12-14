@@ -15,13 +15,11 @@ async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[
   return [{ name: "settings.json", bytes: new TextEncoder().encode(JSON.stringify(settings)) }];
 }
 
-/** Saves a backup of Moku's own settings; false when the user cancels. */
 export async function exportAppData(): Promise<boolean> {
   const zip = buildZip(await collectStoreFiles());
   return platformService.saveAppBackup(`moku-backup-${Math.floor(Date.now() / 1000)}.zip`, zip);
 }
 
-/** Restores a settings backup, then restarts Moku to load it; false when the user cancels. */
 export async function importAppData(): Promise<boolean> {
   const raw = await platformService.openAppBackup();
   if (!raw) return false;

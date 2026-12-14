@@ -343,10 +343,7 @@
     ]
   }
 
-  // Pointer-based reordering, not HTML5 drag-and-drop: Tauri's window-level
-  // native file-drop handling (needed for dragging folders in from the OS to
-  // import) intercepts HTML5 drag gestures webview-wide, which showed a
-  // "not allowed" cursor for this in-app reorder instead of actually dragging.
+  // Pointer-based, not HTML5 DnD: Tauri's native file-drop swallows HTML5 drags
   const TAB_DRAG_THRESHOLD = 4
 
   async function commitTabDrop(dragStrId: string, insertAt: number) {

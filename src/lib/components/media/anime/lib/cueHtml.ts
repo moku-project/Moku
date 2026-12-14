@@ -23,7 +23,6 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Turns raw WebVTT cue text into HTML that is safe to insert: only i/b/u formatting and line breaks. */
 export function cueTextToSafeHtml(raw: string): string {
   let out = "";
   for (const tok of raw.split(/(<[^<>]*>)/)) {

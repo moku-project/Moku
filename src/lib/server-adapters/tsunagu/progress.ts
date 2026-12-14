@@ -22,7 +22,6 @@ export const progress = {
 		completed?: boolean
 		positionSeconds?: number
 		durationSeconds?: number
-		/** The page reached, so a resume lands on it on any device. */
 		page?: number
 	}): Promise<ReadingProgress> {
 		const { libraryEntryId, page, ...rest } = input

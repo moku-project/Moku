@@ -63,32 +63,23 @@ export interface LibraryEntry {
 	folders: Folder[]
 	trackLinks?: TrackLink[]
 	metadata?: MediaMetadata | null
-	/** Where the title is read from, active first. Absent from servers before title sources. */
 	sources?: MediaSource[]
-	/** Every name the title goes by: its sources' names, then its metadata match's. */
 	names?: TitleName[]
 }
 
-/** One name a title goes by. */
 export interface TitleName {
 	name: string
-	/** source: what one of the title's sources calls it; metadata: a name its metadata match lists. */
 	origin: 'source' | 'metadata'
-	/** english, romaji, native or synonym, for metadata names. */
 	kind: string | null
 }
 
-/** A library title that looks like the same work as another. */
 export interface DuplicateTitle {
 	mediaId: string
 	title: string
-	/** Both are matched to the same metadata entry. */
 	certain: boolean
-	/** How alike their closest names are, 0 to 1. */
 	score: number
 }
 
-/** One place a title is read from: an entry in an extension's source, or the local library. */
 export interface MediaSource {
 	id: string
 	kind: 'extension' | 'local'
@@ -96,13 +87,11 @@ export interface MediaSource {
 	extensionName: string
 	packageName: string
 	externalId: string
-	/** What the source calls the entry, and its cover there. */
 	title: string
 	coverUrl: string | null
 	active: boolean
 	priority: number
 	chapterCount: number
-	/** The extension is installed, so the source can be read from. */
 	available: boolean
 	extensionRemovedAt: string | null
 	chaptersSyncedAt: string | null
@@ -263,7 +252,6 @@ export interface Folder {
 	sortOrder: number
 	includeInUpdate: boolean
 	includeInDownload: boolean
-	/** Content types the folder is designated for; empty means all. */
 	contentTypes: ContentType[]
 }
 export type LibraryUpdateTrigger = 'MANUAL' | 'APP_OPEN'
@@ -295,7 +283,6 @@ export interface AutomationRules {
 	refreshInterval: RefreshInterval
 }
 
-/** Per-series overrides; null means the global setting applies. */
 export interface MediaAutomationInput {
 	autoDownload?: boolean | null
 	downloadAhead?: number | null
@@ -325,7 +312,6 @@ export interface RecentChapter {
 	libraryEntryTitle: string
 	libraryEntryCoverPath: string | null
 	contentType: ContentType
-	/** When the server first saw the chapter; only chapterUpdates sets it. */
 	foundAt?: string | null
 }
 
@@ -508,10 +494,8 @@ export interface CloudflareSolver {
 	supportedOnPlatform: boolean
 }
 
-/** The Moku WebUI a Tsunagu serves at / for browsers. */
 export interface WebUIStatus {
 	enabled: boolean
-	/** A build from webui_dir or a package, which Tsunagu serves as-is and never updates. */
 	custom: boolean
 	version: string | null
 	latestVersion: string | null

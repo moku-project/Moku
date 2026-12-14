@@ -100,10 +100,7 @@
   .peel-stack { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-void); }
   .peel-stack.peeling { overflow: hidden; }
 
-  /* Sizing is left entirely to the fit-mode class (fit-width/fit-height/fit-screen/
-     fit-original, from PageView.svelte) - a hardcoded max-width/max-height/object-fit
-     here would tie with those on specificity and could silently win the cascade,
-     forcing every page into contain-style letterboxing regardless of fit mode. */
+  /* No sizing here: it would beat PageView's fit-mode classes in the cascade */
   .peel-front { position: relative; z-index: 2; }
 
   .peel-under {

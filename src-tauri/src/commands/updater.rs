@@ -11,7 +11,6 @@ pub struct ReleaseInfo {
     pub html_url: String,
 }
 
-/// Run by restart_app once the bundled server has stopped.
 #[cfg(target_os = "windows")]
 pub static PENDING_INSTALLER: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 

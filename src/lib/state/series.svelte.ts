@@ -254,7 +254,6 @@ class SeriesStore {
     ]
   }
 
-  /** Forgets everything from the previous server, so another one starts from what it has. */
   reset() {
     for (const c of this.#abortCtrls.values()) c.abort()
     this.#abortCtrls.clear()

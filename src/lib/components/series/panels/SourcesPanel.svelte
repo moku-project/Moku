@@ -12,10 +12,8 @@
     mediaId:     string;
     title:       string;
     sources:     MediaSource[];
-    /** A source changed; the title's chapters and details need reloading. */
     onChanged:   () => void | Promise<void>;
     onAddSource: () => void;
-    /** A source became a title of its own. */
     onSplit:     (newMediaId: string) => void;
     onClose:     () => void;
   } = $props();

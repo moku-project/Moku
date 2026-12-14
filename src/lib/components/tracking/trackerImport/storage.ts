@@ -81,7 +81,6 @@ export function isQuotaError(e: unknown): boolean {
   return e instanceof DOMException && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22);
 }
 
-/** "quota" when browser storage is full, so the caller can tell the user. */
 export function writeCache(trackerKey: string, importKind: ContentType, payload: CachePayload): "saved" | "quota" | "failed" {
   if (typeof localStorage === "undefined") return "failed";
   try {

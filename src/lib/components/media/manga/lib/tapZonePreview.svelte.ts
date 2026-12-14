@@ -11,14 +11,12 @@ export class TapZonePreviewState {
   private hideTimer:  ReturnType<typeof setTimeout> | null = null;
   private hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** Shows the overlay for a moment, after the layout changed. */
   flash() {
     this.visible = true;
     this.clearHide();
     if (!this.hovered) this.hideAfter(CHANGE_PREVIEW_MS);
   }
 
-  /** The pointer or focus entered or left the tap-zone settings. */
   setHovered(source: "pointer" | "focus", inside: boolean) {
     if (source === "pointer") this.pointerIn = inside;
     else this.focusIn = inside;

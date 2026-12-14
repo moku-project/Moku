@@ -47,8 +47,6 @@
     if (next) rect = next
   }
 
-  // MutationObserver/ResizeObserver can fire many times per frame (e.g. unrelated
-  // DOM churn elsewhere in the app) — coalesce to at most one measure per frame.
   let measureQueued = false
   function scheduleMeasure() {
     if (measureQueued) return
@@ -179,8 +177,6 @@
   .panel  {
     position: fixed; background: rgba(8,9,11,0.62); pointer-events: none;
   }
-  /* A single element does the whole dark overlay + cutout via box-shadow spread,
-     instead of 4 separately-animated mask panels — cuts reflow cost by 4x. */
   .ring   {
     position: fixed; border-radius: 8px;
     border: 1.5px solid var(--accent-fg);

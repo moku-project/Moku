@@ -103,8 +103,7 @@
 {/if}
 
 <style>
-  /* No width/height: Svelte's scoping always outranks a caller's single-class
-     sizing rule (e.g. .row-thumb), so setting a size here would override it. */
+  /* No width/height: scoping would outrank the caller's sizing class */
   .cover-fallback {
     display: flex; align-items: center; justify-content: center;
     container-type: size;

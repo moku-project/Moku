@@ -1,12 +1,3 @@
-/**
- * Language-code normalization shared across Browse, Extensions and Settings.
- *
- * Extension/source `lang` values arrive from repositories in inconsistent casing
- * (`en`, `EN`, `pt-BR`, `pt-br`, `zh-Hans`). Everything in the app compares and
- * displays a single canonical form: lowercase, `-` separated, with the sentinel
- * `all` covering "multi-language" / "no preference".
- */
-
 export const LANG_ALL = 'all'
 
 const ALL_ALIASES = new Set(['', '*', 'all', 'multi', 'mul', 'any'])
@@ -63,37 +54,30 @@ const DISPLAY_NAMES: Record<string, string> = {
 	gl: 'Galician',
 }
 
-/** Ordered list of codes with a friendly name — used for pickers and suggestions. */
 export const KNOWN_LANGS: string[] = Object.keys(DISPLAY_NAMES)
 
-/** Fold any repository lang string into the app's canonical form. */
 export function canonicalLang(raw: string | null | undefined): string {
 	const s = (raw ?? '').trim().toLowerCase().replace(/_/g, '-')
 	return ALL_ALIASES.has(s) ? LANG_ALL : s
 }
 
-/** Canonical-insensitive equality. */
 export function sameLang(a: string | null | undefined, b: string | null | undefined): boolean {
 	return canonicalLang(a) === canonicalLang(b)
 }
 
-/** Full human-readable name, e.g. `pt-BR` -> "Portuguese (Brazil)". */
 export function displayLang(raw: string | null | undefined): string {
 	const c = canonicalLang(raw)
 	return DISPLAY_NAMES[c] ?? c.toUpperCase()
 }
 
-/** Short uppercase badge for chips/tags, e.g. `pt-br` -> "PT-BR", `all` -> "ALL". */
 export function langBadge(raw: string | null | undefined): string {
 	return canonicalLang(raw).toUpperCase()
 }
 
-/** True for the "any language" sentinel. */
 export function isAllLang(raw: string | null | undefined): boolean {
 	return canonicalLang(raw) === LANG_ALL
 }
 
-/** Nearest known code within edit-distance 2, for "did you mean" hints. */
 export function closestLang(input: string): string | null {
 	const n = canonicalLang(input).replace(/-/g, '')
 	if (!n) return null

@@ -1,8 +1,5 @@
 import type { EpisodeStreamSource } from "./episodeSource";
 
-// Labels can change between episodes; without an exact match, prefer the same
-// audio, then resolution, then host.
-
 interface SourceTraits {
   audio:      "sub" | "dub" | "raw" | null;
   resolution: number;
@@ -28,7 +25,6 @@ function traits(label: string, resolution = 0): SourceTraits {
   };
 }
 
-/** Index of the source that best matches a saved label, or -1 if none does. */
 export function pickSavedSource(sources: EpisodeStreamSource[], saved: string | undefined): number {
   if (!saved) return -1;
   const exact = sources.findIndex(s => s.label === saved);

@@ -17,6 +17,9 @@ function migrateReaderSettings(value: Record<string, unknown>): Record<string, u
     migrated.tapZoneLayout ??= migrated.tapZones ? 'default' : 'disabled'
     delete migrated.tapZones
   }
+  if (migrated.tapZoneLayout === 'kindle-ish') migrated.tapZoneLayout = 'kindle'
+  else if (migrated.tapZoneLayout !== undefined && !['default', 'kindle', 'disabled'].includes(migrated.tapZoneLayout as string)) migrated.tapZoneLayout = 'default'
+  delete migrated.tapZoneInvert
   switch (migrated.pageStyle) {
     case 'single':
       migrated.pageStyle = 'paged'

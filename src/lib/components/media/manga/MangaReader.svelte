@@ -206,7 +206,6 @@
     const y = (e.clientY - rect.top) / rect.height;
     const action = getTapZoneAction(
       effectiveReaderSettings.tapZoneLayout ?? "default",
-      effectiveReaderSettings.tapZoneInvert ?? "none",
       x,
       y,
       rtl,
@@ -401,7 +400,7 @@
   let previousTapZoneConfig: string | null = null;
 
   $effect(() => {
-    const config = `${effectiveReaderSettings.tapZoneLayout ?? "default"}:${effectiveReaderSettings.tapZoneInvert ?? "none"}`;
+    const config = effectiveReaderSettings.tapZoneLayout ?? "default";
     if (previousTapZoneConfig !== null && previousTapZoneConfig !== config) tapZonePreview.flash();
     previousTapZoneConfig = config;
   });
@@ -418,7 +417,6 @@
       readerZoom:          zoom,
       readerZoomMinFit:    effectiveReaderSettings.readerZoomMinFit ?? false,
       tapZoneLayout:       effectiveReaderSettings.tapZoneLayout ?? "default",
-      tapZoneInvert:       effectiveReaderSettings.tapZoneInvert ?? "none",
       pageGap:             effectiveReaderSettings.pageGap ?? true,
       optimizeContrast:    effectiveReaderSettings.optimizeContrast ?? false,
       offsetDoubleSpreads: effectiveReaderSettings.offsetDoubleSpreads ?? false,
@@ -749,7 +747,6 @@
     <ReaderPresetPanel
       {fit} {style} {rawStyle} {transition} {rtl} {zoom} {zoomPct}
       tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
-      tapZoneInvert={effectiveReaderSettings.tapZoneInvert ?? "none"}
       {perMangaEnabled}
       {barPosition}
       onTogglePerManga={handleTogglePerManga}
@@ -779,7 +776,6 @@
     pageGap={effectiveReaderSettings.pageGap ?? true}
     offsetDoubleSpreads={effectiveReaderSettings.offsetDoubleSpreads ?? false}
     tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
-    tapZoneInvert={effectiveReaderSettings.tapZoneInvert ?? "none"}
     tapZonePreviewVisible={tapZonePreview.visible}
     loading={readerState.loading}
     error={readerState.error}

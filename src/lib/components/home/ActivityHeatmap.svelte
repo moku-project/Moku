@@ -6,12 +6,14 @@
     dailyReadCounts: Record<string, number>
   } = $props()
 
+  const cap = $derived.by(() => {
+    const days = Object.values(dailyReadCounts).filter(c => c > 0).sort((a, b) => a - b)
+    return Math.max(4, days[Math.floor(0.95 * (days.length - 1))] ?? 0)
+  })
+
   function intensity(count: number): 0 | 1 | 2 | 3 | 4 {
-    if (count === 0) return 0
-    if (count === 1) return 1
-    if (count <= 3)  return 2
-    if (count <= 6)  return 3
-    return 4
+    if (count <= 0) return 0
+    return Math.min(4, 1 + Math.floor(3 * Math.log(count) / Math.log(cap))) as 1 | 2 | 3 | 4
   }
 
   let tipEl: HTMLDivElement | null = null

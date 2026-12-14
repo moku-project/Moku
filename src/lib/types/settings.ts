@@ -10,8 +10,7 @@ export const ZOOM_MAX = 3.0
 export type PageTransition = 'none' | 'fade' | 'slide' | 'flip'
 export type FitMode = 'width' | 'height' | 'screen' | 'original'
 export type ReadingDirection = 'ltr' | 'rtl'
-export type TapZoneLayout = 'default' | 'l-shaped' | 'kindle-ish' | 'edge' | 'right-left' | 'disabled'
-export type TapZoneInvert = 'none' | 'horizontal' | 'vertical' | 'both'
+export type TapZoneLayout = 'default' | 'kindle' | 'disabled'
 export type ChapterSortDir = 'desc' | 'asc'
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ContentLevel = 'strict' | 'moderate' | 'unrestricted'
@@ -125,7 +124,6 @@ export interface ReaderSettings {
 	readerZoom: number
 	readerZoomMinFit: boolean
 	tapZoneLayout: TapZoneLayout
-	tapZoneInvert: TapZoneInvert
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
@@ -147,7 +145,6 @@ export interface Settings {
 	readerZoom: number
 	readerZoomMinFit: boolean
 	tapZoneLayout: TapZoneLayout
-	tapZoneInvert: TapZoneInvert
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
@@ -259,7 +256,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	readerZoom: 1.0,
 	readerZoomMinFit: false,
 	tapZoneLayout: 'default',
-	tapZoneInvert: 'none',
 	pageGap: true,
 	optimizeContrast: false,
 	offsetDoubleSpreads: false,

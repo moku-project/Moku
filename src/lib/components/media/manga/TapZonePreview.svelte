@@ -1,17 +1,16 @@
 <script lang="ts">
   import { getTapZoneCells } from "#lib/components/media/manga/lib/tapZones.ts";
-  import type { TapZoneInvert, TapZoneLayout } from "#lib/types/settings.ts";
+  import type { TapZoneLayout } from "#lib/types/settings.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     layout: TapZoneLayout;
-    invert: TapZoneInvert;
     rtl: boolean;
     visible: boolean;
   }
 
-  let { layout, invert, rtl, visible }: Props = $props();
-  const cells = $derived(getTapZoneCells(layout, invert, rtl));
+  let { layout, rtl, visible }: Props = $props();
+  const cells = $derived(getTapZoneCells(layout, rtl));
 
   function actionLabel(action: (typeof cells)[number]["action"]): string {
     if (action === "previous") return t("reader.settings.tapZonePrevious");

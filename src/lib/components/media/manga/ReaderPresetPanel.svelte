@@ -6,12 +6,12 @@
     ArrowsLeftRight, ArrowsIn, ArrowsOut, ArrowsVertical, ArrowsHorizontal,
   } from "phosphor-svelte";
   import type { ReaderSettings, ReaderPreset } from "#lib/state/mangaReader.svelte.ts";
-  import type { FitMode, TapZoneInvert, TapZoneLayout } from "#lib/types/settings.ts";
+  import type { FitMode, TapZoneLayout } from "#lib/types/settings.ts";
   import { settingsState, updateSettings }     from "#lib/state/settings.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import MediaSettingsPanel from "#lib/components/media/shared/MediaSettingsPanel.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
-  import { TAP_ZONE_LAYOUT_OPTIONS, TAP_ZONE_INVERT_OPTIONS } from "#lib/components/media/manga/lib/tapZones.ts";
+  import { TAP_ZONE_LAYOUT_OPTIONS } from "#lib/components/media/manga/lib/tapZones.ts";
 
   interface Props {
     fit:                  FitMode;
@@ -22,7 +22,6 @@
     zoom:                 number;
     zoomPct:              number;
     tapZoneLayout:        TapZoneLayout;
-    tapZoneInvert:        TapZoneInvert;
     perMangaEnabled:      boolean;
     onTogglePerManga:     () => void;
     onSavePreset:         (name: string) => void;
@@ -37,7 +36,7 @@
   }
 
   const {
-    fit, style, rawStyle, transition, rtl, zoom, zoomPct, tapZoneLayout, tapZoneInvert,
+    fit, style, rawStyle, transition, rtl, zoom, zoomPct, tapZoneLayout,
     perMangaEnabled, onTogglePerManga,
     onSavePreset, onApplyPreset, onUpdatePreset, onDeletePreset,
     onApplySettings,
@@ -210,36 +209,26 @@
         </div>
       {/if}
     {/if}
-    <div class="msp-tap-zones" role="group" aria-label={t("reader.settings.tapZones")}
-      onmouseenter={() => onTapZonesHover("pointer", true)} onmouseleave={() => onTapZonesHover("pointer", false)}
-      onpointerdown={() => onTapZonesHover("focus", false)}
-      onfocusin={handleTapZoneFocusIn} onfocusout={handleTapZoneFocusOut}>
-      <div class="msp-tap-zone-set">
-        <p class="msp-label">{t("reader.settings.tapZones")}</p>
-        <div class="msp-zone-grid">
-          {#each TAP_ZONE_LAYOUT_OPTIONS as [value, label]}
-            <button class="msp-seg-btn" class:on={tapZoneLayout === value}
-              aria-pressed={tapZoneLayout === value}
-              onclick={() => onApplySettings({ tapZoneLayout: value })}>
-              {t(label)}
-            </button>
-          {/each}
+    {#if style !== "longstrip"}
+      <div class="msp-tap-zones" role="group" aria-label={t("reader.settings.tapZones")}
+        onmouseenter={() => onTapZonesHover("pointer", true)} onmouseleave={() => onTapZonesHover("pointer", false)}
+        onpointerdown={() => onTapZonesHover("focus", false)}
+        onfocusin={handleTapZoneFocusIn} onfocusout={handleTapZoneFocusOut}>
+        <div class="msp-tap-zone-set">
+          <p class="msp-label">{t("reader.settings.tapZones")}</p>
+          <div class="msp-zone-grid">
+            {#each TAP_ZONE_LAYOUT_OPTIONS as [value, label]}
+              <button class="msp-seg-btn" class:on={tapZoneLayout === value}
+                aria-pressed={tapZoneLayout === value}
+                onclick={() => onApplySettings({ tapZoneLayout: value })}>
+                {t(label)}
+              </button>
+            {/each}
+          </div>
         </div>
+        <p class="msp-hint">{t("reader.settings.tapZonesDesc")}</p>
       </div>
-      <div class="msp-tap-zone-set">
-        <p class="msp-label">{t("reader.settings.tapZoneInvert")}</p>
-        <div class="msp-seg">
-          {#each TAP_ZONE_INVERT_OPTIONS as [value, label]}
-            <button class="msp-seg-btn" class:on={tapZoneInvert === value}
-              aria-pressed={tapZoneInvert === value}
-              onclick={() => onApplySettings({ tapZoneInvert: value })}>
-              {t(label)}
-            </button>
-          {/each}
-        </div>
-      </div>
-      <p class="msp-hint">{t("reader.settings.tapZonesDesc")}</p>
-    </div>
+    {/if}
   </div>
 
   <div class="msp-group">

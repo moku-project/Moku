@@ -72,6 +72,12 @@ class LibraryState {
 
   private tabInitialized = false;
 
+  // A new server's default folder tab applies on its first load.
+  resetTab() {
+    this.tabInitialized = false;
+    this.tab = "library";
+  }
+
   readonly COMPLETED_NAME = "Completed";
 
   completedFolderId = $derived(this.folders.find(f => f.name === this.COMPLETED_NAME)?.id ?? null);
@@ -310,7 +316,7 @@ class LibraryState {
   }
 
   // Folder tabs hold the same objects as the main list, so both swap together.
-  #patchItem(mediaId: string, patch: (m: Manga) => Partial<Manga>) {
+  patchItem(mediaId: string, patch: (m: Manga) => Partial<Manga>) {
     const cur = this.items.find(m => m.id === mediaId);
     if (!cur) return;
     const next = { ...cur, ...patch(cur) };
@@ -322,11 +328,11 @@ class LibraryState {
   }
 
   patchUnreadCount(mediaId: string, delta: number) {
-    this.#patchItem(mediaId, m => ({ unreadCount: Math.max(0, (m.unreadCount ?? 0) + delta) }));
+    this.patchItem(mediaId, m => ({ unreadCount: Math.max(0, (m.unreadCount ?? 0) + delta) }));
   }
 
   patchDownloadCount(mediaId: string, delta: number) {
-    this.#patchItem(mediaId, m => ({ downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) }));
+    this.patchItem(mediaId, m => ({ downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) }));
   }
 
   enterSelect(id?: string) {
@@ -371,6 +377,7 @@ export function resetLibrary(): void {
   libraryState.folders = [];
   libraryState.folderMembership = {};
   libraryState.membership = {};
+  libraryState.resetTab();
   libraryState.loading = false;
   libraryState.error = null;
 }
@@ -478,6 +485,7 @@ function markMembership(mediaIds: readonly string[], inLibrary: boolean) {
   const next = { ...libraryState.membership };
   for (const id of mediaIds) next[id] = inLibrary;
   libraryState.membership = next;
+  for (const id of mediaIds) libraryState.patchItem(id, () => ({ inLibrary }));
   afterWrite(mediaIds);
 }
 
@@ -497,7 +505,6 @@ let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 function afterWrite(mediaIds: readonly string[]) {
   if (!mediaIds.length) return;
   for (const id of mediaIds) cache.clear(CACHE_KEYS.MANGA(id));
-  cache.clear(CACHE_KEYS.LIBRARY);
   if (reloadTimer) clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
 }

@@ -169,7 +169,6 @@ export const CACHE_GROUPS = {
 } as const;
 
 export const CACHE_KEYS = {
-  LIBRARY:        "library",
   RECENT_UPDATES: "recent_updates",
   MANGA:    (id: string)    => `manga:${id}`,
 } as const;

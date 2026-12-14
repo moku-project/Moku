@@ -49,6 +49,7 @@
 
   $effect(() => { libraryState.syncFromSettings(settingsState.settings) })
   onMount(() => {
+    void loadLibrary()
     trackerState.load()
     return () => clearTimeout(searchTimer)
   })

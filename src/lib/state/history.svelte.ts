@@ -272,7 +272,7 @@ class HistoryStore {
         await tsunagu.recordReadingSession(s)
         if (gen === this.#generation) this.#unsent = this.#unsent.filter(u => u !== s)
       } catch (e) {
-        if (historyUnsupported(e)) { this.supported = false; return }
+        if (historyUnsupported(e)) { if (gen === this.#generation) this.supported = false; return }
         console.warn('[moku] session not saved yet:', e)
       } finally {
         this.#sending.delete(s.id)

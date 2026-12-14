@@ -30,7 +30,7 @@
   let serverSuggestions = $state<DuplicateTitle[]>([]);
 
   onMount(() => {
-    void loadLibrary();
+    if (!libraryState.items.length) void loadLibrary();
     titleMerge?.suggest().then(s => { serverSuggestions = s; }).catch(() => {});
   });
 

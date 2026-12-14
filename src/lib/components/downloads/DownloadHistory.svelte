@@ -30,6 +30,7 @@
   }
 
   const groups = $derived((() => {
+    const library = new Map(libraryState.items.map(m => [m.id, m]));
     const map = new Map<string, Download[]>();
     for (const item of completed) {
       const mId = item.mediaId ?? "";
@@ -38,7 +39,7 @@
     }
     const out: HistoryGroup[] = [];
     for (const [mangaId, items] of map.entries()) {
-      const manga = libraryState.items.find((m) => m.id === mangaId) ?? null;
+      const manga = library.get(mangaId) ?? null;
       out.push({
         mangaId,
         mangaTitle:   manga?.title ?? t("recent.unknownSeries"),

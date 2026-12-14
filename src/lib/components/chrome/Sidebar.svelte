@@ -55,10 +55,10 @@
     {#if activeIndex >= 0}
       <div class="indicator" style="transform: translateX(-50%) translateY({indicatorY}px)"></div>
     {/if}
-    {#each TABS as tab}
+    {#each TABS as tab, i}
       <button
         class="tab"
-        class:active={activeIndex === TABS.indexOf(tab)}
+        class:active={activeIndex === i}
         data-tour={tab.path === '/browse' ? 'global-search' : 'sidebar-nav'}
         title={t(tab.label)}
         onclick={() => goto(tab.path)}

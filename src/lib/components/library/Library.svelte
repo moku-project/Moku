@@ -490,7 +490,7 @@
   .root {
     position: relative; display: flex; flex-direction: column;
     height: 100%; overflow: hidden;
-    animation: fadeIn 0.14s ease both;
+    animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .center {
     display: flex; flex-direction: column; align-items: center;
@@ -506,5 +506,4 @@
     cursor: pointer; font-family: var(--font-ui);
     font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
   }
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

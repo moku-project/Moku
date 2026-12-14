@@ -10,7 +10,6 @@
   import CoverPickerPanel from "#lib/components/series/panels/CoverPickerPanel.svelte";
   import SeriesLinkPanel  from "#lib/components/shared/manga/SeriesLinkPanel.svelte";
   import { pickResume, chaptersAscending } from "#lib/core/chapterList.ts";
-  import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
   import { goto }         from "$app/navigation";
   import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
   import { resolvedCover }     from "#lib/core/cover/coverResolver.ts";

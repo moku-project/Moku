@@ -1,5 +1,5 @@
 import type { Manga }  from "#lib/types/index.ts";
-import type { Folder, LibraryEntry } from "#lib/server-adapters/types.ts";
+import type { Folder } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";

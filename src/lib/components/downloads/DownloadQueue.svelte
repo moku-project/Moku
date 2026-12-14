@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleNotchIcon, CaretUp, CaretDown, CaretRight, Trash, ArrowClockwise, X, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
+  import { CaretUp, CaretDown, CaretRight, Trash, ArrowClockwise, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
   import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
   import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
   import ContextMenu, { type MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";

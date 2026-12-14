@@ -1,4 +1,4 @@
-import type { Manga, Source } from "#lib/types/index.ts";
+import type { Manga } from "#lib/types/index.ts";
 import type { Settings }      from "#lib/types/index.ts";
 import { t, currentLocale } from "#lib/i18n/index.svelte.ts";
 

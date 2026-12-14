@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack, tick }        from "svelte";
+  import { onMount, untrack }              from "svelte";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN } from "#lib/state/mangaReader.svelte.ts";
   import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
@@ -14,7 +14,7 @@
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { loadChapter, scheduleResumeDismiss, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";

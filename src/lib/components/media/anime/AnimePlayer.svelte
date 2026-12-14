@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy, tick } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { fade } from "svelte/transition";
   import {
     Play, Pause, FastForward, Rewind, Speedometer, CaretDown, CaretLeft,
@@ -11,19 +11,17 @@
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-  import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
-  import { serverFetch, isServerUrl, withServerAuth } from "#lib/core/net/serverFetch.ts";
-  import { authHeaders } from "#lib/state/auth.svelte.ts";
+  import { withServerAuth } from "#lib/core/net/serverFetch.ts";
   import { animePlayerState } from "#lib/state/animePlayer.svelte.ts";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
   import { chapterNav } from "#lib/components/media/shared/useChapterNav.ts";
   import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
   import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
   import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
-  import { resolveEpisodeSource, resolveSkipTimestamps, type SkipMarker } from "#lib/components/media/anime/lib/episodeSource.ts";
+  import { resolveEpisodeSource, resolveSkipTimestamps, probeStream, type SkipMarker } from "#lib/components/media/anime/lib/episodeSource.ts";
+  import { streamKind, createHls, createDash } from "#lib/components/media/anime/lib/streamPlayers.ts";
+  import { Subtitles, bcp47 } from "#lib/components/media/anime/lib/subtitles.svelte.ts";
   import { pickSavedSource } from "#lib/components/media/anime/lib/sourcePref.ts";
-  import type { AssRenderer } from "#lib/components/media/anime/lib/assSubs.ts";
-  import { cueTextToSafeHtml } from "#lib/components/media/anime/lib/cueHtml.ts";
   import { VideoUpscaler, type UpscaleMode } from "#lib/core/video/upscaler.ts";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { setReading, clearReading } from "#lib/core/discord.ts";
@@ -74,84 +72,9 @@
   let rateHideTimer: ReturnType<typeof setTimeout> | null = null;
   let sourceAttempts = 0;
 
-  const BCP47: Record<string, string> = {
-    english: "en", "english (cc)": "en", spanish: "es", "español": "es",
-    "spanish (spain)": "es-ES", "español (spain)": "es-ES", "español (españa)": "es-ES",
-    "spanish (latin america)": "es-419", "español (latinoamérica)": "es-419",
-    portuguese: "pt", "português": "pt", "portuguese (brazil)": "pt-BR", "português (brasil)": "pt-BR",
-    french: "fr", "français": "fr", german: "de", deutsch: "de", italian: "it", italiano: "it",
-    russian: "ru", "русский": "ru", arabic: "ar", "العربية": "ar", japanese: "ja", "日本語": "ja",
-    korean: "ko", "한국어": "ko", chinese: "zh", "中文": "zh",
-    "chinese (simplified)": "zh-Hans", "chinese (traditional)": "zh-Hant",
-    turkish: "tr", polish: "pl", dutch: "nl", indonesian: "id", thai: "th", vietnamese: "vi", hindi: "hi",
-  };
-  function bcp47(name: string): string {
-    const k = (name || "").trim().toLowerCase();
-    if (BCP47[k]) return BCP47[k];
-    return /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(k) ? k : "und";
-  }
-
-  let assSubs        = $state<{ lang: string; url: string; content: string }[]>([]);
-  let subsClassified = $state(false);
-  let manifestTracks = $state<{ key: string; label: string; dashIndex?: number }[]>([]);
-  let assRenderer = $state<AssRenderer | null>(null);
-  let assVtt: { track: HTMLTrackElement; url: string } | null = null;
-
-  let subText = $state("");
-  function renderCues() {
-    const tracks = videoEl?.textTracks;
-    if (!tracks) { subText = ""; return; }
-    let out = "";
-    for (let i = 0; i < tracks.length && !out; i++) {
-      const track = tracks[i];
-      if (track.mode === "disabled" || !track.activeCues) continue;
-      const parts: string[] = [];
-      for (let j = 0; j < track.activeCues.length; j++) {
-        const raw = (track.activeCues[j] as VTTCue).text ?? "";
-        if (raw.trim()) parts.push(raw);
-      }
-      out = parts.join("\n");
-    }
-    subText = cueTextToSafeHtml(out);
-  }
-  let subChoiceMade  = false;
-
-  const vttSubtitles = $derived(
-    subsClassified ? aps.subtitles.filter(s => !assSubs.some(a => a.url === s.url)) : [],
-  );
-  const subMenuItems = $derived.by(() => {
-    const rows = [
-      ...vttSubtitles.map(s => ({ key: s.lang, lang: s.lang, label: s.lang, pick: () => selectVtt(s.lang) })),
-      ...assSubs.map(a => ({ key: a.lang, lang: a.lang, label: `${a.lang} · ASS`, pick: () => selectAss(a) })),
-      ...manifestTracks.map(mt => ({ key: mt.key, lang: mt.label || mt.key, label: mt.label, pick: () => selectManifestTrack(mt) })),
-    ];
-    const seen = new Set<string>();
-    return rows.filter(r => {
-      const code = bcp47(r.lang);
-      const k = code !== "und" ? code : r.lang.trim().toLowerCase();
-      return seen.has(k) ? false : (seen.add(k), true);
-    });
-  });
+  const subs = new Subtitles({ video: () => videoEl, dash: () => dash, chapterId: () => chapter?.id });
 
   const SKIP = 10;
-
-  const SUBS_DEBUG = false;
-  function slog(...a: unknown[]) {
-    if (!SUBS_DEBUG) return;
-    const flat = a.map(x =>
-      x && typeof x === "object"
-        ? (() => { try { return JSON.stringify(x, (_k, v) => (v instanceof Error ? String(v) : v)); } catch { return String(x); } })()
-        : x,
-    );
-    console.log("[subs]", ...flat);
-  }
-  function dumpTextTracks(where: string) {
-    const tt = videoEl?.textTracks;
-    if (!tt) { slog(where, "textTracks: <none>"); return; }
-    const rows: string[] = [];
-    for (let i = 0; i < tt.length; i++) rows.push(`#${i} kind=${tt[i].kind} lang=${tt[i].language} label="${tt[i].label}" mode=${tt[i].mode} cues=${tt[i].cues?.length ?? "?"}`);
-    slog(where, `textTracks(${tt.length}):`, rows.length ? rows : "empty");
-  }
 
   const episodeLabel = $derived(
     chapter ? (chapter.name ? t("player.episodeLabelNamed", { number: chapter.chapterNumber, name: chapter.name }) : t("player.episodeLabel", { number: chapter.chapterNumber })) : "",
@@ -274,244 +197,8 @@
   const RATE_MENU = [2, 1.75, 1.5, 1.25, 1, 0.75];
   function applyRate() { if (videoEl) videoEl.playbackRate = aps.playbackRate; }
   function pickRate(r: number) { aps.playbackRate = r; applyRate(); rateOpen = false; }
-  function refreshManifestTracks() {
-    if (dash) return;
-    slog("refreshManifestTracks (HLS/native path)");
-    dumpTextTracks("refreshManifestTracks");
-    const tt = videoEl?.textTracks;
-    const out: { key: string; label: string }[] = [];
-    if (tt) {
-      for (let i = 0; i < tt.length; i++) {
-        const k = tt[i].kind;
-        if (k && k !== "subtitles" && k !== "captions") continue;
-        const lang  = tt[i].language || "";
-        const label = tt[i].label || lang || `Track ${i + 1}`;
-        const key   = lang || label;
-        if (aps.subtitles.some(s => s.lang === key)) continue;
-        out.push({ key, label });
-      }
-    }
-    manifestTracks = out;
-    if (aps.activeSubtitle && !assRenderer && !assPending && trackFor(aps.activeSubtitle)) {
-      applyVtt(aps.activeSubtitle);
-    }
-  }
-  function syncDashText() {
-    if (!dash) return;
-    let tracks: { lang?: string | null }[] = [];
-    try { tracks = dash.getTracksFor("text") ?? []; } catch (e) { slog("syncDashText: getTracksFor threw", e); tracks = []; }
-    slog("syncDashText: dash.getTracksFor('text') =", tracks);
-    dumpTextTracks("syncDashText");
-    manifestTracks = tracks.map((tr, i) => ({
-      key: `dash:${tr.lang || i}`,
-      label: tr.lang || `Text ${i + 1}`,
-      dashIndex: i,
-    }));
-    if (aps.activeSubtitle) {
-      const m = manifestTracks.find(x => x.key === aps.activeSubtitle);
-      if (m) applyDashText(m.dashIndex!);
-    } else if (!subChoiceMade && manifestTracks.length && (settingsState.settings.autoEnableSubtitles ?? true)) {
-      const m = manifestTracks.find(x => isPreferredSub(x.label)) ?? manifestTracks[0];
-      slog("syncDashText: auto-enabling dash text", m.key);
-      applyDashText(m.dashIndex!);
-      aps.activeSubtitle = m.key;
-    }
-  }
-  function isPreferredSub(lang: string): boolean {
-    const pref = (settingsState.settings.preferredSubtitleLang ?? "").trim();
-    return !!pref && (lang.toLowerCase() === pref.toLowerCase() || bcp47(lang) === bcp47(pref));
-  }
-  function rememberSub(lang: string | null) {
-    subChoiceMade = true;
-    updateSettings(lang == null
-      ? { autoEnableSubtitles: false }
-      : { autoEnableSubtitles: true, preferredSubtitleLang: lang });
-  }
-  function applyDashText(index: number) {
-    const tt = videoEl?.textTracks;
-    if (tt) for (let i = 0; i < tt.length; i++) {
-      if (aps.subtitles.some(s => s.lang === (tt[i].language || tt[i].label))) tt[i].mode = "disabled";
-    }
-    try {
-      dash?.enableText?.(true);
-      dash?.setTextTrack(index);
-      slog("applyDashText: setTextTrack", index, "isTextEnabled=", dash?.isTextEnabled?.());
-    } catch (e) { slog("applyDashText: threw", e); }
-    setTimeout(() => dumpTextTracks("applyDashText+500ms"), 500);
-  }
-  function selectManifestTrack(track: { key: string; label: string; dashIndex?: number }) {
-    rememberSub(track.dashIndex != null ? track.label : track.key);
-    disposeAss();
-    if (track.dashIndex != null) applyDashText(track.dashIndex);
-    else applyVtt(track.key);
-    aps.activeSubtitle = track.key;
-    subMenuOpen = false;
-  }
-  function trackFor(key: string): boolean {
-    const tt = videoEl?.textTracks;
-    if (!tt) return false;
-    for (let i = 0; i < tt.length; i++) if (tt[i].language === key || tt[i].label === key) return true;
-    return false;
-  }
-  function applyVtt(key: string | null) {
-    disposeAss();
-    try { dash?.setTextTrack(-1); } catch { }
-    const tt = videoEl?.textTracks;
-    let matched = 0;
-    if (tt) {
-      for (let i = 0; i < tt.length; i++) {
-        const track = tt[i];
-        const on = key != null && (track.language === key || track.label === key);
-        track.mode = on ? "hidden" : "disabled";
-        if (on) { matched++; track.removeEventListener("cuechange", renderCues); track.addEventListener("cuechange", renderCues); }
-      }
-    }
-    slog(`applyVtt(${JSON.stringify(key)}): matched ${matched} track(s)`);
-    dumpTextTracks("applyVtt");
-    aps.activeSubtitle = key;
-    renderCues();
-  }
-  function selectVtt(key: string | null) {
-    rememberSub(key);
-    applyVtt(key);
-    subMenuOpen = false;
-  }
-  // Generation guard: overlapping calls could otherwise both mount JASSUB.
-  let assGen = 0;
-  let assPending = false;
-  function disposeAss() {
-    assGen++;
-    assPending = false;
-    assRenderer?.destroy();
-    assRenderer = null;
-    if (assVtt) {
-      try { assVtt.track.remove(); URL.revokeObjectURL(assVtt.url); } catch { }
-      assVtt = null;
-    }
-    subText = "";
-  }
-  async function applyAss(a: { lang: string; content: string }) {
-    disposeAss();
-    applyVtt(null);
-    if (!videoEl) return;
-    aps.activeSubtitle = a.lang;
-    const gen = assGen;
-    assPending = true;
-    try {
-      await mountAssFor(a, gen);
-    } finally {
-      if (gen === assGen) assPending = false;
-    }
-  }
-  async function mountAssFor(a: { lang: string; content: string }, gen: number) {
-    try {
-      const { assToVtt } = await import("#lib/components/media/anime/lib/assToVtt.ts");
-      if (gen !== assGen) return;
-      const vtt = assToVtt(a.content);
-      const cueCount = (vtt.match(/-->/g) || []).length;
-      slog(`applyAss: assToVtt -> ${vtt.length} chars, ${cueCount} cues, head=${JSON.stringify(vtt.slice(0, 120))}`);
-      if (videoEl && cueCount > 0) {
-        const url = URL.createObjectURL(new Blob([vtt], { type: "text/vtt" }));
-        const track = document.createElement("track");
-        track.kind = "subtitles";
-        track.label = a.lang;
-        track.srclang = bcp47(a.lang);
-        track.default = true;
-        track.src = url;
-        videoEl.appendChild(track);
-        assVtt = { track, url };
-        let shown = false;
-        const show = () => {
-          if (!track.track) return;
-          track.track.mode = "hidden";
-          renderCues();
-          if (!shown) slog("applyAss: VTT track hidden+rendered, cues=", track.track.cues?.length);
-          shown = true;
-        };
-        track.addEventListener("load", show);
-        track.track?.addEventListener("cuechange", renderCues);
-        track.addEventListener("cuechange", renderCues);
-        queueMicrotask(show);
-        [120, 300, 700, 1500, 3000].forEach((ms) => setTimeout(() => { if (!shown) show(); }, ms));
-      }
-    } catch (e) {
-      slog("applyAss: assToVtt FAILED", e);
-    }
-
-    try {
-      const { mountAss } = await import("#lib/components/media/anime/lib/assSubs.ts");
-      if (gen !== assGen || !videoEl) return;
-      assRenderer?.destroy();
-      const renderer = mountAss(videoEl, a.content, slog);
-      assRenderer = renderer;
-      renderer.ready
-        ?.then(() => {
-          if (gen !== assGen) return;
-          slog("applyAss: JASSUB ready — dropping VTT fallback");
-          if (assVtt?.track.track) assVtt.track.track.mode = "disabled";
-        })
-        .catch((e: unknown) => slog("applyAss: JASSUB ready rejected, keeping VTT", e));
-    } catch (e) {
-      slog("applyAss: JASSUB unavailable, keeping VTT", e);
-    }
-  }
-  async function selectAss(a: { lang: string; content: string }) {
-    rememberSub(a.lang);
-    await applyAss(a);
-    subMenuOpen = false;
-  }
-
   const clampNum = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, +v.toFixed(2)));
 
-  async function classifySubs() {
-    const forChapter = chapter?.id;
-    disposeAss();
-    assSubs = [];
-    subsClassified = false;
-    slog("classifySubs: sidecar subtitles from videoStream:", aps.subtitles.map(s => ({ lang: s.lang, url: s.url })));
-    const found: { lang: string; url: string; content: string }[] = [];
-    await Promise.all(aps.subtitles.map(async (s) => {
-      try {
-        const res = await serverFetch(s.url);
-        const fmt = (res.headers.get("X-Subtitle-Format") || "").toLowerCase();
-        const txt = res.ok ? await res.text() : "";
-        const sniffAss = txt.replace(/^﻿/, "").trimStart().slice(0, 16).toLowerCase().startsWith("[script info]");
-        slog(`  fetch ${s.lang}: ${res.status} fmt="${fmt}" bytes=${txt.length} sniffAss=${sniffAss} head=${JSON.stringify(txt.slice(0, 50))}`);
-        if (!res.ok) return;
-        if (fmt === "ass" || fmt === "ssa" || (!fmt && sniffAss)) found.push({ ...s, content: txt });
-      } catch (e) {
-        slog(`  fetch ${s.lang}: THREW`, e);
-      }
-    }));
-    if (chapter?.id !== forChapter) return;
-    assSubs = found;
-    subsClassified = true;
-    await tick();
-    slog("classifySubs done:", { ass: found.map(a => a.lang), vtt: vttSubtitles.map(s => s.lang), manifest: manifestTracks.map(m => m.key), subChoiceMade, activeSubtitle: aps.activeSubtitle });
-    dumpTextTracks("classifySubs");
-
-    if (aps.activeSubtitle) {
-      const ass = found.find(a => a.lang === aps.activeSubtitle);
-      if (ass) { if (!assRenderer && !assPending) void applyAss(ass); }
-      else if (trackFor(aps.activeSubtitle)) applyVtt(aps.activeSubtitle);
-    } else if (!subChoiceMade && aps.subtitles.length && (settingsState.settings.autoEnableSubtitles ?? true)) {
-      const first = aps.subtitles.find(s => isPreferredSub(s.lang)) ?? aps.subtitles[0];
-      const ass = found.find(a => a.url === first.url);
-      slog("classifySubs: auto-enabling", first.lang, ass ? "(ASS→JASSUB)" : "(VTT→<track>)");
-      if (ass) void applyAss(ass); else applyVtt(first.lang);
-    } else {
-      slog("classifySubs: nothing to auto-enable");
-    }
-  }
-
-  function ensureSubtitle() {
-    if (!subsClassified || !aps.activeSubtitle || assRenderer || assPending) return;
-    const tt = assVtt?.track.track;
-    if (tt) { if (tt.mode !== "hidden") { tt.mode = "hidden"; } renderCues(); return; }
-    const ass = assSubs.find(a => a.lang === aps.activeSubtitle);
-    if (ass) { void applyAss(ass); return; }
-    if (trackFor(aps.activeSubtitle)) applyVtt(aps.activeSubtitle);
-  }
   function setVolume(v: number) {
     if (!videoEl) return;
     v = Math.max(0, Math.min(1, +v.toFixed(2)));
@@ -582,26 +269,6 @@
     }, 12_000);
   }
 
-  interface ProbeResult {
-    ok: boolean;
-    stage?: "resolve" | "verify";
-    streamType?: string;
-    status?: number;
-    error?: string;
-  }
-
-  async function probeStream(mediaId: string, chapterId: string): Promise<ProbeResult | null> {
-    const ctl = new AbortController();
-    const to  = setTimeout(() => ctl.abort(), 45_000);
-    try {
-      const r = await serverFetch(`${pageServerUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
-      return (await r.json()) as ProbeResult;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(to);
-    }
-  }
 
   async function load() {
     const m = manga, c = chapter;
@@ -653,8 +320,7 @@
     aps.resumeAt    = progress.find(p => p.chapterId === c.id)?.positionSeconds ?? 0;
     aps.loading     = false;
     mediaViewState.loading = false;
-    slog("load: resolved", { url: aps.videoUrl, sources: aps.sources.length, startIdx, subs: (src.subtitles ?? []).length });
-    void classifySubs();
+    void subs.classify();
   }
 
   function tryNextSource(): boolean {
@@ -665,7 +331,6 @@
     aps.error       = null;
     aps.unavailable = false;
     aps.videoUrl    = aps.sources[aps.sourceIdx].url;
-    slog("tryNextSource →", aps.sourceIdx, aps.sources[aps.sourceIdx]?.label);
     return true;
   }
 
@@ -696,66 +361,24 @@
     teardown();
     attachedUrl = url;
 
-    // A stalled server would otherwise leave the player spinning forever before playback even starts.
-    let ct = "";
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 10_000);
-    try {
-      const r = await serverFetch(url, { headers: { Range: "bytes=0-1" }, signal: ctl.signal });
-      if (url !== aps.videoUrl) { r.body?.cancel().catch(() => {}); return; }
-      if (!r.ok) { onError(); return; }
-      ct = (r.headers.get("content-type") ?? "").toLowerCase();
-      r.body?.cancel().catch(() => {});
-    } catch {
-      if (url === aps.videoUrl) onError();
-      return;
-    } finally {
-      clearTimeout(timer);
-    }
-    if (url !== aps.videoUrl) return;
-
-    const isHls  = ct.includes("mpegurl") || url.includes(".m3u8");
-    const isDash = ct.includes("dash+xml") || url.includes(".mpd");
+    const kind = await streamKind(url, videoEl);
+    if (url !== aps.videoUrl || !videoEl) return;
+    if (!kind) { onError(); return; }
 
     armWatchdog();
     applyVolume();
 
-    if ((!isHls && !isDash) || (isHls && videoEl.canPlayType("application/vnd.apple.mpegurl"))) {
+    if (kind === "native") {
       videoEl.src = withServerAuth(url);
-      return;
+    } else if (kind === "hls") {
+      const created = await createHls(videoEl, url, () => url === aps.videoUrl, onError);
+      if (created === null) return failUnsupported("HLS");
+      if (created) hls = created;
+    } else {
+      const created = await createDash(videoEl, url, () => url === aps.videoUrl, { error: onError, textTracks: subs.syncDash });
+      if (created === null) return failUnsupported("DASH");
+      if (created) dash = created;
     }
-
-    if (isHls) {
-      const { default: Hls } = await import("hls.js");
-      if (url !== aps.videoUrl) return;
-      if (!Hls.isSupported()) return failUnsupported("HLS");
-      hls = new Hls({
-        enableWorker: true,
-        xhrSetup: (xhr, u) => {
-          if (isServerUrl(u)) for (const [k, v] of Object.entries(authHeaders())) xhr.setRequestHeader(k, v);
-        },
-      });
-      hls.on(Hls.Events.MANIFEST_PARSED, () => { void videoEl?.play().catch(() => {}); });
-      hls.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) onError(); });
-      hls.loadSource(url);
-      hls.attachMedia(videoEl);
-      return;
-    }
-
-    const mod = await import("dashjs");
-    if (url !== aps.videoUrl) return;
-    const dashjs = (mod as any).default ?? mod;
-    if (typeof dashjs?.MediaPlayer !== "function") return failUnsupported("DASH");
-    const ev = dashjs.MediaPlayer.events;
-    dash = dashjs.MediaPlayer().create();
-    dash!.on(ev.ERROR, () => onError());
-    dash!.on(ev.TEXT_TRACKS_ADDED, syncDashText);
-    dash!.on(ev.STREAM_INITIALIZED, syncDashText);
-    dash!.addRequestInterceptor(async (req) => {
-      if (isServerUrl(req.url)) req.headers = { ...req.headers, ...authHeaders() };
-      return req;
-    });
-    dash!.initialize(videoEl, url, true);
   }
 
   function applyVolume() {
@@ -774,8 +397,7 @@
 
   function teardown() {
     clearWatchdog();
-    disposeAss();
-    manifestTracks = [];
+    subs.reset();
     if (hls) { hls.destroy(); hls = null; }
     if (dash) { try { dash.destroy(); } catch { } dash = null; }
     if (videoEl) { videoEl.removeAttribute("src"); videoEl.load(); }
@@ -789,7 +411,7 @@
     aps.durationSeconds = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
     if (aps.resumeAt > 0 && aps.resumeAt < videoEl.duration - 5) videoEl.currentTime = aps.resumeAt;
     applyRate();
-    ensureSubtitle();
+    subs.ensure();
     dims = videoEl.videoWidth ? `${videoEl.videoWidth} × ${videoEl.videoHeight}` : "";
 
     tryAniSkip();
@@ -823,7 +445,7 @@
     aps.positionSeconds = videoEl.currentTime;
     const ms = aps.positionSeconds * 1000;
     if (skippedMarker && (ms < skippedMarker.startMs || ms >= skippedMarker.endMs)) skippedMarker = null;
-    renderCues();
+    subs.renderCues();
     const frac = aps.progressFraction;
     reportProg(chapter.id, frac, {
       positionSeconds: videoEl.currentTime,
@@ -853,14 +475,6 @@
   function onPause()  { aps.playing = false; setBuffering(false); if (idleTimer) clearTimeout(idleTimer); }
 
   onMount(() => {
-    slog("env check", {
-      OffscreenCanvas: typeof OffscreenCanvas,
-      requestVideoFrameCallback: typeof (HTMLVideoElement.prototype as unknown as { requestVideoFrameCallback?: unknown }).requestVideoFrameCallback,
-      SharedArrayBuffer: typeof SharedArrayBuffer,
-      crossOriginIsolated: typeof crossOriginIsolated !== "undefined" ? crossOriginIsolated : "n/a",
-      Worker: typeof Worker,
-      WebAssembly: typeof WebAssembly,
-    });
     window.addEventListener("keydown", onKey);
   });
   onDestroy(() => {
@@ -931,11 +545,11 @@
 
   $effect(() => {
     void aps.videoUrl;
-    void vttSubtitles.length;
+    void subs.sidecar.length;
     const tt = videoEl?.textTracks;
     if (!tt) return;
-    refreshManifestTracks();
-    const h = () => refreshManifestTracks();
+    subs.refreshManifest();
+    const h = () => subs.refreshManifest();
     tt.addEventListener("addtrack", h);
     tt.addEventListener("removetrack", h);
     return () => {
@@ -999,14 +613,14 @@
         onended={onEnded}
         onerror={onError}
         onplay={onPlay}
-        onplaying={() => { setBuffering(false); ensureSubtitle(); }}
+        onplaying={() => { setBuffering(false); subs.ensure(); }}
         onwaiting={() => setBuffering(true)}
         onseeked={onSeeked}
-        oncanplay={() => { clearWatchdog(); ensureSubtitle(); }}
+        oncanplay={() => { clearWatchdog(); subs.ensure(); }}
         onpause={onPause}
         onvolumechange={() => { if (videoEl) { aps.volume = videoEl.volume; aps.muted = videoEl.muted; } }}
       >
-        {#each vttSubtitles as sub (sub.url)}
+        {#each subs.sidecar as sub (sub.url)}
           <track kind="subtitles" src={withServerAuth(sub.url)} srclang={bcp47(sub.lang)} label={sub.lang} />
         {/each}
       </video>
@@ -1021,14 +635,14 @@
 
       <canvas bind:this={seekFrameEl} class="video seek-frame" class:seek-hidden={!seekFrozen}></canvas>
 
-      {#if subText && !assRenderer}
+      {#if subs.text && !subs.assRenderer}
         <div
           class="sub-overlay"
           class:bar-up={mediaViewState.uiVisible}
           class:boxed={aps.subBackground}
           style="--sub-gap:{aps.subBottomPct}vh; --sub-scale:{aps.subFontScale}"
         >
-          <span class="sub-line">{@html subText}</span>
+          <span class="sub-line">{@html subs.text}</span>
         </div>
       {/if}
 
@@ -1083,7 +697,7 @@
           {#if nmMenuOpen}
             <div class="cc-menu nm-menu" role="presentation" onclick={(e) => e.stopPropagation()}>
               {#if nmView === "root"}
-                {#if subMenuItems.length}
+                {#if subs.menu.length}
                   <button class="nm-row" onclick={() => (nmView = "subs")}>
                     <span class="nm-k">{t("player.subtitles")}</span>
                     <span class="nm-v"><span class="nm-v-txt">{aps.activeSubtitle ?? t("common.off")}</span><CaretDown size={11} weight="bold" /></span>
@@ -1118,8 +732,8 @@
               {:else}
                 <button class="nm-back" onclick={() => (nmView = "root")}><CaretLeft size={12} weight="bold" /> {t("common.back")}</button>
                 {#if nmView === "subs"}
-                  <button class="cc-row" class:sel={aps.activeSubtitle == null} onclick={() => { selectVtt(null); nmView = "root"; }}>{t("common.off")}</button>
-                  {#each subMenuItems as item (item.key)}
+                  <button class="cc-row" class:sel={aps.activeSubtitle == null} onclick={() => { subs.selectVtt(null); nmView = "root"; }}>{t("common.off")}</button>
+                  {#each subs.menu as item (item.key)}
                     <button class="cc-row" class:sel={aps.activeSubtitle === item.key} onclick={() => { item.pick(); nmView = "root"; }}>{item.label}</button>
                   {/each}
                 {:else if nmView === "source"}
@@ -1157,7 +771,7 @@
           {/if}
         </div>
       {/if}
-      {#if subMenuItems.length}
+      {#if subs.menu.length}
         <div class="cc-wrap">
           <button class="cc-btn" class:active={subMenuOpen} data-tip={t("player.subtitles")} aria-label={t("player.subtitles")}
             onclick={() => { subMenuOpen = !subMenuOpen; srcMenuOpen = false; }}>
@@ -1168,9 +782,9 @@
             <div class="cc-menu" role="presentation" onclick={(e) => e.stopPropagation()}>
               <p class="cc-head">{t("player.language")}</p>
               <div class="cc-langs">
-                <button class="cc-row" class:sel={aps.activeSubtitle == null} onclick={() => selectVtt(null)}>{t("common.off")}</button>
-                {#each subMenuItems as item (item.key)}
-                  <button class="cc-row" class:sel={aps.activeSubtitle === item.key} onclick={item.pick}>{item.label}</button>
+                <button class="cc-row" class:sel={aps.activeSubtitle == null} onclick={() => { subs.selectVtt(null); subMenuOpen = false; }}>{t("common.off")}</button>
+                {#each subs.menu as item (item.key)}
+                  <button class="cc-row" class:sel={aps.activeSubtitle === item.key} onclick={() => { item.pick(); subMenuOpen = false; }}>{item.label}</button>
                 {/each}
               </div>
 

@@ -3,7 +3,6 @@
   import { libraryState, loadLibrary, loadFolders, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
-  import type { LibrarySortOption, LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
   import { updateSettings, settingsState } from '#lib/state/settings.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'

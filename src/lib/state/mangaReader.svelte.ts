@@ -160,6 +160,3 @@ class ReaderState {
 }
 
 export const readerState = new ReaderState();
-
-export function openReader(ch: Chapter, manga?: Manga | null)  { readerState.openReader(ch, manga); }
-export function closeReader()                                   { readerState.closeReader(); }

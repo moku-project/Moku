@@ -56,7 +56,6 @@ export const serverSettings = {
 		return data.uninstallCloudflareSolver
 	},
 
-	/** Null when the server predates WebUI support. */
 	async webUI(): Promise<WebUIStatus | null> {
 		try {
 			const data = await gql<{ webUI: WebUIStatus }>(`query WebUI { webUI { ${WEBUI_FIELDS} } }`, undefined, baseUrl())

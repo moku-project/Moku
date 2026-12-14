@@ -44,7 +44,6 @@
     onToggleLibrary:  () => void
     onDeleteAll:      () => void
     onMigrateOpen:    () => void
-    /** Opens the title's sources; servers with title sources only. */
     onSourcesOpen?:   () => void
     onAutoOpen:       () => void
     onTrackerOpen:    () => void

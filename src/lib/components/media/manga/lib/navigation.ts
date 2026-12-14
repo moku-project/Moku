@@ -34,14 +34,12 @@ function advanceGroup(
 // How long the fade back in waits for the new page to load before showing it anyway.
 const TURN_LOAD_WAIT_MS = 400;
 
-/** The images of the page or spread now shown. */
 function shownPageUrls(): string[] {
   const urls  = readerState.pageUrls;
   const group = readerState.pageGroups.find(g => g.includes(readerState.pageNumber));
   return (group ?? [readerState.pageNumber]).map(p => urls[p - 1]).filter(Boolean);
 }
 
-/** Resolves once the shown page's images have loaded (they usually were preloaded), or after maxMs. */
 function shownPagesLoaded(maxMs: number): Promise<void> {
   const loads = shownPageUrls().map(url => {
     const img = new Image();

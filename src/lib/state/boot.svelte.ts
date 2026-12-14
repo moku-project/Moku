@@ -27,7 +27,6 @@ function isRemoteServer(): boolean {
 	return !/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/i.test(u)
 }
 
-/** Moku runs this server itself (the desktop app's bundled one), so it can restart it. */
 export function managesBackend(): boolean {
 	return appState.platform === 'tauri' && !isRemoteServer() && settingsState.settings.serverAutoStart !== false
 }
@@ -156,7 +155,6 @@ async function onServerConnected() {
 	await historyState.connect(switched)
 }
 
-/** Forgets everything Moku cached from the last server: queries, series, the library, pages and images. */
 async function resetForServer() {
 	const [{ cache }, { seriesState }, lib, pages] = await Promise.all([
 		import('#lib/core/cache/queryCache.ts'),

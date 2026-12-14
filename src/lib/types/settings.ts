@@ -3,7 +3,6 @@ import type { LibrarySortOption, LibraryStatusFilter, LibraryTrackerStatusFilter
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
 
-/** Reader zoom: 1 fits the page to the view; strips go as narrow as ZOOM_MIN. */
 export const ZOOM_STEP = 0.05
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 3.0

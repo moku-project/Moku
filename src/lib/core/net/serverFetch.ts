@@ -5,18 +5,15 @@ function serverBase(): string {
 	return appState.serverUrl.replace(/\/+$/, '')
 }
 
-/** Whether `url` points at the server Moku is connected to. */
 export function isServerUrl(url: string): boolean {
 	const base = serverBase()
 	return !!base && (url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`))
 }
 
-/** A server path ("/content/…") made absolute; absolute URLs pass through. */
 export function serverUrl(pathOrUrl: string): string {
 	return /^[a-z][a-z0-9+.-]*:/i.test(pathOrUrl) ? pathOrUrl : `${serverBase()}${pathOrUrl}`
 }
 
-/** For elements that can't send headers (<img>, <video>, <track>). */
 export function withServerAuth(url: string): string
 export function withServerAuth(url: string | null | undefined): string | null | undefined
 export function withServerAuth(url: string | null | undefined): string | null | undefined {
@@ -28,7 +25,7 @@ export function withServerAuth(url: string | null | undefined): string | null | 
 	return `${head}${head.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}${tail}`
 }
 
-/** Other hosts are fetched without the token so it never leaves the server. */
+// The token is only sent to the connected server, never other hosts
 export async function serverFetch(pathOrUrl: string, init: RequestInit = {}): Promise<Response> {
 	const url = serverUrl(pathOrUrl)
 	if (!isServerUrl(url)) return fetch(url, init)

@@ -119,7 +119,6 @@ class DownloadStore {
     this.prevQueue = next.slice();
   }
 
-  /** Returns whether the queue needs watching closely, so the caller can slow down when idle. */
   async tickStatus(): Promise<boolean> {
     this.syncAutoRetry();
     try {
@@ -172,7 +171,6 @@ class DownloadStore {
     return this.enqueueMany([chapterId], mediaId);
   }
 
-  /** Queues chapters of one series in a single request, after one storage check, then polls once. */
   async enqueueMany(chapterIds: string[], mediaId: string): Promise<boolean> {
     if (!chapterIds.length) return true;
     const queued = new Set(this.queue.map(i => i.chapterId));

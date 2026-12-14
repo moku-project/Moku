@@ -30,7 +30,6 @@ export interface ResumePoint {
 
 export interface ReadingStatsResult {
 	stats: ReadingStats
-	/** Local date -> chapters opened, for the activity grid. */
 	daily: Record<string, number>
 }
 
@@ -69,7 +68,6 @@ function toInput(s: ReadSession) {
 	}
 }
 
-/** Servers from before history moved to Tsunagu reject these queries as invalid; other failures are passing. */
 export function historyUnsupported(e: unknown): boolean {
 	return /Cannot query field|Unknown (field|argument|type)|HTTP 422/i.test(String(e))
 }

@@ -11,7 +11,6 @@
 
   let { mangaId, mediaId, manga: mangaProp = null, onClose }: {
     mangaId:  string;
-    /** Server media id the rules belong to. */
     mediaId:  string;
     manga?:   Manga | null;
     onClose:  () => void;
@@ -44,8 +43,6 @@
     { value: "MANUAL", label: "series.automation.intervalManual" },
   ];
 
-  // Values shown are the effective rules (override or inherited global); picking
-  // one stores an override for this series on the server.
   const ma  = $derived(automationState.overrides[mediaId]);
   const get = <K extends keyof AutomationRules>(key: K): AutomationRules[K] | undefined => ma?.effective[key];
   const set = <K extends keyof MediaAutomationInput>(key: K, value: MediaAutomationInput[K]) => void setMediaOverride(mediaId, key, value);

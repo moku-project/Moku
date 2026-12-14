@@ -14,7 +14,6 @@
     mediaId?:       string;
     allManga:       Manga[];
     anilistCoverUrl?: string | null;
-    /** Covers the title's other sources have for it. */
     sourceCovers?:  { url: string; label: string }[];
     onApplied?:     (url: string | null) => void;
     onClose:        () => void;

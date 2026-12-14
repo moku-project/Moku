@@ -1,4 +1,3 @@
-/** Waits before each new try at a page that failed to load. After the last one the reader offers tap-to-retry. */
 export const PAGE_RETRY_DELAYS = [1000, 3000, 8000];
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";

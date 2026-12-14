@@ -39,7 +39,6 @@ async function doFetch(url: string, gen: number): Promise<string> {
   return blobUrl;
 }
 
-/** Callers holding their own url→blob maps register here to drop evicted entries. */
 export function onBlobEvicted(fn: (url: string) => void): void {
   evicted.push(fn);
 }

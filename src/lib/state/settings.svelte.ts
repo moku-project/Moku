@@ -79,7 +79,6 @@ export function updateSettings(patch: Partial<Settings>) {
   saveTimer = setTimeout(() => void flushSettings(), SAVE_DELAY_MS)
 }
 
-/** Call before quitting, restarting, backing up or overwriting the settings file. */
 export async function flushSettings(): Promise<void> {
   if (!saveTimer) return
   clearTimeout(saveTimer)

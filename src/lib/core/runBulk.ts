@@ -6,7 +6,6 @@ export interface BulkResult<T> {
   failed: { item: T; error: unknown }[]
 }
 
-/** Runs `fn` over `items` a few at a time instead of firing every request at once, and keeps every failure. */
 export async function runBulk<T>(
   items: readonly T[],
   fn: (item: T) => Promise<unknown>,
@@ -29,7 +28,6 @@ export async function runBulk<T>(
   return result
 }
 
-/** Shows "N of M failed" with the first error, when anything failed. Returns whether everything succeeded. */
 export function reportBulkFailures(result: BulkResult<unknown>, title: string): boolean {
   if (!result.failed.length) return true
   const total = result.ok.length + result.failed.length

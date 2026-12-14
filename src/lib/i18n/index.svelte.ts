@@ -1,18 +1,5 @@
 import en from './locales/en.json'
 
-/*
- * Moku i18n runtime. Locale files use the i18next JSON v4 format (as used by
- * Weblate): nested keys, `{{name}}` placeholders, `_one`/`_other` plural keys.
- *
- * `en.json` is the source of truth: every key used with `t()` must exist there,
- * and TypeScript checks it. Other locales are loaded on demand and fall back to
- * English key by key, so a partial translation is safe to ship.
- *
- *   t('nav.home')                          -> "Home"
- *   t('settings.general.zoomReset', { value: 100 })
- *   t('common.minutes', { count: 5 })      -> picks "minutes_one" / "minutes_other"
- */
-
 type Dict = { [key: string]: string | Dict }
 
 type Leaves<T, P extends string = ''> = {
@@ -31,7 +18,6 @@ export const SYSTEM_LOCALE = 'system'
 
 const loaders = import.meta.glob<{ default: Dict }>(['./locales/*.json', '!./locales/en.json'])
 
-/** Every locale with a file in ./locales, source locale first. */
 export const LOCALES: string[] = [
 	SOURCE_LOCALE,
 	...Object.keys(loaders).map(p => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).sort(),
@@ -45,7 +31,6 @@ export function currentLocale(): string {
 	return locale
 }
 
-/** Map a stored preference ("system" or a locale code) to a locale Moku ships. */
 export function resolveLocale(pref: string | null | undefined): string {
 	const wanted = !pref || pref === SYSTEM_LOCALE
 		? (typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : [])
@@ -81,7 +66,6 @@ export async function setLocale(pref: string | null | undefined): Promise<void> 
 	if (typeof document !== 'undefined') document.documentElement.lang = applied
 }
 
-/** A locale's own name for itself, e.g. "Español" for "es". */
 export function localeName(code: string): string {
 	try {
 		const name = new Intl.DisplayNames([code], { type: 'language' }).of(code)
@@ -110,10 +94,6 @@ export function t(key: MessageKey, params?: MessageParams): string {
 
 const SLOT = '\u0000'
 
-/**
- * Splits a translation around one placeholder, so the template can wrap that value in markup:
- *   {@const [before, after] = tSplit('x.removeConfirm', 'title')} {before}<b>{title}</b>{after}
- */
 export function tSplit(key: MessageKey, slot: string, params?: MessageParams): [string, string] {
 	const text = format(key, params, slot)
 	const i = text.indexOf(SLOT)

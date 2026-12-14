@@ -390,7 +390,6 @@ let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
 let loadSeq = 0;
 
-/** Forgets the library of the last server: drops its items and folders and ignores any load still running. */
 export function resetLibrary(): void {
   loadSeq++;
   inFlight = null;

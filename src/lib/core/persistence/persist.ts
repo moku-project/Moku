@@ -22,7 +22,6 @@ export function libraryVersion(raw: unknown): number {
   return Array.isArray(data.sessions) ? STORE_VERSION : 1
 }
 
-/** Brings stored or backed-up library data of any version up to date. */
 export function migrateLibrary(raw: unknown, fromVersion: number): PersistedLibrary {
   const data = (raw ?? {}) as Record<string, unknown>
   const lib  = migrateSessions(data, fromVersion)
@@ -127,7 +126,6 @@ export async function saveLibrary(data: PersistedLibrary): Promise<void> {
   await platformService.saveStore('library', { ...data, storeVersion: STORE_VERSION })
 }
 
-/** History Moku kept itself before Tsunagu did, waiting to be uploaded once; null when there's none. */
 export async function loadLegacyLibrary(): Promise<(PersistedLibrary & { source: string }) | null> {
   const raw = (await platformService.loadStore('library')) as Record<string, unknown> | null
   if (!raw || raw.uploaded) return null

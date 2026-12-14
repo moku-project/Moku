@@ -19,10 +19,6 @@ export function canOpenFolder(): boolean {
   return platformService.isSupported('filesystem')
 }
 
-// Paths always come from the server, which may not share a filesystem with
-// this client (remote server, container, etc.) — rather than pre-guessing
-// that from the server URL, just try, and if it fails hand back the path so
-// the user can find it themselves.
 async function tryOpenPath(path: string): Promise<void> {
   if (!platformService.isSupported('filesystem')) {
     addToast({ kind: 'info', title: t('notices.files.desktopOnlyTitle'), body: t('notices.files.desktopOnlyBody') })

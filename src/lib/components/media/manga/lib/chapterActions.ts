@@ -50,8 +50,6 @@ export function markChapterRead(id: string, markedRead: Set<string>) {
       if (!wasRead) libraryState.patchUnreadCount(realMediaId, -1);
       cache.clear(CACHE_KEYS.RECENT_UPDATES);
 
-      // Delete-after-read, download-ahead and max-kept rules run on the server;
-      // refetch download state once it has had a moment to act.
       if (readTriggersAutomation(realMediaId)) {
         setTimeout(() => {
           seriesState.loadChapters(active.id, { force: true, mediaId: realMediaId }).catch(console.error);

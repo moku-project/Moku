@@ -12,7 +12,6 @@ export function isPrerelease(v: string): boolean {
   return split(v).pre.length > 0
 }
 
-/** Negative when a is older than b. A pre-release sorts before its release (0.9.0-beta.1 < 0.9.0). */
 export function compareVersions(a: string, b: string): number {
   const pa = split(a), pb = split(b)
   const len = Math.max(pa.core.length, pb.core.length)

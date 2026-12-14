@@ -83,7 +83,6 @@ export const storage = {
 		return data.createDatabaseBackup
 	},
 
-	/** Stages a snapshot to replace the server's database on its next start; restart the server to apply it. */
 	async restoreDatabaseBackup(name: string): Promise<boolean> {
 		const data = await gql<{ restoreDatabaseBackup: boolean }>(
 			`mutation RestoreDatabaseBackup($name: String!) { restoreDatabaseBackup(name: $name) }`,

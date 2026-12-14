@@ -28,7 +28,6 @@ export interface UpdateStatus {
   lastUpdated?: unknown
 }
 
-/** 0 when the update has no usable date. */
 export function fetchedAtMs(item: Pick<RecentUpdate, 'fetchedAt'>): number {
   if (!item.fetchedAt) return 0
   const numeric = Number(item.fetchedAt)

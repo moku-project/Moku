@@ -182,9 +182,6 @@
     const [dlErr, locErr] = await Promise.all([validatePath(dl), validatePath(loc)])
     if (dlErr || locErr) { pathsFieldError = { ...(dlErr ? { dl: dlErr } : {}), ...(locErr ? { loc: locErr } : {}) }; return }
 
-    // A local-source-path change is applied server-side too (it decides
-    // where the scanner looks), so it goes through the same migrate prompt
-    // as downloads instead of being saved as a purely client-side setting.
     if (loc !== confirmedLocalSourcePath) {
       migrateKind = 'local'; migrateFrom = confirmedLocalSourcePath; migrateTo = loc
       migrateError = null
@@ -292,8 +289,6 @@
   let backupList    = $state<{ url: string; name: string; deleting?: boolean }[]>([])
 
   let srvStorage    = $state<import('#lib/server-adapters/types.ts').StorageInfo | null>(null)
-  // The server falls back to its media dir when no downloads path is set,
-  // so that (not the OS "Downloads" folder) is the real default to show.
   const defaultDownloadsPath = $derived(srvStorage?.mediaDir ?? '')
   let srvLoading    = $state(false)
   let srvError      = $state<string | null>(null)

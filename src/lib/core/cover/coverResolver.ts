@@ -15,9 +15,7 @@ export type CoverCandidate = {
 
 const FUZZY_SCORE_THRESHOLD = 0.65
 
-// Once a cover override is set, `thumbnailUrl` resolves to the override, not
-// the source's own cover — so the "This source" candidate needs a URL that
-// explicitly bypasses the override to stay pickable as a way back.
+// Bypasses the cover override so the source's own cover stays pickable
 export function sourceCoverUrl(url: string): string {
   const sep = url.includes('?') ? '&' : '?'
   return `${url}${sep}source=original`
@@ -63,11 +61,6 @@ export function coverCandidatesSync(
   const current   = settingsState.settings.mangaPrefs?.[mangaId]?.coverUrl ?? ownUrl
   const allIds    = Array.from(new Set([...linkedIds, ...fuzzyIds]))
 
-  // The source candidate's URL carries a `source=original` marker so it stays
-  // distinct from the active override (see sourceCoverUrl) — normalizeUrl
-  // strips query strings entirely, so its activeness can't be derived from a
-  // plain URL comparison like the rest; it's simply never active while an
-  // override is set.
   const sourceUrl = hasCoverOverride ? sourceCoverUrl(ownUrl) : ownUrl
   const raw: { mangaId: string; url: string; label: string; isActive?: boolean }[] = [
     { mangaId, url: sourceUrl, label: t('notices.cover.thisSource'), isActive: !hasCoverOverride && normalizeUrl(ownUrl) === normalizeUrl(current) },

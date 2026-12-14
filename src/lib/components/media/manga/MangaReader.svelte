@@ -337,8 +337,6 @@
     );
   }
 
-  // Progress-bar slots are group indices in "double" style, but jumpToPage expects a
-  // real page number to resolve the group from — convert before jumping.
   function jumpSlot(slot: number) {
     const page = style === "double" && readerState.pageGroups[slot - 1]
       ? readerState.pageGroups[slot - 1][0]
@@ -592,8 +590,6 @@
       readerState.uiVisible = true;
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
     } else if (!tapToToggleBar) {
-      // holdUi just released (e.g. a settings popover closed) - restart the
-      // hide countdown instead of leaving the bar stuck visible forever.
       showUi();
     }
   });
@@ -871,8 +867,7 @@
 </div>
 
 <style>
-  /* Reader controls and settings sit on the page itself, often white paper or a white manga page; see-through
-     frost took on the page's colour and washed their text out. Nearly solid here, wherever the reader is. */
+  /* Near-solid frost: see-through frost washes out text over white pages */
   .root { position: fixed; inset: 0; background: var(--bg-void); display: flex; flex-direction: column; z-index: var(--z-reader); transform: translateZ(0); will-change: transform; --frost-bg: color-mix(in srgb, var(--bg-surface) 94%, transparent); }
   .root.containerized { position: relative; inset: auto; flex: 1; height: 100%; z-index: 0; transform: none; will-change: auto; }
 

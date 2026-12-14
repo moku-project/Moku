@@ -17,7 +17,6 @@
     currentChapters: Chapter[];
     onClose:         () => void;
     onMigrated:      (newManga: Manga) => void;
-    /** switch makes the picked entry the title's source; add attaches it as a fallback source. */
     mode?:           "switch" | "add";
   }
   let { manga, currentChapters, onClose, onMigrated, mode = "switch" }: Props = $props();

@@ -84,7 +84,6 @@ const measuring     = new Map<string, Promise<number>>();
 const measureQueue: MeasureWaiter[] = [];
 let   measuringNow  = 0;
 
-/** Resolves true once a slot is free, or false if the wait was cancelled. */
 function measureSlot(url: string, priority: number, group: MeasureGroup): Promise<boolean> {
   if (measuringNow < MAX_MEASURING) { measuringNow++; return Promise.resolve(true); }
   return new Promise(res => measureQueue.push({
@@ -102,7 +101,6 @@ function releaseMeasureSlot() {
   measureQueue.splice(best, 1)[0].start();
 }
 
-/** Drops measurements still waiting for a slot (all of them, or one group). They resolve to a fallback, uncached. */
 export function cancelMeasureQueue(group?: MeasureGroup): void {
   for (let i = measureQueue.length - 1; i >= 0; i--) {
     if (group && measureQueue[i].group !== group) continue;
@@ -174,9 +172,6 @@ export function getCachedAspect(url: string): number | undefined {
   return aspectCache.get(url);
 }
 
-// A "page" this thin/wide relative to a normal manga page is almost always a
-// scan artifact (a sliver strip) rather than real content, and pairing it
-// into a double-page spread renders as a blank white gap.
 export function isDegenerateAspect(r: number): boolean {
   return r < 0.15 || r > 6;
 }
@@ -193,7 +188,6 @@ export function clearPageCache(chapterId?: string): void {
   }
 }
 
-/** Page and chapter IDs aren't unique across servers. */
 export function resetForServer(): void {
   clearPageCache();
   aspectCache.clear();

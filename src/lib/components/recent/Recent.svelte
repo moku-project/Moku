@@ -236,7 +236,7 @@
 
 </script>
 
-<div class="root anim-fade-in">
+<div class="root anim-screen-in">
   <RecentToolbar
     {tab}
     {historySearch}

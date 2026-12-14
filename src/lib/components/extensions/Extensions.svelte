@@ -416,7 +416,7 @@
     onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByPkg[libraryTarget!.pkgName] ?? [] }; }}
   />
 {:else}
-  <div class="root anim-fade-in">
+  <div class="root anim-screen-in">
     <ExtensionFilters
       {filter} {search} {panel} {refreshing} {updateCount} {availableLangs} {langFilter}
       {anims} {tabIndicator} {updatingAll}

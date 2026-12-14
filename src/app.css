@@ -227,6 +227,8 @@ body {
 }
 
 .anim-fade-in   { animation: fadeIn   0.14s ease both; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(4px); } }
+.anim-screen-in { animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .anim-fade-up   { animation: fadeUp   0.18s ease both; }
 .anim-fade-down { animation: fadeDown 0.18s ease both; }
 .anim-scale-in  { animation: scaleIn  0.14s ease both; }

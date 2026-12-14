@@ -37,8 +37,7 @@ export async function gql<T>(
 		throw new AuthRequiredError()
 	}
 
-	// gqlgen answers a query it can't validate (e.g. a field an older server lacks) with 422 and the reason in
-	// the body, so keep that reason instead of reporting a bare status.
+	// gqlgen reports validation failures as 422 with the reason in the body.
 	const json = await res.json().catch(() => null)
 	if (!res.ok && !json?.errors?.length) {
 		throw new Error(`GraphQL request failed: HTTP ${res.status}`)

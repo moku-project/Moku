@@ -59,8 +59,7 @@ export function createReaderKeyHandlers(actions: ReaderKeyActions): ReaderKeyHan
       actions.closeReader();
       return;
     }
-    // A focused control keeps Enter and Space for itself; every other key still reaches the reader, so
-    // clicking a toolbar button doesn't leave the arrow keys dead until the page is clicked.
+    // Focused controls keep only Enter and Space, so arrow keys still reach the reader.
     if ((e.key === "Enter" || e.key === " ") && target instanceof HTMLElement && target.closest("button, a")) return;
 
     if (e.ctrlKey) {

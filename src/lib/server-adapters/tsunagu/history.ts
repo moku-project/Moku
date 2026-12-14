@@ -124,10 +124,6 @@ export const history = {
 		)
 	},
 
-	/**
-	 * Sends sessions while the page is going away: keepalive lets the request outlive the tab. Nothing waits
-	 * for the answer, so the caller keeps its own copy and sends it again later (the server updates by ID).
-	 */
 	sendReadingSessionsOnExit(sessions: ReadSession[]): void {
 		const url = `${baseUrl().replace(/\/+$/, '')}/api/graphql`
 		for (const s of sessions) {

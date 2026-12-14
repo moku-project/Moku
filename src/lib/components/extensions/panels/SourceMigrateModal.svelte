@@ -164,9 +164,6 @@
     entries[idx] = { ...entries[idx], status: "no-match", match: null };
   }
 
-  // The server runs the batch (Tsunagu 0.8.2+), so it finishes even if this window closes or crashes; this
-  // modal only follows it. Bookmarks and per-title reader settings live here, so they're carried over as each
-  // title lands, which needs the old chapter list of titles that have bookmarks.
   const oldChapters = new Map<string, Chapter[]>();
   let serverRun = $state(false);
   const carried = new Set<string>();

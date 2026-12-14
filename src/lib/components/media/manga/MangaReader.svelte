@@ -566,13 +566,9 @@
     const current = readerState.pageUrls[readerState.pageNumber - 1];
     const pageNum = readerState.pageNumber;
     const urls    = readerState.pageUrls;
-    // Set when the next chapter's page list arrives, so a reader already on the last pages preloads into
-    // it then rather than on the next page turn.
     const nextReady = readerState.boundaryNextSrc;
     if (!current) return;
     const t = setTimeout(() => {
-      // The pages after this one; near the end the window runs on into the next chapter's first pages, so
-      // turning into it doesn't wait on the source, as the long strip already does.
       const upcoming = urls.slice(pageNum, pageNum + ahead);
       if (upcoming.length < ahead && nextReady) {
         upcoming.push(...(getNextPrefetchUrls() ?? []).slice(0, ahead - upcoming.length));

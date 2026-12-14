@@ -208,10 +208,6 @@ export async function loadChapter(
   }
 }
 
-/**
- * Frees everything the reader holds once it closes, however it closes (the X, Escape, the back button or a
- * route change): queued image fetches, every page and prefetched page blob, and rendered PDF pages.
- */
 export function teardownReader(): void {
   cancelQueuedFetches();
   cancelMeasureQueue();

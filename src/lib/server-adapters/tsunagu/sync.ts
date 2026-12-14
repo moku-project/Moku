@@ -55,8 +55,7 @@ export interface SyncPairPreview {
 	address?: string | null
 }
 
-// Servers before 0.8.2 reject the newer sync fields and arguments. Each server is tried once with them, and
-// remembered as old when it refuses, so the same call is made the way it understands.
+// Servers before 0.8.2 reject the newer sync fields and arguments.
 const oldServers = new Set<string>()
 
 function rejectsNewFields(e: unknown): boolean {

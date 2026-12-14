@@ -94,8 +94,6 @@
     !!seriesState.settings.mangaPrefs?.[seriesState.activeManga?.id ?? ""]?.coverUrl
   )
 
-  // Every other name the title goes by: what its other sources call it and the names its metadata match
-  // lists, once each, without the one shown.
   const altTitles = $derived.by((): string[] => {
     if (!manga?.names) return []
     const seen = new Set([manga.title.trim().toLowerCase()])

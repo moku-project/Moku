@@ -13,11 +13,6 @@
     manga:    Manga;
     allManga: Manga[];
     onClose:  () => void;
-    /**
-     * Merging titles on the server, given by servers that keep several sources per title: the same series
-     * on two sources becomes one title instead of a link on this device. The server suggests titles that
-     * look like the same work, and refuses titles matched to different works unless forced.
-     */
     merge?: {
       suggest: () => Promise<DuplicateTitle[]>;
       dismiss: (otherMediaId: string) => Promise<void>;

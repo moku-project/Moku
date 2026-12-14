@@ -1,10 +1,5 @@
 # Maintainer: Moku Project <https://github.com/moku-project/Moku>
 
-# Builds Moku (Tauri desktop app) from the latest git commit, with the Tsunagu
-# backend as a dependency (build Tsunagu's packaging/tsunagu-git first). For a
-# build without the backend, see ../moku-nobackend-git; for the latest tagged
-# release, see ../moku.
-
 pkgname=moku-git
 pkgver=0.15.1.r0.g0000000
 pkgrel=1
@@ -39,8 +34,7 @@ prepare() {
   cd "$pkgname"
   export CARGO_HOME="$srcdir/cargo-home"
   pnpm install --frozen-lockfile
-  # package.json's "prepare" script swallows failures (`|| echo ''`), so run
-  # the sync explicitly and let a real failure stop the build here.
+  # The prepare script swallows failures, so run the sync explicitly.
   pnpm exec svelte-kit sync
   cargo fetch --locked --manifest-path src-tauri/Cargo.toml \
     --target "$(rustc -vV | sed -n 's/host: //p')"
@@ -51,10 +45,7 @@ build() {
   export CARGO_HOME="$srcdir/cargo-home"
   export CARGO_NET_OFFLINE=true
   export RUSTUP_TOOLCHAIN=stable
-  # No bundling, and null out the sidecar resources: a clean checkout has no
-  # src-tauri/resources/tsunagu, and the config parser rejects the missing
-  # path otherwise (mirrors nix/moku.nix). The tsunagu binary comes from the
-  # tsunagu package instead, via the wrapper below.
+  # A clean checkout has no src-tauri/resources/tsunagu, which the config parser rejects.
   pnpm exec tauri build --no-bundle --config '{"bundle":{"resources":null}}'
 }
 

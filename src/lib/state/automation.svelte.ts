@@ -141,9 +141,7 @@ const LEGACY_RULE_KEYS = [
   "maxKeepChapters", "pauseUpdates", "refreshInterval",
 ] as const satisfies readonly (keyof MangaPrefs)[];
 
-// Once the server holds the rules, the local copies only mislead: old code
-// paths that still read them would queue or delete on their own. Drop them,
-// keeping the per-series prefs that are still this client's (scanlators, cover).
+// Stale local rules would make old code paths queue or delete on their own.
 function clearLegacyRules(): void {
   const s = settingsState.settings;
   let changed = s.automationDefaults !== undefined || s.automationEnforceGlobal !== undefined;

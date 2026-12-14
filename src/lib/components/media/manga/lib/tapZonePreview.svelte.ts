@@ -2,11 +2,6 @@ const CHANGE_PREVIEW_MS = 900;
 const HOVER_DELAY_MS    = 350;
 const HOVER_EXIT_MS     = 250;
 
-/**
- * When the tap-zone overlay shows over the page: briefly after the layout changes, and for as long as the
- * pointer or keyboard focus rests on the tap-zone settings (after a short delay, so passing over them on
- * the way elsewhere doesn't flash it).
- */
 export class TapZonePreviewState {
   visible = $state(false);
 

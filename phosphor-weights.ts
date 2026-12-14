@@ -1,11 +1,3 @@
-// Every phosphor-svelte icon inlines the SVG paths for all six weights, so each one ships ~6 kB
-// even though Moku draws most icons in one or two weights. This build-only plugin scans src/ for
-// the weights each icon is actually drawn with and strips the other paths from that icon.
-//
-// It stays conservative: an icon passed around as a value (menu entries, tab lists) keeps every
-// weight named anywhere in src/, and a call site whose weight it can't read keeps all six. A
-// weight it still misses falls back to a kept one rather than drawing nothing.
-
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
@@ -93,8 +85,6 @@ function analyse(srcDir: string): Map<string, Set<Weight>> {
   const used = new Map<string, Set<Weight>>()
   const anywhere = new Set<Weight>(['regular'])
   const asValue = new Set<string>()
-  // Weights drawn by tags that render a component from a variable. An icon used as a value can
-  // only ever be drawn through one of these, so their weights bound it. null: one is unreadable.
   let dynamic: Set<Weight> | null = new Set()
   const keep = (icon: string, weights: readonly Weight[]) => {
     const set = used.get(icon) ?? new Set<Weight>()

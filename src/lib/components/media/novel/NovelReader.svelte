@@ -77,8 +77,6 @@
     };
   }
 
-  // Bumped whenever the reader starts over on a chapter. A chapter fetch that finishes after that belongs to
-  // the old run and is dropped, so it can't splice a stale segment into (or scroll) the new one.
   let segGen = 0;
 
   async function loadInitial() {
@@ -125,10 +123,7 @@
     void fillScreen();
   }
 
-  // The next chapter loads as the reader scrolls near the end, but a chapter shorter than the screen gives
-  // nothing to scroll. Light novels open each volume with chapters that have no text at all (the cover,
-  // inserts and title page are only images), so the reader sat on a blank page. Keep loading until there
-  // is something to scroll, as scrolling would.
+  // Short or image-only chapters give nothing to scroll, so keep loading.
   async function fillScreen() {
     await tick();
     const el = scrollEl;
@@ -139,8 +134,7 @@
     if (end - pos < near) void appendNext();
   }
 
-  // A failed neighbour load stops further automatic tries (scrolling would retry on every event) until the
-  // reader taps Retry.
+  // No auto-retry after a failure, or every scroll event would retry.
   let appendFailed  = $state(false);
   let prependFailed = $state(false);
 

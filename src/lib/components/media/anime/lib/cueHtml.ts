@@ -1,5 +1,4 @@
-// Subtitle cue text comes from extensions, so it is never trusted as markup. Only <i>, <b> and <u>
-// survive, rebuilt without attributes; every other tag is dropped and all text is escaped.
+// Cue text comes from extensions: only bare <i>, <b>, <u> survive, the rest is escaped.
 
 const ENTITIES: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", lrm: "‎", rlm: "‏",

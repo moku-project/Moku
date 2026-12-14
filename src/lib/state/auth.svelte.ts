@@ -79,10 +79,6 @@ export function authHeaders(): Record<string, string> {
 
 let unauthorizedHandled = false
 
-/**
- * The server answered 401 to a request sent to `baseUrl`: the token expired or was revoked, or the server
- * got a password. Drops the token and shows the login screen, once, instead of every call failing quietly.
- */
 export function handleUnauthorized(baseUrl: string): void {
 	const origin = serverOrigin(baseUrl)
 	if (!origin || origin !== currentOrigin()) return

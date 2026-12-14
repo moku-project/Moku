@@ -224,8 +224,6 @@ export class TauriAdapter implements PlatformAdapter {
   async checkForAppUpdate(): Promise<AppUpdateInfo | null> {
     const releases = await invoke<Array<{ tag_name: string; html_url: string; body: string }>>('list_releases')
     const current  = await getVersion()
-    // Pre-releases are only offered to someone already running one, and only a strictly newer version counts:
-    // 1.0.0 is never offered 0.9.0 (the old check compared each part on its own), nor 0.9.0 its own beta.
     const valid    = releases.filter(r => r.tag_name?.trim() && (isPrerelease(current) || !isPrerelease(r.tag_name)))
     if (!valid.length) return null
 

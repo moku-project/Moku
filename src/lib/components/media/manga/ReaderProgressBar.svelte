@@ -42,9 +42,7 @@
     return `${slot} / ${sliderMax}`;
   }
 
-  // Dragging only previews: the bar and its tooltip follow the pointer, and the reader jumps once, where the
-  // drag ends. Jumping to every page passed over loaded each one (and the pages around it) from the source,
-  // so the page you stopped on waited behind all of them.
+  // Jump only when the drag ends; jumping per page loads every page passed over.
   const shownPage = $derived(dragging && hoverSlot != null ? hoverSlot : sliderPage);
 
   function onSegDown(e: PointerEvent, slot: number) {

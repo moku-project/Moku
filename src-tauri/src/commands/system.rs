@@ -35,8 +35,7 @@ fn openable_dir(path: &str) -> Result<PathBuf, String> {
     }
     #[cfg(target_os = "windows")]
     {
-        // canonicalize gives verbatim paths: \\?\C:\dir, or \\?\UNC\host\share when a link or a
-        // mapped drive leads to a network share.
+        // canonicalize gives verbatim paths: \\?\C:\dir or \\?\UNC\host\share.
         let s = canon.to_string_lossy();
         if s.starts_with(r"\\?\UNC\") {
             return Err("network paths aren't opened".into());

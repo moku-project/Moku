@@ -226,10 +226,6 @@ class HistoryStore {
     }
   }
 
-  /**
-   * The tab was hidden: save the open session as it stands, in case the browser discards the tab without
-   * another event. It keeps its ID, so if reading goes on the finished session simply replaces it.
-   */
   onHidden() {
     const open = this.#toSession(Date.now())
     this.#persistUnsent(open ? [open] : [])
@@ -273,8 +269,6 @@ class HistoryStore {
   }
 
   // A session that couldn't be sent waits for the next one, so a short server hiccup loses nothing.
-  // A session stays in #unsent (and in storage) until the server confirms it, so closing the tab mid-send
-  // still has it to send again.
   async #send() {
     const batch = this.#unsent.filter(s => !this.#sending.has(s.id))
     for (const s of batch) {

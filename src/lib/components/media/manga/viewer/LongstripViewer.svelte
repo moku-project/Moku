@@ -80,8 +80,6 @@
       .catch(() => { if (current()) failed[idx] = true; });
   }
 
-  // The <img> itself failed (a direct URL with blobs off, or a dropped connection): try again with backoff,
-  // then fall back to tap-to-retry.
   function onImgError(idx: number) {
     const url = _loaded.get(idx);
     if (url === undefined) return;

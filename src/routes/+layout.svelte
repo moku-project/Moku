@@ -128,8 +128,6 @@
 		retryBoot()
 	}
 
-	// Panels that only render once opened load on demand, keeping them out of the startup bundle.
-	// The two opened most often are warmed while the app is idle so they still open instantly.
 	const loadSettingsPanel = () => import('#lib/components/settings/Settings.svelte')
 	const loadMediaPreview = () => import('#lib/components/shared/manga/MediaPreview.svelte')
 	const whenIdle = (fn: () => void) =>

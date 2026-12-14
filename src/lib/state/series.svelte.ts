@@ -33,10 +33,6 @@ export function seriesHref(m: {
 
 type SeriesIds = Pick<Manga, 'id' | 'prefsKey' | 'extensionId' | 'sourceEntryId' | 'mediaId' | 'libraryEntryId'>
 
-/**
- * The key a title's settings are stored under: its media id, which stays the same when the title
- * switches source. A browsed entry not resolved to a title yet falls back to extension:externalId.
- */
 export function seriesKey(m: SeriesIds | null | undefined): string {
   if (!m) return ''
   return m.mediaId ?? m.libraryEntryId

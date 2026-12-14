@@ -351,8 +351,7 @@
 
   const groups = $derived(allGroups.filter(({ primary, variants }) => {
     const all = [primary, ...variants];
-    // On the server tabs the server already applied the search, so filtering its list again here only fights it:
-    // while a new search is pending, the old results were re-filtered by the new text, flashing stale matches.
+    // The server already applied the search; filtering again flashes stale matches.
     const matchesSearch = serverTab || searchKey === "" || all.some((e) =>
       fold(e.name).includes(searchKey) || fold(e.lang) === searchKey || fold(e.packageName).includes(searchKey));
     const matchesTab    = all.some((e) => matchesFilter(e, filter));

@@ -1,7 +1,5 @@
 name: Build Static WebUI
 
-# Releases attach the WebUI on their own (release.yml, webui job). This rebuilds and re-uploads it
-# for an existing release, e.g. one cut before that job existed.
 on:
   workflow_dispatch:
     inputs:

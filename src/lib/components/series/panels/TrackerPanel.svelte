@@ -56,12 +56,8 @@
   });
 
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
-  // Bumped by every search and tab change; only the newest search may write results, so a slow response
-  // for an older query or for another tracker is dropped.
   let searchSeq = 0;
 
-  // A tab change drops the last tracker's results, any search still in flight and any pending unlink, so a
-  // result list (or a late response) from one tracker can never be bound on another.
   $effect(() => {
     const tab = activeTab;
     untrack(() => {

@@ -7,10 +7,6 @@ export interface NovelChapterContent {
   unsupported?: boolean;
 }
 
-/**
- * The chapter's text. Resolves { unsupported } only when the server says it has no text for this chapter;
- * a network or server failure rejects, so the reader can show what went wrong and offer a retry.
- */
 export async function getChapterText(mediaId: string, chapterId: string): Promise<NovelChapterContent> {
   const base = pageServerUrl();
   const res = await serverFetch(`${base}/content/${encodeURIComponent(mediaId)}/${encodeURIComponent(chapterId)}/text`);

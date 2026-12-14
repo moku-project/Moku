@@ -373,8 +373,6 @@
   let confirmRestore = $state<string | null>(null)
   let restoreStaged  = $state(false)
 
-  // The server swaps the snapshot in when it next starts. Moku restarts its own server (and itself, so nothing
-  // from the old library lingers); a server run elsewhere has to be restarted by whoever runs it.
   async function restoreDbBackup(name: string) {
     if (restoringBk) return
     if (confirmRestore !== name) { confirmRestore = name; return }

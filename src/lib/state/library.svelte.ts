@@ -371,8 +371,6 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
 const LIBRARY_TTL_MS = 20_000;
 let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
-// Every load takes a number and only the newest may write, so a slow load (one started before a server
-// switch, say) can't overwrite the library a later load already filled.
 let loadSeq = 0;
 
 /** Forgets the library of the last server: drops its items and folders and ignores any load still running. */
@@ -438,11 +436,6 @@ export async function loadLibrary(force = false) {
 export const loadFolders = (force = true) => loadLibrary(force);
 
 
-/**
- * Per-title settings (reader options, custom cover, preferred video source) used to be keyed by the
- * title's source, `extension:externalId`, which changes when a title switches source. They are keyed
- * by the title's id now; this moves settings saved under the old key onto it, once per title.
- */
 function rekeySeriesPrefs(entries: LibraryEntry[]) {
   const prefs = settingsState.settings.mangaPrefs;
   if (!prefs) return;

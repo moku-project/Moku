@@ -1,40 +1,31 @@
 const LS_KEY = 'moku.coverBust'
+// Old entries can go: the server sends covers with a one-day cache, so a stale copy doesn't outlive that.
+const MAX_KEPT = 500
 
-type BustState = { all: number; ids: Record<string, number> }
-
-function load(): BustState {
+function load(): Record<string, number> {
 	try {
-		const raw = localStorage.getItem(LS_KEY)
-		if (raw) {
-			const p = JSON.parse(raw)
-			return {
-				all: Number(p?.all) || 0,
-				ids: p?.ids && typeof p.ids === 'object' ? p.ids : {},
-			}
-		}
+		const p = JSON.parse(localStorage.getItem(LS_KEY) ?? 'null')
+		if (p?.ids && typeof p.ids === 'object') return p.ids
 	} catch {
 	}
-	return { all: 0, ids: {} }
+	return {}
 }
 
-export const coverBust = $state<BustState>(load())
+const busted = $state<Record<string, number>>(load())
 
-function persist(): void {
+export function bustCover(mediaId: string): void {
+	busted[mediaId] = Date.now()
+	const keys = Object.keys(busted)
+	if (keys.length > MAX_KEPT) {
+		keys.sort((a, b) => busted[a] - busted[b])
+		for (const k of keys.slice(0, keys.length - MAX_KEPT)) delete busted[k]
+	}
 	try {
-		localStorage.setItem(LS_KEY, JSON.stringify({ all: coverBust.all, ids: coverBust.ids }))
+		localStorage.setItem(LS_KEY, JSON.stringify({ ids: busted }))
 	} catch {
 	}
-}
-
-export function bustCover(...ids: Array<string | number | null | undefined>): void {
-	const now = Date.now()
-	const known = ids.filter(id => id != null && id !== '')
-	if (!known.length) coverBust.all = now
-	for (const id of known) coverBust.ids[String(id)] = now
-	persist()
 }
 
 export function coverBustToken(key: string | null): number {
-	if (key != null && coverBust.ids[key]) return coverBust.ids[key]
-	return coverBust.all
+	return key != null ? busted[key] ?? 0 : 0
 }

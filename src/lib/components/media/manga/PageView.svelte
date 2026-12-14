@@ -16,7 +16,7 @@
     type FoldHalf,
     PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
   } from "#lib/components/media/manga/lib/pagePeel.ts";
-  import { spreadLayout, buildPageGroups, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { spreadLayout, buildPageGroups, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { t }              from "#lib/i18n/index.svelte.ts";
@@ -154,6 +154,15 @@
     imgErrors = 0;
     reloadShownPages();
   }
+
+  $effect(() => {
+    readerState.reloadPage = () => {
+      if (style === "longstrip") { stripRef?.reloadCurrent(); return; }
+      for (const url of shownUrls()) reloadPage(url);
+      retryShownPages();
+    };
+    return () => { readerState.reloadPage = null; };
+  });
 
   function onPageImgError() {
     const key = shownUrls().join("|");

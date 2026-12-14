@@ -2,7 +2,7 @@
   import { tick, untrack }     from "svelte";
   import { readerState }       from "#lib/state/mangaReader.svelte.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
-  import { getCachedAspect, clearResolvedUrl } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { getCachedAspect, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { revokeBlobUrl }     from "#lib/core/cache/imageCache.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
@@ -103,6 +103,13 @@
     if (url !== undefined) clearResolvedUrl(url);
     _loaded.delete(idx);
     loadPage(idx);
+  }
+
+  export function reloadCurrent() {
+    const url = flatPages[centerIdx]?.url;
+    if (!url) return;
+    reloadPage(url);
+    retryPage(centerIdx);
   }
 
   function unloadPage(idx: number) {

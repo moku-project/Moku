@@ -8,11 +8,10 @@ import { seriesState }                   from "#lib/state/series.svelte.ts";
 import {
   isRunning, getErrored, calcSpeed, estimateEta, estimateQueueBytes,
   type SpeedSample,
-} from "#lib/components/downloads/lib/downloadQueue.ts";
-import { startAutoRetry, type AutoRetryHandle } from "#lib/components/downloads/lib/autoRetry.ts";
-import { mount, unmount }                        from "svelte";
+} from "#lib/core/downloadQueue.ts";
+import { startAutoRetry, type AutoRetryHandle } from "#lib/core/autoRetry.ts";
 import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
-import StorageWarningDialog                       from "#lib/components/downloads/StorageWarningDialog.svelte";
+import { confirmStorageOverrun }                 from "#lib/core/ui/storageWarning.ts";
 
 const FULL_FETCH_IDLE_MS = 10_000;
 
@@ -82,24 +81,10 @@ class DownloadStore {
     } catch { }
   }
 
-  private confirmStorageOverrun(): Promise<boolean> {
-    return new Promise(resolve => {
-      const target = document.createElement("div");
-      document.body.appendChild(target);
-      const instance = mount(StorageWarningDialog, {
-        target,
-        props: {
-          onConfirm: () => { unmount(instance); target.remove(); resolve(true);  },
-          onCancel:  () => { unmount(instance); target.remove(); resolve(false); },
-        },
-      });
-    });
-  }
-
   private async guardStorage(queueAfter: Download[]): Promise<boolean> {
     if (this.freeBytes === null) return true;
     if (estimateQueueBytes(queueAfter) <= this.freeBytes * 0.95) return true;
-    return this.confirmStorageOverrun();
+    return confirmStorageOverrun();
   }
 
   detectTransitions(next: Download[], done: Download[]) {

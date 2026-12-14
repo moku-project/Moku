@@ -281,7 +281,7 @@
 
 	$effect(() => {
 		animePlayerState.playing
-		if (appState.status === 'ready' && !appState.idleSplash) armIdleTimer()
+		if (appState.status === 'ready' && !appState.idleSplash) { markActive(); armIdleTimer() }
 	})
 
 	function openThemeEditor(id?: string | null) {

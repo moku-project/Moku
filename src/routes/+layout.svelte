@@ -245,20 +245,29 @@
 		}, 400)
 	}
 
+	let lastActivity = 0
+	const markActive = () => { lastActivity = performance.now() }
+
+	// Input only stamps the time; the one timer re-arms itself for whatever is left.
 	function armIdleTimer() {
 		if (idleTimer !== null) clearTimeout(idleTimer)
-		const mins = settingsState.settings.idleTimeoutMin ?? 5
-		if (mins <= 0) return
+		idleTimer = null
+		const ms = (settingsState.settings.idleTimeoutMin ?? 5) * 60_000
+		if (ms <= 0) return
+		const left = lastActivity + ms - performance.now()
 		idleTimer = setTimeout(() => {
+			idleTimer = null
+			if (performance.now() - lastActivity < ms) { armIdleTimer(); return }
 			if (appState.status === 'ready' && !appState.idleSplash && !animePlayerState.playing) appState.idleSplash = true
-		}, mins * 60_000)
+		}, Math.max(0, left))
 	}
 
 	$effect(() => {
 		if (appState.status !== 'ready') return
 
 		const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'touchmove', 'wheel', 'click'] as const
-		for (const e of events) document.addEventListener(e, armIdleTimer, { capture: true, passive: true })
+		for (const e of events) document.addEventListener(e, markActive, { capture: true, passive: true })
+		markActive()
 		armIdleTimer()
 
 		return () => {
@@ -266,13 +275,13 @@
 				clearTimeout(idleTimer)
 				idleTimer = null
 			}
-			for (const e of events) document.removeEventListener(e, armIdleTimer, { capture: true })
+			for (const e of events) document.removeEventListener(e, markActive, { capture: true })
 		}
 	})
 
 	$effect(() => {
 		animePlayerState.playing
-		if (appState.status === 'ready') armIdleTimer()
+		if (appState.status === 'ready' && !appState.idleSplash) armIdleTimer()
 	})
 
 	function openThemeEditor(id?: string | null) {

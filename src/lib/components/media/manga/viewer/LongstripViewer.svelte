@@ -56,10 +56,9 @@
   // keyed by page url so eviction reaches the shared caches
   function scheduleRevoke(pageUrl: string) {
     if (!pageUrl) return;
-    revokeQueue.push(pageUrl);
+    if (revokeQueue.push(pageUrl) > 1) return;
     requestAnimationFrame(() => {
-      const url = revokeQueue.shift();
-      if (url) { clearResolvedUrl(url); revokeBlobUrl(url); }
+      for (const url of revokeQueue.splice(0)) { clearResolvedUrl(url); revokeBlobUrl(url); }
     });
   }
 

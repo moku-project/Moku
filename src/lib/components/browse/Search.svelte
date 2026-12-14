@@ -8,7 +8,7 @@
   import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
-  import { normalizeTitle }     from "#lib/core/util.ts";
+  import { normalizeTitle }     from "#lib/core/titles.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";

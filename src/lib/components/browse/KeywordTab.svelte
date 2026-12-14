@@ -3,7 +3,8 @@
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { shouldHideNsfw, dedupeMangaById, dedupeMangaByTitle } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail              from "#lib/components/shared/manga/Thumbnail.svelte";

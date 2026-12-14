@@ -4,7 +4,8 @@
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { seriesState }     from "#lib/state/series.svelte.ts";
-  import { dedupeMangaById, shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { dedupeMangaById } from "#lib/core/titles.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
   import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";

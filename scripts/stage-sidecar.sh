@@ -2,7 +2,8 @@
 set -euo pipefail
 
 MOKU_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-TSUNAGU_DIR="${TSUNAGU_DIR:-$MOKU_DIR/../Tsunagu}"
+MAIN_DIR="$(dirname "$(git -C "$MOKU_DIR" rev-parse --path-format=absolute --git-common-dir)")"
+TSUNAGU_DIR="${TSUNAGU_DIR:-$MAIN_DIR/../Tsunagu}"
 RES="$MOKU_DIR/src-tauri/resources"
 
 [ -d "$TSUNAGU_DIR/backend" ] || { echo "no Tsunagu checkout at $TSUNAGU_DIR" >&2; exit 1; }

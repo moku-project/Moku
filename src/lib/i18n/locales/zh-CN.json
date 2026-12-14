@@ -235,6 +235,7 @@
 		"reverseChapterOrder": "反转章节顺序",
 		"selectedCount": "已选 {{count}} 项",
 		"statusDownloading": "正在下载",
+		"statusIdle": "空闲",
 		"statusPaused": "已暂停",
 		"statusPausing": "正在暂停…",
 		"statusStarting": "正在启动…",

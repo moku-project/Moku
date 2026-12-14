@@ -231,10 +231,9 @@
         {#if isExpanded}
           <div class="sub-item-list">
             {#each group.items as item (item.chapterId)}
-              {@const globalIdx = queue.findIndex(q => q.chapterId === item.chapterId)}
               <DownloadItem
                 {item}
-                isActive={globalIdx === 0 && isRunning}
+                isActive={isRunning && item.status === "DOWNLOADING"}
                 isRemoving={dequeueing.has(item.chapterId)}
                 isSelected={selected.has(item.chapterId)}
                 {onRemove}

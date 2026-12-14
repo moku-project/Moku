@@ -136,11 +136,11 @@
   {#if tab === "queue"}
   <div class="bar-wrap">
     <div class="status-bar" role="none">
-      <div class="status-dot" class:active={downloadStore.isRunning}></div>
+      <div class="status-dot" class:active={downloadStore.isBusy}></div>
       <span class="status-text">
         {downloadStore.togglingPlay
           ? (downloadStore.isRunning ? t("downloads.statusPausing") : t("downloads.statusStarting"))
-          : downloadStore.isRunning ? t("downloads.statusDownloading") : t("downloads.statusPaused")}
+          : !downloadStore.isRunning ? t("downloads.statusPaused") : downloadStore.isBusy ? t("downloads.statusDownloading") : t("downloads.statusIdle")}
       </span>
 
       {#if downloadStore.selected.size > 0}

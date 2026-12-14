@@ -2,7 +2,7 @@
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState } from '#lib/state/library.svelte.ts'
+  import { libraryState, createFolder } from '#lib/state/library.svelte.ts'
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
@@ -23,9 +23,8 @@
   let dragOverId   = $state<string | null>(null)
   let dropPosition = $state<'above' | 'below' | null>(null)
 
-  const completedFolder = $derived(folders.find(f => f.systemKey === 'completed') ?? null)
   const customFolders   = $derived(folders.filter(f => f.kind === 'custom'))
-  const sortedFolderIds = $derived(folders.filter(f => f.kind !== 'reading_status' || f.systemKey === 'completed').map(f => f.id))
+  const sortedFolderIds = $derived(folders.map(f => f.id))
 
   const orderedAllIds = $derived.by(() => {
     const order  = settingsState.settings.libraryPinnedTabOrder ?? []
@@ -52,11 +51,11 @@
     } finally { foldersLoading = false }
   }
 
-  async function createFolder() {
+  async function addFolder() {
     const name = newFolderName.trim()
     if (!name) return
     try {
-      const f = await tsunagu.createFolder(name)
+      const f = await createFolder(name)
       folders = [...folders, f]
       newFolderName = ''
     } catch (e: any) { foldersError = e?.message ?? t('settings.folders.createFailed') }
@@ -222,7 +221,7 @@
           {#each orderedAllIds as id}
             {@const isBuiltin   = id === 'library' || id === 'downloaded'}
             {@const f           = isBuiltin ? null : (folders.find(x => x.id === id) ?? null)}
-            {@const isCompleted = f?.systemKey === 'completed'}
+            {@const isCompleted = !!f && f.id === libraryState.completedFolderId}
             {@const hidden      = isHidden(id)}
 
             {#if isBuiltin || f}
@@ -318,8 +317,8 @@
 
       <div class="s-folder-create">
         <input class="s-input full" placeholder={t('settings.folders.newPlaceholder')} bind:value={newFolderName}
-          onkeydown={(e) => e.key === 'Enter' && createFolder()} />
-        <button class="s-btn s-btn-accent" onclick={createFolder} disabled={!newFolderName.trim()}>
+          onkeydown={(e) => e.key === 'Enter' && addFolder()} />
+        <button class="s-btn s-btn-accent" onclick={addFolder} disabled={!newFolderName.trim()}>
           <Plus size={13} weight="bold" /> {t('settings.folders.create')}
         </button>
       </div>

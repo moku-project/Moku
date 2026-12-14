@@ -943,11 +943,9 @@
 		"toast": {
 			"deleteDownloadFailed": "无法删除下载。",
 			"deleteFailed": "删除失败",
-			"downloadFailed": "下载失败",
 			"downloadQueued": "已加入下载队列",
 			"openChapterFailed": "无法打开章节",
 			"openedSeriesInstead": "已改为打开作品页。",
-			"queueFailed": "无法将章节加入队列。",
 			"updateStartFailed": "无法启动库更新。"
 		},
 		"toolbar": {
@@ -1051,7 +1049,6 @@
 			"intervalWeekly": "每周",
 			"maxKeep": "最多保留章节数",
 			"maxKeepDesc": "超出上限时删除最早的下载",
-			"needsLibrary": "将此作品加入库后才能设置自动化规则。",
 			"pauseUpdates": "暂停更新",
 			"pauseUpdatesDesc": "全局刷新时跳过此作品",
 			"refreshInterval": "刷新间隔",
@@ -1094,7 +1091,7 @@
 			"confirmRemoveInFolders_one": "此作品位于 {{count}} 个文件夹中。将其移出书库的同时会将其移出这些文件夹。是否继续？",
 			"confirmRemoveInFolders_other": "此作品位于 {{count}} 个文件夹中。将其移出书库的同时会将其移出这些文件夹。是否继续？",
 			"downloadQueued": "已加入下载队列",
-			"foldersNeedLibrary": "文件夹仅对已入库的作品生效。",
+			"folderFailed": "无法更新文件夹",
 			"loadFailed": "作品加载失败",
 			"refreshFailed": "刷新失败",
 			"refreshNotInLibrary": "未入库的作品会自动刷新章节。",

@@ -7,7 +7,7 @@
   import { historyState }            from '#lib/state/history.svelte.ts'
   import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
   import { settingsState }             from '#lib/state/settings.svelte.ts'
-  import { setActiveManga, openReaderForChapter, setPreviewManga, seriesState } from '#lib/state/series.svelte.ts'
+  import { seriesState, loadSeries } from '#lib/state/series.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { collapseAndGroupByDay }                     from './lib/recentHistory'
@@ -166,29 +166,13 @@
   async function openUpdate(item: RecentUpdate) {
     if (openingId !== null) return
     openingId = item.id
-    const manga = mangaStub(item)
     try {
-      const entry  = await tsunagu.libraryEntry(String(item.mangaId))
-      const target = entry?.chapters.find((ch) => ch.id === item.id)
-      if (target) {
-        openReaderForChapter({
-          id: target.id,
-          name: target.title ?? '',
-          chapterNumber: target.number ?? 0,
-          sourceOrder: target.sourceOrder ?? 0,
-          read: target.completed ?? false,
-          downloaded: target.downloaded ?? false,
-          bookmarked: false,
-          pageCount: target.pageCount ?? 0,
-          mangaId: String(item.mangaId),
-          uploadDate: target.uploadedAt,
-          scanlator: null,
-        }, manga)
-      } else {
-        setPreviewManga(manga)
-      }
+      const manga  = await loadSeries({ id: item.mangaId })
+      const target = seriesState.chaptersFor(manga.id).find(ch => ch.id === item.id)
+      if (target) seriesState.openReaderForChapter(target, manga)
+      else seriesState.previewManga = manga
     } catch {
-      setPreviewManga(manga)
+      seriesState.previewManga = mangaStub(item)
       addToast({ kind: 'error', title: t('recent.toast.openChapterFailed'), body: t('recent.toast.openedSeriesInstead') })
     } finally {
       openingId = null
@@ -213,10 +197,7 @@
     if (enqueueing.has(item.id)) return
     enqueueing = new Set(enqueueing).add(item.id)
     try {
-      await tsunagu.enqueueDownload(item.mangaId, item.id)
-      addToast({ kind: 'download', title: t('recent.toast.downloadQueued'), body: item.name ?? t('recent.chapter') })
-    } catch {
-      addToast({ kind: 'error', title: t('recent.toast.downloadFailed'), body: t('recent.toast.queueFailed') })
+      if (await downloadStore.enqueue(item.id, item.mangaId)) addToast({ kind: 'download', title: t('recent.toast.downloadQueued'), body: item.name ?? t('recent.chapter') })
     } finally {
       enqueueing.delete(item.id)
       enqueueing = new Set(enqueueing)
@@ -266,7 +247,7 @@
         lastUpdatedLabel={updateStatus?.finishedAt ? new Date(updateStatus.finishedAt).toLocaleString() : null}
         {updaterProgressLabel}
         onOpenUpdate={openUpdate}
-        onOpenSeries={(item) => setActiveManga(mangaStub(item))}
+        onOpenSeries={(item) => { seriesState.activeManga = mangaStub(item) }}
         onEnqueue={enqueueUpdate}
         onDeleteDownload={deleteDownloaded}
       />

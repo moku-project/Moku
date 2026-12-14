@@ -16,7 +16,6 @@
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   import { seriesState }                                        from '#lib/state/series.svelte.ts'
-  import { setPreviewManga }                                    from '#lib/state/series.svelte.ts'
 
   interface ContinueChapter {
     chapter:    Chapter
@@ -38,6 +37,7 @@
     allMangaForLink:  Manga[]
     loadingLinkList:  boolean
     mangaFolders:     Folder[]
+    inLibrary:        boolean
     togglingLibrary:  boolean
     trackLinkCount?:  number
     onRead:           (ch: ContinueChapter) => void
@@ -58,7 +58,7 @@
     manga, loadingManga, totalCount, readCount, progressPct,
     downloadedCount, deletingAll, continueChapter, hasAnyAutomation,
     linkedIds, allMangaForLink, loadingLinkList,
-    mangaFolders, togglingLibrary, trackLinkCount = 0,
+    mangaFolders, inLibrary, togglingLibrary, trackLinkCount = 0,
     onRead, onToggleLibrary, onDeleteAll, onMigrateOpen, onSourcesOpen,
     onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen, onCoverPickerOpen,
     onGenreClick, isLocal = false,
@@ -90,7 +90,7 @@
   )
 
   const hasCoverOverride = $derived(
-    !!(seriesState.activeManga && seriesState.prefsOf(seriesState.activeManga.id).coverUrl)
+    !!(manga && seriesState.prefsFor(manga.id).coverUrl)
   )
 
   const altTitles = $derived.by((): string[] => {
@@ -119,7 +119,7 @@
   </button>
 
   <div class="cover-wrap">
-    <button class="cover-btn" onclick={() => manga && setPreviewManga(manga)} title={t('series.header.quickPreview')} disabled={!manga}>
+    <button class="cover-btn" onclick={() => { if (manga) seriesState.previewManga = manga }} title={t('series.header.quickPreview')} disabled={!manga}>
       <Thumbnail src={resolvedCover(manga?.id ?? seriesState.activeManga?.id ?? "", manga?.thumbnailUrl ?? seriesState.activeManga?.thumbnailUrl ?? "")} alt={manga?.title ?? seriesState.activeManga?.title ?? ""} class="cover" id={manga?.id ?? seriesState.activeManga?.id} contentType={manga?.contentType ?? seriesState.activeManga?.contentType} />
     </button>
   </div>
@@ -131,7 +131,7 @@
     </div>
   {:else}
     <div class="meta">
-      <button class="title" onclick={() => manga && setPreviewManga(manga)} disabled={!manga}>{manga?.title}</button>
+      <button class="title" onclick={() => { if (manga) seriesState.previewManga = manga }} disabled={!manga}>{manga?.title}</button>
 
       {#if manga?.author || manga?.artist}
         <p class="byline">{[manga?.author, manga?.artist].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')}</p>
@@ -199,9 +199,9 @@
       </button>
     {/if}
     <div class="actions">
-      <button class="library-btn" class:active={manga?.inLibrary} onclick={onToggleLibrary} disabled={togglingLibrary || loadingManga}>
-        <BookmarkSimple size={13} weight={manga?.inLibrary ? 'fill' : 'light'} />
-        {manga?.inLibrary ? t('series.header.inLibrary') : t('series.header.addToLibrary')}
+      <button class="library-btn" class:active={inLibrary} onclick={onToggleLibrary} disabled={togglingLibrary || loadingManga}>
+        <BookmarkSimple size={13} weight={inLibrary ? 'fill' : 'light'} />
+        {inLibrary ? t('series.header.inLibrary') : t('series.header.addToLibrary')}
       </button>
       {#if httpUrl(manga?.realUrl)}
         <a href={httpUrl(manga?.realUrl)} target="_blank" rel="noreferrer" class="external-link">
@@ -251,7 +251,7 @@
             <button class="detail-action-btn" class:detail-action-active={!!manga?.metadata} onclick={onMetadataOpen}>
               <Database size={12} weight={manga?.metadata ? 'fill' : 'light'} /> {t('series.header.metadata')}
             </button>
-            {#if manga?.inLibrary && !isLocal}
+            {#if inLibrary && !isLocal}
               <button class="detail-action-btn" class:detail-action-active={hasAnyAutomation} onclick={onAutoOpen}>
                 <Gear size={12} weight={hasAnyAutomation ? 'fill' : 'light'} /> {t('series.header.automation')}
               </button>

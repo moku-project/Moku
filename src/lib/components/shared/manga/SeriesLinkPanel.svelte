@@ -1,8 +1,7 @@
 <script lang="ts">
   import { onMount }                          from "svelte";
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
-  import { settingsState, updateSettings }      from "#lib/state/settings.svelte.ts";
-  import { seriesState }                        from "#lib/state/series.svelte.ts";
+  import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
   import { addToast }                           from "#lib/state/notifications.svelte.ts";
   import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -34,20 +33,15 @@
     titleMerge?.suggest().then(s => { serverSuggestions = s; }).catch(() => {});
   });
 
-  function mediaIdOf(m: Manga): string | null {
-    return m.mediaId ?? m.libraryEntryId ?? (/^\d+$/.test(m.id) ? m.id : null);
-  }
-
   async function merge(other: Manga) {
-    const id = mediaIdOf(other);
-    if (!titleMerge || !id) return;
+    if (!titleMerge) return;
     const force = forceMerge === other.id;
     if (!force && pendingMerge !== other.id) { pendingMerge = other.id; forceMerge = null; return; }
     merging = other.id;
     try {
-      await titleMerge.merge(id, force);
+      await titleMerge.merge(other.id, force);
       // The two are one title now; a link between them on this device says nothing more.
-      unlinkManga(manga.id, other.id);
+      unlinkTitles(manga.id, other.id);
       onClose();
     } catch (e) {
       if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") forceMerge = other.id;
@@ -59,11 +53,10 @@
   }
 
   async function dismiss(other: Manga) {
-    const id = mediaIdOf(other);
-    if (!titleMerge || !id) return;
+    if (!titleMerge) return;
     try {
-      await titleMerge.dismiss(id);
-      serverSuggestions = serverSuggestions.filter(s => s.mediaId !== id);
+      await titleMerge.dismiss(other.id);
+      serverSuggestions = serverSuggestions.filter(s => s.mediaId !== other.id);
     } catch (e) {
       addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
     }
@@ -81,37 +74,13 @@
     return intersection / new Set([...wa, ...wb]).size;
   }
 
-  function linkManga(a: string, b: string) {
-    const idA = seriesState.keyFor(a), idB = seriesState.keyFor(b);
-    if (idA === idB) return;
-    const links = { ...settingsState.settings.mangaLinks };
-    links[idA] = [...new Set([...(links[idA] ?? []), idB])];
-    links[idB] = [...new Set([...(links[idB] ?? []), idA])];
-    updateSettings({ mangaLinks: links });
-  }
-
-  function unlinkManga(a: string, b: string) {
-    const links = { ...settingsState.settings.mangaLinks };
-    const sideA = new Set([a, seriesState.keyFor(a)]), sideB = new Set([b, seriesState.keyFor(b)]);
-    const drop = (from: Set<string>, other: Set<string>) => {
-      for (const k of from) {
-        if (!links[k]) continue;
-        links[k] = links[k].filter(id => !other.has(id));
-        if (!links[k].length) delete links[k];
-      }
-    };
-    drop(sideA, sideB);
-    drop(sideB, sideA);
-    updateSettings({ mangaLinks: links });
-  }
-
-  const linkedIds = $derived(seriesState.linksOf(manga.id));
+  const linkedIds = $derived(linksOf(manga.id));
 
   const others = $derived(allManga.filter(m => m.id !== manga.id));
 
   // When merging, the server's suggestions: matched to the same metadata entry, or a name alike enough.
   const mergeSuggestions = $derived.by(() => {
-    const byMediaId = new Map(others.map(m => [mediaIdOf(m), m]));
+    const byMediaId = new Map(others.map(m => [m.id, m]));
     return serverSuggestions.flatMap(s => {
       const m = byMediaId.get(s.mediaId);
       return m ? [{ manga: m, score: s.score, certain: s.certain }] : [];
@@ -141,8 +110,8 @@
 
   function toggle(other: Manga) {
     if (mergeMode) { void merge(other); return; }
-    if (linkedIds.includes(other.id)) unlinkManga(manga.id, other.id);
-    else linkManga(manga.id, other.id);
+    if (linkedIds.includes(other.id)) unlinkTitles(manga.id, other.id);
+    else linkTitles(manga.id, other.id);
   }
 </script>
 

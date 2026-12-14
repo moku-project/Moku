@@ -182,7 +182,7 @@ export function toBrowseManga(
   contentType?: "MANGA" | "NOVEL" | "ANIME",
 ): Manga {
   return {
-    id:             r.id ?? `${extensionId}-${r.externalId}`,
+    id:             r.id,
     title:          r.title,
     thumbnailUrl:   r.thumbnailUrl || r.metadata?.coverUrl || "",
     inLibrary:      r.inLibrary,
@@ -192,92 +192,13 @@ export function toBrowseManga(
     sourceId:       sourceId ?? extensionId,
     sourceEntryId:  r.externalId,
     extensionId,
-    prefsKey:       r.id ?? `${extensionId}:${r.externalId}`,
     metadata:       r.metadata?.coverUrl ? { coverUrl: r.metadata.coverUrl } : undefined,
-    libraryEntryId: r.inLibrary ? r.id : null,
   };
 }
 
 export function coverFirst<T extends { thumbnailUrl?: string | null; metadata?: { coverUrl?: string | null } | null }>(list: T[]): T[] {
   const has = (m: T) => !!(m.thumbnailUrl || m.metadata?.coverUrl);
   return [...list].sort((a, b) => (has(a) ? 0 : 1) - (has(b) ? 0 : 1));
-}
-
-export async function resolveMangaDetail(
-  m: Manga,
-  tsunagu: {
-    libraryEntry: (id: string) => Promise<any>;
-    sourceDetails: (extensionId: string, sourceEntryId: string) => Promise<any>;
-    mangaInfo: (extensionId: string, sourceEntryId: string, includeChapters: boolean) => Promise<any>;
-  },
-): Promise<{ manga: Manga; entry?: any; info?: any } | null> {
-  const libraryId = m.libraryEntryId ?? (m.inLibrary ? m.id : null);
-
-  if (libraryId) {
-    const entry = await tsunagu.libraryEntry(libraryId);
-    if (!entry) return null;
-    return {
-      manga: {
-        id:             entry.id,
-        title:          entry.title,
-        thumbnailUrl:   entry.thumbnailUrl ?? "",
-        inLibrary:      entry.inLibrary ?? true,
-        contentType:    entry.contentType ?? m.contentType,
-        description:    entry.description,
-        status:         entry.status,
-        author:         entry.author,
-        artist:         entry.artist,
-        genre:          entry.genres,
-        tags:           entry.tags,
-        unreadCount:    entry.unreadCount,
-        downloadCount:  entry.downloadCount,
-        sourceId:       m.sourceId,
-        extensionId:    m.extensionId,
-        sourceEntryId:  m.sourceEntryId,
-        mediaId:        entry.id,
-        libraryEntryId: entry.inLibrary === false ? null : entry.id,
-        sourceName:     entry.sourceName ?? m.sourceName ?? null,
-        source:         entry.source
-          ? { id: entry.source.id, name: entry.source.name, displayName: entry.source.displayName, isNsfw: entry.source.isNsfw, iconUrl: entry.source.iconUrl }
-          : null,
-      },
-      entry,
-    };
-  }
-
-  if (m.extensionId && m.sourceEntryId) {
-    const info = await tsunagu.mangaInfo(m.extensionId, m.sourceEntryId, true);
-    if (!info) return null;
-    return {
-      manga: {
-        id:             info.id ?? `${m.extensionId}:${m.sourceEntryId}`,
-        title:          info.title,
-        thumbnailUrl:   info.thumbnailUrl ?? m.thumbnailUrl,
-        inLibrary:      info.inLibrary,
-        contentType:    info.contentType ?? m.contentType,
-        description:    info.description,
-        status:         info.status,
-        author:         info.author,
-        artist:         info.artist,
-        genre:          info.genres,
-        tags:           info.tags,
-        unreadCount:    info.unreadCount,
-        downloadCount:  info.downloadCount,
-        sourceId:       m.sourceId,
-        sourceEntryId:  m.sourceEntryId,
-        extensionId:    m.extensionId,
-        mediaId:        info.id,
-        libraryEntryId: info.inLibrary ? info.id : null,
-        sourceName:     info.sourceName ?? m.sourceName ?? null,
-        source:         info.source
-          ? { id: info.source.id, name: info.source.displayName, displayName: info.source.displayName, iconUrl: info.source.iconUrl }
-          : null,
-      },
-      info,
-    };
-  }
-
-  return null;
 }
 
 export function toSource(e: Extension): Source {

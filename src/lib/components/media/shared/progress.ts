@@ -5,7 +5,7 @@ type ProgressOpts = { completed?: boolean; positionSeconds?: number; durationSec
 
 function activeMediaId(): string | null {
   const manga = seriesState.activeManga;
-  return manga ? (manga.mediaId ?? manga.libraryEntryId ?? manga.id) : null;
+  return manga?.id ?? null;
 }
 
 export function reportProgress(chapterId: string, fraction: number, opts: ProgressOpts = {}, mediaId = activeMediaId()): void {

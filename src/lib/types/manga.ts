@@ -38,9 +38,6 @@ export interface Manga {
   sourceId?:    string
   sourceEntryId?:  string
   extensionId?:    string
-  libraryEntryId?: string | null
-  prefsKey?:       string
-  mediaId?: string
 
   inLibraryAt?:             string | null
   lastFetchedAt?:           string | null

@@ -8,7 +8,7 @@
   import type { Manga } from '#lib/types/index.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { ReadSession } from '#lib/types/history.ts'
-  import type { ResumeTarget } from '#lib/components/series/lib/chapterList.ts'
+  import type { ResumeTarget } from '#lib/core/chapterList.ts'
 
   interface HeroSlot {
     kind: 'continue' | 'pinned' | 'empty'

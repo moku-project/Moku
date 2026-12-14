@@ -6,14 +6,14 @@
     ArrowsOut, ArrowsIn, ArrowClockwise,
   } from "phosphor-svelte";
   import { readerState, ZOOM_STEP, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
-  import { tsunagu }           from "#lib/server-adapters/tsunagu/index.ts";
+  import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { platformService }   from "#lib/platform-service/index.ts";
   import { fly }               from "svelte/transition";
   import { cubicOut, cubicIn } from "svelte/easing";
   import { onDestroy }         from "svelte";
   import type { Chapter }      from "#lib/types/index.ts";
   import type { Snippet }      from "svelte";
-  import type { ReaderSettings } from "#lib/state/mangaReader.svelte.ts";
+  import type { ReaderSettings } from "#lib/types/settings.ts";
   import ChapterPicker         from "#lib/components/media/shared/ChapterPicker.svelte";
   import { t }                 from "#lib/i18n/index.svelte.ts";
 
@@ -55,21 +55,16 @@
 
   const queueable = $derived(adjacent.remaining.filter(c => !c.downloaded));
 
-  async function runDl(fn: () => Promise<void>) {
+  // The download store checks free space and reports failures itself.
+  async function queueDownloads(chapterIds: string[]) {
+    const mediaId = readerState.activeManga?.id;
+    if (!mediaId) return;
     readerState.dlBusy = true;
-    try { await fn(); } catch (e) { console.error(e); }
-    readerState.dlBusy = false;
-    readerState.dlOpen = false;
-  }
-
-  const realMediaId = $derived(readerState.activeManga?.mediaId ?? readerState.activeManga?.libraryEntryId ?? "");
-
-  async function enqueueOne(chapterId: string): Promise<void> {
-    await tsunagu.enqueueDownload(realMediaId, chapterId);
-  }
-
-  async function enqueueMany(chapterIds: string[]): Promise<void> {
-    await tsunagu.enqueueDownloads(realMediaId, chapterIds);
+    try { await downloadStore.enqueueMany(chapterIds, mediaId); }
+    finally {
+      readerState.dlBusy = false;
+      readerState.dlOpen = false;
+    }
   }
 
   const isVertical  = $derived(barPosition === "left" || barPosition === "right");
@@ -405,13 +400,13 @@
         <div class="popover dl-popover popover-{popoverSide}" role="presentation" onclick={(e) => e.stopPropagation()}>
           <p class="dl-title">{t("reader.download.title")}</p>
           <button class="dl-option" disabled={readerState.dlBusy || !!chapter.downloaded}
-            onclick={() => runDl(() => enqueueOne(chapter.id))}>
+            onclick={() => queueDownloads([chapter.id])}>
             {t("reader.download.thisChapter")}
             <span class="dl-sub">{chapter.downloaded ? t("reader.download.alreadyDownloaded") : chapter.name}</span>
           </button>
           <div class="dl-row">
             <button class="dl-option" disabled={readerState.dlBusy || queueable.length === 0}
-              onclick={() => runDl(() => enqueueMany(queueable.slice(0, readerState.nextN).map(c => c.id)))}>
+              onclick={() => queueDownloads(queueable.slice(0, readerState.nextN).map(c => c.id))}>
               {t("reader.download.nextChapters")}
               <span class="dl-sub">{t("reader.download.notDownloaded", { count: Math.min(readerState.nextN, queueable.length) })}</span>
             </button>
@@ -422,7 +417,7 @@
             </div>
           </div>
           <button class="dl-option" disabled={readerState.dlBusy || queueable.length === 0}
-            onclick={() => runDl(() => enqueueMany(queueable.map(c => c.id)))}>
+            onclick={() => queueDownloads(queueable.map(c => c.id))}>
             {t("reader.download.allRemaining")}
             <span class="dl-sub">{t("reader.download.notDownloaded", { count: queueable.length })}</span>
           </button>

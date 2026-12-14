@@ -1,5 +1,5 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
-import { seriesState, seriesAliases }                          from "#lib/state/series.svelte.ts";
+import { seriesState }                          from "#lib/state/series.svelte.ts";
 import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
@@ -118,7 +118,7 @@ export async function loadChapter(
   readerState.resetForChapter();
   readerState.pageUrls = [];
 
-  const bookmark = seriesState.findBookmark([...seriesAliases(readerState.activeManga), mangaId], id);
+  const bookmark = seriesState.findBookmark(mangaId, id);
   const resumeTo = bookmark ? bookmark.pageNumber : 0;
   readerState.resumePage      = pos === "first" && resumeTo > 1 ? resumeTo : 0;
   readerState.resumeDismissed = false;

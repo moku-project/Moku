@@ -4,7 +4,7 @@
   import { goto }               from "$app/navigation";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { setPreviewManga }    from "#lib/state/series.svelte.ts";
+  import { seriesState }    from "#lib/state/series.svelte.ts";
   import { toCachedManga, toBrowseManga, toSource, shouldHideNsfw, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
@@ -323,7 +323,7 @@
       query={urlQuery}
       onQueryChange={setQuery}
       onPrefillConsumed={() => { pendingPrefill = ""; }}
-      onPreview={(m) => setPreviewManga(m)}
+      onPreview={(m) => { seriesState.previewManga = m }}
     />
   {:else if urlTab === "tag"}
     <TagTab
@@ -332,7 +332,7 @@
       {sourceCacheReady}
       {sourceCacheLoading}
       {sourceCacheEnriching}
-      onPreview={(m) => setPreviewManga(m)}
+      onPreview={(m) => { seriesState.previewManga = m }}
     />
   {:else}
     <SourceTab
@@ -341,7 +341,7 @@
       {loadingSources}
       {localSource}
       {preselectedSourceId}
-      onPreview={(m) => setPreviewManga(m)}
+      onPreview={(m) => { seriesState.previewManga = m }}
     />
   {/if}
 </div>

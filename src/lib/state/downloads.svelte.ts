@@ -3,7 +3,7 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { addToast }                      from "#lib/state/notifications.svelte.ts";
 import { t }                             from "#lib/i18n/index.svelte.ts";
-import { libraryState }                  from "#lib/state/library.svelte.ts";
+import { libraryState, loadLibrary }     from "#lib/state/library.svelte.ts";
 import { seriesState }                   from "#lib/state/series.svelte.ts";
 import {
   isRunning, getErrored, calcSpeed, estimateEta, estimateQueueBytes,
@@ -51,8 +51,8 @@ class DownloadStore {
   get toastsEnabled()    { return settingsState.settings.downloadToastsEnabled ?? true; }
   get autoRetryEnabled() { return settingsState.settings.downloadAutoRetry ?? false; }
 
-  private mangaTitleFor(libraryEntryId: string): string {
-    return libraryState.items.find(m => m.id === libraryEntryId)?.title ?? t("notices.downloads.unknownSeries");
+  private mangaTitleFor(mediaId: string): string {
+    return libraryState.items.find(m => m.id === mediaId)?.title ?? t("notices.downloads.unknownSeries");
   }
 
   private mediaIdFor(chapterId: string): string {
@@ -166,6 +166,21 @@ class DownloadStore {
     } catch { } finally {
       this.loading = false;
     }
+  }
+
+  // Removes the downloaded files of some chapters of one title and updates the views that count them.
+  async deleteChapters(mediaId: string, chapterIds: string[]): Promise<void> {
+    if (!chapterIds.length) return;
+    try {
+      await tsunagu.deleteDownloads(mediaId, chapterIds);
+    } catch (e) {
+      // Some may have gone before the failure; the server's lists say which.
+      seriesState.loadChapters(mediaId, true).catch(console.error);
+      loadLibrary(true).catch(console.error);
+      throw e;
+    }
+    seriesState.markChaptersDeleted(mediaId, chapterIds);
+    libraryState.patchDownloadCount(mediaId, -chapterIds.length);
   }
 
   enqueue(chapterId: string, mediaId: string): Promise<boolean> {

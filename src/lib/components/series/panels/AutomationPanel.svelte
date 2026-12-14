@@ -9,8 +9,7 @@
   import type { Manga }       from "#lib/types/index.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-  let { mangaId, mediaId, manga: mangaProp = null, onClose }: {
-    mangaId:  string;
+  let { mediaId, manga: mangaProp = null, onClose }: {
     mediaId:  string;
     manga?:   Manga | null;
     onClose:  () => void;
@@ -52,10 +51,10 @@
 
   onMount(() => {
     if (!automationState.settings) void loadAutomation();
-    if (mediaId) void loadMediaAutomation(mediaId);
+    void loadMediaAutomation(mediaId);
   });
 
-  const manga    = $derived(libraryState.items.find(m => m.id === mangaId) ?? mangaProp);
+  const manga    = $derived(libraryState.items.find(m => m.id === mediaId) ?? mangaProp);
   const coverSrc = $derived(manga ? resolvedCover(manga.id, manga.thumbnailUrl) : null);
 
   function onBackdrop(e: MouseEvent) {
@@ -93,9 +92,7 @@
       </div>
 
       <div class="content-body">
-        {#if !mediaId}
-          <p class="notice">{t("series.automation.needsLibrary")}</p>
-        {:else if disabled}
+        {#if disabled}
           <p class="notice">{t("series.automation.disabledNotice")}</p>
         {:else if enforced}
           <p class="notice">{t("series.automation.enforcedNotice")}</p>

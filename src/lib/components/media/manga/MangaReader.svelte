@@ -10,18 +10,18 @@
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
   import { TapZonePreviewState }                             from "#lib/components/media/manga/lib/tapZonePreview.svelte.ts";
-  import { markChapterRead, getMangaPrefs, toggleBookmark }  from "#lib/components/media/manga/lib/chapterActions.ts";
+  import { markChapterRead, toggleBookmark }                 from "#lib/components/media/manga/lib/chapterActions.ts";
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, scheduleResumeDismiss, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
-  import { setPreviewManga, seriesState, seriesKey, seriesAliases } from "#lib/state/series.svelte.ts";
+  import { seriesState } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
-  import type { ReaderSettings }                             from "#lib/state/mangaReader.svelte.ts";
+  import type { ReaderSettings }                             from "#lib/types/settings.ts";
   import ReaderControls                                      from "#lib/components/media/manga/ReaderControls.svelte";
   import PageView                                            from "#lib/components/media/manga/PageView.svelte";
   import TapZonePreview                                      from "#lib/components/media/manga/TapZonePreview.svelte";
@@ -82,7 +82,7 @@
 
   const currentBookmark = $derived(
     readerState.activeManga
-      ? seriesState.findBookmark(seriesAliases(readerState.activeManga))
+      ? seriesState.findBookmark(readerState.activeManga.id)
       : undefined
   );
   const currentGroup = $derived.by(() => {
@@ -520,18 +520,6 @@
     untrack(() => {
       readerState.resumePage    = 0;
       readerState.resumeVisible = false;
-      const prefs = getMangaPrefs();
-      if (prefs.downloadAhead > 0) {
-        const list = readerState.activeChapterList;
-        const idx  = list.findIndex(c => c.id === chId);
-        if (idx >= 0) {
-          const toQueue = list.slice(idx + 1, idx + 1 + prefs.downloadAhead)
-            .filter(c => !c.downloaded && !c.read)
-            .map(c => c.id);
-          const realMediaId = readerState.activeManga?.mediaId ?? readerState.activeManga?.libraryEntryId ?? '';
-          if (toQueue.length && realMediaId) tsunagu.enqueueDownloads(realMediaId, toQueue).catch(console.error);
-        }
-      }
     });
   });
 
@@ -624,10 +612,7 @@
         if (!hasNavigated) return;
         if (style === "longstrip" && visibleChapterId && chapterId !== visibleChapterId) return;
         if (settingsState.settings.autoBookmark ?? true) {
-          seriesState.setBookmark(
-            { mangaId: seriesKey(manga), mangaTitle, thumbnailUrl: thumb, chapterId, chapterName, pageNumber: pageNum },
-            seriesAliases(manga),
-          );
+          seriesState.setBookmark({ mangaId: manga.id, mangaTitle, thumbnailUrl: thumb, chapterId, chapterName, pageNumber: pageNum });
         }
         if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(chapterId, markedRead);
 
@@ -735,7 +720,7 @@
     onClampZoom={(z) => clampZoom(z, zoomMin)}
     onApplySettings={applySettings}
     onSettingsOpen={() => { app.setSettingsOpen(true); }}
-    onOpenPreview={() => { if (readerState.activeManga) setPreviewManga(readerState.activeManga); }}
+    onOpenPreview={() => { if (readerState.activeManga) seriesState.previewManga = readerState.activeManga; }}
     onJumpToPage={(p) => primedJump(p)}
     {perMangaEnabled}
   />
@@ -762,7 +747,6 @@
     {showResumeBanner}
     resumePage={readerState.resumePage}
     resumeFading={readerState.resumeFading}
-    {adjacent}
     {barPosition}
     onDismissResume={() => { readerState.resumeVisible = false; readerState.resumeFading = false; }}
   />
@@ -810,7 +794,7 @@
       const next = list[lastIdx + 1];
       if (!next || chunks.some(c => c.chapterId === next.id)) return;
       appending = true;
-      const nextMediaId = readerState.activeManga?.mediaId ?? readerState.activeManga?.libraryEntryId ?? next.mangaId;
+      const nextMediaId = readerState.activeManga?.id ?? next.mangaId;
       const nextContentUrls = (count: number) =>
         Array.from({ length: count }, (_, i) =>
           `${baseUrl()}/content/${nextMediaId}/${next.id}/pages/${i + 1}`);

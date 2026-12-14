@@ -1,9 +1,8 @@
 import type { Manga, Chapter }      from "#lib/types/index.ts";
-import type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
+import type { ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
 import { settingsState, updateSettings }                 from "#lib/state/settings.svelte.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
 import { chromeState } from "#lib/state/chrome.svelte.ts";
-import { DEFAULT_MANGA_PREFS } from "#lib/types/settings.ts";
 import { goto }                                          from "$app/navigation";
 
 export const PAGE_STYLES   = ["auto", "paged", "strip"] as const;
@@ -14,8 +13,6 @@ export type  PageTransition = typeof TRANSITIONS[number];
 
 export { ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "#lib/types/settings.ts";
 
-export type { BookmarkEntry } from "#lib/types/history.ts";
-export type { MangaPrefs, ReaderSettings, ReaderPreset } from "#lib/types/settings.ts";
 
 export interface StripChapter {
   chapterId:   string;
@@ -127,11 +124,6 @@ class ReaderState {
     if (this.presetOpen)        { this.presetOpen        = false; return true; }
     if (this.actionsOpen)       { this.actionsOpen       = false; return true; }
     return false;
-  }
-
-  getMangaPrefs(mangaId: string): MangaPrefs {
-    const prefs = seriesState.prefsOf(mangaId);
-    return { ...DEFAULT_MANGA_PREFS, ...prefs };
   }
 
   setMangaReaderSettings(mangaId: string, patch: Partial<ReaderSettings>) {

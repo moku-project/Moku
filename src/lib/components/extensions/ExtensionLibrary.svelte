@@ -4,7 +4,7 @@
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
-  import { setPreviewManga } from "#lib/state/series.svelte.ts";
+  import { seriesState } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
   import { isLocalServer }   from "#lib/core/filesystem.ts";
   import { addToast }        from "#lib/state/notifications.svelte.ts";
@@ -427,7 +427,7 @@
       <div class="grid">
         {#each filtered as m (m.id)}
           {@const isCompleted = !m.unreadCount && m.downloadCount > 0}
-          <div class="card" class:anims role="button" tabindex="0" onclick={() => setPreviewManga(m as any)} onkeydown={pressOnKey}>
+          <div class="card" class:anims role="button" tabindex="0" onclick={() => { seriesState.previewManga = m as any }} onkeydown={pressOnKey}>
             <div class="cover-wrap" class:completed={isCompleted}>
               <Thumbnail
                 src={resolvedCover(m.id, m.thumbnailUrl)}

@@ -4,6 +4,7 @@ import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
+import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
 
 export type LibrarySortOption =
@@ -499,24 +500,8 @@ function throwFirst(result: BulkResult<unknown>) {
   if (result.failed.length) throw result.failed[0].error;
 }
 
-// Titles used to be keyed "extension:sourceId"; settings saved then move to the media id.
 export function adoptLegacyKeys(pairs: ReadonlyArray<readonly [legacy: string, mediaId: string]>) {
   const { mangaPrefs, mangaLinks } = settingsState.settings;
-  const rename = new Map(pairs.filter(([legacy, id]) => legacy !== id));
-  const touched = (rec: Record<string, unknown> | undefined) => !!rec && Object.keys(rec).some(k => rename.has(k));
-  const linksTouched = !!mangaLinks && Object.entries(mangaLinks).some(([k, v]) => rename.has(k) || v.some(id => rename.has(id)));
-  if (!rename.size || (!touched(mangaPrefs) && !linksTouched)) return;
-
-  const prefs = { ...mangaPrefs };
-  for (const [legacy, id] of rename) {
-    if (!(legacy in prefs)) continue;
-    prefs[id] = { ...prefs[legacy], ...prefs[id] };
-    delete prefs[legacy];
-  }
-  const links: Record<string, string[]> = {};
-  for (const [key, ids] of Object.entries(mangaLinks ?? {})) {
-    const k = rename.get(key) ?? key;
-    links[k] = [...new Set([...(links[k] ?? []), ...ids.map(id => rename.get(id) ?? id)])].filter(id => id !== k);
-  }
-  updateSettings({ mangaPrefs: prefs, mangaLinks: links });
+  const renamed = renameLegacyKeys(mangaPrefs ?? {}, mangaLinks ?? {}, pairs);
+  if (renamed) updateSettings(renamed);
 }

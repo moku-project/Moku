@@ -5,7 +5,7 @@ import { DEFAULT_MANGA_PREFS }                            from '#lib/types/setti
 import { settingsState, updateSettings }              from '#lib/state/settings.svelte.ts'
 import { tsunagu }                                    from '#lib/server-adapters/tsunagu/index.ts'
 import type { LibraryEntry, Chapter as TsunaguChapter, MangaInfo, ReadingProgress } from '#lib/server-adapters/types.ts'
-import { buildChapterList }                           from '#lib/core/chapterList.ts'
+import { buildChapterList, deriveChapterNumber }      from '#lib/core/chapterList.ts'
 import { clearPageCache }                             from '#lib/core/cache/pageCache.ts'
 import { cache, CACHE_KEYS }                         from '#lib/core/cache/queryCache.ts'
 import { mapEntryToManga }                          from '#lib/core/manga.ts'
@@ -27,18 +27,6 @@ export async function resolveMediaId(raw: string): Promise<string> {
   const sep = raw.indexOf(':')
   if (sep < 0) return raw
   return (await tsunagu.mangaInfo(raw.slice(0, sep), raw.slice(sep + 1), false)).id
-}
-
-export function deriveChapterNumber(backendNumber: number | null | undefined, title: string): number {
-	if (typeof backendNumber === 'number' && Number.isFinite(backendNumber) && backendNumber > 0) {
-		return backendNumber
-	}
-	if (!title) return -1
-	const tagged = title.match(/(?:chapter|chap|episode|\bch|\bep|#)[\s._-]*([0-9]+(?:\.[0-9]+)?)/i)
-	if (tagged) return parseFloat(tagged[1])
-	const bare = title.match(/(?:^|[\s([])([0-9]+(?:\.[0-9]+)?)(?:$|[\s):.\-–—])/)
-	if (bare) return parseFloat(bare[1])
-	return -1
 }
 
 function mapChapter(

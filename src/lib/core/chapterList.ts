@@ -97,3 +97,15 @@ export function pickResume(asc: Chapter[], bookmark?: { chapterId: string; pageN
   if (next) return { chapter: next, type, resumePage: null }
   return { chapter: asc[0], type: 'reread', resumePage: null }
 }
+
+export function deriveChapterNumber(backendNumber: number | null | undefined, title: string): number {
+  if (typeof backendNumber === 'number' && Number.isFinite(backendNumber) && backendNumber > 0) {
+    return backendNumber
+  }
+  if (!title) return -1
+  const tagged = title.match(/(?:chapter|chap|episode|\bch|\bep|#)[\s._-]*([0-9]+(?:\.[0-9]+)?)/i)
+  if (tagged) return parseFloat(tagged[1])
+  const bare = title.match(/(?:^|[\s([])([0-9]+(?:\.[0-9]+)?)(?:$|[\s):.\-–—])/)
+  if (bare) return parseFloat(bare[1])
+  return -1
+}

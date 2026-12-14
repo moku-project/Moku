@@ -2,6 +2,8 @@ import type { Manga }  from "#lib/types/index.ts";
 import type { Folder, LibraryEntry } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 
 export type LibrarySortOption =
   | "az"
@@ -30,6 +32,7 @@ export type LibraryTrackerStatusFilter = "ALL" | number;
 
 class LibraryState {
   items   = $state<Manga[]>([]);
+  membership = $state<Record<string, boolean>>({});
   folders = $state<Folder[]>([]);
   folderMembership = $state<Record<string, Manga[]>>({});
   loading    = $state(false);
@@ -397,8 +400,25 @@ export function resetLibrary(): void {
   libraryState.items = [];
   libraryState.folders = [];
   libraryState.folderMembership = {};
+  libraryState.membership = {};
   libraryState.loading = false;
   libraryState.error = null;
+}
+
+export function mediaKey(m: Pick<Manga, "id" | "mediaId" | "libraryEntryId">): string {
+  return m.mediaId ?? m.libraryEntryId ?? m.id;
+}
+
+export function isInLibrary(m: Pick<Manga, "id" | "mediaId" | "libraryEntryId" | "inLibrary">): boolean {
+  return libraryState.membership[mediaKey(m)] ?? m.inLibrary ?? false;
+}
+
+export async function setInLibrary(mediaId: string, inLibrary: boolean): Promise<void> {
+  await tsunagu.setInLibrary(mediaId, inLibrary);
+  libraryState.membership = { ...libraryState.membership, [mediaId]: inLibrary };
+  cache.clear(CACHE_KEYS.MANGA(mediaId));
+  cache.clear(CACHE_KEYS.LIBRARY);
+  void loadLibrary(true);
 }
 
 export async function loadLibrary(force = false) {
@@ -425,6 +445,10 @@ export async function loadLibrary(force = false) {
         if (!seen.has(o.id)) items.push(mapEntryToManga(o));
       }
       libraryState.items = items;
+      const inLibrary: Record<string, boolean> = {};
+      for (const id of Object.keys(libraryState.membership)) inLibrary[id] = false;
+      for (const m of items) inLibrary[mediaKey(m)] = m.inLibrary ?? true;
+      libraryState.membership = inLibrary;
 
       const byId = new Map(items.map((m, i) => [entries[i]?.id ?? m.id, m]));
       const membership: Record<string, Manga[]> = {};
@@ -453,16 +477,24 @@ export const loadFolders = (force = true) => loadLibrary(force);
 
 
 function rekeySeriesPrefs(entries: LibraryEntry[]) {
-  const prefs = settingsState.settings.mangaPrefs;
-  if (!prefs) return;
-  let next: typeof prefs | null = null;
+  const { mangaPrefs, mangaLinks } = settingsState.settings;
+  let prefs: typeof mangaPrefs | null = null;
+  let links: typeof mangaLinks | null = null;
   for (const e of entries) {
     if (!e.extensionId) continue;
     const legacy = `${e.extensionId}:${e.externalId}`;
-    if (!(legacy in prefs) || legacy === e.id) continue;
-    next ??= { ...prefs };
-    if (!(e.id in next)) next[e.id] = next[legacy];
-    delete next[legacy];
+    if (legacy === e.id) continue;
+    seriesState.link(legacy, e.id);
+    if (mangaPrefs && legacy in mangaPrefs) {
+      prefs ??= { ...mangaPrefs };
+      prefs[e.id] = { ...prefs[legacy], ...(prefs[e.id] ?? {}) };
+      delete prefs[legacy];
+    }
+    if (mangaLinks && legacy in mangaLinks) {
+      links ??= { ...mangaLinks };
+      links[e.id] = [...new Set([...(links[e.id] ?? []), ...links[legacy]])];
+      delete links[legacy];
+    }
   }
-  if (next) updateSettings({ mangaPrefs: next });
+  if (prefs || links) updateSettings({ ...(prefs && { mangaPrefs: prefs }), ...(links && { mangaLinks: links }) });
 }

@@ -6,6 +6,9 @@
   import { addToast } from '#lib/state/notifications.svelte.ts'
   import { timeAgo } from '#lib/core/util.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { cache } from '#lib/core/cache/queryCache.ts'
+  import { loadLibrary } from '#lib/state/library.svelte.ts'
+  import { seriesState } from '#lib/state/series.svelte.ts'
 
   interface Props { popupOpen?: boolean }
   let { popupOpen = $bindable(false) }: Props = $props()
@@ -181,6 +184,7 @@
       manualOpen = false
       await load()
       nearby = nearby.map(d => (d.node === peer.node ? { ...d, paired: true } : d))
+      refetchSynced()
     } catch (e) {
       pairError = message(e)
     } finally {
@@ -199,11 +203,18 @@
     }
   }
 
+  function refetchSynced() {
+    cache.clearAll()
+    seriesState.invalidateAllChapters()
+    void loadLibrary(true)
+  }
+
   async function syncNow() {
     if (syncing) return
     syncing = true
     try {
       status = await tsunagu.syncNow()
+      refetchSynced()
     } catch (e) {
       addToast({ kind: 'error', title: t('settings.sync.syncErrorToast'), body: message(e) })
       await load()

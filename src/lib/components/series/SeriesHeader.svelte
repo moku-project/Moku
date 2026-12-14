@@ -90,7 +90,7 @@
   )
 
   const hasCoverOverride = $derived(
-    !!seriesState.settings.mangaPrefs?.[seriesState.activeManga?.id ?? ""]?.coverUrl
+    !!(seriesState.activeManga && seriesState.prefsOf(seriesState.activeManga.id).coverUrl)
   )
 
   const altTitles = $derived.by((): string[] => {

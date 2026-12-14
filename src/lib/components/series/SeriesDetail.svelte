@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, openReaderForChapter, acknowledgeUpdate, setBookmark, seriesHref } from '#lib/state/series.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary } from '#lib/state/library.svelte.ts'
   import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
   import { DEFAULT_MANGA_PREFS }       from '#lib/state/series.svelte.ts'
   import type { MangaPrefs }           from '#lib/types/settings.ts'
@@ -143,7 +143,7 @@
 
   $effect(() => { if (realMediaId) untrack(() => loadMediaAutomation(realMediaId)) })
 
-  const linkedIds = $derived(seriesState.settings.mangaLinks?.[mangaId] ?? [])
+  const linkedIds = $derived(seriesState.linksOf(mangaId))
 
   function clearSelection() { selectedIds = new Set() }
 
@@ -329,6 +329,19 @@
 
   $effect(() => () => { mangaAbort?.abort() })
 
+  $effect(() => {
+    if (!manga || !realMediaId) return
+    const next = libraryState.membership[realMediaId]
+    if (next === undefined || next === manga.inLibrary) return
+    untrack(() => {
+      if (!manga) return
+      manga.inLibrary = next
+      manga.libraryEntryId = next ? realMediaId : null
+      if (next) loadFolders(realMediaId)
+      else mangaFolders = []
+    })
+  })
+
   async function toggleLibrary() {
     if (!manga || !realMediaId || togglingLibrary) return
     const next = !manga.inLibrary
@@ -339,19 +352,9 @@
     )) return
     togglingLibrary = true
     try {
-      await tsunagu.setInLibrary(realMediaId, next)
-      manga.inLibrary = next
-      if (next) {
-        manga.libraryEntryId = realMediaId
-        loadFolders(realMediaId)
-      } else {
-        manga.libraryEntryId = null
-        mangaFolders = []
-      }
+      await setInLibrary(realMediaId, next)
       mangaCache.delete(mangaId)
       cache.clear(CACHE_KEYS.MANGA(mangaId))
-      cache.clear(CACHE_KEYS.MANGA(realMediaId))
-      await loadLibrary(true)
       addToast({ kind: 'success', title: next ? t('series.detail.addedToLibrary') : t('series.detail.removedFromLibrary') })
     } catch (e) {
       addToast({ kind: 'error', title: next ? t('series.detail.addFailed') : t('series.detail.removeFailed'), body: String(e) })
@@ -410,6 +413,9 @@
     }
     const key = mangaId
     const idSet = new Set(ids)
+    const flipped = seriesState.chaptersFor(key).filter(c => idSet.has(c.id) && !!c.read !== isRead).length
+    if (flipped) libraryState.patchUnreadCount(mediaId, isRead ? -flipped : flipped)
+    cache.clear(CACHE_KEYS.RECENT_UPDATES)
     seriesState.patchChapters(key, chaps => chaps.map(c => idSet.has(c.id) ? { ...c, read: isRead } : c))
     checkAndMarkCompleted(key, seriesState.chaptersFor(key))
     if (!isRead) return
@@ -690,7 +696,7 @@
     mediaId={realMediaId}
     {manga}
     links={trackLinks}
-    onChanged={() => { if (realMediaId) loadFolders(realMediaId) }}
+    onChanged={() => { if (realMediaId) loadFolders(realMediaId); loadLibrary(true) }}
     onClose={() => trackerOpen = false}
   />
 {/if}
@@ -701,7 +707,7 @@
     {manga}
     mediaId={realMediaId}
     metadata={(manga.metadata ?? null) as import("#lib/server-adapters/types.ts").MediaMetadata | null}
-    onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId) }}
+    onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId); cache.clear(CACHE_KEYS.MANGA(mangaId)); loadLibrary(true) }}
     onClose={() => metadataOpen = false}
   />
 {/if}
@@ -728,7 +734,7 @@
     {manga}
     currentChapters={seriesState.chaptersFor(manga.id)}
     onClose={() => migrateOpen = false}
-    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replace: true, refreshAll: true }) }}
+    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replaceState: true, invalidateAll: true }) }}
   />
 {/if}
 

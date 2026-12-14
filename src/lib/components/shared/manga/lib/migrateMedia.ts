@@ -14,14 +14,15 @@ async function resolveExtensionId(idOrPkg: string): Promise<string> {
 }
 
 export function hasBookmarks(mediaId: string): boolean {
-	return seriesState.bookmarks.some((b) => b.mangaId === mediaId)
+	return seriesState.findBookmark([mediaId]) != null
 }
 
 export function carryOverPrefs(fromMediaId: string, toMediaId: string | null | undefined) {
 	if (!toMediaId || fromMediaId === toMediaId) return
 	const prefs = settingsState.settings.mangaPrefs ?? {}
-	if (prefs[fromMediaId] && !prefs[toMediaId]) {
-		updateSettings({ mangaPrefs: { ...prefs, [toMediaId]: prefs[fromMediaId] } })
+	const from = seriesState.prefsOf(fromMediaId)
+	if (Object.keys(from).length && !prefs[toMediaId]) {
+		updateSettings({ mangaPrefs: { ...prefs, [toMediaId]: from } })
 	}
 }
 
@@ -34,7 +35,7 @@ export function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], 
 	}
 	seriesState.bookmarks = seriesState.bookmarks
 		.map((b) => {
-			if (b.mangaId !== fromMediaId) return b
+			if (seriesState.keyFor(b.mangaId) !== seriesState.keyFor(fromMediaId)) return b
 			const n = oldNumById.get(b.chapterId) ?? -1
 			const nc = n >= 0 ? numToNew.get(numKey(n)) : undefined
 			return nc

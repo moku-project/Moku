@@ -130,7 +130,7 @@ class ReaderState {
   }
 
   getMangaPrefs(mangaId: string): MangaPrefs {
-    const prefs = settingsState.settings.mangaPrefs?.[mangaId] ?? {};
+    const prefs = seriesState.prefsOf(mangaId);
     return { ...DEFAULT_MANGA_PREFS, ...prefs };
   }
 

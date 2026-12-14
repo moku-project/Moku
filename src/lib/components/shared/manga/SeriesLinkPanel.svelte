@@ -2,6 +2,7 @@
   import { onMount }                          from "svelte";
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { settingsState, updateSettings }      from "#lib/state/settings.svelte.ts";
+  import { seriesState }                        from "#lib/state/series.svelte.ts";
   import { addToast }                           from "#lib/state/notifications.svelte.ts";
   import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -80,7 +81,8 @@
     return intersection / new Set([...wa, ...wb]).size;
   }
 
-  function linkManga(idA: string, idB: string) {
+  function linkManga(a: string, b: string) {
+    const idA = seriesState.keyFor(a), idB = seriesState.keyFor(b);
     if (idA === idB) return;
     const links = { ...settingsState.settings.mangaLinks };
     links[idA] = [...new Set([...(links[idA] ?? []), idB])];
@@ -88,16 +90,22 @@
     updateSettings({ mangaLinks: links });
   }
 
-  function unlinkManga(idA: string, idB: string) {
+  function unlinkManga(a: string, b: string) {
     const links = { ...settingsState.settings.mangaLinks };
-    links[idA] = (links[idA] ?? []).filter(id => id !== idB);
-    links[idB] = (links[idB] ?? []).filter(id => id !== idA);
-    if (!links[idA].length) delete links[idA];
-    if (!links[idB].length) delete links[idB];
+    const sideA = new Set([a, seriesState.keyFor(a)]), sideB = new Set([b, seriesState.keyFor(b)]);
+    const drop = (from: Set<string>, other: Set<string>) => {
+      for (const k of from) {
+        if (!links[k]) continue;
+        links[k] = links[k].filter(id => !other.has(id));
+        if (!links[k].length) delete links[k];
+      }
+    };
+    drop(sideA, sideB);
+    drop(sideB, sideA);
     updateSettings({ mangaLinks: links });
   }
 
-  const linkedIds = $derived(settingsState.settings.mangaLinks?.[manga.id] ?? []);
+  const linkedIds = $derived(seriesState.linksOf(manga.id));
 
   const others = $derived(allManga.filter(m => m.id !== manga.id));
 

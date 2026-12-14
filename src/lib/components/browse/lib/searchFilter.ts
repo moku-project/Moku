@@ -221,7 +221,7 @@ export async function resolveMangaDetail(
         id:             entry.id,
         title:          entry.title,
         thumbnailUrl:   entry.thumbnailUrl ?? "",
-        inLibrary:      true,
+        inLibrary:      entry.inLibrary ?? true,
         contentType:    entry.contentType ?? m.contentType,
         description:    entry.description,
         status:         entry.status,
@@ -234,7 +234,8 @@ export async function resolveMangaDetail(
         sourceId:       m.sourceId,
         extensionId:    m.extensionId,
         sourceEntryId:  m.sourceEntryId,
-        libraryEntryId: entry.id,
+        mediaId:        entry.id,
+        libraryEntryId: entry.inLibrary === false ? null : entry.id,
         sourceName:     entry.sourceName ?? m.sourceName ?? null,
         source:         entry.source
           ? { id: entry.source.id, name: entry.source.name, displayName: entry.source.displayName, isNsfw: entry.source.isNsfw, iconUrl: entry.source.iconUrl }
@@ -265,6 +266,7 @@ export async function resolveMangaDetail(
         sourceId:       m.sourceId,
         sourceEntryId:  m.sourceEntryId,
         extensionId:    m.extensionId,
+        mediaId:        info.id,
         libraryEntryId: info.inLibrary ? info.id : null,
         sourceName:     info.sourceName ?? m.sourceName ?? null,
         source:         info.source

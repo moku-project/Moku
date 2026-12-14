@@ -1,4 +1,3 @@
-import { settingsState } from '#lib/state/settings.svelte.ts'
 import { seriesState }   from '#lib/state/series.svelte.ts'
 import { searchWithScore } from '#lib/core/algorithms/search.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
@@ -32,7 +31,7 @@ function normalizeUrl(url: string): string {
 }
 
 export function resolvedCover(mangaId: string, ownUrl: string): string {
-  return settingsState.settings.mangaPrefs?.[mangaId]?.coverUrl ?? ownUrl
+  return seriesState.prefsOf(mangaId).coverUrl ?? ownUrl
 }
 
 function fuzzyMatchIds(
@@ -56,9 +55,9 @@ export function coverCandidatesSync(
   mangaById: Map<string, CoverManga & { title: string }>,
   hasCoverOverride = false,
 ): CoverCandidate[] {
-  const linkedIds = seriesState.settings.mangaLinks?.[mangaId] ?? []
+  const linkedIds = seriesState.linksOf(mangaId)
   const fuzzyIds  = fuzzyMatchIds(mangaId, title, mangaById)
-  const current   = settingsState.settings.mangaPrefs?.[mangaId]?.coverUrl ?? ownUrl
+  const current   = seriesState.prefsOf(mangaId).coverUrl ?? ownUrl
   const allIds    = Array.from(new Set([...linkedIds, ...fuzzyIds]))
 
   const sourceUrl = hasCoverOverride ? sourceCoverUrl(ownUrl) : ownUrl

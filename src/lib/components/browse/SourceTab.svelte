@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
@@ -312,7 +313,7 @@
             <button class="card" onclick={() => onPreview(m)}>
               <div class="coverWrap">
                 <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
-                {#if m.inLibrary}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
+                {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
               </div>
               <p class="cardTitle">{m.title}</p>
             </button>

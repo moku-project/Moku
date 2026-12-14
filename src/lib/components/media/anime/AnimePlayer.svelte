@@ -838,6 +838,7 @@
       durationSeconds: videoEl.duration || 0,
       completed: frac >= 0.9,
     });
+    if (frac >= 0.9 && !markedRead.has(chapter.id)) markChapterRead(chapter.id, markedRead);
   }
   let bufferTimer: ReturnType<typeof setTimeout> | null = null;
   function setBuffering(on: boolean) {

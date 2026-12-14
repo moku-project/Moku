@@ -51,6 +51,7 @@ class ReaderState {
   winOpen            = $state(false);
   presetOpen         = $state(false);
   actionsOpen        = $state(false);
+  reloadPage: (() => void) | null = null;
   chapterPickerOpen  = $state(false);
   pageInputFocused   = $state(false);
 

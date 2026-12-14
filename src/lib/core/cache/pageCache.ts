@@ -7,6 +7,7 @@ const pageCache        = new Map<string, string[]>();
 const inflight         = new Map<string, Promise<string[]>>();
 const resolvedUrlCache = new Map<string, Promise<string>>();
 const aspectCache      = new Map<string, number>();
+const freshUrls        = new Map<string, string>();
 
 // A blob the image cache evicted must not be handed out again.
 onBlobEvicted(url => resolvedUrlCache.delete(url));
@@ -30,7 +31,7 @@ async function fetchChapterPagesFromServer(_mediaId: string, chapterId: string):
 }
 
 export function resolveUrl(url: string, useBlob: boolean, priority = 0): Promise<string> {
-  if (!useBlob && !isPdfPageUrl(url)) return Promise.resolve(withServerAuth(url));
+  if (!useBlob && !isPdfPageUrl(url)) return Promise.resolve(withServerAuth(freshUrls.get(url) ?? url));
   const cached = resolvedUrlCache.get(url);
   if (cached) return cached;
   const p = getBlobUrl(url, priority).catch(err => {
@@ -155,6 +156,11 @@ export function preloadImage(url: string, useBlob: boolean): void {
 }
 
 export function clearResolvedUrl(url: string): void {
+  resolvedUrlCache.delete(url);
+}
+
+export function reloadPage(url: string): void {
+  freshUrls.set(url, `${url}${url.includes("?") ? "&" : "?"}fresh=${Date.now()}`);
   resolvedUrlCache.delete(url);
 }
 

@@ -71,6 +71,12 @@ pub fn run() {
         std::process::exit(0);
     }
 
+    // Skia compositing flashes the first frame of every fade as it ends.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_USE_SKIA_FOR_COMPOSITION").is_none() {
+        std::env::set_var("WEBKIT_USE_SKIA_FOR_COMPOSITION", "0");
+    }
+
     tauri::Builder::default()
         .manage(backend::Backend::new())
         .plugin(tauri_plugin_store::Builder::new().build())

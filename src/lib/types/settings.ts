@@ -1,5 +1,5 @@
 import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
-import type { LibrarySortOption, LibraryStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
+import type { LibrarySortOption, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
 
@@ -195,6 +195,7 @@ export interface Settings {
 	savedIsDefaultCategory: boolean
 	libraryTabSort: Record<string, { mode: LibrarySortOption; dir: LibrarySortDir }>
 	libraryTabStatus: Record<string, LibraryStatusFilter>
+	libraryTabTrackerStatus: Record<string, LibraryTrackerStatusFilter>
 	libraryTabFilters: Record<string, Partial<Record<LibraryContentFilter, boolean>>>
 	maxPageWidth?: number
 	extraScanDirs: string[]
@@ -304,6 +305,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	savedIsDefaultCategory: false,
 	libraryTabSort: {},
 	libraryTabStatus: {},
+	libraryTabTrackerStatus: {},
 	libraryTabFilters: {},
 	extraScanDirs: [],
 	serverDownloadsPath: '',

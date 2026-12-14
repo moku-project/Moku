@@ -26,6 +26,8 @@ export type LibraryStatusFilter =
   | "CANCELLED"
   | "PUBLISHING_FINISHED";
 
+export type LibraryTrackerStatusFilter = "ALL" | number;
+
 class LibraryState {
   items   = $state<Manga[]>([]);
   folders = $state<Folder[]>([]);
@@ -38,6 +40,7 @@ class LibraryState {
 
   tabSort    = $state<Record<string, { mode: LibrarySortOption; dir: LibrarySortDir }>>({});
   tabStatus  = $state<Record<string, LibraryStatusFilter>>({});
+  tabTrackerStatus = $state<Record<string, LibraryTrackerStatusFilter>>({});
   tabFilters = $state<Record<string, Partial<Record<LibraryContentFilter, boolean>>>>({});
 
   hiddenTabs            = $state<Set<string>>(new Set());
@@ -183,6 +186,11 @@ class LibraryState {
     if (f.bookmarked) items = items.filter(m => (m.bookmarkCount ?? 0) > 0);
     if (f.tracked)    items = items.filter(m => (m.trackLinks?.length ?? 0) > 0);
 
+    const trackerStatus = this.tabTrackerStatus[tab] ?? "ALL";
+    if (trackerStatus !== "ALL") {
+      items = items.filter(m => (m.trackLinks ?? []).some(l => l.status === trackerStatus));
+    }
+
     const { mode, dir } = this.tabSort[tab] ?? { mode: "az" as LibrarySortOption, dir: "asc" as LibrarySortDir };
 
     const sorted = [...items].sort((a, b) => {
@@ -204,7 +212,8 @@ class LibraryState {
     const tab     = this.tab;
     const status  = this.tabStatus[tab]  ?? "ALL";
     const filters = this.tabFilters[tab] ?? {};
-    return status !== "ALL" || Object.values(filters).some(Boolean);
+    const tracker = this.tabTrackerStatus[tab] ?? "ALL";
+    return status !== "ALL" || tracker !== "ALL" || Object.values(filters).some(Boolean);
   }
 
   setTabSort(tab: string, mode: LibrarySortOption, dir?: LibrarySortDir) {
@@ -226,6 +235,11 @@ class LibraryState {
     updateSettings({ libraryTabStatus: this.tabStatus as any });
   }
 
+  setTabTrackerStatus(tab: string, status: LibraryTrackerStatusFilter) {
+    this.tabTrackerStatus = { ...this.tabTrackerStatus, [tab]: status };
+    updateSettings({ libraryTabTrackerStatus: this.tabTrackerStatus as any });
+  }
+
   toggleTabFilter(tab: string, filter: LibraryContentFilter) {
     const current = this.tabFilters[tab] ?? {};
     this.tabFilters = { ...this.tabFilters, [tab]: { ...current, [filter]: !current[filter] } };
@@ -233,9 +247,10 @@ class LibraryState {
   }
 
   clearTabFilters(tab: string) {
-    this.tabStatus  = { ...this.tabStatus,  [tab]: "ALL" };
-    this.tabFilters = { ...this.tabFilters, [tab]: {} };
-    updateSettings({ libraryTabStatus: this.tabStatus as any, libraryTabFilters: this.tabFilters as any });
+    this.tabStatus        = { ...this.tabStatus,        [tab]: "ALL" };
+    this.tabTrackerStatus = { ...this.tabTrackerStatus, [tab]: "ALL" };
+    this.tabFilters       = { ...this.tabFilters,       [tab]: {} };
+    updateSettings({ libraryTabStatus: this.tabStatus as any, libraryTabTrackerStatus: this.tabTrackerStatus as any, libraryTabFilters: this.tabFilters as any });
   }
 
   syncFromSettings(s: {
@@ -247,6 +262,7 @@ class LibraryState {
     libraryViewMode?:            LibraryViewMode;
     libraryTabSort?:             Record<string, { mode: LibrarySortOption; dir: LibrarySortDir }>;
     libraryTabStatus?:           Record<string, LibraryStatusFilter>;
+    libraryTabTrackerStatus?:    Record<string, LibraryTrackerStatusFilter>;
     libraryTabFilters?:          Record<string, Partial<Record<LibraryContentFilter, boolean>>>;
   }) {
     if (s.hiddenLibraryTabs)                        this.hiddenTabs          = new Set(s.hiddenLibraryTabs);
@@ -257,6 +273,7 @@ class LibraryState {
     if (s.libraryViewMode !== undefined)             this.viewMode            = s.libraryViewMode;
     if (s.libraryTabSort)                            this.tabSort             = s.libraryTabSort;
     if (s.libraryTabStatus)                          this.tabStatus           = s.libraryTabStatus;
+    if (s.libraryTabTrackerStatus !== undefined)     this.tabTrackerStatus    = s.libraryTabTrackerStatus;
     if (s.libraryTabFilters)                         this.tabFilters          = s.libraryTabFilters;
   }
 

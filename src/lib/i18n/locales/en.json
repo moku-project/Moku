@@ -2215,6 +2215,7 @@
       "clearAll": "Clear all",
       "content": "Content",
       "status": "Status",
+      "trackerStatus": "Tracker status",
       "unread": "Unread",
       "started": "Started",
       "downloaded": "Downloaded",

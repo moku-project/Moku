@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount }                          from "svelte";
+  import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
   import { addToast }                           from "#lib/state/notifications.svelte.ts";
@@ -11,7 +12,6 @@
 
   interface Props {
     manga:    Manga;
-    allManga: Manga[];
     onClose:  () => void;
     merge?: {
       suggest: () => Promise<DuplicateTitle[]>;
@@ -20,7 +20,7 @@
     };
   }
 
-  let { manga, allManga, onClose, merge: titleMerge }: Props = $props();
+  let { manga, onClose, merge: titleMerge }: Props = $props();
 
   const mergeMode = $derived(!!titleMerge);
   let pendingMerge = $state<string | null>(null);
@@ -30,6 +30,7 @@
   let serverSuggestions = $state<DuplicateTitle[]>([]);
 
   onMount(() => {
+    void loadLibrary();
     titleMerge?.suggest().then(s => { serverSuggestions = s; }).catch(() => {});
   });
 
@@ -76,7 +77,7 @@
 
   const linkedIds = $derived(linksOf(manga.id));
 
-  const others = $derived(allManga.filter(m => m.id !== manga.id));
+  const others = $derived(libraryState.items.filter(m => m.id !== manga.id));
 
   // When merging, the server's suggestions: matched to the same metadata entry, or a name alike enough.
   const mergeSuggestions = $derived.by(() => {

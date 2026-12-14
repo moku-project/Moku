@@ -34,8 +34,6 @@
     continueChapter:  ContinueChapter | null
     hasAnyAutomation: boolean
     linkedIds:        string[]
-    allMangaForLink:  Manga[]
-    loadingLinkList:  boolean
     mangaFolders:     Folder[]
     inLibrary:        boolean
     togglingLibrary:  boolean
@@ -57,7 +55,7 @@
   let {
     manga, loadingManga, totalCount, readCount, progressPct,
     downloadedCount, deletingAll, continueChapter, hasAnyAutomation,
-    linkedIds, allMangaForLink, loadingLinkList,
+    linkedIds,
     mangaFolders, inLibrary, togglingLibrary, trackLinkCount = 0,
     onRead, onToggleLibrary, onDeleteAll, onMigrateOpen, onSourcesOpen,
     onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen, onCoverPickerOpen,

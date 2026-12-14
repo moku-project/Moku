@@ -105,10 +105,10 @@ export const downloads = {
 		return data.stopDownloader
 	},
 
-	async downloadQueue(): Promise<Download[]> {
+	async downloadQueue(doneLimit?: number): Promise<Download[]> {
 		const data = await gql<{ downloadQueue: Download[] }>(
-			`query DownloadQueue { downloadQueue { ${DOWNLOAD_FIELDS} } }`,
-			undefined,
+			`query DownloadQueue($doneLimit: Int) { downloadQueue(doneLimit: $doneLimit) { ${DOWNLOAD_FIELDS} } }`,
+			{ doneLimit },
 			baseUrl()
 		)
 		return data.downloadQueue

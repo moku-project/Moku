@@ -64,7 +64,6 @@
   let autoOpen:        boolean      = $state(false)
   let linkPickerOpen:  boolean      = $state(false)
   let coverPickerOpen: boolean      = $state(false)
-  let loadingLinkList: boolean      = $state(false)
   let trackLinks:      TrackLink[]  = $state([])
   let trackerOpen:     boolean      = $state(false)
   let metadataOpen:    boolean      = $state(false)
@@ -373,23 +372,6 @@
     seriesState.openReaderForChapter(ch, manga)
   }
 
-  async function ensureMangaList() {
-    if (libraryState.items.length) return
-    loadingLinkList = true
-    try { await loadLibrary() }
-    finally { loadingLinkList = false }
-  }
-
-  function openLinkPicker() {
-    linkPickerOpen = true
-    void ensureMangaList()
-  }
-
-  function openCoverPicker() {
-    coverPickerOpen = true
-    void ensureMangaList()
-  }
-
   async function toggleFolder(folder: Folder) {
     if (!mediaId) return
     const inFolder = mangaFolders.some(f => f.id === folder.id)
@@ -425,8 +407,6 @@
     {continueChapter}
     {hasAnyAutomation}
     {linkedIds}
-    allMangaForLink={libraryState.items}
-    {loadingLinkList}
     {mangaFolders}
     {inLibrary}
     {togglingLibrary}
@@ -439,8 +419,8 @@
     onAutoOpen={() => autoOpen = true}
     onTrackerOpen={() => trackerOpen = true}
     onMetadataOpen={() => metadataOpen = true}
-    onLinkPickerOpen={openLinkPicker}
-    onCoverPickerOpen={openCoverPicker}
+    onLinkPickerOpen={() => linkPickerOpen = true}
+    onCoverPickerOpen={() => coverPickerOpen = true}
     onGenreClick={(genre) => goto(`/browse?genre=${encodeURIComponent(genre)}`)}
   />
 
@@ -529,14 +509,13 @@
 {/if}
 
 {#if linkPickerOpen && manga}
-  <SeriesLinkPanel {manga} allManga={libraryState.items} onClose={() => linkPickerOpen = false}
+  <SeriesLinkPanel {manga} onClose={() => linkPickerOpen = false}
     merge={manga.sources ? titleMerge(manga.id) : undefined} />
 {/if}
 
 {#if coverPickerOpen && manga}
   <CoverPickerPanel
     {manga}
-    allManga={libraryState.items}
     anilistCoverUrl={manga.metadata?.coverUrl ?? null}
     sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
     onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}

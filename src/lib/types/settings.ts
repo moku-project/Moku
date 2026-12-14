@@ -221,7 +221,6 @@ export interface Settings {
 	videoUpscaleExperimental?: boolean
 	nethermindMode?: boolean
 	playerManualChrome?: boolean
-	disableAutoComplete: boolean
 	systemThemeSync?: boolean
 	systemThemeDark?: string
 	systemThemeLight?: string
@@ -329,7 +328,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	nethermindMode: false,
 	readerSolidChrome: false,
 	playerManualChrome: false,
-	disableAutoComplete: false,
 	windowControls: true,
 	hasOnboarded: false,
 	chapterViewMode: 'list',

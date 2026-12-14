@@ -88,10 +88,6 @@
         <div class="s-row-info"><span class="s-label">{t('settings.library.autoLink')}</span><span class="s-desc">{t('settings.library.autoLinkDesc')}</span></div>
         <button role="switch" aria-checked={settingsState.settings.autoLinkOnOpen ?? false} aria-label={t('settings.library.autoLink')} class="s-toggle" class:on={settingsState.settings.autoLinkOnOpen ?? false} onclick={() => updateSettings({ autoLinkOnOpen: !(settingsState.settings.autoLinkOnOpen ?? false) })}><span class="s-toggle-thumb"></span></button>
       </label>
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.library.disableAutoComplete')}</span><span class="s-desc">{t('settings.library.disableAutoCompleteDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.disableAutoComplete} aria-label={t('settings.library.disableAutoComplete')} class="s-toggle" class:on={settingsState.settings.disableAutoComplete} onclick={() => updateSettings({ disableAutoComplete: !settingsState.settings.disableAutoComplete })}><span class="s-toggle-thumb"></span></button>
-      </label>
     </div>
   </div>
 

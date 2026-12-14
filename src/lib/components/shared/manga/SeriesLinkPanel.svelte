@@ -111,7 +111,7 @@
   function toggle(other: Manga) {
     if (mergeMode) { void merge(other); return; }
     if (linkedIds.includes(other.id)) unlinkTitles(manga.id, other.id);
-    else linkTitles(manga.id, other.id);
+    else linkTitles(manga.id, [other.id]);
   }
 </script>
 

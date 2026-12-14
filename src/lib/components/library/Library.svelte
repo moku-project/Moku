@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, loadFolders, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -192,7 +192,7 @@
     const folder = libraryState.folders.find(f => f.id === folderId)
     try {
       const refreshed = await tsunagu.refreshFolder(folderId)
-      await loadFolders()
+      await loadLibrary(true)
       addToast({ kind: 'success', title: t('library.toast.folderRefreshed'), body: t('library.toast.folderRefreshedBody', { name: folder?.name ?? '', count: refreshed.length }) })
     } catch (e) {
       addToast({ kind: 'error', title: t('library.toast.refreshFailed'), body: String(e) })
@@ -256,7 +256,7 @@
   async function toggleFolderFlag(folder: Folder, flag: 'includeInUpdate' | 'includeInDownload') {
     try {
       await tsunagu.updateFolderFlags(folder.id, { [flag]: !folder[flag] })
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -272,7 +272,7 @@
     if (!name?.trim() || name.trim() === folder.name) return
     try {
       await tsunagu.renameFolder(folder.id, name.trim())
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -281,7 +281,7 @@
     try {
       await tsunagu.deleteFolder(folder.id)
       if (libraryState.tab === folder.id) libraryState.tab = 'library'
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -337,7 +337,7 @@
     const folderTabs = tabs.filter(id => id !== 'library' && id !== 'downloaded')
     try {
       await Promise.all(folderTabs.map((id, idx) => tsunagu.reorderFolder(id, idx)))
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 

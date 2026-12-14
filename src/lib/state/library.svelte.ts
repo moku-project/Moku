@@ -426,7 +426,6 @@ export async function loadLibrary(force = false) {
   return run;
 }
 
-export const loadFolders = (force = true) => loadLibrary(force);
 
 
 export function isInLibrary(m: Pick<Manga, "id" | "inLibrary">): boolean {
@@ -501,7 +500,7 @@ function throwFirst(result: BulkResult<unknown>) {
 }
 
 export function adoptLegacyKeys(pairs: ReadonlyArray<readonly [legacy: string, mediaId: string]>) {
-  const { mangaPrefs, mangaLinks } = settingsState.settings;
-  const renamed = renameLegacyKeys(mangaPrefs ?? {}, mangaLinks ?? {}, pairs);
+  const { mangaPrefs, mangaReaderSettings, mangaLinks } = settingsState.settings;
+  const renamed = renameLegacyKeys({ mangaPrefs: mangaPrefs ?? {}, mangaReaderSettings: mangaReaderSettings ?? {}, mangaLinks: mangaLinks ?? {} }, pairs);
   if (renamed) updateSettings(renamed);
 }

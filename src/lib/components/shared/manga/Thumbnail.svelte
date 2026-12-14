@@ -14,7 +14,8 @@
     alt         = "",
     class: cls  = "",
     loading     = "lazy",
-    decoding    = "async",
+    // "async" paints cached covers blank for a frame.
+    decoding    = "auto",
     priority    = 0,
     contentType = undefined,
     onerror     = undefined,

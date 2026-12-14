@@ -272,8 +272,6 @@
       "seriesTitle": "Series",
       "autoLink": "Auto-link on open",
       "autoLinkDesc": "When opening a manga, automatically link it to similarly-titled entries",
-      "disableAutoComplete": "Disable auto-complete",
-      "disableAutoCompleteDesc": "Don't move manga to the Completed folder when all chapters are read",
       "history": "Reading history",
       "historyDesc_one": "{{count}} entries · clearing keeps your reading stats",
       "historyDesc_other": "{{count}} entries · clearing keeps your reading stats"

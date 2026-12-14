@@ -5,11 +5,12 @@ export function linksOf(mediaId: string): string[] {
   return settingsState.settings.mangaLinks?.[mediaId] ?? []
 }
 
-export function linkTitles(a: string, b: string) {
-  if (a === b || (linksOf(a).includes(b) && linksOf(b).includes(a))) return
+export function linkTitles(a: string, others: string[]) {
+  const missing = others.filter(b => b !== a && !(linksOf(a).includes(b) && linksOf(b).includes(a)))
+  if (!missing.length) return
   const links = { ...settingsState.settings.mangaLinks }
-  links[a] = [...new Set([...(links[a] ?? []), b])]
-  links[b] = [...new Set([...(links[b] ?? []), a])]
+  links[a] = [...new Set([...(links[a] ?? []), ...missing])]
+  for (const b of missing) links[b] = [...new Set([...(links[b] ?? []), a])]
   updateSettings({ mangaLinks: links })
 }
 

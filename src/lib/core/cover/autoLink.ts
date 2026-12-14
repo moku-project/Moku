@@ -8,7 +8,7 @@ export function autoLinkLibrary(focal: Manga | null | undefined, allManga: Manga
 
     worker.onmessage = (e: MessageEvent<string[]>) => {
       const matches = e.data
-      for (const id of matches) linkTitles(focal.id, id)
+      linkTitles(focal.id, matches)
       worker.terminate()
       resolve(matches.length)
     }

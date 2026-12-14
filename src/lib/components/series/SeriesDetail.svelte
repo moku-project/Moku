@@ -133,7 +133,9 @@
       if (!id) throw new Error(t('series.detail.unknownError'))
       if (hasSource) adoptLegacyKeys([[`${extensionId}:${sourceEntryId}`, id]])
       mediaId = id
-      const m = await loadSeries({ id, inLibrary: isInLibrary({ id, inLibrary: false }), extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
+      // Until the library has loaded, membership is unknown, so the title isn't synced from its source.
+      const inLibrary = libraryState.items.length ? isInLibrary({ id, inLibrary: false }) : undefined
+      const m = await loadSeries({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
       if (ctrl.signal.aborted) return null
       manga = m
       seriesState.activeManga = m

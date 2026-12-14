@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { onMount, untrack } from 'svelte'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, loadFolders, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -24,9 +25,8 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
 
-  const SIDEBAR_W      = 52
-  const TITLEBAR_H     = 36
   const CTX_FOLDER_CAP = 4
+  const SEARCH_DEBOUNCE_MS = 150
 
   let tabsEl: HTMLDivElement = $state() as HTMLDivElement
   let ctx:      { x: number; y: number; manga: Manga } | null = $state(null)
@@ -41,15 +41,21 @@
   let dragTabId:      string|null  = $state(null)
   let dragOverTabId:  string|null  = $state(null)
 
-  $effect(() => {
-    libraryState.syncFromSettings(settingsState.settings)
-    loadLibrary()
+  let searchTimer: ReturnType<typeof setTimeout> | undefined
+  function onSearch(q: string) {
+    clearTimeout(searchTimer)
+    searchTimer = setTimeout(() => { libraryState.filter.query = q }, SEARCH_DEBOUNCE_MS)
+  }
+
+  $effect(() => { libraryState.syncFromSettings(settingsState.settings) })
+  onMount(() => {
     trackerState.load()
+    return () => clearTimeout(searchTimer)
   })
   $effect(() => { libraryState.tab; libraryState.exitSelect() })
   $effect(() => { libraryState.guardTab() })
   $effect(() => {
-    if (readerState.activeManga === null) loadLibrary()
+    if (readerState.activeManga === null) untrack(() => loadLibrary())
   })
 
 
@@ -62,7 +68,7 @@
   function openCtx(e: MouseEvent, m: Manga) {
     if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
     e.preventDefault()
-    ctx = { x: e.clientX - SIDEBAR_W, y: e.clientY - TITLEBAR_H, manga: m }
+    ctx = { x: e.clientX, y: e.clientY, manga: m }
   }
 
   async function doRemove(m: Manga) {
@@ -192,7 +198,7 @@
     const folder = libraryState.folders.find(f => f.id === folderId)
     try {
       const refreshed = await tsunagu.refreshFolder(folderId)
-      await loadFolders()
+      await loadLibrary(true)
       addToast({ kind: 'success', title: t('library.toast.folderRefreshed'), body: t('library.toast.folderRefreshedBody', { name: folder?.name ?? '', count: refreshed.length }) })
     } catch (e) {
       addToast({ kind: 'error', title: t('library.toast.refreshFailed'), body: String(e) })
@@ -245,7 +251,7 @@
 
   function openTabCtx(e: MouseEvent, id: string) {
     e.preventDefault()
-    tabCtx = { x: e.clientX - SIDEBAR_W, y: e.clientY - TITLEBAR_H + 8, id }
+    tabCtx = { x: e.clientX, y: e.clientY + 8, id }
   }
 
   function toggleTabHidden(id: string) {
@@ -256,7 +262,7 @@
   async function toggleFolderFlag(folder: Folder, flag: 'includeInUpdate' | 'includeInDownload') {
     try {
       await tsunagu.updateFolderFlags(folder.id, { [flag]: !folder[flag] })
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -272,7 +278,7 @@
     if (!name?.trim() || name.trim() === folder.name) return
     try {
       await tsunagu.renameFolder(folder.id, name.trim())
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -281,7 +287,7 @@
     try {
       await tsunagu.deleteFolder(folder.id)
       if (libraryState.tab === folder.id) libraryState.tab = 'library'
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -337,7 +343,7 @@
     const folderTabs = tabs.filter(id => id !== 'library' && id !== 'downloaded')
     try {
       await Promise.all(folderTabs.map((id, idx) => tsunagu.reorderFolder(id, idx)))
-      await loadFolders()
+      await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
@@ -380,7 +386,7 @@
   oncontextmenu={(e) => {
     if ((e.target as HTMLElement).closest('button')) return
     e.preventDefault()
-    emptyCtx = { x: e.clientX - SIDEBAR_W, y: e.clientY - TITLEBAR_H }
+    emptyCtx = { x: e.clientX, y: e.clientY }
   }}
 >
   {#if libraryState.error}
@@ -412,7 +418,7 @@
       {filterPanelOpen}
       bind:tabsEl
       onTabChange={(id) => libraryState.tab = id}
-      onSearchChange={(q) => libraryState.filter.query = q}
+      onSearchChange={onSearch}
       onSortChange={(mode) => libraryState.setTabSort(libraryState.tab, mode)}
       onSortDirToggle={() => libraryState.toggleTabSortDir(libraryState.tab)}
       onSortPanelToggle={() => sortPanelOpen = !sortPanelOpen}

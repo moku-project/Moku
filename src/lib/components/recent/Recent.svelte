@@ -205,10 +205,8 @@
 
   async function deleteDownloaded(item: RecentUpdate) {
     try {
-      await tsunagu.deleteDownload(item.mangaId, item.id)
+      await downloadStore.deleteChapters(item.mangaId, [item.id])
       updates = updates.map(u => u.id === item.id ? { ...u, downloaded: false } : u)
-      seriesState.markChaptersDeleted(item.mangaId, [item.id])
-      libraryState.patchDownloadCount(item.mangaId, -1)
     } catch {
       addToast({ kind: 'error', title: t('recent.toast.deleteFailed'), body: t('recent.toast.deleteDownloadFailed') })
     }

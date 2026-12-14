@@ -4,11 +4,12 @@ import type { MangaPrefs } from '#lib/types/settings.ts'
 import { DEFAULT_MANGA_PREFS }                            from '#lib/types/settings.ts'
 import { settingsState, updateSettings }              from '#lib/state/settings.svelte.ts'
 import { tsunagu }                                    from '#lib/server-adapters/tsunagu/index.ts'
-import type { LibraryEntry, Chapter as TsunaguChapter, MangaInfo, ReadingProgress } from '#lib/server-adapters/types.ts'
+import type { LibraryEntry, Chapter as TsunaguChapter, ReadingProgress } from '#lib/server-adapters/types.ts'
 import { buildChapterList, deriveChapterNumber }      from '#lib/core/chapterList.ts'
 import { clearPageCache }                             from '#lib/core/cache/pageCache.ts'
 import { cache, CACHE_KEYS }                         from '#lib/core/cache/queryCache.ts'
 import { mapEntryToManga }                          from '#lib/core/manga.ts'
+import { adoptLegacyKeys }                          from '#lib/state/library.svelte.ts'
 import { sourceErrorInfo }                            from '#lib/core/sourceErrors.ts'
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
@@ -175,11 +176,7 @@ class SeriesStore {
   ingestEntry(entry: LibraryEntry) {
     if (this.#isFresh(entry.id)) return
     this.#setChapters(entry.id, applyProgress(entry.chapters.map((c, i) => mapChapter(c, entry.id, i)), entry.readingProgress))
-  }
-
-  ingestMangaInfo(info: MangaInfo) {
-    if (this.#isFresh(info.id) || !info.chapters) return
-    this.#setChapters(info.id, info.chapters.map((c, i) => mapChapter(c, info.id, i)))
+    void this.#loadResumePoint(entry.id, entry)
   }
 
   patchChapters(mediaId: string, updater: (chapters: Chapter[]) => Chapter[]) {
@@ -267,17 +264,24 @@ export const seriesState = new SeriesStore()
 
 type SeriesRef = Pick<Manga, 'id' | 'extensionId' | 'sourceEntryId'> & { inLibrary?: boolean }
 
-// The series page and the preview load a title the same way and share one cached copy.
-export function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
+// The series page, the preview and the reader load a title the same way and share one cached copy.
+export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
   const key = CACHE_KEYS.MANGA(m.id)
   if (force) cache.clear(key)
-  return cache.get(key, async () => {
-    // A title found by browsing has no stored chapters until its source is read once.
-    if (m.inLibrary === false && m.extensionId && m.sourceEntryId) await tsunagu.mangaInfo(m.extensionId, m.sourceEntryId, true)
+  const manga = await cache.get(key, async () => {
+    // A title found by browsing has no stored chapters until its source is read once. The server's
+    // stored copy still opens when the source is down.
+    if (m.inLibrary === false && m.extensionId && m.sourceEntryId) {
+      await tsunagu.mangaInfo(m.extensionId, m.sourceEntryId, true).catch(e => console.warn('series: source sync failed', e))
+    }
     const entry = await tsunagu.libraryEntry(m.id)
     if (!entry) throw new Error(`Media ${m.id} not found`)
+    if (entry.extensionId) adoptLegacyKeys([[`${entry.extensionId}:${entry.externalId}`, entry.id]])
     if (force) seriesState.invalidateChapters(m.id)
     seriesState.ingestEntry(entry)
     return mapEntryToManga(entry)
   }, SERIES_TTL_MS)
+  // The title can come from the cache after its chapters were marked stale, as by a library update.
+  await seriesState.loadChapters(m.id)
+  return manga
 }

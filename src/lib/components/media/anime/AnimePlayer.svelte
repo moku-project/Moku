@@ -53,6 +53,8 @@
   let hls: HlsType | null = null;
   let dash: MediaPlayerClass | null = null;
   let attachedUrl: string | null = null;
+  // Bumped by every attach and teardown, so a player still loading for an earlier one is dropped.
+  let attachSeq = 0;
   let watchdog:  ReturnType<typeof setTimeout> | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let clickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -360,9 +362,11 @@
     if (!url || !videoEl || url === attachedUrl) return;
     teardown();
     attachedUrl = url;
+    const seq = ++attachSeq;
+    const wanted = () => seq === attachSeq && url === aps.videoUrl && !!videoEl;
 
     const kind = await streamKind(url, videoEl);
-    if (url !== aps.videoUrl || !videoEl) return;
+    if (!wanted() || !videoEl) return;
     if (!kind) { onError(); return; }
 
     armWatchdog();
@@ -371,11 +375,11 @@
     if (kind === "native") {
       videoEl.src = withServerAuth(url);
     } else if (kind === "hls") {
-      const created = await createHls(videoEl, url, () => url === aps.videoUrl, onError);
+      const created = await createHls(videoEl, url, wanted, onError);
       if (created === null) return failUnsupported("HLS");
       if (created) hls = created;
     } else {
-      const created = await createDash(videoEl, url, () => url === aps.videoUrl, { error: onError, textTracks: subs.syncDash });
+      const created = await createDash(videoEl, url, wanted, { error: onError, textTracks: subs.syncDash });
       if (created === null) return failUnsupported("DASH");
       if (created) dash = created;
     }
@@ -396,6 +400,7 @@
   }
 
   function teardown() {
+    attachSeq++;
     clearWatchdog();
     subs.reset();
     if (hls) { hls.destroy(); hls = null; }

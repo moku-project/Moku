@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -331,7 +332,7 @@
           <div class="srchCoverWrap">
             <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={m._priority} id={m.id} contentType={m.contentType} />
             <div class="srchGradient"></div>
-            {#if m.inLibrary}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
+            {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
             <div class="srchFooter">
               <p class="srchTitle">{m.title}</p>
               {#if m.sourceName || m.source?.displayName}<p class="srchSource">{m.sourceName ?? m.source?.displayName}</p>{/if}
@@ -377,7 +378,7 @@
           <div class="srchCoverWrap">
             <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={m._priority} id={m.id} contentType={m.contentType} />
             <div class="srchGradient"></div>
-            {#if m.inLibrary}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
+            {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
             <div class="srchFooter">
               <p class="srchTitle">{m.title}</p>
               {#if (m as any)._sourceName}<p class="srchSource">{(m as any)._sourceName}</p>{/if}

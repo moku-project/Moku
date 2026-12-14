@@ -88,7 +88,7 @@ export class VideoUpscaler {
       alpha: false,
       antialias: false,
       premultipliedAlpha: false,
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
       powerPreference: "high-performance",
     });
     this.supported = !!gl && !!this.sctx;

@@ -154,12 +154,42 @@ class SeriesStore {
   #abortCtrls  = new Map<string, AbortController>()
   #loading     = $state<Set<string>>(new Set())
   #errors      = $state<Map<string, string>>(new Map())
+  #alias       = $state<Record<string, string>>({})
+
+  keyFor(key: string): string { return this.#alias[key] ?? key }
+
+  link(key: string, mediaId: string | null | undefined) {
+    if (!mediaId || key === mediaId || this.#alias[key] === mediaId) return
+    this.#alias = { ...this.#alias, [key]: mediaId }
+    const raw = this.#rawChapters.get(key)
+    if (raw) {
+      const next = new Map(this.#rawChapters)
+      next.delete(key)
+      if (!next.has(mediaId)) {
+        next.set(mediaId, raw)
+        this.#fetchedAt.set(mediaId, this.#fetchedAt.get(key) ?? 0)
+      }
+      this.#rawChapters = next
+    }
+    this.#fetchedAt.delete(key)
+  }
+
+  prefsOf(key: string): Partial<MangaPrefs> {
+    const all = settingsState.settings.mangaPrefs ?? {}
+    const canon = this.keyFor(key)
+    return { ...(all[key] ?? {}), ...(all[canon] ?? {}) }
+  }
+
+  linksOf(key: string): string[] {
+    const all = settingsState.settings.mangaLinks ?? {}
+    return [...new Set([...(all[key] ?? []), ...(all[this.keyFor(key)] ?? [])])]
+  }
 
   readonly activeChapterList = $derived.by(() => {
     const id = this.activeManga?.id
     if (id == null) return []
-    const raw     = this.#rawChapters.get(id) ?? []
-    const prefs   = settingsState.settings.mangaPrefs?.[seriesKey(this.activeManga)] ?? {}
+    const raw     = this.#rawChapters.get(this.keyFor(id)) ?? []
+    const prefs   = this.prefsOf(seriesKey(this.activeManga))
     const globals = settingsState.settings
     return buildChapterList(raw, {
       sortMode:           globals.chapterSortMode,
@@ -174,8 +204,8 @@ class SeriesStore {
   readonly readerChapterList = $derived.by(() => {
     const id = this.activeManga?.id
     if (id == null) return []
-    const raw   = this.#rawChapters.get(id) ?? []
-    const prefs = settingsState.settings.mangaPrefs?.[seriesKey(this.activeManga)] ?? {}
+    const raw   = this.#rawChapters.get(this.keyFor(id)) ?? []
+    const prefs = this.prefsOf(seriesKey(this.activeManga))
     return buildChapterList(raw, {
       sortMode:           'source',
       sortDir:            'asc',
@@ -186,15 +216,17 @@ class SeriesStore {
     })
   })
 
-  chaptersFor(mangaId: string): Chapter[] { return this.#rawChapters.get(mangaId) ?? [] }
-  isLoadingChapters(mangaId: string)      { return this.#loading.has(mangaId) }
-  chapterError(mangaId: string)           { return this.#errors.get(mangaId) ?? null }
+  chaptersFor(mangaId: string): Chapter[] { return this.#rawChapters.get(this.keyFor(mangaId)) ?? [] }
+  isLoadingChapters(mangaId: string)      { return this.#loading.has(this.keyFor(mangaId)) }
+  chapterError(mangaId: string)           { return this.#errors.get(this.keyFor(mangaId)) ?? null }
 
   async loadChapters(
-    key: string,
+    rawKey: string,
     opts: { force?: boolean; mediaId?: string | null } = {}
   ): Promise<void> {
     const { force = false, mediaId } = opts
+    this.link(rawKey, mediaId)
+    const key = this.keyFor(rawKey)
     const now    = Date.now()
     const stalest = this.#fetchedAt.get(key) ?? 0
     const fresh  = !force && this.#rawChapters.has(key) && now - stalest < CHAPTER_TTL_MS
@@ -250,7 +282,7 @@ class SeriesStore {
     if (page <= 0 || (current && current.savedAt >= savedAt)) return
     this.bookmarks = [
       { mangaId: key, mangaTitle: entry.title, thumbnailUrl: entry.thumbnailUrl ?? '', chapterId: chapter.id, chapterName: chapter.name, pageNumber: page, savedAt },
-      ...this.bookmarks.filter(b => b.mangaId !== key && b.mangaId !== mediaId),
+      ...this.bookmarks.filter(b => this.keyFor(b.mangaId) !== key),
     ]
   }
 
@@ -258,6 +290,7 @@ class SeriesStore {
     for (const c of this.#abortCtrls.values()) c.abort()
     this.#abortCtrls.clear()
     this.#rawChapters = new Map()
+    this.#alias = {}
     this.#fetchedAt.clear()
     this.bookmarks = []
     this.acknowledgedUpdates = new Set()
@@ -267,17 +300,25 @@ class SeriesStore {
   }
 
   invalidateChapters(mangaId: string) {
-    this.#fetchedAt.delete(mangaId)
+    this.#fetchedAt.delete(this.keyFor(mangaId))
   }
 
-  ingestEntry(mangaId: string, entry: LibraryEntry) {
+  invalidateAllChapters() {
+    this.#fetchedAt.clear()
+  }
+
+  ingestEntry(rawKey: string, entry: LibraryEntry) {
+    this.link(rawKey, entry.id)
+    const mangaId = this.keyFor(rawKey)
     if (this.#rawChapters.has(mangaId) && (Date.now() - (this.#fetchedAt.get(mangaId) ?? 0)) < CHAPTER_TTL_MS) return
     const nodes = applyProgress(entry.chapters.map((c, i) => mapChapter(c, mangaId, i)), entry.readingProgress)
     this.#rawChapters = new Map(this.#rawChapters).set(mangaId, nodes)
     this.#fetchedAt.set(mangaId, Date.now())
   }
 
-  ingestMangaInfo(key: string, info: MangaInfo) {
+  ingestMangaInfo(rawKey: string, info: MangaInfo) {
+    this.link(rawKey, info.id)
+    const key = this.keyFor(rawKey)
     if (this.#rawChapters.has(key) && (Date.now() - (this.#fetchedAt.get(key) ?? 0)) < CHAPTER_TTL_MS) return
     if (!info.chapters) return
     const nodes = info.chapters.map((c, i) => mapChapter(c, key, i))
@@ -285,7 +326,8 @@ class SeriesStore {
     this.#fetchedAt.set(key, Date.now())
   }
 
-  patchChapters(mangaId: string, updater: (chapters: Chapter[]) => Chapter[]) {
+  patchChapters(rawKey: string, updater: (chapters: Chapter[]) => Chapter[]) {
+    const mangaId = this.keyFor(rawKey)
     const current = this.#rawChapters.get(mangaId)
     if (!current) return
     this.#rawChapters = new Map(this.#rawChapters).set(mangaId, updater(current))
@@ -314,7 +356,7 @@ class SeriesStore {
     ids.forEach(clearPageCache)
     this.patchChapters(mangaId, list =>
       list.map(c => ids.has(c.id) ? { ...c, downloaded: false, pageCount: 0, pages: [] } : c))
-    this.#fetchedAt.delete(mangaId)
+    this.#fetchedAt.delete(this.keyFor(mangaId))
   }
 
   setActiveManga(manga: Manga | null)  { this.activeManga  = manga }
@@ -342,39 +384,41 @@ class SeriesStore {
   }
 
   getPref<K extends keyof MangaPrefs>(mangaId: string, key: K): MangaPrefs[K] {
-    const prefs = settingsState.settings.mangaPrefs?.[mangaId] ?? {}
-    return (prefs[key] ?? DEFAULT_MANGA_PREFS[key]) as MangaPrefs[K]
+    return (this.prefsOf(mangaId)[key] ?? DEFAULT_MANGA_PREFS[key]) as MangaPrefs[K]
   }
 
   setPref<K extends keyof MangaPrefs>(mangaId: string, key: K, value: MangaPrefs[K]) {
-    updateSettings({
-      mangaPrefs: {
-        ...settingsState.settings.mangaPrefs,
-        [mangaId]: { ...(settingsState.settings.mangaPrefs?.[mangaId] ?? {}), [key]: value },
-      },
-    })
+    const canon = this.keyFor(mangaId)
+    const next = { ...settingsState.settings.mangaPrefs, [canon]: { ...this.prefsOf(mangaId), [key]: value } }
+    if (canon !== mangaId) delete next[mangaId]
+    updateSettings({ mangaPrefs: next })
+  }
+
+  #canonIds(ids: string[]): Set<string> {
+    return new Set(ids.flatMap(id => [id, this.keyFor(id)]))
   }
 
   setBookmark(entry: Omit<BookmarkEntry, 'savedAt'>, aliases: string[] = []) {
-    const ids = new Set([entry.mangaId, ...aliases])
+    const ids = this.#canonIds([entry.mangaId, ...aliases])
     this.bookmarks = [
-      { ...entry, savedAt: Date.now() },
-      ...this.bookmarks.filter(b => !ids.has(b.mangaId)),
+      { ...entry, mangaId: this.keyFor(entry.mangaId), savedAt: Date.now() },
+      ...this.bookmarks.filter(b => !ids.has(this.keyFor(b.mangaId))),
     ].slice(0, 200)
   }
 
   findBookmark(ids: string[], chapterId?: string): BookmarkEntry | undefined {
+    const wanted = this.#canonIds(ids)
     let best: BookmarkEntry | undefined
     for (const b of this.bookmarks) {
-      if (!ids.includes(b.mangaId) || (chapterId && b.chapterId !== chapterId)) continue
+      if (!wanted.has(this.keyFor(b.mangaId)) || (chapterId && b.chapterId !== chapterId)) continue
       if (!best || b.savedAt > best.savedAt) best = b
     }
     return best
   }
 
   removeBookmark(mangaId: string | string[]) {
-    const ids = new Set(Array.isArray(mangaId) ? mangaId : [mangaId])
-    this.bookmarks = this.bookmarks.filter(b => !ids.has(b.mangaId))
+    const ids = this.#canonIds(Array.isArray(mangaId) ? mangaId : [mangaId])
+    this.bookmarks = this.bookmarks.filter(b => !ids.has(this.keyFor(b.mangaId)))
   }
   clearBookmarks()                { this.bookmarks = [] }
 

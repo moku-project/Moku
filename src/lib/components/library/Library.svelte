@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, loadFolders } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, loadFolders, setInLibrary } from '#lib/state/library.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import type { LibrarySortOption, LibraryContentFilter, LibraryStatusFilter } from '#lib/state/library.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -8,6 +8,7 @@
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { goto }               from '$app/navigation'
   import { seriesHref, seriesState } from '#lib/state/series.svelte.ts'
+  import { cache, CACHE_KEYS } from '#lib/core/cache/queryCache.ts'
   import LibraryToolbar  from '#lib/components/library/LibraryToolbar.svelte'
   import LibraryGrid     from '#lib/components/library/LibraryGrid.svelte'
   import ContextMenu, { type MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
@@ -75,8 +76,7 @@
         : t('library.confirm.removeInFolders', { title: m.title, count: inFolders.length })
     )) return
     try {
-      await tsunagu.removeFromLibrary(m.id)
-      await loadLibrary(true)
+      await setInLibrary(m.id, false)
       addToast({ kind: 'success', title: t('library.toast.removedFromLibrary'), body: m.title })
     } catch (e) {
       addToast({ kind: 'error', title: t('library.toast.removeFailed'), body: String(e) })
@@ -191,6 +191,8 @@
         await new Promise(r => setTimeout(r, 1500))
         status = await tsunagu.libraryUpdateStatus()
       }
+      cache.clear(CACHE_KEYS.RECENT_UPDATES)
+      seriesState.invalidateAllChapters()
       await loadLibrary(true)
       const n = status.newChapterCount
       addToast({
@@ -237,9 +239,7 @@
       { label: m.inLibrary ? t('library.menu.removeFromLibrary') : t('library.menu.addToLibrary'), icon: Books,
         onClick: () => m.inLibrary
           ? doRemove(m)
-          : (() => {
-              console.warn('Add to library: extensionId/sourceEntryId not yet threaded onto Manga')
-            })() },
+          : setInLibrary(m.id, true).catch(e => addToast({ kind: 'error', title: t('series.detail.addFailed'), body: String(e) })) },
       { label: libraryState.refreshingMangaId === m.id ? t('library.menu.refreshing') : t('library.menu.refreshManga'), icon: ArrowsClockwise,
         disabled: libraryState.refreshingMangaId !== null, onClick: () => refreshSingleManga(m) },
       { label: t('library.menu.openInFileManager'), icon: ArrowSquareOut,

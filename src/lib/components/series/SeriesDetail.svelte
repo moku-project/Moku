@@ -18,7 +18,7 @@
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, openReaderForChapter, acknowledgeUpdate, setBookmark, seriesHref } from '#lib/state/series.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary } from '#lib/state/library.svelte.ts'
   import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
   import { DEFAULT_MANGA_PREFS }       from '#lib/state/series.svelte.ts'
   import type { MangaPrefs }           from '#lib/types/settings.ts'
@@ -37,6 +37,7 @@
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
   import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
+  import { pickResume }        from '#lib/components/series/lib/chapterList.ts'
 
   interface Props { extensionId: string; sourceEntryId: string; mid?: string }
   let { extensionId, sourceEntryId, mid }: Props = $props()
@@ -121,20 +122,7 @@
   const progressPct     = $derived(totalCount > 0 ? (readCount / totalCount) * 100 : 0)
   const downloadedCount = $derived(chapters.filter(c => c.downloaded).length)
 
-  const continueChapter = $derived((() => {
-    const asc = seriesState.readerChapterList
-    if (!asc.length) return null
-    const anyRead  = asc.some(c => c.read)
-    const bookmark = seriesState.findBookmark([mangaId, realMediaId].filter(Boolean))
-    const bookmarkedCh = bookmark ? asc.find(c => c.id === bookmark.chapterId) : null
-    if (bookmarkedCh && !bookmarkedCh.read)
-      return { chapter: bookmarkedCh, type: (anyRead ? 'continue' : 'start') as 'continue' | 'start', resumePage: bookmark!.pageNumber }
-    const inProgress  = asc.find(c => !c.read && (c.lastPageRead ?? 0) > 0)
-    const firstUnread = asc.find(c => !c.read)
-    const target      = inProgress ?? firstUnread
-    if (target) return { chapter: target, type: (anyRead ? 'continue' : 'start') as 'continue' | 'start', resumePage: null }
-    return { chapter: asc[0], type: 'reread' as const, resumePage: null }
-  })())
+  const continueChapter = $derived(pickResume(seriesState.readerChapterList, seriesState.findBookmark([mangaId, realMediaId].filter(Boolean))))
 
   const hasAnyAutomation = $derived(
     (!!realMediaId && hasOverrides(realMediaId)) ||
@@ -143,7 +131,7 @@
 
   $effect(() => { if (realMediaId) untrack(() => loadMediaAutomation(realMediaId)) })
 
-  const linkedIds = $derived(seriesState.settings.mangaLinks?.[mangaId] ?? [])
+  const linkedIds = $derived(seriesState.linksOf(mangaId))
 
   function clearSelection() { selectedIds = new Set() }
 
@@ -329,6 +317,19 @@
 
   $effect(() => () => { mangaAbort?.abort() })
 
+  $effect(() => {
+    if (!manga || !realMediaId) return
+    const next = libraryState.membership[realMediaId]
+    if (next === undefined || next === manga.inLibrary) return
+    untrack(() => {
+      if (!manga) return
+      manga.inLibrary = next
+      manga.libraryEntryId = next ? realMediaId : null
+      if (next) loadFolders(realMediaId)
+      else mangaFolders = []
+    })
+  })
+
   async function toggleLibrary() {
     if (!manga || !realMediaId || togglingLibrary) return
     const next = !manga.inLibrary
@@ -339,19 +340,9 @@
     )) return
     togglingLibrary = true
     try {
-      await tsunagu.setInLibrary(realMediaId, next)
-      manga.inLibrary = next
-      if (next) {
-        manga.libraryEntryId = realMediaId
-        loadFolders(realMediaId)
-      } else {
-        manga.libraryEntryId = null
-        mangaFolders = []
-      }
+      await setInLibrary(realMediaId, next)
       mangaCache.delete(mangaId)
       cache.clear(CACHE_KEYS.MANGA(mangaId))
-      cache.clear(CACHE_KEYS.MANGA(realMediaId))
-      await loadLibrary(true)
       addToast({ kind: 'success', title: next ? t('series.detail.addedToLibrary') : t('series.detail.removedFromLibrary') })
     } catch (e) {
       addToast({ kind: 'error', title: next ? t('series.detail.addFailed') : t('series.detail.removeFailed'), body: String(e) })
@@ -410,6 +401,9 @@
     }
     const key = mangaId
     const idSet = new Set(ids)
+    const flipped = seriesState.chaptersFor(key).filter(c => idSet.has(c.id) && !!c.read !== isRead).length
+    if (flipped) libraryState.patchUnreadCount(mediaId, isRead ? -flipped : flipped)
+    cache.clear(CACHE_KEYS.RECENT_UPDATES)
     seriesState.patchChapters(key, chaps => chaps.map(c => idSet.has(c.id) ? { ...c, read: isRead } : c))
     checkAndMarkCompleted(key, seriesState.chaptersFor(key))
     if (!isRead) return
@@ -690,7 +684,7 @@
     mediaId={realMediaId}
     {manga}
     links={trackLinks}
-    onChanged={() => { if (realMediaId) loadFolders(realMediaId) }}
+    onChanged={() => { if (realMediaId) loadFolders(realMediaId); loadLibrary(true) }}
     onClose={() => trackerOpen = false}
   />
 {/if}
@@ -701,7 +695,7 @@
     {manga}
     mediaId={realMediaId}
     metadata={(manga.metadata ?? null) as import("#lib/server-adapters/types.ts").MediaMetadata | null}
-    onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId) }}
+    onChanged={(m) => { if (manga) manga.metadata = m; mangaCache.delete(mangaId); cache.clear(CACHE_KEYS.MANGA(mangaId)); loadLibrary(true) }}
     onClose={() => metadataOpen = false}
   />
 {/if}
@@ -728,7 +722,7 @@
     {manga}
     currentChapters={seriesState.chaptersFor(manga.id)}
     onClose={() => migrateOpen = false}
-    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replace: true, refreshAll: true }) }}
+    onMigrated={(newManga) => { migrateOpen = false; goto(seriesHref(newManga), { replaceState: true, invalidateAll: true }) }}
   />
 {/if}
 

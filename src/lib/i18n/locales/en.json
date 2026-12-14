@@ -2318,6 +2318,7 @@
     "statusPausing": "Pausing…",
     "statusStarting": "Starting…",
     "statusDownloading": "Downloading",
+    "statusIdle": "Idle",
     "statusPaused": "Paused",
     "moveToTop": "Move to top",
     "moveUp": "Move up",

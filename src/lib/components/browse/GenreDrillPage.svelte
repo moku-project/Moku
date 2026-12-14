@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isInLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
   import { untrack }             from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
@@ -156,12 +157,10 @@
   function buildCtxItems(m: Manga): MenuEntry[] {
     return [
       {
-        label: m.inLibrary ? t("browse.common.inLibrary") : t("browse.common.addToLibrary"),
+        label: isInLibrary(m) ? t("browse.common.inLibrary") : t("browse.common.addToLibrary"),
         icon: BookmarkSimpleIcon,
-        disabled: m.inLibrary,
-        onClick: () => tsunagu.addToLibrary(m.id)
-          .then(() => { sourceManga = sourceManga.map((x) => x.id === m.id ? { ...x, inLibrary: true } : x); })
-          .catch(console.error),
+        disabled: isInLibrary(m),
+        onClick: () => setInLibrary(m.id, true).catch(console.error),
       },
     ];
   }
@@ -200,7 +199,7 @@
         <button class="card" onclick={() => setPreviewManga(m)} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }}>
           <div class="cover-wrap">
             <Thumbnail src={resolvedCover(m.prefsKey ?? m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
-            {#if m.inLibrary}<span class="in-library-badge">{t("browse.common.saved")}</span>{/if}
+            {#if isInLibrary(m)}<span class="in-library-badge">{t("browse.common.saved")}</span>{/if}
           </div>
           <p class="card-title">{m.title}</p>
         </button>

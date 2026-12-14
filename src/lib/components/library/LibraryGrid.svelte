@@ -80,10 +80,11 @@
   })
 
   function onDocDown(e: MouseEvent) {
-    if (movePanelOpen && !(e.target as HTMLElement).closest('.move-wrap')) movePanelOpen = false
+    if (!(e.target as HTMLElement).closest('.move-wrap')) movePanelOpen = false
   }
 
   $effect(() => {
+    if (!movePanelOpen) return
     document.addEventListener('mousedown', onDocDown, true)
     return () => document.removeEventListener('mousedown', onDocDown, true)
   })

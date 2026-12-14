@@ -45,6 +45,7 @@ class DownloadStore {
   private autoRetryHnd: AutoRetryHandle | null = null;
 
   get isRunning()        { return isRunning(this.downloaderStatusVal); }
+  get isBusy()           { const s = this.downloaderStatusVal; return this.isRunning && !!s && (s.downloadingCount > 0 || s.queuedCount > 0); }
   get erroredIds()       { return new Set(getErrored(this.queue).map(i => i.chapterId)); }
   get hasErrored()       { return this.erroredIds.size > 0; }
   get toastsEnabled()    { return settingsState.settings.downloadToastsEnabled ?? true; }

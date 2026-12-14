@@ -9,6 +9,7 @@
   import ExtensionIcon    from "#lib/components/extensions/ExtensionIcon.svelte";
   import CoverPickerPanel from "#lib/components/series/panels/CoverPickerPanel.svelte";
   import SeriesLinkPanel  from "#lib/components/shared/manga/SeriesLinkPanel.svelte";
+  import { pickResume, chaptersAscending } from "#lib/components/series/lib/chapterList.ts";
   import { tsunagu }      from "#lib/server-adapters/tsunagu/index.ts";
   import { goto }         from "$app/navigation";
   import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
@@ -16,7 +17,7 @@
   import { renderMarkdown, externalLinks } from "#lib/core/markdown.ts";
   import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
-  import { loadLibrary }       from "#lib/state/library.svelte.ts";
+  import { loadLibrary, setInLibrary, isInLibrary, mediaKey } from "#lib/state/library.svelte.ts";
   import { addToast }          from "#lib/state/notifications.svelte.ts";
   import { resolveMangaDetail } from "#lib/components/browse/lib/searchFilter.ts";
   import {
@@ -59,12 +60,12 @@
 
   const linkedIds = $derived(
     seriesState.previewManga
-      ? (settingsState.settings.mangaLinks?.[seriesState.previewManga.id] ?? [])
+      ? seriesState.linksOf(seriesState.previewManga.id)
       : [],
   );
 
   const hasCoverOverride = $derived(
-    !!settingsState.settings.mangaPrefs?.[seriesState.previewManga?.id ?? ""]?.coverUrl,
+    !!(seriesState.previewManga && seriesState.prefsOf(seriesState.previewManga.id).coverUrl),
   );
 
   const displayManga    = $derived(manga ?? seriesState.previewManga);
@@ -76,7 +77,7 @@
   const unreadCount     = $derived(totalCount - readCount);
   const downloadedCount = $derived(chapters.filter((c) => c.downloaded).length);
   const bookmarkCount   = $derived(chapters.filter((c) => c.bookmarked).length);
-  const inLibrary       = $derived((manga as Manga | null)?.inLibrary ?? seriesState.previewManga?.inLibrary ?? false);
+  const inLibrary       = $derived(displayManga ? isInLibrary(displayManga) : false);
   const scanlators      = $derived(
     [...new Set(chapters.map((c) => c.scanlator).filter((s): s is string => !!s?.trim()))],
   );
@@ -95,30 +96,8 @@
   const assignedFolders = $derived(mangaFolders);
 
   const continueChapter = $derived.by(() => {
-    if (!chapters.length) return null;
-    const asc = [...chapters].sort(
-      (a, b) => (a.sourceOrder - b.sourceOrder) || (a.chapterNumber - b.chapterNumber),
-    );
-    const anyRead  = asc.some((c) => c.read);
-    const bookmark = displayManga
-      ? seriesState.findBookmark(seriesAliases(displayManga))
-      : null;
-
-    if (bookmark) {
-      const ch = asc.find((c) => c.id === bookmark.chapterId);
-      if (ch) {
-        const isLastChapter = asc[asc.length - 1]?.id === ch.id;
-        const allRead       = asc.every((c) => c.read);
-        if (!(isLastChapter && allRead))
-          return { ch, type: "continue" as const, resumePage: bookmark.pageNumber };
-      }
-    }
-
-    const inProgress  = asc.find((c) => !c.read && (c.lastPageRead ?? 0) > 0);
-    if (inProgress)   return { ch: inProgress, type: "continue" as const, resumePage: inProgress.lastPageRead! };
-    const firstUnread = asc.find((c) => !c.read);
-    if (firstUnread)  return { ch: firstUnread, type: (anyRead ? "continue" as const : "start" as const), resumePage: null };
-    return { ch: asc[0], type: "reread" as const, resumePage: null };
+    const r = pickResume(chaptersAscending(chapters), displayManga ? seriesState.findBookmark(seriesAliases(displayManga)) : null);
+    return r && { ch: r.chapter, type: r.type, resumePage: r.resumePage };
   });
 
   const isAnime  = $derived(displayManga?.contentType === "ANIME");
@@ -243,7 +222,7 @@
     const key = CACHE_KEYS.MANGA(id);
     try {
       let fullManga: Manga;
-      if (cache.has(key)) {
+      if (!cache.isStale(key)) {
         fullManga = await (cache.get(key, () => Promise.resolve(seriesState.previewManga as Manga)) as Promise<Manga>);
       } else {
         const resolved = await resolveMangaDetail(seriesState.previewManga as Manga, tsunagu);
@@ -255,7 +234,7 @@
         if (resolved.info) {
           seriesState.ingestMangaInfo(id, resolved.info);
         }
-        if (!cache.has(key)) cache.get(key, () => Promise.resolve(fullManga));
+        cache.set(key, fullManga);
       }
       if (ctrl.signal.aborted) return;
       manga = { ...fullManga, contentType: fullManga.contentType ?? seriesState.previewManga?.contentType };
@@ -270,26 +249,21 @@
   }
 
   async function toggleLibrary() {
-    if (!manga) return;
+    if (!manga || togglingLib) return;
+    const next = !inLibrary;
+    if (!next && mangaFolders.length && !confirm(
+      mangaFolders.length === 1
+        ? t("series.detail.confirmRemoveInFolder", { folder: mangaFolders[0].name })
+        : t("series.detail.confirmRemoveInFolders", { count: mangaFolders.length })
+    )) return;
     togglingLib = true;
     try {
-      if (inLibrary) {
-        await tsunagu.removeFromLibrary(manga.id);
-        cache.clear(CACHE_KEYS.MANGA(manga.id));
-        cache.clear(CACHE_KEYS.LIBRARY);
-        void loadLibrary(true);
-        addToast({ kind: "success", title: t("series.detail.removedFromLibrary") });
-        close();
-      } else {
-        const entry = await tsunagu.addToLibrary(manga.id);
-        cache.clear(CACHE_KEYS.MANGA(manga.id));
-        cache.clear(CACHE_KEYS.MANGA(entry.id));
-        cache.clear(CACHE_KEYS.LIBRARY);
-        manga = { ...manga, id: entry.id, inLibrary: true, libraryEntryId: entry.id };
-        setPreviewManga(manga);
-        void loadLibrary(true);
-        addToast({ kind: "success", title: t("series.detail.addedToLibrary") });
-      }
+      const mediaId = mediaKey(manga);
+      await setInLibrary(mediaId, next);
+      cache.clear(CACHE_KEYS.MANGA(manga.id));
+      manga = { ...manga, inLibrary: next, libraryEntryId: next ? mediaId : null };
+      if (!next) mangaFolders = [];
+      addToast({ kind: "success", title: next ? t("series.detail.addedToLibrary") : t("series.detail.removedFromLibrary") });
     } catch (e) {
       console.error(e);
       addToast({ kind: "error", title: t("shared.preview.failed"), body: (e as Error)?.message });
@@ -300,13 +274,13 @@
 
   async function downloadAll() {
     const ids = chapters.filter((c) => !c.downloaded && !c.read).map((c) => c.id);
-    if (!ids.length || mangaId == null) return;
+    if (!ids.length || !displayManga) return;
     queueingAll = true;
     try {
-      await tsunagu.enqueueDownloads(mangaId, ids);
+      await tsunagu.enqueueDownloads(mediaKey(displayManga), ids);
       addToast({ kind: "download", title: t("shared.preview.downloading"), body: t(isAnime ? "shared.preview.episodesQueued" : "shared.preview.chaptersQueued", { count: ids.length }) });
     } catch (e) {
-      console.error(e);
+      addToast({ kind: "error", title: t("shared.preview.failed"), body: (e as Error)?.message });
     } finally {
       queueingAll = false;
     }
@@ -736,6 +710,8 @@
   <CoverPickerPanel
     manga={displayManga ?? seriesState.previewManga}
     allManga={allMangaForLink}
+    mediaId={displayManga?.mediaId ?? displayManga?.libraryEntryId ?? undefined}
+    onApplied={() => { if (displayManga) cache.clear(CACHE_KEYS.MANGA(mediaKey(displayManga))); void loadLibrary(true); }}
     onClose={() => { coverPickerOpen = false; }}
   />
 {/if}

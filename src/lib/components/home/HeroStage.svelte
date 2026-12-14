@@ -8,6 +8,7 @@
   import type { Manga } from '#lib/types/index.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { ReadSession } from '#lib/types/history.ts'
+  import type { ResumeTarget } from '#lib/components/series/lib/chapterList.ts'
 
   interface HeroSlot {
     kind: 'continue' | 'pinned' | 'empty'
@@ -23,6 +24,7 @@
     heroTitle,
     heroManga,
     heroEntry,
+    heroResume,
     heroMangaId,
     heroChapters,
     heroUnread,
@@ -44,6 +46,7 @@
     heroTitle:           string
     heroManga:           Manga | null | undefined
     heroEntry:           ReadSession | null
+    heroResume:          ResumeTarget | null
     heroMangaId:         string | null
     heroChapters:        Chapter[]
     heroUnread:          number
@@ -221,7 +224,7 @@
       <p class="hero-chapters-empty">{t('home.hero.noChaptersAvailable')}</p>
     {:else}
       {#each heroChapters as ch (ch.id)}
-        {@const isCurrent = heroEntry?.endChapterId === ch.id}
+        {@const isCurrent = heroResume?.chapter.id === ch.id}
         <button
           class="chapter-row"
           class:chapter-row-current={isCurrent}
@@ -231,8 +234,8 @@
           <span class="ch-num">{ch.chapterNumber < 0 ? '–' : t('home.hero.chapterNumber', { number: ch.chapterNumber % 1 === 0 ? Math.floor(ch.chapterNumber) : ch.chapterNumber })}</span>
           <div class="ch-info">
             <span class="ch-name">{ch.name}</span>
-            {#if isCurrent && heroEntry && heroEntry.endPage > 1}
-              <span class="ch-meta">{t('home.hero.pageInProgress', { page: heroEntry.endPage })}</span>
+            {#if isCurrent && (heroResume?.resumePage ?? 0) > 1}
+              <span class="ch-meta">{t('home.hero.pageInProgress', { page: heroResume!.resumePage! })}</span>
             {:else if ch.read}
               <span class="ch-meta ch-read">{t('home.hero.read')}</span>
             {:else if fmtChapterDate(ch.uploadDate)}

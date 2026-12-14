@@ -34,10 +34,16 @@
     let unlistenClose:  (() => void) | undefined
     let unlistenTrayQuit: (() => void) | undefined
 
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null
+
     win.isFullscreen().then(v => { isFullscreen = v })
 
     win.onResized(async () => {
-      isFullscreen = await win.isFullscreen()
+      if (resizeTimer) clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(async () => {
+        resizeTimer = null
+        isFullscreen = await win.isFullscreen()
+      }, 100)
     }).then(u => { unlistenResize = u })
 
     win.listen('tauri://close-requested', handleCloseRequested)
@@ -48,6 +54,7 @@
       unlistenResize?.()
       unlistenClose?.()
       unlistenTrayQuit?.()
+      if (resizeTimer) clearTimeout(resizeTimer)
       if (hideTimer) clearTimeout(hideTimer)
       chromeState.titlebarRevealed = false
       document.documentElement.style.setProperty('--titlebar-slide', '0px')

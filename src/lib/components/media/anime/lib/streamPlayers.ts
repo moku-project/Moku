@@ -5,8 +5,7 @@ import { authHeaders } from "#lib/state/auth.svelte.ts";
 
 export type StreamKind = "native" | "hls" | "dash";
 
-// Reads the stream's type from its first bytes' headers; a stalled server fails after 10 s instead
-// of leaving the player spinning. Null when the server didn't answer.
+// Reads the stream type from the response headers, giving up after 10 s; null when the server didn't answer.
 export async function streamKind(url: string, video: HTMLVideoElement): Promise<StreamKind | null> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10_000);

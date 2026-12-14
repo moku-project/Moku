@@ -6,8 +6,7 @@ const ALLOWED_TAGS = [
   "ul", "ol", "li", "div", "span",
 ];
 
-// Chapter HTML comes from plugins: keep the text formatting, drop everything else, and drop the
-// text inside scripts and styles rather than showing it.
+// Plugin HTML: keeps text formatting and drops everything else, including the text of scripts and styles.
 export function sanitizeNovelHtml(html: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR: [] });
 }

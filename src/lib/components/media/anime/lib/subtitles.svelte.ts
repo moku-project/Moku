@@ -33,8 +33,7 @@ interface Player {
   chapterId: () => string | undefined;
 }
 
-// The episode's subtitles: sidecar VTT files, ASS files drawn by JASSUB (with a VTT copy until it
-// loads), and tracks inside the stream itself. The player shows `text` for the VTT kinds.
+// An episode's subtitles: sidecar VTT, ASS drawn by JASSUB, and in-stream tracks; `text` is shown for the VTT kinds.
 export class Subtitles {
   assSubs        = $state<AssSub[]>([]);
   classified     = $state(false);

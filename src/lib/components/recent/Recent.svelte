@@ -104,9 +104,10 @@
   }
 
   const ctFilter = $derived(settingsState.settings.contentTypeFilter)
+  const contentTypeOf = $derived(new Map(libraryState.items.map(m => [m.id, m.contentType])))
   function matchesContentType(mangaId: string): boolean {
     if (!ctFilter || ctFilter === 'all') return true
-    return libraryState.items.find(m => m.id === mangaId)?.contentType === ctFilter
+    return contentTypeOf.get(mangaId) === ctFilter
   }
 
   const visibleUpdates  = $derived(updates.filter(u => matchesContentType(u.mangaId)))

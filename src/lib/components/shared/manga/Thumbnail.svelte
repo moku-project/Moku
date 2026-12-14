@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
   import { baseUrl }       from "#lib/server-adapters/tsunagu/gql.ts";
-  import { getBlobUrl }    from "#lib/core/cache/imageCache.ts";
   import { appState } from "#lib/state/app.svelte.ts";
   import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
 
@@ -16,6 +15,7 @@
     loading     = "lazy",
     // "async" paints cached covers blank for a frame.
     decoding    = "auto",
+    // Above zero: one of the first covers on screen, fetched ahead of the rest.
     priority    = 0,
     contentType = undefined,
     onerror     = undefined,
@@ -69,27 +69,8 @@
     return withBust(base);
   }
 
-  const isAuth = false;
-
-  let blobUrl = $state("");
-  let reqId   = 0;
-
-  $effect(() => {
-    const _src      = src;
-    const _priority = priority;
-    const _isAuth   = isAuth;
-
-    if (!_isAuth || !_src) { blobUrl = ""; return; }
-
-    const myId    = ++reqId;
-    const bareUrl = _src.startsWith("http") ? _src : `${baseUrl()}${_src}`;
-    getBlobUrl(withBust(bareUrl), _priority)
-      .then(u  => { if (myId === reqId) blobUrl = u; })
-      .catch(() => { if (myId === reqId) blobUrl = ""; });
-  });
-
   const plainUrl = $derived(plainThumbUrl(usedAlt && fallbackSrc ? fallbackSrc : src));
-  const resolved = $derived(isAuth ? (blobUrl || undefined) : (plainUrl || undefined));
+  const resolved = $derived(plainUrl || undefined);
 
   const showFallback = $derived(!!contentType && (!resolved || broke));
 </script>
@@ -99,7 +80,7 @@
     <FallbackIcon size="34cqmin" weight="fill" />
   </div>
 {:else}
-  <img src={resolved} {alt} class={cls} {loading} {decoding} onerror={handleError} {...rest} />
+  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : "auto"} onerror={handleError} {...rest} />
 {/if}
 
 <style>

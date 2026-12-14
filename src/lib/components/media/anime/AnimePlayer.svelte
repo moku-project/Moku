@@ -377,9 +377,7 @@
     applyVtt(key);
     subMenuOpen = false;
   }
-  // applyAss awaits two imports before it mounts, so two calls (a menu pick racing classifySubs, say) could both
-  // mount JASSUB. Each call takes a generation; disposing bumps it, and a call that finds it changed after an
-  // await gives up. assPending tells the auto-enable paths that a mount is already on its way.
+  // Generation guard: overlapping calls could otherwise both mount JASSUB.
   let assGen = 0;
   let assPending = false;
   function disposeAss() {

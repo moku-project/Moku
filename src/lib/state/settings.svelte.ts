@@ -7,11 +7,6 @@ export const settingsState = $state({
   loaded:   false,
 })
 
-/**
- * Brings reader settings saved by older versions up to date, wherever they are stored: the global settings,
- * a title's own settings, or a preset. Layouts single/double/longstrip became paged (with or without double
- * pages) and strip, and the tap-zones switch became a layout.
- */
 function migrateReaderSettings(value: Record<string, unknown>): Record<string, unknown> {
   const migrated = { ...value }
   if (typeof migrated.readerZoom === 'number' && Number.isFinite(migrated.readerZoom)) {
@@ -72,8 +67,6 @@ export async function loadSettingsIntoState(raw: unknown) {
   settingsState.loaded = true
 }
 
-// Sliders and text fields update settings on every input event, and each save rewrites the whole
-// settings file, so changes are written once input pauses instead of on every step.
 const SAVE_DELAY_MS = 400
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -83,8 +76,7 @@ export function updateSettings(patch: Partial<Settings>) {
   saveTimer = setTimeout(() => void flushSettings(), SAVE_DELAY_MS)
 }
 
-/** Writes any change still waiting on the save delay. Call before quitting, restarting, backing
- *  up or overwriting the settings file, so a late save can't drop or clobber anything. */
+/** Call before quitting, restarting, backing up or overwriting the settings file. */
 export async function flushSettings(): Promise<void> {
   if (!saveTimer) return
   clearTimeout(saveTimer)

@@ -117,8 +117,6 @@
 
           webui = import ./nix/webui.nix { inherit pkgs version versions src; };
 
-          # Tsunagu serving this WebUI at /. withWebUI only exists in Tsunagu with WebUI support, so
-          # an older pin simply goes without the package.
           tsunagu = inputs.tsunagu.packages.${system}.default;
           tsunaguWithWebUI = lib.optionalAttrs (tsunagu ? withWebUI) {
             tsunagu-webui = tsunagu.withWebUI webui;

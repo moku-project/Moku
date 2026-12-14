@@ -100,8 +100,7 @@
     return () => { cancelled = true; unlistenDrop?.(); unlistenDrop = null; };
   });
 
-  // Import copies files into the server's media folder on this machine's disk. Connected to a server on
-  // another machine, that folder isn't here: the copy would land in a stray local folder the server never sees.
+  // Import copies into the server's media folder, which only exists on the server's machine.
   function refuseRemoteImport(): boolean {
     if (isLocalServer()) return false;
     addToast({ kind: "error", title: t("extensions.library.importRemoteTitle"), body: t("extensions.library.importRemoteBody") });

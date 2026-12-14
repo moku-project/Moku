@@ -4,10 +4,6 @@ export const PAGE_RETRY_DELAYS = [1000, 3000, 8000];
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
 const sleep   = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 
-/**
- * Resolves a page URL, retrying with backoff when it fails. Resolves to null when the load was cancelled (the
- * reader moved on or the fetch queue was cleared), and rejects only once every retry has failed.
- */
 export async function resolveWithRetry(
   resolve: (url: string, priority?: number) => Promise<string>,
   url: string,

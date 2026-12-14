@@ -18,10 +18,6 @@ export function hasBookmarks(mediaId: string): boolean {
 	return seriesState.bookmarks.some((b) => b.mangaId === mediaId)
 }
 
-/**
- * Moves a title's settings to the title it migrated into. Servers with title sources keep the same
- * title, so nothing moves; older servers make a new title on migration.
- */
 export function carryOverPrefs(fromMediaId: string, toMediaId: string | null | undefined) {
 	if (!toMediaId || fromMediaId === toMediaId) return
 	const prefs = settingsState.settings.mangaPrefs ?? {}

@@ -2,8 +2,7 @@ import DOMPurify from "dompurify";
 import { marked } from "marked";
 import { platformService } from "#lib/platform-service/index.ts";
 
-// Sources and AniList write descriptions in markdown, sometimes with a little HTML. It comes from
-// the network, so only text formatting survives: no images, styles or scripts.
+// Untrusted network input: only text formatting survives.
 const ALLOWED_TAGS = [
   "p", "br", "hr", "strong", "b", "em", "i", "u", "s", "del", "a",
   "ul", "ol", "li", "blockquote", "code", "pre", "h1", "h2", "h3", "h4", "h5", "h6",

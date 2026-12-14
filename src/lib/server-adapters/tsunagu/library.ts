@@ -4,8 +4,7 @@ import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandida
 
 const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
 
-// Servers before title sources reject the sources fields; each server's answer is remembered so the
-// title query only falls back once.
+// Servers before title sources reject the sources fields.
 const sourcesSupport = new Map<string, boolean>()
 
 function isValidationError(e: unknown): boolean {
@@ -229,10 +228,6 @@ export const library = {
 		return data.migrateMedia
 	},
 
-	/**
-	 * Adds an entry from a source to a title; an entry that is already another title merges it in. A title
-	 * matched to a different work is refused with code DIFFERENT_WORKS unless force is set.
-	 */
 	async addMediaSource(mediaId: string, extensionId: string, externalId: string, makeActive = false, force = false): Promise<LibraryEntry> {
 		const data = await gql<{ addMediaSource: LibraryEntry }>(
 			`mutation AddMediaSource($mediaId: ID!, $extensionId: ID!, $externalId: String!, $makeActive: Boolean, $force: Boolean) {

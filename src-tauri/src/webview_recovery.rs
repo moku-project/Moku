@@ -1,6 +1,4 @@
-//! When the webview's content process dies (out of memory, a GPU or driver crash), the window goes blank and
-//! stays blank until Moku is restarted; Tauri doesn't recover on its own. Reload the page instead: the app
-//! reconnects to its server, and work the server runs, like bulk migrations, carries on meanwhile.
+//! Tauri doesn't recover when the webview's content process dies, so reload the page.
 
 use tauri::{Runtime, WebviewWindow};
 

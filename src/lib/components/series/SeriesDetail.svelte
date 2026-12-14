@@ -65,16 +65,12 @@
   let addSourceOpen:   boolean      = $state(false)
   let autoOpen:        boolean      = $state(false)
 
-  // The title's sources changed (switched, reordered, added, removed or split off): its details and
-  // chapter list come from them, so both are reloaded.
   async function reloadAfterSourceChange() {
     mangaCache.delete(mangaId)
     const m = await loadMangaData(mangaId)
     await seriesState.loadChapters(mangaId, { force: true, mediaId: m?.mediaId ?? m?.libraryEntryId ?? null })
     loadLibrary(true)
   }
-  // Merging titles on the server, for the merge dialog: the server's duplicate suggestions, dismissing
-  // one, and the merge itself, which the server refuses for titles matched to different works unless forced.
   function titleMerge(mediaId: string) {
     return {
       suggest: () => tsunagu.duplicateTitles(mediaId),
@@ -401,9 +397,7 @@
     return markBulk([chapterId], isRead)
   }
 
-  // Delete-after-read, download-ahead and max-kept rules run on the server
-  // (see automation.svelte.ts), so marking read only records it, then pushes
-  // tracker progress and refetches download state once the server has acted.
+  // Delete-after-read and download rules run on the server.
   async function markBulk(ids: string[], isRead: boolean) {
     if (!ids.length) return
     const mediaId = realMediaId

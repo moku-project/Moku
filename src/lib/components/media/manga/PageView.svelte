@@ -155,8 +155,6 @@
     reloadShownPages();
   }
 
-  // The <img> itself failed (a direct URL with blobs off, or a dropped connection): reload with backoff, then
-  // fall back to tap-to-retry.
   function onPageImgError() {
     const key = shownUrls().join("|");
     if (key !== imgErrorKey) { imgErrorKey = key; imgErrors = 0; }

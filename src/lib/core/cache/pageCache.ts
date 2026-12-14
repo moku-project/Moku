@@ -72,9 +72,7 @@ export function fetchPages(
   });
 }
 
-// Measuring loads the whole image, so only a few run at once and the rest wait their turn, highest priority
-// first. Waiters belong to a group so a chapter's queued spread measuring can be dropped when the reader moves
-// on, instead of holding up the next chapter's edge pages.
+// Measuring loads the whole image, so only a few run at once.
 const MAX_MEASURING   = 3;
 const FALLBACK_ASPECT = 0.67;
 export type MeasureGroup = "spread" | "edge";
@@ -113,10 +111,6 @@ export function cancelMeasureQueue(group?: MeasureGroup): void {
   }
 }
 
-/**
- * Reorders the measurements still waiting so the pages nearest `at` (an index into `urls`) go first: after
- * a jump, the spreads around the new page pair up before the ones around where the chapter was opened.
- */
 export function measureNear(urls: string[], at: number): void {
   const index = new Map(urls.map((u, i) => [u, i]));
   for (const w of measureQueue) {
@@ -193,10 +187,7 @@ export function clearPageCache(chapterId?: string): void {
   }
 }
 
-/**
- * Drops everything cached from the last server when Moku connects to a different one: page lists, resolved
- * page URLs, measured aspects and every cached image blob. Page and chapter IDs aren't unique across servers.
- */
+/** Page and chapter IDs aren't unique across servers. */
 export function resetForServer(): void {
   clearPageCache();
   aspectCache.clear();

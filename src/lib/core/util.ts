@@ -96,8 +96,7 @@ export function shouldHideNsfw(
   return genreMatchesBlocklist(manga.genre ?? [], blockedTagsForSettings(settings));
 }
 
-// The key two sources' names for the same title share. It's empty when the name has no letters or
-// digits, which says nothing about the title, so callers never match on an empty key.
+// Empty when the name has no letters or digits; never match on an empty key.
 export function normalizeTitle(title: string): string {
   return norm(title.replace(/\((official|web comic|webtoon|manhwa|manhua)\)/gi, "")).replace(/^(the|a|an) /, "");
 }

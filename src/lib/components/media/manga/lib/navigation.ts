@@ -51,10 +51,6 @@ function shownPagesLoaded(maxMs: number): Promise<void> {
   return Promise.race([Promise.all(loads).then(() => {}), new Promise<void>(r => setTimeout(r, maxMs))]);
 }
 
-/**
- * Turns the page behind a fade or slide: out, change the page, then back in once the new page has loaded.
- * Fading back in straight away showed the new page still blank, so it just popped in afterwards.
- */
 export async function animateTurn(transition: string, dir: 1 | -1, fn: () => void) {
   if (transition === "none" || !transition) { fn(); return; }
   if (readerState.turning) return;

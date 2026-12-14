@@ -9,8 +9,7 @@ use tokio::sync::Mutex;
 
 pub struct Backend {
     child: Mutex<Option<Child>>,
-    // Held across a whole start or restart, so two callers (the boot probe and a retry, or a
-    // reloaded window racing the first one) can't both spawn a server.
+    // Held across a whole start or restart so two callers can't both spawn a server.
     lifecycle: Mutex<()>,
     #[cfg(windows)]
     job: std::sync::OnceLock<Option<job::Job>>,
@@ -114,8 +113,7 @@ fn tsunagu_data_dir(app: &AppHandle) -> PathBuf {
     dir
 }
 
-// Windows has no pdeathsig. A Job Object with KILL_ON_JOB_CLOSE ends the server when Moku's last
-// handle to the job closes, which the OS does however Moku exits, crashes included.
+// Windows has no pdeathsig; KILL_ON_JOB_CLOSE ends the server however Moku exits.
 #[cfg(windows)]
 mod job {
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -126,8 +124,7 @@ mod job {
     };
 
     pub struct Job(HANDLE);
-    // A job handle is a plain kernel handle, usable from any thread. It is never closed: it lives
-    // as long as Moku, and its closing is what kills the server.
+    // Never closed: closing the job handle is what kills the server.
     unsafe impl Send for Job {}
     unsafe impl Sync for Job {}
 
@@ -350,13 +347,7 @@ async fn start(app: AppHandle) -> Result<(), String> {
 
     clear_stale_server(&app, &bin, &data).await;
 
-    // No TSUNAGU_ADDR: it overrides http_addr in tsunagu.toml, which is how users open the server to
-    // other devices. Tsunagu's own default is already 127.0.0.1:6007, and Moku connects to whatever
-    // URL it reports when ready.
-    //
-    // stdin is a pipe Moku holds open for the server's whole life and never writes to. With
-    // TSUNAGU_EXIT_WITH_STDIN=1 the server exits when it reads EOF, which happens when Moku closes
-    // it to stop the server, and also when Moku dies by any means and the OS closes the pipe.
+    // No TSUNAGU_ADDR: it would override the user's http_addr in tsunagu.toml.
     let mut cmd = Command::new(&bin);
     cmd.arg("--data-dir")
         .arg(&data)

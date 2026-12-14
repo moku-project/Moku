@@ -170,8 +170,7 @@
     return src.displayName;
   }
 
-  // Saving the draft stringifies every entry, so during a run it happens at most every couple of seconds
-  // (the last change always lands); closing, going back and finishing save at once.
+  // Throttled: saving stringifies every entry.
   const PERSIST_EVERY_MS = 2000;
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
   let quotaWarned = false;
@@ -592,8 +591,7 @@
     persistCache();
   }
 
-  // Safe to run again for an entry that partly imported before (a retry, or a resumed draft): a stub that
-  // already exists or a link already bound to this remote entry is reused, not created a second time.
+  // Must be idempotent: an entry may have partly imported before.
   async function importOne(entry: EntryResult) {
     if (!entry.sourceId) {
       if (pulledSet.has(entry.remote.remoteId)) return;

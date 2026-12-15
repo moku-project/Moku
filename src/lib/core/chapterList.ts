@@ -89,8 +89,11 @@ export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNum
   if (!asc.length) return null
   const lastRead = asc.findLastIndex(c => c.read)
   const type = lastRead >= 0 ? 'continue' : 'start'
-  const marked = resume ? asc.find(c => c.id === resume.chapterId && !c.read) : undefined
-  if (marked) return { chapter: marked, type, resumePage: resume!.pageNumber || null }
+  const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
+  if (at >= 0 && !asc[at].read) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
+  // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
+  const after = at >= 0 ? asc.find((c, i) => i > at && !c.read) : undefined
+  if (after) return { chapter: after, type, resumePage: after.lastPageRead ?? null }
   const inProgress = asc.find(c => !c.read && (c.lastPageRead ?? 0) > 0)
   if (inProgress) return { chapter: inProgress, type, resumePage: inProgress.lastPageRead ?? null }
   const next = asc.find((c, i) => i > lastRead && !c.read) ?? asc.find(c => !c.read)

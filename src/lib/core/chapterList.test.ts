@@ -28,17 +28,23 @@ test("resume starts at the first chapter when nothing is read", () => {
   assert.equal(r?.type, "start");
 });
 
-test("resume picks the bookmarked chapter and page while it is unread", () => {
+test("resume picks the last position while its chapter is unread", () => {
   const r = pickResume([ch(1, { read: true }), ch(2), ch(3)], { chapterId: "c3", pageNumber: 9 });
   assert.equal(r?.chapter.id, "c3");
   assert.equal(r?.resumePage, 9);
   assert.equal(r?.type, "continue");
 });
 
-test("resume skips a bookmark on a finished chapter", () => {
+test("resume moves past a last position on a finished chapter", () => {
   const r = pickResume([ch(1, { read: true }), ch(2, { read: true }), ch(3)], { chapterId: "c2", pageNumber: 20 });
   assert.equal(r?.chapter.id, "c3");
   assert.equal(r?.resumePage, null);
+});
+
+test("resume continues after a finished last position, not at an older unfinished chapter", () => {
+  const r = pickResume([ch(1, { lastPageRead: 3 }), ch(2, { read: true }), ch(3, { lastPageRead: 8 })], { chapterId: "c2", pageNumber: 1 });
+  assert.equal(r?.chapter.id, "c3");
+  assert.equal(r?.resumePage, 8);
 });
 
 test("resume prefers a chapter in progress over the next unread one", () => {

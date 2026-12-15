@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { titleSimilarity } from "#lib/core/titles.ts";
   import { onMount }                          from "svelte";
   import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
   import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
@@ -65,15 +66,6 @@
 
   let query = $state("");
 
-  function titleSimilarity(a: string, b: string): number {
-    const norm = (s: string) =>
-      s.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
-    const wa = new Set(norm(a));
-    const wb = new Set(norm(b));
-    if (!wa.size || !wb.size) return 0;
-    const intersection = [...wa].filter(w => wb.has(w)).length;
-    return intersection / new Set([...wa, ...wb]).size;
-  }
 
   const linkedIds = $derived(linksOf(manga.id));
 

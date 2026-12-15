@@ -8,6 +8,28 @@ function norm(s: string): string {
   return s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 }
 
+const SPACELESS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+// Chinese and Japanese don't separate words, so their runs count as overlapping character pairs.
+function titleWords(s: string): Set<string> {
+  const out = new Set<string>();
+  for (const w of norm(s).split(" ")) {
+    if (!w) continue;
+    if (w.length > 1 && SPACELESS.test(w)) for (let i = 0; i < w.length - 1; i++) out.add(w.slice(i, i + 2));
+    else out.add(w);
+  }
+  return out;
+}
+
+// Share of words the two titles have in common, from 0 to 1.
+export function titleSimilarity(a: string, b: string): number {
+  const wa = titleWords(a), wb = titleWords(b);
+  if (!wa.size || !wb.size) return 0;
+  let shared = 0;
+  for (const w of wa) if (wb.has(w)) shared++;
+  return shared / (wa.size + wb.size - shared);
+}
+
 function descFingerprint(desc: string | null | undefined): string | null {
   if (!desc) return null;
   const n = norm(desc);

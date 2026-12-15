@@ -1,3 +1,4 @@
+import { titleSimilarity } from '#lib/core/titles.ts'
 interface WorkerMsg {
   focalTitle: string
   focalId: number
@@ -5,14 +6,6 @@ interface WorkerMsg {
   linkedIds: number[]
 }
 
-function titleSimilarity(a: string, b: string): number {
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean)
-  const wa = new Set(norm(a))
-  const wb = new Set(norm(b))
-  if (!wa.size || !wb.size) return 0
-  const intersection = [...wa].filter(w => wb.has(w)).length
-  return intersection / new Set([...wa, ...wb]).size
-}
 
 self.onmessage = (e: MessageEvent<WorkerMsg>) => {
   const { focalTitle, focalId, allManga, linkedIds } = e.data

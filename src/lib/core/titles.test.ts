@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
+import { dedupeMangaByTitle, normalizeTitle, titleSimilarity } from "#lib/core/titles.ts";
 
 test("titles match across case, width, punctuation and leading articles", () => {
   assert.equal(normalizeTitle("The Beginning After the End!"), normalizeTitle("beginning after the end"));
@@ -36,4 +36,13 @@ test("linked titles collapse even when their names differ", () => {
     { "2": ["1"] },
   );
   assert.equal(out.length, 1);
+});
+
+test("title similarity works for titles in any script", () => {
+  assert.equal(titleSimilarity("進撃の巨人", "進撃の巨人"), 1);
+  assert.ok(titleSimilarity("進撃の巨人", "進撃の巨人 外伝") > 0.5);
+  assert.equal(titleSimilarity("進撃の巨人", "葬送のフリーレン"), 0);
+  assert.equal(titleSimilarity("나 혼자만 레벨업", "나 혼자만 레벨업"), 1);
+  assert.equal(titleSimilarity("Solo Leveling", "solo leveling!"), 1);
+  assert.equal(titleSimilarity("???", "Solo Leveling"), 0);
 });

@@ -418,7 +418,7 @@ jobs:
         run: |
           set -euo pipefail
           B=src-tauri/target/${{ matrix.target }}/release/bundle/appimage
-          APPIMAGE=$(find "$B" -name '*.AppImage' | head -1)
+          APPIMAGE=$(find "$B" -maxdepth 1 -name 'Moku_*.AppImage' | head -1)
           [ -n "$APPIMAGE" ] || { echo "no AppImage produced"; exit 1; }
           NAME=$(basename "$APPIMAGE")
 
@@ -455,7 +455,7 @@ jobs:
           set -euo pipefail
           V="${{ inputs.version }}"
           B=src-tauri/target/${{ matrix.target }}/release/bundle/appimage
-          APPIMAGE=$(find "$B" -name '*.AppImage' | head -1)
+          APPIMAGE=$(find "$B" -maxdepth 1 -name 'Moku_*.AppImage' | head -1)
           [ -n "$APPIMAGE" ] || { echo "no AppImage produced"; exit 1; }
           cp "$APPIMAGE" "Moku-${V}-${{ matrix.arch }}.AppImage"
           gh release upload "v$V" "Moku-${V}-${{ matrix.arch }}.AppImage" --clobber

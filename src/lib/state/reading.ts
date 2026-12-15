@@ -3,6 +3,7 @@ import { seriesState } from '#lib/state/series.svelte.ts'
 import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
 import { readTriggersAutomation } from '#lib/state/automation.svelte.ts'
 import { cache, CACHE_KEYS } from '#lib/core/cache/queryCache.ts'
+import { readProgress } from '#lib/core/chapterList.ts'
 
 // Trackers are updated by the server when chapters are marked read.
 export async function markChaptersRead(mediaId: string, chapterIds: string[], read: boolean): Promise<void> {
@@ -19,9 +20,11 @@ export async function finishChapter(mediaId: string, chapterId: string): Promise
 
 function applyRead(mediaId: string, chapterIds: string[], read: boolean) {
   const ids = new Set(chapterIds)
-  const flipped = seriesState.chaptersFor(mediaId).filter(c => ids.has(c.id) && c.read !== read).length
+  const before = readProgress(seriesState.chaptersFor(mediaId))
   seriesState.patchChapters(mediaId, cs => cs.map(c => ids.has(c.id) ? { ...c, read } : c))
-  if (flipped) libraryState.patchUnreadCount(mediaId, read ? -flipped : flipped)
+  // Counted by chapter number like the server, so reading a second scanlator's copy changes nothing.
+  const delta = readProgress(seriesState.chaptersFor(mediaId)).read - before.read
+  if (delta) libraryState.patchUnreadCount(mediaId, -delta)
   cache.clear(CACHE_KEYS.RECENT_UPDATES)
   // Delete-after-read and download-ahead run on the server; pick up what they changed.
   if (read && readTriggersAutomation(mediaId)) {

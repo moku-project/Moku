@@ -27,7 +27,7 @@
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
-  import { pickResume }                from '#lib/core/chapterList.ts'
+  import { pickResume, readProgress }  from '#lib/core/chapterList.ts'
   import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -91,9 +91,10 @@
   const scanlatorBlacklist = $derived((get('scanlatorBlacklist') ?? []) as string[])
   const scanlatorForce     = $derived((get('scanlatorForce')     ?? false) as boolean)
 
-  const readCount       = $derived(sortedChapters.filter(c => c.read).length)
+  const progress        = $derived(readProgress(sortedChapters))
+  const readCount       = $derived(progress.read)
   const totalCount      = $derived(sortedChapters.length)
-  const progressPct     = $derived(totalCount > 0 ? (readCount / totalCount) * 100 : 0)
+  const progressPct     = $derived(progress.total > 0 ? (progress.read / progress.total) * 100 : 0)
   const downloadedCount = $derived(chapters.filter(c => c.downloaded).length)
 
   const continueChapter = $derived(mediaId ? pickResume(seriesState.readerChapterList, seriesState.findBookmark(mediaId)) : null)
@@ -399,7 +400,7 @@
     {isLocal}
     {manga}
     {loadingManga}
-    {totalCount}
+    totalCount={progress.total}
     {readCount}
     {progressPct}
     {downloadedCount}

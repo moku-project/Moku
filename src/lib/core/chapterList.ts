@@ -109,3 +109,15 @@ export function deriveChapterNumber(backendNumber: number | null | undefined, ti
   if (bare) return parseFloat(bare[1])
   return -1
 }
+
+// Copies of one chapter from several scanlators count once, and it's read when any copy is; matches the server's counts.
+export function readProgress(chapters: Chapter[]): { read: number; total: number } {
+  const slots = new Map<number | string, boolean>()
+  for (const c of chapters) {
+    const key = c.chapterNumber > 0 ? c.chapterNumber : c.id
+    slots.set(key, slots.get(key) || c.read)
+  }
+  let read = 0
+  for (const r of slots.values()) if (r) read++
+  return { read, total: slots.size }
+}

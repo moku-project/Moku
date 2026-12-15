@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, deriveChapterNumber, pickResume } from "#lib/core/chapterList.ts";
+import { buildChapterList, deriveChapterNumber, pickResume, readProgress } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -91,4 +91,13 @@ test("a forced filter drops chapters from groups not listed", () => {
 test("descending order reverses the sorted list", () => {
   const list = buildChapterList([ch(2), ch(1), ch(3)], { sortDir: "desc" });
   assert.deepEqual(list.map(c => c.id), ["c3", "c2", "c1"]);
+});
+
+test("copies of a chapter from other scanlators count once and read once any copy is", () => {
+  const list = [
+    ch(1, { id: "a1", scanlator: "A", read: true }), ch(1, { id: "b1", scanlator: "B" }),
+    ch(2, { id: "a2", scanlator: "A" }), ch(2, { id: "b2", scanlator: "B" }),
+    ch(-1, { id: "extra" }), ch(-1, { id: "extra2", read: true }),
+  ];
+  assert.deepEqual(readProgress(list), { read: 2, total: 4 });
 });

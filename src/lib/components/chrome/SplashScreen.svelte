@@ -242,7 +242,8 @@
   }
 
   onMount(() => {
-    const iv = setInterval(() => { dots = dots.length >= 3 ? '' : dots + '.' }, 420)
+    // The dots only show while loading.
+    const iv = mode === 'idle' ? undefined : setInterval(() => { dots = dots.length >= 3 ? '' : dots + '.' }, 420)
 
     if (mode === 'idle' && onDismiss) {
       const handler = () => triggerExit(onDismiss)
@@ -265,7 +266,7 @@
 
   interface CardDef    { cx: number; w: number; h: number; lines: number; alpha: number; speed: number; cycleSec: number; phase: number; travel: number; yStart: number; angleStart: number; tilt: number }
   interface CardTrig   { cosA: number; sinA: number; tiltRad: number }
-  interface RenderState { cards: CardDef[]; trigs: CardTrig[]; stamps: HTMLCanvasElement[]; vignette: HTMLCanvasElement; CW: number; CH: number; scale: number }
+  interface RenderState { cards: CardDef[]; trigs: CardTrig[]; stamps: ImageBitmap[]; vignette: ImageBitmap; CW: number; CH: number; scale: number }
 
   const LAYER_CFG = [
     { wMin: 26, wMax: 40, speedMin: 30,  speedMax: 50,  alpha: 0.22 },
@@ -365,7 +366,7 @@
 
   function drawFrame(
     ctx: CanvasRenderingContext2D, elapsed: number, cw: number, ch: number, dpr: number,
-    cards: CardDef[], trigs: CardTrig[], stamps: HTMLCanvasElement[], vignette: HTMLCanvasElement,
+    cards: CardDef[], trigs: CardTrig[], stamps: ImageBitmap[], vignette: ImageBitmap,
   ) {
     ctx.clearRect(0, 0, cw, ch)
     for (let i = 0; i < cards.length; i++) {
@@ -431,9 +432,13 @@
     return `${Math.floor(s / 60)}m ago`
   }
 
+  // The drift is slow, so 30fps looks the same as 60 at half the work.
+  const FRAME_MS = 1000 / 30
+
   function mountCanvas(el: HTMLCanvasElement) {
     const ctx = el.getContext('2d')!
     let live: RenderState | null = null
+    let destroyed = false
     let lastLogW = 0, lastLogH = 0, lastScale = 0, buildGen = 0
 
     if (isDev && mode === 'idle') {
@@ -449,90 +454,92 @@
       }
     }
 
-    function cleanup() {
-      if (live) {
-        live.stamps.forEach(c => { c.width = 0; c.height = 0 })
-        live.vignette.width  = 0
-        live.vignette.height = 0
-        live = null
-      }
-      ctx.clearRect(0, 0, el.width, el.height)
+    // Bitmaps are freed on close() rather than whenever the engine collects them.
+    function release(state: RenderState) {
+      for (const s of state.stamps) s.close()
+      state.vignette.close()
     }
 
-    function applySize(logW: number, logH: number, scale: number) {
-      const gen = ++buildGen
-      if (logW <= 0 || logH <= 0) return
+    // A drawn-once canvas becomes a bitmap, so frames don't copy its pixels and its own buffer goes at once.
+    async function toBitmap(c: HTMLCanvasElement): Promise<ImageBitmap> {
+      const bmp = await createImageBitmap(c)
+      c.width = 0; c.height = 0
+      return bmp
+    }
+
+    async function applySize(logW: number, logH: number, scale: number) {
+      if (destroyed || logW <= 0 || logH <= 0) return
       if (logW === lastLogW && logH === lastLogH && scale === lastScale) return
       lastLogW = logW; lastLogH = logH; lastScale = scale
-      if (live) cleanup()
+      const gen    = ++buildGen
       const built  = buildCards(logW, logH)
-      const stamps = built.cards.map(c => buildStamp(c, scale))
-      const vig    = buildVignette(logW, logH, scale)
-      el.width  = Math.round(logW * scale)
-      el.height = Math.round(logH * scale)
-      if (gen === buildGen) {
-        live = { cards: built.cards, trigs: built.trigs, stamps, vignette: vig, CW: el.width, CH: el.height, scale }
-        if (isDev && mode === 'idle' && devMetrics) {
-          devMetrics = {
-            ...devMetrics,
-            resizeCount:  devMetrics.resizeCount + 1,
-            stampCount:   stamps.length,
-            lastResizeAt: Date.now(),
-          }
-        }
+      const stamps = await Promise.all(built.cards.map(c => toBitmap(buildStamp(c, scale))))
+      const vig    = await toBitmap(buildVignette(logW, logH, scale))
+      const next: RenderState = { cards: built.cards, trigs: built.trigs, stamps, vignette: vig, CW: 0, CH: 0, scale }
+      if (destroyed || gen !== buildGen) { release(next); return }
+      if (live) release(live)
+      el.width  = next.CW = Math.round(logW * scale)
+      el.height = next.CH = Math.round(logH * scale)
+      live = next
+      if (isDev && mode === 'idle' && devMetrics) {
+        devMetrics = { ...devMetrics, resizeCount: devMetrics.resizeCount + 1, stampCount: stamps.length, lastResizeAt: Date.now() }
       }
     }
 
-    let extraCleanup: (() => void) | undefined
+    let stopResize: () => void = () => {}
 
     if (isTauri) {
-      let tauriRo: ResizeObserver | undefined
-      let tauriUnlisten: (() => void) | undefined
+      let ro: ResizeObserver | undefined
+      let unlistenFocus: (() => void) | undefined
+      // Set up after an await, so each step checks the splash wasn't closed in the meantime.
       import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+        if (destroyed) return
         const win = getCurrentWindow()
-        const doSync = () => Promise.all([win.innerSize(), win.scaleFactor()])
+        const sync = () => Promise.all([win.innerSize(), win.scaleFactor()])
           .then(([phys, scale]) => applySize(phys.width / scale, phys.height / scale, scale))
-        doSync()
-        tauriRo = new ResizeObserver(() => doSync())
-        tauriRo.observe(el)
-        win.onFocusChanged(() => doSync()).then(u => { tauriUnlisten = u })
+        void sync()
+        ro = new ResizeObserver(() => void sync())
+        ro.observe(el)
+        win.onFocusChanged(() => void sync()).then(u => { if (destroyed) u(); else unlistenFocus = u })
       })
-      extraCleanup = () => { tauriRo?.disconnect(); tauriUnlisten?.() }
+      stopResize = () => { ro?.disconnect(); unlistenFocus?.() }
     } else {
-      const syncWeb = () => applySize(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1)
-      const ro = new ResizeObserver(() => syncWeb())
+      const sync = () => void applySize(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1)
+      const ro = new ResizeObserver(sync)
       ro.observe(el)
-      requestAnimationFrame(() => syncWeb())
-      extraCleanup = () => ro.disconnect()
+      stopResize = () => ro.disconnect()
     }
 
-    let raf = 0, t0 = -1, paused = false
+    let raf = 0, t0 = -1, last = -Infinity
 
     function frame(now: number) {
-      if (paused) { raf = 0; return }
       raf = requestAnimationFrame(frame)
-      if (!live) return
-      const { cards, trigs, stamps, vignette, CW, CH, scale } = live
-      if (CW <= 0 || CH <= 0 || vignette.width <= 0 || vignette.height <= 0) return
-      if (stamps.some(s => s.width <= 0 || s.height <= 0)) return
+      if (!live || now - last < FRAME_MS - 1) return
+      last = now
       if (t0 < 0) t0 = now
       if (showFps) tickFps(now)
-      drawFrame(ctx, (now - t0) / 1000, CW, CH, scale, cards, trigs, stamps, vignette)
+      drawFrame(ctx, (now - t0) / 1000, live.CW, live.CH, live.scale, live.cards, live.trigs, live.stamps, live.vignette)
     }
 
-    function pause()  { paused = true; t0 = -1 }
-    function resume() { if (!paused) return; paused = false; raf = requestAnimationFrame(frame) }
-    function onVis()  { document.hidden ? pause() : resume() }
+    function onVis() {
+      cancelAnimationFrame(raf)
+      raf = 0
+      t0  = -1
+      if (!document.hidden) raf = requestAnimationFrame(frame)
+    }
 
     document.addEventListener('visibilitychange', onVis)
     raf = requestAnimationFrame(frame)
 
     return {
       destroy() {
+        destroyed = true
         cancelAnimationFrame(raf)
-        cleanup()
-        extraCleanup?.()
+        stopResize()
         document.removeEventListener('visibilitychange', onVis)
+        if (live) { release(live); live = null }
+        // Frees the full-window backing store now instead of at the next collection.
+        el.width = 0; el.height = 0
         if (isDev && mode === 'idle') {
           splashDevUnregister(el)
           devLiveCount = splashDevLiveCount()

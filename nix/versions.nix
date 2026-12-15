@@ -1,7 +1,7 @@
 {
-  moku = "0.15.1";
+  moku = "0.16.0";
 
-  tsunagu = "0.8.1";
+  tsunagu = "0.9.0";
 
   frontend = {
     pnpmHash = "sha256-m02CJ7FWRYxPN2LYSBKJJXBYTuZ5cFFde1UAnnYmayk=";

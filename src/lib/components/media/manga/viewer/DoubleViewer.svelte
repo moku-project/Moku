@@ -223,7 +223,7 @@
 
 {#snippet pageSlot(src: string | null, pg: number | null, alt: string)}
   {#if src}
-    <img {src} {alt} class={imgCls} decoding="async" draggable="false" onload={(e) => recordAspect(pg, src, e)} onerror={() => onError?.()} />
+    <img {src} {alt} data-page={pg} class={imgCls} decoding="async" draggable="false" onload={(e) => recordAspect(pg, src, e)} onerror={() => onError?.()} />
   {:else if pg != null}
     <div class="page-loader" aria-hidden="true">{@render skeleton()}</div>
   {:else}

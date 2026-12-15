@@ -104,11 +104,12 @@
     loadPage(idx);
   }
 
-  export function reloadCurrent() {
-    const url = flatPages[centerIdx]?.url;
+  export function reloadAt(idx: number) {
+    const url = flatPages[idx]?.url;
     if (!url) return;
     reloadPage(url);
-    retryPage(centerIdx);
+    delete resolved[idx];
+    retryPage(idx);
   }
 
   function unloadPage(idx: number) {

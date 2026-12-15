@@ -136,6 +136,16 @@ export class TauriAdapter implements PlatformAdapter {
     }
   }
 
+  async saveImage(name: string, bytes: Uint8Array): Promise<boolean> {
+    try {
+      await invoke('save_image', bytes, { headers: { 'x-file-name': encodeURIComponent(name) } })
+      return true
+    } catch (e) {
+      if (String(e).includes('Cancelled')) return false
+      throw e
+    }
+  }
+
   async openAppBackup(): Promise<Uint8Array | null> {
     try {
       return new Uint8Array(await invoke<ArrayBuffer>('import_app_data'))

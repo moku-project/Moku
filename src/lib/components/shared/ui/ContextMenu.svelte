@@ -42,16 +42,19 @@
     return raw > 10 ? raw / 100 : raw;
   }
 
+  // Moved to the body, so a transformed or unzoomed ancestor can't shift or shrink it.
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return { destroy() { node.remove(); } };
+  }
+
   $effect(() => {
     if (!el) return;
-    const zoom      = getZoom();
-    const style     = getComputedStyle(document.documentElement);
-    const sidebarW  = parseFloat(style.getPropertyValue('--sidebar-width'))  || 52;
-    const titlebarH = parseFloat(style.getPropertyValue('--titlebar-height')) || 36;
-    const vw    = (window.innerWidth  - sidebarW)  / zoom;
-    const vh    = (window.innerHeight - titlebarH) / zoom;
-    const sx    = x / zoom - sidebarW  / zoom;
-    const sy    = y / zoom - titlebarH / zoom;
+    const zoom  = getZoom();
+    const vw    = window.innerWidth  / zoom;
+    const vh    = window.innerHeight / zoom;
+    const sx    = x / zoom;
+    const sy    = y / zoom;
     const menuW = el.offsetWidth;
     const menuH = el.offsetHeight;
     pos = {
@@ -129,7 +132,7 @@
   });
 </script>
 
-<div bind:this={el} class="menu" role="menu" tabindex="-1"
+<div bind:this={el} use:portal class="menu" role="menu" tabindex="-1"
   style="left:{pos.left}px;top:{pos.top}px;visibility:{measured ? 'visible' : 'hidden'}"
   oncontextmenu={(e) => e.preventDefault()}>
   {#each items as item, i}

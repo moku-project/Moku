@@ -842,6 +842,11 @@
 		"volume": "音量"
 	},
 	"reader": {
+		"pageMenu": {
+			"save": "保存页面",
+			"saved": "页面已保存",
+			"saveFailed": "无法保存页面"
+		},
 		"controls": {
 			"adjustZoom": "调整缩放",
 			"bookmarkPage": "收藏此页",

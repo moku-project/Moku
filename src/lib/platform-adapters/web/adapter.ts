@@ -24,6 +24,14 @@ async function pickBrowserBytes(accept: string): Promise<{ name: string; bytes: 
   return file ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) } : null
 }
 
+function downloadBytes(name: string, bytes: Uint8Array, type: string): boolean {
+  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: name })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  return true
+}
+
 export class WebAdapter implements PlatformAdapter {
   readonly platform: Platform = 'web'
 
@@ -76,11 +84,10 @@ export class WebAdapter implements PlatformAdapter {
     return pickBrowserBytes('.apk')
   }
   async saveAppBackup(name: string, bytes: Uint8Array): Promise<boolean> {
-    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: name })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    return true
+    return downloadBytes(name, bytes, 'application/zip')
+  }
+  async saveImage(name: string, bytes: Uint8Array): Promise<boolean> {
+    return downloadBytes(name, bytes, '')
   }
   // A browser has no folder to keep backups in.
   async autoBackup(_bytes: Uint8Array): Promise<void> {}

@@ -8,6 +8,7 @@ const cache    = new Map<string, string>();
 const MAX_CACHED = 48;
 const evicted: ((url: string) => void)[] = [];
 const inflight = new Map<string, Promise<string>>();
+const refetch  = new Map<string, string>();
 const MAX_CONCURRENT = 6;
 let   active         = 0;
 let   drainScheduled = false;
@@ -26,11 +27,18 @@ function isServerUrl(url: string): boolean {
   return !!appState.serverUrl && url.startsWith(appState.serverUrl);
 }
 
+export async function fetchPageBlob(url: string): Promise<Blob> {
+  if (url.startsWith("blob:") || url.startsWith("data:")) return (await fetch(url)).blob();
+  return isPdfPageUrl(url)
+    ? (await import("#lib/core/cache/pdfRender.ts")).renderPdfPage(url)
+    : platformService.fetchImage(url, isServerUrl(url) ? authHeaders() : {});
+}
+
 async function doFetch(url: string, gen: number): Promise<string> {
   if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
-  const blob = isPdfPageUrl(url)
-    ? await (await import("#lib/core/cache/pdfRender.ts")).renderPdfPage(url)
-    : await platformService.fetchImage(url, isServerUrl(url) ? authHeaders() : {});
+  const source = refetch.get(url) ?? url;
+  refetch.delete(url);
+  const blob = await fetchPageBlob(source);
   if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
   const blobUrl = URL.createObjectURL(blob);
   cache.set(url, blobUrl);
@@ -118,6 +126,12 @@ export function preloadBlobUrls(urls: string[], basePriority = 0): void {
     if (!url || cache.has(url) || inflight.has(url)) return;
     enqueue(url, basePriority - i);
   });
+}
+
+// The next fetch of url goes to fresh instead, so a reload can't be answered by a cached blob.
+export function refetchBlob(url: string, fresh: string): void {
+  revokeBlobUrl(url);
+  refetch.set(url, fresh);
 }
 
 export function revokeBlobUrl(url: string): void {

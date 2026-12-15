@@ -23,7 +23,13 @@
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
   import type { ReaderSettings }                             from "#lib/types/settings.ts";
   import ReaderControls                                      from "#lib/components/media/manga/ReaderControls.svelte";
-  import PageView                                            from "#lib/components/media/manga/PageView.svelte";
+  import PageView, { type PageTarget }                       from "#lib/components/media/manga/PageView.svelte";
+  import ContextMenu, { type MenuEntry }                     from "#lib/components/shared/ui/ContextMenu.svelte";
+  import { Bookmark, DownloadSimple, ArrowClockwise }        from "phosphor-svelte";
+  import { savePage }                                        from "#lib/core/savePage.ts";
+  import { addToast }                                        from "#lib/state/notifications.svelte.ts";
+  import { errorMessage }                                    from "#lib/core/runBulk.ts";
+  import { t }                                               from "#lib/i18n/index.svelte.ts";
   import TapZonePreview                                      from "#lib/components/media/manga/TapZonePreview.svelte";
   import ReaderProgressBar                                   from "#lib/components/media/manga/ReaderProgressBar.svelte";
   import ReaderOverlay                                       from "#lib/components/media/manga/ReaderOverlay.svelte";
@@ -86,6 +92,43 @@
       : [readerState.pageNumber];
     return rtl ? [...group].reverse() : group;
   });
+
+  let pageMenu = $state<{ x: number; y: number; page: PageTarget } | null>(null);
+
+  function chapterById(id: string) {
+    const mediaId = readerState.activeManga?.id;
+    return readerState.activeChapterList.find(c => c.id === id)
+      ?? (mediaId ? seriesState.chaptersFor(mediaId).find(c => c.id === id) : undefined)
+      ?? null;
+  }
+
+  async function saveMenuPage(p: PageTarget) {
+    const title = readerState.activeManga?.title ?? "";
+    const chapter = chapterById(p.chapterId)?.name ?? "";
+    try {
+      if (await savePage(p.url, `${title} - ${chapter} - ${p.page}`)) addToast({ kind: "success", title: t("reader.pageMenu.saved") });
+    } catch (e) {
+      addToast({ kind: "error", title: t("reader.pageMenu.saveFailed"), body: errorMessage(e) });
+    }
+  }
+
+  const pageMenuItems = $derived.by((): MenuEntry[] => {
+    const manga = readerState.activeManga;
+    if (!pageMenu || !manga) return [];
+    const { page } = pageMenu;
+    const marked = seriesState.isBookmarked(manga.id, page.chapterId, page.page);
+    return [
+      { label: t(marked ? "reader.controls.removeBookmark" : "reader.controls.bookmarkPage"), icon: Bookmark,
+        onClick: () => toggleBookmark(chapterById(page.chapterId), page.page) },
+      { label: t("reader.pageMenu.save"), icon: DownloadSimple, onClick: () => void saveMenuPage(page) },
+      { label: t("reader.controls.reloadPage"), icon: ArrowClockwise, onClick: () => pageViewRef.reloadPageAt(page) },
+    ];
+  });
+
+  // The page menu takes the keys while it is open, so Escape closes it rather than the reader.
+  function onReaderKeyDown(e: KeyboardEvent) {
+    if (!pageMenu) readerKeys.onKeyDown(e);
+  }
 
   const isBookmarked = $derived.by(() => {
     const m = readerState.activeManga, ch = displayChapter;
@@ -655,7 +698,7 @@
   onMount(() => {
     showUi();
     pageViewRef.focusViewer();
-    window.addEventListener("keydown", readerKeys.onKeyDown);
+    window.addEventListener("keydown", onReaderKeyDown);
     window.addEventListener("keyup", readerKeys.onKeyUp);
     window.addEventListener("blur", readerKeys.onBlur);
     window.addEventListener("mousemove", pageViewRef.onInspectMouseMove);
@@ -685,7 +728,7 @@
       if (settleTimer) clearTimeout(settleTimer);
       containerEl?.removeEventListener("scroll", onScrollSettle);
       flushProgress();
-      window.removeEventListener("keydown", readerKeys.onKeyDown);
+      window.removeEventListener("keydown", onReaderKeyDown);
       window.removeEventListener("keyup", readerKeys.onKeyUp);
       window.removeEventListener("blur", readerKeys.onBlur);
       window.removeEventListener("mousemove", pageViewRef.onInspectMouseMove);
@@ -766,6 +809,7 @@
 
   <PageView
     bind:this={pageViewRef}
+    onPageMenu={(x, y, page) => { pageMenu = { x, y, page }; }}
     {style} {imgCls} {effectiveWidth} {effectiveHeight} fitMode={fit} {zoom}
     pageGap={effectiveReaderSettings.pageGap ?? true}
     offsetDoubleSpreads={effectiveReaderSettings.offsetDoubleSpreads ?? false}
@@ -860,6 +904,10 @@
       onGoNext={goNext}
       onJumpToPage={jumpSlot}
     />
+  {/if}
+
+  {#if pageMenu}
+    <ContextMenu x={pageMenu.x} y={pageMenu.y} items={pageMenuItems} onClose={() => { pageMenu = null; }} />
   {/if}
 </div>
 

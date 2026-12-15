@@ -1,9 +1,14 @@
+<script lang="ts" module>
+  export interface PageTarget { chapterId: string; page: number; url: string }
+</script>
+
 <script lang="ts">
   import { readerState }        from "#lib/state/mangaReader.svelte.ts";
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { pageMenuTrigger }    from "#lib/components/media/manga/lib/longPress.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
@@ -71,6 +76,7 @@
     onAppend:         () => void;
     onCrossBoundary:  (dir: 1 | -1, targetPage: number) => void;
     onRetry?:         () => void;
+    onPageMenu:       (x: number, y: number, page: PageTarget) => void;
   }
 
   const {
@@ -78,7 +84,7 @@
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
     onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
-    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry,
+    onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
 
   let stripChunks = $state<StripChapter[]>([]);
@@ -195,14 +201,37 @@
     reloadShownPages();
   }
 
-  $effect(() => {
-    readerState.reloadPage = () => {
-      if (style === "longstrip") { stripRef?.reloadCurrent(); return; }
-      for (const url of shownUrls()) reloadPage(url);
-      retryShownPages();
-    };
-    return () => { readerState.reloadPage = null; };
-  });
+  // The page under the pointer, which in longstrip or a spread need not be the current one.
+  function pageAt(el: Element): PageTarget | null {
+    if (style === "longstrip") {
+      const slot = el.closest<HTMLElement>("[data-local-page][data-chapter]");
+      if (!slot) return null;
+      const chapterId = slot.dataset.chapter!, page = Number(slot.dataset.localPage);
+      const url = stripChunks.find(c => c.chapterId === chapterId)?.urls[page - 1];
+      return url ? { chapterId, page, url } : null;
+    }
+    const ch = readerState.activeChapter;
+    if (!ch) return null;
+    const tagged = el.closest<HTMLElement>("img[data-page]");
+    const page = tagged ? Number(tagged.dataset.page) : readerState.pageNumber;
+    const url = readerState.pageUrls[page - 1];
+    return url ? { chapterId: ch.id, page, url } : null;
+  }
+
+  function openPageMenu(x: number, y: number, el: Element) {
+    const page = pageAt(el);
+    if (page) onPageMenu(x, y, page);
+  }
+
+  export function reloadPageAt(target: PageTarget) {
+    if (style === "longstrip") {
+      const idx = flatPages.findIndex(p => p.chapterId === target.chapterId && p.localIndex === target.page - 1);
+      if (idx >= 0) stripRef?.reloadAt(idx);
+      return;
+    }
+    reloadPage(target.url);
+    retryShownPages();
+  }
 
   function onPageImgError() {
     const key = shownUrls().join("|");
@@ -796,6 +825,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   use:setContainer
+  use:pageMenuTrigger={openPageMenu}
   class="viewer"
   class:strip={style === "longstrip"}
   class:paged={style !== "longstrip"}
@@ -889,7 +919,7 @@
 {/snippet}
 
 <style>
-  .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; }
+  .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
   .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }

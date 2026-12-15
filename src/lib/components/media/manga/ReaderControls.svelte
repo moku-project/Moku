@@ -3,7 +3,7 @@
     X, CaretLeft, CaretRight, CaretUp, CaretDown,
     MagnifyingGlassMinus, MagnifyingGlassPlus,
     Bookmark, Download, GearSix, Sliders,
-    ArrowsOut, ArrowsIn, ArrowClockwise, BookmarksSimple,
+    ArrowsOut, ArrowsIn, BookmarksSimple,
   } from "phosphor-svelte";
   import { readerState, ZOOM_STEP, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
@@ -386,10 +386,6 @@
             ? (barPosition === "left" ? { x: -8, duration: 120, easing: cubicIn } : { x: 8, duration: 120, easing: cubicIn })
             : { y: -6, duration: 120, easing: cubicIn }}
         >
-          <button class="action-row" onclick={() => { readerState.actionsOpen = false; readerState.reloadPage?.(); }}>
-            <ArrowClockwise size={13} weight="regular" />
-            <span>{t("reader.controls.reloadPage")}</span>
-          </button>
           <button class="action-row" onclick={() => { readerState.bmOpen = true; readerState.actionsOpen = false; }}>
             <BookmarksSimple size={13} weight="regular" />
             <span>{t("bookmarks.title")}</span>

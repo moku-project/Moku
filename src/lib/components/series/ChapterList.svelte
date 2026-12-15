@@ -32,11 +32,11 @@
 
   const hasSelection = $derived(selectedIds.size > 0)
 
-  // Colors only tell groups apart, so a single scanlator gets none.
-  const scanColors = $derived.by(() => {
+  // Each scanlator turns the accent's hue so the colors follow the theme; a lone scanlator gets none.
+  const scanHues = $derived.by(() => {
     const names = [...new Set(sortedChapters.map(c => c.scanlator).filter((s): s is string => !!s))].sort()
-    if (names.length < 2) return new Map<string, string>()
-    return new Map(names.map((s, i) => [s, `hsl(${Math.round(200 + i * 360 / names.length) % 360} 65% 62%)`]))
+    if (names.length < 2) return new Map<string, number>()
+    return new Map(names.map((s, i) => [s, Math.round(i * 360 / names.length)]))
   })
 
   const LIST_ROW_H = 49
@@ -119,10 +119,10 @@
   }
 </script>
 
-{#if viewMode === 'grid' && scanColors.size}
+{#if viewMode === 'grid' && scanHues.size}
   <div class="scan-legend">
-    {#each scanColors as [name, color] (name)}
-      <span class="scan-legend-item" title={name}><span class="scan-dot" style:background={color}></span><span class="scan-name">{name}</span></span>
+    {#each scanHues as [name, hue] (name)}
+      <span class="scan-legend-item" title={name}><span class="scan-dot scan-color" style:--scan-hue={hue}></span><span class="scan-name">{name}</span></span>
     {/each}
   </div>
 {/if}
@@ -162,7 +162,7 @@
           >
             {#if isGridSelected}<span class="grid-cell-check">✓</span>{/if}
             <span class="grid-cell-num">{ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1)}</span>
-            {#if ch.scanlator && scanColors.has(ch.scanlator)}<span class="grid-cell-scan" style:background={scanColors.get(ch.scanlator)}></span>{/if}
+            {#if ch.scanlator && scanHues.has(ch.scanlator)}<span class="grid-cell-scan scan-color" style:--scan-hue={scanHues.get(ch.scanlator)}></span>{/if}
             {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
             {#if ch.read}<span class="grid-cell-dot"></span>{/if}
             {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
@@ -194,11 +194,7 @@
             <span class="ch-name">{ch.name}</span>
             <div class="ch-meta">
               {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
-              {#if ch.scanlator}
-                <span class="ch-meta-item ch-scan">
-                  {#if scanColors.has(ch.scanlator)}<span class="scan-dot" style:background={scanColors.get(ch.scanlator)}></span>{/if}<span class="scan-name">{ch.scanlator}</span>
-                </span>
-              {/if}
+              {#if ch.scanlator}<span class="ch-meta-item ch-scan">{ch.scanlator}</span>{/if}
               {#if ch.lastPageRead && ch.lastPageRead > 0 && !ch.read}<span class="ch-meta-item">{t('series.chapterList.pageShort', { page: ch.lastPageRead })}</span>{/if}
             </div>
           </div>
@@ -250,9 +246,13 @@
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-meta  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
   .ch-meta-item { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; }
-  .ch-scan { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text-muted); }
+  .ch-scan { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); }
   .scan-name { overflow: hidden; text-overflow: ellipsis; }
   .scan-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .scan-color { background: var(--accent-fg); }
+  @supports (color: oklch(from red l c h)) {
+    .scan-color { background: oklch(from var(--accent-fg) l max(c, 0.07) calc(h + var(--scan-hue, 0))); }
+  }
 
   .scan-legend { display: flex; flex-wrap: wrap; max-height: 52px; overflow-y: auto; scrollbar-width: none; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3) 0; }
   .scan-legend-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

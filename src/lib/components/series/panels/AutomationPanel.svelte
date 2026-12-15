@@ -232,8 +232,8 @@
 
   .modal {
     display: flex; flex-direction: row;
-    width: 600px; max-width: calc(100vw - var(--sp-6));
-    height: 480px; max-height: 85vh;
+    width: 600px; max-width: calc(100% - var(--sp-6));
+    height: 480px; max-height: calc(100% - var(--sp-8));
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-xl); overflow: hidden;
     box-shadow: 0 0 0 1px var(--border-dim), 0 24px 64px rgba(0,0,0,0.6);

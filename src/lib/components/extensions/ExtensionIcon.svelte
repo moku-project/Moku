@@ -8,17 +8,19 @@
     size?:  number;
     class?: string;
   }
-  let { src, alt = "", size = 32, class: cls = "ext-icon" }: Props = $props();
+  let { src, alt = "", size, class: cls = "ext-icon" }: Props = $props();
+  // Without a size the class sets it, as on extension cards.
+  const box = $derived(size ? `width:${size}px;height:${size}px` : "width:32px;height:32px");
 
   let failed = $state(false);
   $effect(() => { src; failed = false; });
 </script>
 
 {#if src && !failed}
-  <Thumbnail {src} {alt} class={cls} onerror={() => (failed = true)} />
+  <Thumbnail {src} {alt} class={cls} style={size ? box : undefined} onerror={() => (failed = true)} />
 {:else}
-  <div class="{cls} ext-icon-fallback" style="width:{size}px;height:{size}px" aria-label={alt}>
-    <PuzzlePiece size={Math.round(size * 0.52)} weight="fill" />
+  <div class="{cls} ext-icon-fallback" style={box} aria-label={alt}>
+    <PuzzlePiece size={Math.round((size ?? 32) * 0.52)} weight="fill" />
   </div>
 {/if}
 

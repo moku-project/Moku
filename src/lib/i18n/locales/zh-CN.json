@@ -12,6 +12,7 @@
 	},
 	"browse": {
 		"common": {
+		"more": "更多",
 			"addToLibrary": "加入库",
 			"inLibrary": "在库中",
 			"loadMore": "加载更多",

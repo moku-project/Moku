@@ -361,6 +361,7 @@ class DownloadStore {
   }
 
   async reorderSelected(direction: "up" | "down", step: number = 1) {
+    step = Math.max(1, Math.floor(Number(step) || 1));
     if (this.batchWorking || !this.selected.size) return;
     this.batchWorking = true;
     const queue           = [...this.queue];

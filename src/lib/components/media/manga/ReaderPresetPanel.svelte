@@ -49,7 +49,16 @@
   const effectiveSettings = $derived.by(() => {
     const mangaId  = readerState.activeManga?.id;
     const override = mangaId != null ? (settingsState.settings.mangaReaderSettings ?? {})[mangaId] : undefined;
-    return override ? { ...settingsState.settings, ...override } : settingsState.settings;
+    // Read only the fields this panel uses, so unrelated settings changes do not re-run it.
+    const s = settingsState.settings;
+    const base = {
+      doublePage:          s.doublePage,
+      offsetDoubleSpreads: s.offsetDoubleSpreads,
+      pageGap:             s.pageGap,
+      readerZoomMinFit:    s.readerZoomMinFit,
+      optimizeContrast:    s.optimizeContrast,
+    };
+    return override ? { ...base, ...override } : base;
   });
   const zoomMin = $derived(effectiveSettings.readerZoomMinFit ? 1 : ZOOM_MIN);
 

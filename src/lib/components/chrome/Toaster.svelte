@@ -149,7 +149,6 @@
     box-shadow:0 8px 32px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.04) inset;
     pointer-events:all; width:320px; overflow:hidden; cursor:pointer;
     font-family:inherit; font-size:inherit; color:inherit; text-align:left;
-    will-change:transform, opacity;
     animation:slideIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
     transition:border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   }

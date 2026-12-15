@@ -1981,6 +1981,12 @@
 			"titleCount_one": "{{count}} 部作品",
 			"titleCount_other": "{{count}} 部作品",
 			"unreachable": "无法连接服务器：{{error}}",
+			"firewallBlocked": "防火墙阻止了其他设备连接到本设备。允许后，它们即可与本设备配对和同步。",
+			"firewallAllow": "允许",
+			"firewallAllowing": "等待授权…",
+			"firewallNixos": "防火墙阻止了其他设备连接到本设备。要允许连接，请将以下内容添加到 NixOS 配置中：",
+			"firewallManual": "防火墙阻止了其他设备连接到本设备。要允许连接，请在防火墙设置中开放 TCP 端口 {{port}}。",
+			"firewallErrorToast": "无法更改防火墙设置",
 			"upToDate": "已是最新。"
 		},
 		"theme": {

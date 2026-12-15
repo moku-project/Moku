@@ -14,6 +14,7 @@
   let { popupOpen = $bindable(false) }: Props = $props()
 
   const NAME_MAX = 40
+  const NIXOS_FIREWALL = 'programs.moku.openFirewall = true;'
 
   let status      = $state<SyncStatus | null>(null)
   let loadError   = $state('')
@@ -100,6 +101,19 @@
       nameError = message(e)
     } finally {
       nameBusy = false
+    }
+  }
+
+  let allowing = $state(false)
+  async function allowFirewall() {
+    if (allowing) return
+    allowing = true
+    try {
+      status = await tsunagu.allowSyncFirewall()
+    } catch (e) {
+      addToast({ kind: 'error', title: t('settings.sync.firewallErrorToast'), body: message(e) })
+    } finally {
+      allowing = false
     }
   }
 
@@ -248,6 +262,20 @@
   <!-- e.g. the sync port was taken and it moved to another, so other devices and firewall rules miss it -->
   {#if status?.listenProblem}
     <div class="s-banner s-banner-error">{status.listenProblem}</div>
+  {/if}
+  {#if status?.firewall?.blocked}
+    <div class="s-banner s-banner-warn sy-firewall">
+      {#if status.firewall.canAllow}
+        <span>{t('settings.sync.firewallBlocked')}</span>
+        <button class="s-btn s-btn-accent" onclick={allowFirewall} disabled={allowing}>
+          {allowing ? t('settings.sync.firewallAllowing') : t('settings.sync.firewallAllow')}
+        </button>
+      {:else if status.firewall.nixos}
+        <span>{t('settings.sync.firewallNixos')} <code>{NIXOS_FIREWALL}</code></span>
+      {:else}
+        <span>{t('settings.sync.firewallManual', { port: status.syncPort ?? 6008 })}</span>
+      {/if}
+    </div>
   {/if}
   {#if !status}
     <div class="s-section">
@@ -493,6 +521,7 @@
 
 <style>
   .sy-err { color: var(--color-error); }
+  .sy-firewall { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
   .sy-stack { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
   .sy-stack:hover { background: none; }
   .sy-inline { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }

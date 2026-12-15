@@ -29,6 +29,13 @@ export interface SyncStatus {
 	missingExtensions: SyncMissingExtension[]
 	syncPort?: number | null
 	listenProblem?: string | null
+	firewall?: SyncFirewall | null
+}
+
+export interface SyncFirewall {
+	blocked: boolean
+	canAllow: boolean
+	nixos: boolean
 }
 
 export interface SyncNearbyDevice {
@@ -56,7 +63,7 @@ const oldServers = new Set<string>()
 
 function rejectsNewFields(e: unknown): boolean {
 	// Only a schema validation failure: a real error can mention addresses too ("none of its addresses answered").
-	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED' && /addresses|syncPort|listenProblem/.test(e.message)
+	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED' && /addresses|syncPort|listenProblem|firewall/.test(e.message)
 }
 
 async function withFallback<T>(newer: () => Promise<T>, older: () => Promise<T>): Promise<T> {
@@ -71,7 +78,7 @@ async function withFallback<T>(newer: () => Promise<T>, older: () => Promise<T>)
 	}
 }
 
-const STATUS_NEW = `syncPort listenProblem`
+const STATUS_NEW = `syncPort listenProblem firewall { blocked canAllow nixos }`
 const STATUS = `node name pendingTitles addresses
 	peers { node name address lastSeenAt online }
 	missingExtensions { packageName name lang contentType repository available titles examples }`
@@ -165,6 +172,11 @@ export const sync = {
 	async syncNow(): Promise<SyncStatus> {
 		const data = await gql<{ syncNow: SyncStatus }>(`mutation SyncNow { syncNow { ${STATUS} } }`, undefined, baseUrl())
 		return data.syncNow
+	},
+
+	async allowSyncFirewall(): Promise<SyncStatus> {
+		const data = await gql<{ allowSyncFirewall: SyncStatus }>(`mutation AllowSyncFirewall { allowSyncFirewall { ${STATUS} ${STATUS_NEW} } }`, undefined, baseUrl())
+		return data.allowSyncFirewall
 	},
 
 	async installSyncExtension(packageName: string): Promise<void> {

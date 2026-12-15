@@ -63,12 +63,15 @@ function applyProgress(chapters: Chapter[], progress: ReadingProgress[] | undefi
 	})
 }
 
+export interface ResumePoint { chapterId: string; pageNumber: number; offset: number; savedAt: number }
+
 class SeriesStore {
   activeManga         = $state<Manga | null>(null)
   previewManga        = $state<Manga | null>(null)
   activeChapter       = $state<Chapter | null>(null)
   bookmarks           = $state<BookmarkEntry[]>([])
 
+  #resume      = $state<Map<string, ResumePoint>>(new Map())
   #rawChapters = $state<Map<string, Chapter[]>>(new Map())
   #fetchedAt   = new Map<string, number>()
   #abortCtrls  = new Map<string, AbortController>()
@@ -109,7 +112,7 @@ class SeriesStore {
       if (!entry) throw new Error(`Media ${mediaId} not found`)
 
       this.#setChapters(mediaId, applyProgress(entry.chapters.map((c, i) => mapChapter(c, mediaId, i)), entry.readingProgress))
-      void this.#loadResumePoint(mediaId, entry)
+      void this.#loadResumePoint(mediaId)
     } catch (e: unknown) {
       if ((e as { name?: string }).name === 'AbortError') return
       const info = sourceErrorInfo(e)
@@ -136,22 +139,36 @@ class SeriesStore {
   }
 
   // The server's resume point holds the exact page, which progress alone can't give.
-  async #loadResumePoint(mediaId: string, entry: LibraryEntry) {
+  async #loadResumePoint(mediaId: string) {
     const rp = await tsunagu.resumePoint(mediaId).catch(() => null)
-    if (!rp) return
+    if (!rp?.page || rp.completed) return
+    const page = rp.page
     const chapter = this.chaptersFor(mediaId).find(c => c.id === rp.chapterId)
     if (!chapter) return
-    const page = rp.page ?? chapter.lastPageRead ?? 0
-    if (rp.page && !rp.completed) {
-      this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: rp.page! } : c))
-    }
+    this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
     const savedAt = Date.parse(rp.updatedAt) || 0
-    const current = this.findBookmark(mediaId)
-    if (page <= 0 || (current && current.savedAt >= savedAt)) return
-    this.bookmarks = [
-      { mangaId: mediaId, mangaTitle: entry.title, thumbnailUrl: entry.thumbnailUrl ?? '', chapterId: chapter.id, chapterName: chapter.name, pageNumber: page, savedAt },
-      ...this.bookmarks.filter(b => b.mangaId !== mediaId),
-    ]
+    if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
+    // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
+    const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
+    const offset = into > 0 && into < 0.995 ? into : 0
+    this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
+  }
+
+  resumeFor(mediaId: string): ResumePoint | undefined {
+    return this.#resume.get(mediaId)
+  }
+
+  setResume(mediaId: string, chapterId: string, pageNumber: number, offset = 0) {
+    const cur = this.#resume.get(mediaId)
+    if (cur && cur.chapterId === chapterId && cur.pageNumber === pageNumber && Math.abs(cur.offset - offset) < 0.01) return
+    this.#resume = new Map(this.#resume).set(mediaId, { chapterId, pageNumber, offset, savedAt: Date.now() })
+  }
+
+  clearResume(mediaId: string, chapterId: string) {
+    if (this.#resume.get(mediaId)?.chapterId !== chapterId) return
+    const next = new Map(this.#resume)
+    next.delete(mediaId)
+    this.#resume = next
   }
 
   reset() {
@@ -160,6 +177,7 @@ class SeriesStore {
     this.#rawChapters = new Map()
     this.#fetchedAt.clear()
     this.bookmarks = []
+    this.#resume = new Map()
     this.activeManga = null
     this.previewManga = null
     this.activeChapter = null
@@ -176,7 +194,7 @@ class SeriesStore {
   ingestEntry(entry: LibraryEntry) {
     if (this.#isFresh(entry.id)) return
     this.#setChapters(entry.id, applyProgress(entry.chapters.map((c, i) => mapChapter(c, entry.id, i)), entry.readingProgress))
-    void this.#loadResumePoint(entry.id, entry)
+    void this.#loadResumePoint(entry.id)
   }
 
   patchChapters(mediaId: string, updater: (chapters: Chapter[]) => Chapter[]) {

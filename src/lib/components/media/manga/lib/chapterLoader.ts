@@ -118,9 +118,11 @@ export async function loadChapter(
   readerState.resetForChapter();
   readerState.pageUrls = [];
 
-  const bookmark = seriesState.findBookmark(mangaId, id);
-  const resumeTo = bookmark ? bookmark.pageNumber : 0;
+  const rp = seriesState.resumeFor(mangaId);
+  const opening = seriesState.chaptersFor(mangaId).find(c => c.id === id);
+  const resumeTo = rp?.chapterId === id ? rp.pageNumber : (opening && !opening.read ? opening.lastPageRead ?? 0 : 0);
   readerState.resumePage      = pos === "first" && resumeTo > 1 ? resumeTo : 0;
+  readerState.resumeOffset    = pos === "first" && rp?.chapterId === id ? rp.offset : 0;
   readerState.resumeDismissed = false;
   readerState.resumeVisible   = false;
 

@@ -22,7 +22,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
       'pageStyle', 'doublePage', 'fitMode', 'readingDirection', 'readerZoom', 'readerZoomMinFit',
       'pageGap', 'optimizeContrast', 'offsetDoubleSpreads',
       'preloadPages', 'autoMarkRead', 'autoNextChapter',
-      'markReadOnNext', 'autoBookmark', 'autoScroll', 'autoScrollSpeed',
+      'markReadOnNext', 'autoScroll', 'autoScrollSpeed',
       'readerDebounceMs', 'readerContainerized', 'barPosition',
     ],
   },

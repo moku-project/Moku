@@ -3,7 +3,7 @@
     X, CaretLeft, CaretRight, CaretUp, CaretDown,
     MagnifyingGlassMinus, MagnifyingGlassPlus,
     Bookmark, Download, GearSix, Sliders,
-    ArrowsOut, ArrowsIn, ArrowClockwise,
+    ArrowsOut, ArrowsIn, ArrowClockwise, BookmarksSimple,
   } from "phosphor-svelte";
   import { readerState, ZOOM_STEP, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
@@ -15,6 +15,8 @@
   import type { Snippet }      from "svelte";
   import type { ReaderSettings } from "#lib/types/settings.ts";
   import ChapterPicker         from "#lib/components/media/shared/ChapterPicker.svelte";
+  import BookmarkList          from "#lib/components/shared/manga/BookmarkList.svelte";
+  import { seriesState }       from "#lib/state/series.svelte.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
 
   interface Props {
@@ -96,7 +98,20 @@
     readerState.actionsOpen       = false;
     readerState.zoomOpen          = false;
     readerState.dlOpen            = false;
+    readerState.bmOpen            = false;
     readerState.chapterPickerOpen = false;
+  }
+
+  const bookmarkCount = $derived.by(() => {
+    const id = readerState.activeManga?.id;
+    return id ? seriesState.bookmarks.filter(b => b.mangaId === id).length : 0;
+  });
+
+  function openBookmark(chapter: Chapter, page: number) {
+    readerState.bmOpen = false;
+    if (chapter.id === displayChapter?.id) { onJumpToPage(page); return; }
+    readerState.jumpTo = { chapterId: chapter.id, page };
+    readerState.openReader(chapter);
   }
 
   let pageDraft   = $state("");
@@ -124,6 +139,7 @@
     }
     readerState.zoomOpen = false;
     readerState.actionsOpen = false;
+    readerState.bmOpen = false;
     readerState.dlOpen = false;
     readerState.chapterPickerOpen = true;
   }
@@ -348,7 +364,7 @@
       <button
         class="icon-btn"
         class:active={readerState.actionsOpen}
-        onclick={() => { readerState.actionsOpen = !readerState.actionsOpen; readerState.zoomOpen = false; readerState.chapterPickerOpen = false; }}
+        onclick={() => { readerState.actionsOpen = !readerState.actionsOpen; readerState.zoomOpen = false; readerState.chapterPickerOpen = false; readerState.bmOpen = false; }}
         title={t("media.chrome.moreActions")}
       >
         <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
@@ -374,6 +390,11 @@
             <ArrowClockwise size={13} weight="regular" />
             <span>{t("reader.controls.reloadPage")}</span>
           </button>
+          <button class="action-row" onclick={() => { readerState.bmOpen = true; readerState.actionsOpen = false; }}>
+            <BookmarksSimple size={13} weight="regular" />
+            <span>{t("bookmarks.title")}</span>
+            {#if bookmarkCount}<span class="action-count">{bookmarkCount}</span>{/if}
+          </button>
           <button class="action-row" onclick={() => { readerState.dlOpen = !readerState.dlOpen; readerState.actionsOpen = false; }}>
             <Download size={13} weight="regular" />
             <span>{t("reader.download.title")}</span>
@@ -392,6 +413,17 @@
               <span>{t("media.chrome.fullscreen")}</span>
             {/if}
           </button>
+        </div>
+      {/if}
+
+      {#if readerState.bmOpen && readerState.activeManga}
+        <div class="popover bm-popover popover-{popoverSide}" role="presentation" onclick={(e) => e.stopPropagation()}>
+          <p class="bm-title">{t("bookmarks.title")}</p>
+          <BookmarkList
+            mediaId={readerState.activeManga.id}
+            current={displayChapter ? { chapterId: displayChapter.id, page: readerState.pageNumber } : null}
+            onOpen={openBookmark}
+          />
         </div>
       {/if}
 
@@ -728,6 +760,9 @@
 
   .action-divider { height: 1px; background: var(--border-dim); margin: var(--sp-1) 0; }
 
+  .action-count { margin-left: auto; font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); }
+  .bm-popover { width: 260px; padding: var(--sp-2); display: flex; flex-direction: column; gap: var(--sp-1); }
+  .bm-title { margin: 0; padding: 2px var(--sp-2) var(--sp-2); border-bottom: 1px solid var(--border-dim); font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--text-muted); }
   .dl-popover { min-width: 220px; padding: var(--sp-2); display: flex; flex-direction: column; gap: 1px; }
   .dl-title { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: 2px var(--sp-2) var(--sp-2); border-bottom: 1px solid var(--border-dim); margin-bottom: var(--sp-1); }
   .dl-option { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 7px var(--sp-2); border-radius: var(--radius-md); font-size: var(--text-sm); color: var(--text-secondary); background: none; border: none; cursor: pointer; text-align: left; transition: background var(--t-fast), color var(--t-fast); }

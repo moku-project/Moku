@@ -149,6 +149,7 @@
 				const raw = persistedSettings?.settings ?? persistedSettings ?? null
 				await loadSettingsIntoState(raw)
 				await setLocale(settingsState.settings.uiLocale)
+				void seriesState.loadBookmarks()
 
 				settingsLoaded = true
 				checkForChangelog()

@@ -44,6 +44,8 @@ class ReaderState {
   isFullscreen     = $state(false);
 
   dlOpen             = $state(false);
+  bmOpen             = $state(false);
+  jumpTo: { chapterId: string; page: number } | null = null;
   zoomOpen           = $state(false);
   winOpen            = $state(false);
   presetOpen         = $state(false);
@@ -54,7 +56,7 @@ class ReaderState {
 
   readonly holdUi = $derived(
     this.chapterPickerOpen || this.pageInputFocused || this.winOpen ||
-    this.zoomOpen || this.actionsOpen || this.dlOpen || this.presetOpen ||
+    this.zoomOpen || this.actionsOpen || this.dlOpen || this.bmOpen || this.presetOpen ||
     chromeState.titlebarRevealed
   );
   nextN            = $state(5);
@@ -122,6 +124,7 @@ class ReaderState {
     if (this.chapterPickerOpen) { this.chapterPickerOpen = false; return true; }
     if (this.zoomOpen)          { this.zoomOpen          = false; return true; }
     if (this.dlOpen)            { this.dlOpen            = false; return true; }
+    if (this.bmOpen)            { this.bmOpen            = false; return true; }
     if (this.winOpen)           { this.winOpen           = false; return true; }
     if (this.presetOpen)        { this.presetOpen        = false; return true; }
     if (this.actionsOpen)       { this.actionsOpen       = false; return true; }

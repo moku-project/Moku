@@ -118,9 +118,11 @@ export async function loadChapter(
   readerState.resetForChapter();
   readerState.pageUrls = [];
 
-  const rp = seriesState.resumeFor(mangaId);
+  const jump = readerState.jumpTo?.chapterId === id ? readerState.jumpTo.page : 0;
+  readerState.jumpTo = null;
+  const rp = jump ? undefined : seriesState.resumeFor(mangaId);
   const opening = seriesState.chaptersFor(mangaId).find(c => c.id === id);
-  const resumeTo = rp?.chapterId === id ? rp.pageNumber : (opening && !opening.read ? opening.lastPageRead ?? 0 : 0);
+  const resumeTo = jump || (rp?.chapterId === id ? rp.pageNumber : (opening && !opening.read ? opening.lastPageRead ?? 0 : 0));
   readerState.resumePage      = pos === "first" && resumeTo > 1 ? resumeTo : 0;
   readerState.resumeOffset    = pos === "first" && rp?.chapterId === id ? rp.offset : 0;
   readerState.resumeDismissed = false;
@@ -163,7 +165,7 @@ export async function loadChapter(
     if (target != null) readerState.pageNumber = target;
     readerState.pageReady = true;
     readerState.loading   = false;
-    if (pos === "first" && resumeTo > 1) readerState.resumeVisible = true;
+    if (pos === "first" && resumeTo > 1 && !jump) readerState.resumeVisible = true;
 
     prevPrefetch = adjacent.prev
       ? (outgoing && outgoing.chapterId === adjacent.prev.id ? outgoing : { chapterId: adjacent.prev.id, urls: [] })

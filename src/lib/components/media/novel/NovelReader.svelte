@@ -50,15 +50,15 @@
   let cfgOpen = $state(false);
 
   const isBookmarked = $derived(
-    !!(chapter && manga && seriesState.findBookmark(manga.id, chapter.id)),
+    !!(chapter && manga && seriesState.isBookmarked(manga.id, chapter.id, 0)),
   );
   function toggleBookmark() {
     const c = chapter, m = manga;
     if (!c || !m) return;
     if (isBookmarked) {
-      seriesState.removeBookmark(m.id);
+      seriesState.removeBookmarks(m.id, c.id, [0]);
     } else {
-      seriesState.setBookmark({
+      seriesState.addBookmark({
         mangaId: m.id, mangaTitle: m.title, thumbnailUrl: m.thumbnailUrl ?? "",
         chapterId: c.id, chapterName: c.name, pageNumber: 0,
       });

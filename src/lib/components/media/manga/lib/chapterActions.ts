@@ -12,16 +12,16 @@ export function markChapterRead(id: string, markedRead: Set<string>) {
   finishChapter(manga.id, id).catch(e => { markedRead.delete(id); console.error(e); });
 }
 
-export function toggleBookmark(chapter: typeof readerState.activeChapter, pageNumber: number) {
+// A spread counts as bookmarked when either of its pages is.
+export function toggleBookmark(chapter: typeof readerState.activeChapter, pageNumber: number, spread: number[] = [pageNumber]) {
   const manga = readerState.activeManga;
   if (!chapter || !manga) return;
 
-  const existing = seriesState.findBookmark(manga.id, chapter.id);
-  if (existing && existing.pageNumber === pageNumber) {
-    seriesState.removeBookmark(manga.id);
+  if (spread.some(p => seriesState.isBookmarked(manga.id, chapter.id, p))) {
+    seriesState.removeBookmarks(manga.id, chapter.id, spread);
     return;
   }
-  seriesState.setBookmark({
+  seriesState.addBookmark({
     mangaId:      manga.id,
     mangaTitle:   manga.title,
     thumbnailUrl: manga.thumbnailUrl,

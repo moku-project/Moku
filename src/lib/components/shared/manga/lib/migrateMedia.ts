@@ -14,7 +14,7 @@ async function resolveExtensionId(idOrPkg: string): Promise<string> {
 }
 
 export function hasBookmarks(mediaId: string): boolean {
-	return seriesState.findBookmark(mediaId) != null
+	return seriesState.bookmarks.some((b) => b.mangaId === mediaId)
 }
 
 export function carryOverPrefs(fromMediaId: string, toMediaId: string | null | undefined) {
@@ -33,7 +33,8 @@ export function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], 
 		const n = c.number ?? -1
 		if (n >= 0 && !numToNew.has(numKey(n))) numToNew.set(numKey(n), c.id)
 	}
-	seriesState.bookmarks = seriesState.bookmarks
+	if (!hasBookmarks(fromMediaId)) return
+	seriesState.setBookmarks(seriesState.bookmarks
 		.map((b) => {
 			if (b.mangaId !== fromMediaId) return b
 			const n = oldNumById.get(b.chapterId) ?? -1
@@ -42,7 +43,7 @@ export function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], 
 				? { ...b, mangaId: entry.id, chapterId: nc, mangaTitle: entry.title, thumbnailUrl: entry.thumbnailUrl ?? b.thumbnailUrl }
 				: null
 		})
-		.filter((b): b is NonNullable<typeof b> => b != null)
+		.filter((b): b is NonNullable<typeof b> => b != null))
 }
 
 export interface MigrateResult {

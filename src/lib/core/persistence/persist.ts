@@ -141,6 +141,15 @@ export async function clearLegacyLibrary(): Promise<void> {
   await platformService.saveStore('library', { storeVersion: STORE_VERSION, uploaded: true })
 }
 
+export async function loadBookmarks(): Promise<BookmarkEntry[]> {
+  const raw = (await platformService.loadStore('bookmarks')) as { list?: unknown } | null
+  return Array.isArray(raw?.list) ? raw.list as BookmarkEntry[] : []
+}
+
+export async function saveBookmarks(list: BookmarkEntry[]): Promise<void> {
+  await platformService.saveStore('bookmarks', { list })
+}
+
 export async function loadBackups(): Promise<{ url: string; name: string }[]> {
   const raw  = await platformService.loadStore('backups')
   const data = (raw ?? {}) as Record<string, unknown>

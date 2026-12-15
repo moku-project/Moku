@@ -1,4 +1,4 @@
-import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, onBlobEvicted, clearBlobCache } from "#lib/core/cache/imageCache.ts";
+import { getBlobUrl, preloadBlobUrls, revokeBlobUrl, refetchBlob, onBlobEvicted, clearBlobCache } from "#lib/core/cache/imageCache.ts";
 import { isPdfPageUrl }                                              from "#lib/core/cache/pdfPageUrl.ts";
 import { baseUrl }                                    from "#lib/server-adapters/tsunagu/gql.ts";
 import { serverFetch, withServerAuth } from "#lib/core/net/serverFetch.ts";
@@ -158,8 +158,11 @@ export function clearResolvedUrl(url: string): void {
 }
 
 export function reloadPage(url: string): void {
-  freshUrls.set(url, `${url}${url.includes("?") ? "&" : "?"}fresh=${Date.now()}`);
+  const fresh = `${url}${url.includes("?") ? "&" : "?"}fresh=${Date.now()}`;
+  freshUrls.set(url, fresh);
   resolvedUrlCache.delete(url);
+  if (isPdfPageUrl(url)) revokeBlobUrl(url);
+  else refetchBlob(url, fresh);
 }
 
 // Measured aspects stay: they are a few bytes per page and cost a full image load to measure again.

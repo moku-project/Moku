@@ -48,6 +48,7 @@
       <img
         {src}
         alt={t("reader.pageAlt", { page: readerState.pageNumber })}
+        data-page={readerState.pageNumber}
         class="peel-front {imgCls}"
         decoding="async"
         draggable="false"

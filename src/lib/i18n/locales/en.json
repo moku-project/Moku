@@ -1212,6 +1212,11 @@
     "volume": "Volume"
   },
   "reader": {
+    "pageMenu": {
+      "save": "Save page",
+      "saved": "Page saved",
+      "saveFailed": "Couldn't save the page"
+    },
     "controls": {
       "adjustZoom": "Adjust zoom",
       "bookmarkPage": "Bookmark this page",

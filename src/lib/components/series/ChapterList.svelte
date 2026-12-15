@@ -32,6 +32,13 @@
 
   const hasSelection = $derived(selectedIds.size > 0)
 
+  // Colors only tell groups apart, so a single scanlator gets none.
+  const scanColors = $derived.by(() => {
+    const names = [...new Set(sortedChapters.map(c => c.scanlator).filter((s): s is string => !!s))].sort()
+    if (names.length < 2) return new Map<string, string>()
+    return new Map(names.map((s, i) => [s, `hsl(${Math.round(200 + i * 360 / names.length) % 360} 65% 62%)`]))
+  })
+
   const LIST_ROW_H = 49
   const GRID_PAD   = 12
   const GRID_GAP   = 4
@@ -112,6 +119,14 @@
   }
 </script>
 
+{#if viewMode === 'grid' && scanColors.size}
+  <div class="scan-legend">
+    {#each scanColors as [name, color] (name)}
+      <span class="scan-legend-item" title={name}><span class="scan-dot" style:background={color}></span><span class="scan-name">{name}</span></span>
+    {/each}
+  </div>
+{/if}
+
 <div class="ch-scroll" class:ch-scroll-grid={viewMode === 'grid'} bind:this={listEl} onscroll={onScroll}>
   {#if loadingChapters && sortedChapters.length === 0}
     {#if viewMode === 'grid'}
@@ -147,7 +162,7 @@
           >
             {#if isGridSelected}<span class="grid-cell-check">✓</span>{/if}
             <span class="grid-cell-num">{ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1)}</span>
-            {#if ch.scanlator}<span class="grid-cell-scan" title={ch.scanlator}>{ch.scanlator}</span>{/if}
+            {#if ch.scanlator && scanColors.has(ch.scanlator)}<span class="grid-cell-scan" style:background={scanColors.get(ch.scanlator)}></span>{/if}
             {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
             {#if ch.read}<span class="grid-cell-dot"></span>{/if}
             {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
@@ -176,11 +191,14 @@
             {#if isSelected}<CheckSquare size={15} weight="fill" />{:else}<Square size={15} weight="light" />{/if}
           </button>
           <div class="ch-left">
-            <span class="ch-name">
-              {#if ch.scanlator}<span class="ch-scan">{ch.scanlator}</span>{/if}{ch.name}
-            </span>
+            <span class="ch-name">{ch.name}</span>
             <div class="ch-meta">
               {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
+              {#if ch.scanlator}
+                <span class="ch-meta-item ch-scan">
+                  {#if scanColors.has(ch.scanlator)}<span class="scan-dot" style:background={scanColors.get(ch.scanlator)}></span>{/if}<span class="scan-name">{ch.scanlator}</span>
+                </span>
+              {/if}
               {#if ch.lastPageRead && ch.lastPageRead > 0 && !ch.read}<span class="ch-meta-item">{t('series.chapterList.pageShort', { page: ch.lastPageRead })}</span>{/if}
             </div>
           </div>
@@ -230,15 +248,14 @@
   .ch-row.read { opacity: 0.5; }
   .ch-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ch-scan {
-    display: inline-block; margin-right: var(--sp-2);
-    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
-    padding: 1px 5px; border-radius: var(--radius-sm);
-    background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim);
-    vertical-align: 1px;
-  }
-  .ch-meta  { display: flex; align-items: center; gap: var(--sp-2); }
-  .ch-meta-item { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
+  .ch-meta  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+  .ch-meta-item { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; }
+  .ch-scan { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text-muted); }
+  .scan-name { overflow: hidden; text-overflow: ellipsis; }
+  .scan-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .scan-legend { display: flex; flex-wrap: wrap; max-height: 52px; overflow-y: auto; scrollbar-width: none; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3) 0; }
+  .scan-legend-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-right { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
   :where(.ch-right) :global(.read-icon)    { color: var(--text-faint); }
   :where(.ch-right) :global(.enqueue-icon) { color: var(--text-faint); }
@@ -272,7 +289,8 @@
   .grid-cell:hover { background: var(--bg-overlay); border-color: var(--border-strong); }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }
   .grid-cell-num { font-size: 10px; }
-  .grid-cell-scan { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-family: var(--font-ui); font-size: 7px; letter-spacing: 0.02em; color: var(--accent-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .grid-cell-scan { position: absolute; bottom: 4px; left: 30%; right: 30%; height: 2px; border-radius: 99px; }
+  .grid-cell.read .grid-cell-scan { opacity: 0.5; }
   .grid-cell-dot { position: absolute; bottom: 3px; right: 3px; width: 4px; height: 4px; border-radius: var(--radius-sm); background: var(--text-faint); }
   .grid-cell-dl  { position: absolute; top: 3px; left: 3px; width: 4px; height: 4px; border-radius: var(--radius-sm); background: var(--accent-fg); }
   .grid-cell-spinner { position: absolute; top: 2px; right: 2px; }

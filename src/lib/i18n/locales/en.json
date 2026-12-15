@@ -1,5 +1,6 @@
 {
   "common": {
+    "more": "More",
     "never": "Never",
     "minutes_one": "{{count}} minute",
     "minutes_other": "{{count}} minutes",
@@ -1535,7 +1536,7 @@
     },
     "sources": {
       "title": "Sources",
-      "hint": "Chapters and details come from the active source. If it can't open a chapter, the same chapter is tried on the sources below it, in order. Switching sources marks the new source's matching chapters as read. Progress, bookmarks and downloads stay with the title whichever source you use.",
+      "hint": "Chapters come from the active source. If one won't open, the sources below are tried in order. Progress and downloads stay with the title.",
       "localLibrary": "Local library",
       "active": "Active",
       "fallback": "Fallback {{n}}",

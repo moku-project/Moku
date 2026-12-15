@@ -67,6 +67,7 @@ class ReaderState {
   inspectPanY      = $state(0);
 
   resumePage       = $state(0);
+  resumeOffset     = 0;
   resumeDismissed  = $state(false);
   resumeFading     = $state(false);
   resumeVisible    = $state(false);
@@ -106,6 +107,7 @@ class ReaderState {
 
   resetResume() {
     this.resumePage       = 0;
+    this.resumeOffset     = 0;
     this.resumeDismissed  = false;
     this.resumeVisible    = false;
     this.stripResumeReady = false;

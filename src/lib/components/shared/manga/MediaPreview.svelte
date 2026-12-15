@@ -82,7 +82,7 @@
   );
 
   const continueChapter = $derived.by(() => {
-    const r = pickResume(chaptersAscending(chapters), mangaId ? seriesState.findBookmark(mangaId) : null);
+    const r = pickResume(chaptersAscending(chapters), mangaId ? seriesState.resumeFor(mangaId) : null);
     return r && { ch: r.chapter, type: r.type, resumePage: r.resumePage };
   });
 
@@ -179,18 +179,7 @@
 
   function handleRead() {
     if (!continueChapter || !displayManga) return;
-    const { ch, type, resumePage } = continueChapter;
-    if (type === "continue" && resumePage && resumePage > 1) {
-      seriesState.setBookmark({
-        mangaId:      displayManga.id,
-        mangaTitle:   displayManga.title,
-        thumbnailUrl: displayManga.thumbnailUrl,
-        chapterId:    ch.id,
-        chapterName:  ch.name,
-        pageNumber:   resumePage,
-      });
-    }
-    seriesState.openReaderForChapter(ch, displayManga);
+    seriesState.openReaderForChapter(continueChapter.ch, displayManga);
     close();
   }
 

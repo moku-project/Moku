@@ -3,7 +3,7 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { READ_LINE_PCT }      from "#lib/components/media/manga/lib/scrollHandler.ts";
+  import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { tick, untrack }      from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
@@ -83,11 +83,49 @@
 
   let stripChunks = $state<StripChapter[]>([]);
 
-  export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0) {
+  export function loadStrip(chapterId: string, chapterName: string, urls: string[], resumeTo = 0, offset = 0) {
     stripChunks = [{ chapterId, chapterName, urls }];
-    if (resumeTo > 1) {
-      setTimeout(() => scrollToFlatIndex(resumeTo - 1), 0);
+    stopHold?.();
+    if (resumeTo <= 1 && offset <= 0) return;
+    const idx = Math.max(0, resumeTo - 1);
+    setTimeout(async () => {
+      await scrollToFlatIndex(idx);
+      if (offset > 0 && containerEl) stopHold = holdPosition(containerEl, () => alignStrip(idx, offset));
+    }, 0);
+  }
+
+  let stopHold: (() => void) | null = null;
+  $effect(() => () => stopHold?.());
+
+  function readLineY(el: HTMLElement): number {
+    return el.getBoundingClientRect().top + el.clientHeight * READ_LINE_PCT;
+  }
+
+  function alignStrip(idx: number, offset: number) {
+    const slot = containerEl?.getElementsByClassName("strip-slot")[idx];
+    if (!containerEl || !slot) return;
+    const r = slot.getBoundingClientRect();
+    containerEl.scrollTop += r.top + offset * r.height - readLineY(containerEl);
+  }
+
+  // How far into the current page the reader is, from 0 at its top to 1 at its bottom.
+  export function pageOffset(): number {
+    if (!containerEl?.isConnected) return 0;
+    if (style === "longstrip") {
+      const slot = containerEl.getElementsByClassName("strip-slot")[lastCenterIdx];
+      const r = slot?.getBoundingClientRect();
+      if (!r?.height) return 0;
+      return Math.min(0.99, Math.max(0, (readLineY(containerEl) - r.top) / r.height));
     }
+    const room = containerEl.scrollHeight - containerEl.clientHeight;
+    return room > 1 ? Math.min(0.99, containerEl.scrollTop / room) : 0;
+  }
+
+  export function restoreOffset(offset: number) {
+    stopHold?.();
+    const el = containerEl;
+    if (!el || offset <= 0) return;
+    stopHold = holdPosition(el, () => { el.scrollTop = offset * (el.scrollHeight - el.clientHeight); });
   }
 
   export async function appendStripChunk(chapterId: string, chapterName: string, urls: string[]) {
@@ -607,8 +645,7 @@
   function measureScroll() {
     if (style !== "longstrip" || !containerEl || !flatPages.length) return;
 
-    const containerRect = containerEl.getBoundingClientRect();
-    const readY         = containerRect.top + containerEl.clientHeight * READ_LINE_PCT;
+    const readY         = readLineY(containerEl);
 
     if (slotListFor !== containerEl) {
       slotList    = containerEl.getElementsByClassName("strip-slot") as HTMLCollectionOf<HTMLElement>;

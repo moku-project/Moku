@@ -113,7 +113,7 @@
       const all = buildChapterList(seriesState.chaptersFor(mangaId), { ...scanlatorPrefs(seriesState.prefsFor(mangaId)), sortMode: 'source', sortDir: 'asc' })
       heroAllChapters = all
       const session = heroEntry ? { chapterId: heroEntry.endChapterId, pageNumber: heroEntry.endPage } : null
-      heroResume = pickResume(all, seriesState.findBookmark(mangaId) ?? session)
+      heroResume = pickResume(all, seriesState.resumeFor(mangaId) ?? session)
       const startIdx = heroResume ? Math.max(0, all.indexOf(heroResume.chapter)) : 0
       heroChapters = all.slice(startIdx, startIdx + 5)
     } catch {

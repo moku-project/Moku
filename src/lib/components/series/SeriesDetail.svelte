@@ -97,7 +97,7 @@
   const progressPct     = $derived(progress.total > 0 ? (progress.read / progress.total) * 100 : 0)
   const downloadedCount = $derived(chapters.filter(c => c.downloaded).length)
 
-  const continueChapter = $derived(mediaId ? pickResume(seriesState.readerChapterList, seriesState.findBookmark(mediaId)) : null)
+  const continueChapter = $derived(mediaId ? pickResume(seriesState.readerChapterList, seriesState.resumeFor(mediaId)) : null)
 
   const hasAnyAutomation = $derived((!!mediaId && hasOverrides(mediaId)) || !!get('preferredScanlator'))
 
@@ -358,21 +358,6 @@
     enqueueMultiple(sortedChapters.slice(idx, idx + n).filter(c => !c.downloaded).map(c => c.id))
   }
 
-  function openReaderWithAhead(ch: Chapter, inProgress: boolean) {
-    if (!manga) return
-    if (inProgress && ch.lastPageRead && ch.lastPageRead > 1) {
-      seriesState.setBookmark({
-        mangaId:      manga.id,
-        mangaTitle:   manga.title,
-        thumbnailUrl: manga.thumbnailUrl,
-        chapterId:    ch.id,
-        chapterName:  ch.name,
-        pageNumber:   ch.lastPageRead,
-      })
-    }
-    seriesState.openReaderForChapter(ch, manga)
-  }
-
   async function toggleFolder(folder: Folder) {
     if (!mediaId) return
     const inFolder = mangaFolders.some(f => f.id === folder.id)
@@ -475,7 +460,7 @@
       {selectedIds}
       {enqueueing}
       {isLocal}
-      onOpen={openReaderWithAhead}
+      onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
       onToggleSelect={toggleSelect}
       onEnqueue={enqueue}
       onDeleteDownload={deleteDownloaded}

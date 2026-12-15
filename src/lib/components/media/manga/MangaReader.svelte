@@ -507,9 +507,11 @@
       const ch       = readerState.activeChapter;
       const urls     = readerState.pageUrls;
       const resumeTo = untrack(() => readerState.resumePage);
+      const offset   = untrack(() => readerState.resumeOffset);
+      readerState.resumeOffset = 0;
       visibleChapterId = ch.id;
       appending        = false;
-      pageViewRef.loadStrip(ch.id, ch.name, urls, resumeTo);
+      pageViewRef.loadStrip(ch.id, ch.name, urls, resumeTo, offset);
     }
   });
 
@@ -589,51 +591,64 @@
     }
   });
 
-  let pendingProgress: (() => void) | null = null;
+  let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number; completed: boolean } | null = null;
+  let settleTimer: ReturnType<typeof setTimeout> | null = null;
+
   function flushProgress() {
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    const send = pendingProgress;
+    const p = pendingProgress;
     pendingProgress = null;
-    send?.();
+    if (!p) return;
+    tsunagu.updateReadingProgress({
+      libraryEntryId: p.mediaId,
+      chapterId:      p.chapterId,
+      progress:       p.completed ? 1 : Math.min(1, (p.page - 1 + p.offset) / p.total),
+      completed:      p.completed,
+      page:           p.page,
+    }).catch(console.error);
   }
 
-  $effect(() => {
+  // Paged views start each page at its top; only a settled scroll says how far into it you are.
+  function saveProgress(fromScroll: boolean) {
     const ch    = displayChapter ?? readerState.activeChapter;
     const manga = readerState.activeManga;
     // Longstrip strings chapters together; count pages of the one on screen.
     const total = visibleChunkLastPage;
-    if (ch && total && manga) {
-      const { id: chapterId, name: chapterName } = ch;
-      const { id: mediaId, title: mangaTitle, thumbnailUrl: thumb } = manga;
-      const pageNum = readerState.pageNumber;
-      const atLast  = pageNum === total;
-      if (pageNum > 1) hasNavigated = true;
-      untrack(() => {
-        if (!hasNavigated) return;
-        if (style === "longstrip" && visibleChapterId && chapterId !== visibleChapterId) return;
-        if (settingsState.settings.autoBookmark ?? true) {
-          seriesState.setBookmark({ mangaId: manga.id, mangaTitle, thumbnailUrl: thumb, chapterId, chapterName, pageNumber: pageNum });
-        }
-        if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(chapterId, markedRead);
+    if (!ch || !manga || !total) return;
+    if (style === "longstrip" && visibleChapterId && ch.id !== visibleChapterId) return;
+    const page   = readerState.pageNumber;
+    const offset = fromScroll || style === "longstrip" ? pageViewRef?.pageOffset() ?? 0 : 0;
+    if (page > 1 || offset >= 0.05) hasNavigated = true;
+    if (!hasNavigated) return;
+    const atLast = page === total;
+    if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(ch.id, markedRead);
 
-        if (markedRead.has(chapterId)) {
-          if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-          pendingProgress = null;
-        } else if (pageNum > 1) {
-          if (progressTimer) clearTimeout(progressTimer);
-          pendingProgress = () => {
-            tsunagu.updateReadingProgress({
-              libraryEntryId: mediaId,
-              chapterId,
-              progress: Math.min(1, pageNum / total),
-              completed: atLast,
-              page: pageNum,
-            }).catch(console.error);
-          };
-          progressTimer = setTimeout(flushProgress, 2_000);
-        }
-      });
-    }
+    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
+    if (markedRead.has(ch.id)) { pendingProgress = null; return; }
+    seriesState.setResume(manga.id, ch.id, page, offset);
+    pendingProgress = { mediaId: manga.id, chapterId: ch.id, page, offset, total, completed: atLast };
+    progressTimer = setTimeout(flushProgress, 2_000);
+  }
+
+  $effect(() => {
+    void displayChapter; void readerState.activeChapter; void readerState.activeManga;
+    void visibleChunkLastPage; void readerState.pageNumber;
+    untrack(() => saveProgress(false));
+  });
+
+  function onScrollSettle() {
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => { settleTimer = null; saveProgress(true); }, 400);
+  }
+
+  $effect(() => {
+    if (style === "longstrip" || !readerState.pageReady) return;
+    if (readerState.pageNumber !== Math.max(1, readerState.resumePage)) return;
+    untrack(() => {
+      const offset = readerState.resumeOffset;
+      readerState.resumeOffset = 0;
+      if (offset > 0) pageViewRef.restoreOffset(offset);
+    });
   });
 
   $effect(() => {
@@ -663,6 +678,7 @@
       roTimer = setTimeout(() => { readerState.containerWidth = w; readerState.containerHeight = h; roTimer = null; }, 50);
     });
     if (containerEl) ro.observe(containerEl);
+    containerEl?.addEventListener("scroll", onScrollSettle, { passive: true });
 
     return () => {
       historyState.closeSession();
@@ -671,6 +687,8 @@
       if (roTimer) clearTimeout(roTimer);
       tapZonePreview.dispose();
       stopVerticalScroll();
+      if (settleTimer) clearTimeout(settleTimer);
+      containerEl?.removeEventListener("scroll", onScrollSettle);
       flushProgress();
       window.removeEventListener("keydown", readerKeys.onKeyDown);
       window.removeEventListener("keyup", readerKeys.onKeyUp);

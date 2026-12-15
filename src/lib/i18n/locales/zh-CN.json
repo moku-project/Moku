@@ -4,6 +4,12 @@
 		"importCompleteTitle": "导入完成",
 		"missingFile": "备份缺少 {{name}}"
 	},
+	"bookmarks": {
+		"title": "书签",
+		"empty": "你加了书签的页面会显示在这里。",
+		"page": "第 {{page}} 页",
+		"remove": "删除书签"
+	},
 	"browse": {
 		"common": {
 			"addToLibrary": "加入库",
@@ -860,7 +866,7 @@
 		},
 		"midScrollStop": "停止（中键）",
 		"overlay": {
-			"resumeBanner": "从第 {{page}} 页的书签继续"
+			"resumeBanner": "从第 {{page}} 页继续"
 		},
 		"pageAlt": "第 {{page}} 页",
 		"viewerLabel": "漫画页面阅读器",
@@ -1611,9 +1617,6 @@
 			"upscaleDesc": "在 Linux 上已知会渲染异常。"
 		},
 		"reader": {
-			"autoBookmark": "自动书签",
-			"autoBookmarkAria": "启用自动书签",
-			"autoBookmarkDesc": "阅读时自动保存页面位置",
 			"autoMarkRead": "自动标记已读",
 			"autoMarkReadAria": "章节翻过自动标为已读",
 			"autoMarkReadDesc": "到达最后一页时自动标记章节为已读",

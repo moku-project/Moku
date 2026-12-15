@@ -378,9 +378,6 @@
       "autoNextDesc": "Automatically loads the next chapter when you pass the last page",
       "markOnSkip": "Mark read when skipping",
       "markOnSkipDesc": "Marks the current chapter read when you manually jump to the next",
-      "autoBookmark": "Auto-bookmark",
-      "autoBookmarkDesc": "Automatically saves your page position as you read",
-      "autoBookmarkAria": "Enable auto-bookmark",
       "preload": "Pages to preload",
       "preloadDesc": "How many pages ahead to fetch in the background while reading"
     },
@@ -963,6 +960,12 @@
     "importCompleteTitle": "Import complete",
     "importCompleteBody": "Your settings have been restored. Moku will close so you can relaunch with the imported data."
   },
+  "bookmarks": {
+    "title": "Bookmarks",
+    "empty": "Pages you bookmark show up here.",
+    "page": "Page {{page}}",
+    "remove": "Remove bookmark"
+  },
   "trackerImport": {
     "epAbbr": "ep.",
     "chAbbr": "ch.",
@@ -1233,7 +1236,7 @@
     },
     "midScrollStop": "Stop (middle click)",
     "overlay": {
-      "resumeBanner": "Bookmark at page {{page}}"
+      "resumeBanner": "Resumed at page {{page}}"
     },
     "pageAlt": "Page {{page}}",
     "viewerLabel": "Manga page viewer",

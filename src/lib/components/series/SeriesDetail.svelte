@@ -17,6 +17,7 @@
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
   import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeries, resolveMediaId } from '#lib/state/series.svelte.ts'
+  import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
   import { markChaptersRead }          from '#lib/state/reading.ts'
@@ -450,6 +451,8 @@
       onSortDirChange={(v) => updateSettings({ chapterSortDir: v })}
       onOpenFolder={openFolderFresh}
       onJumpToChapter={(id) => chapterListRef?.scrollToChapter(id)}
+      mediaId={mediaId ?? ""}
+      onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
     />
 
     <ChapterList

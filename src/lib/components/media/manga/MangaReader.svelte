@@ -80,11 +80,6 @@
       : readerState.activeChapter
   );
 
-  const currentBookmark = $derived(
-    readerState.activeManga
-      ? seriesState.findBookmark(readerState.activeManga.id)
-      : undefined
-  );
   const currentGroup = $derived.by(() => {
     const group = style === "double" && readerState.pageGroups.length
       ? (readerState.pageGroups.find(g => g.includes(readerState.pageNumber)) ?? [readerState.pageNumber])
@@ -92,13 +87,10 @@
     return rtl ? [...group].reverse() : group;
   });
 
-  const isBookmarked = $derived(
-    !!currentBookmark &&
-    currentBookmark.chapterId === displayChapter?.id &&
-    (style === "double"
-      ? currentGroup.includes(currentBookmark.pageNumber)
-      : currentBookmark.pageNumber === readerState.pageNumber)
-  );
+  const isBookmarked = $derived.by(() => {
+    const m = readerState.activeManga, ch = displayChapter;
+    return !!m && !!ch && currentGroup.some(p => seriesState.isBookmarked(m.id, ch.id, p));
+  });
 
 
   const showResumeBanner = $derived(
@@ -381,7 +373,7 @@
     cycleStyle:       () => { const idx = PAGE_STYLES.indexOf(rawStyle); applySettings({ pageStyle: PAGE_STYLES[(idx + 1) % PAGE_STYLES.length] as PageStyle }); },
     toggleDirection:  () => applySettings({ readingDirection: rtl ? "ltr" : "rtl" }),
     openSettings:     () => { app.setSettingsOpen(true); },
-    toggleBookmark:   () => toggleBookmark(displayChapter, readerState.pageNumber),
+    toggleBookmark:   () => toggleBookmark(displayChapter, readerState.pageNumber, currentGroup),
     toggleAutoScroll: () => { if (style === "longstrip") updateSettings({ autoScroll: !(settingsState.settings.autoScroll ?? false) }); },
     chapterNext: () => {
       const ch = rtl ? adjacent.prev : adjacent.next;
@@ -737,7 +729,7 @@
     progressBar={isVerticalBar ? progressBarSnippet : undefined}
     onSetZoom={setReaderZoom}
     onMaybeMarkRead={maybeMarkCurrentRead}
-    onToggleBookmark={() => toggleBookmark(displayChapter, readerState.pageNumber)}
+    onToggleBookmark={() => toggleBookmark(displayChapter, readerState.pageNumber, currentGroup)}
     onClampZoom={(z) => clampZoom(z, zoomMin)}
     onApplySettings={applySettings}
     onSettingsOpen={() => { app.setSettingsOpen(true); }}

@@ -2,8 +2,10 @@
   import {
     Download, CheckCircle, Circle, SortAscending, SortDescending,
     CaretDown, ArrowsClockwise, List, SquaresFour, FolderSimplePlus,
-    Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen,
+    Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen, BookmarksSimple,
   } from 'phosphor-svelte'
+  import BookmarkList from '#lib/components/shared/manga/BookmarkList.svelte'
+  import { seriesState } from '#lib/state/series.svelte.ts'
   import { canOpenFolder }  from '#lib/core/filesystem.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { Folder } from '#lib/server-adapters/types.ts'
@@ -66,6 +68,8 @@
     onSortModeChange:        (v: ChapterSortMode) => void
     onSortDirChange:         (v: ChapterSortDir) => void
     onJumpToChapter:         (id: string) => void
+    mediaId:                 string
+    onOpenBookmark:          (chapter: Chapter, page: number) => void
     isLocal?:                boolean
   }
 
@@ -79,11 +83,12 @@
     onMarkSelectedRead, onClearSelection, onEnqueueNext, onEnqueueMultiple,
     onDeleteAll, onRefresh, onToggleFolder, onCreateFolder,
     onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce,
-    onOpenFolder, onSortModeChange, onSortDirChange, onJumpToChapter, isLocal = false,
+    onOpenFolder, onSortModeChange, onSortDirChange, onJumpToChapter, mediaId, onOpenBookmark, isLocal = false,
   }: Props = $props()
 
   let sortMenuOpen:    boolean = $state(false)
   let jumpOpen:        boolean = $state(false)
+  let bmOpen:          boolean = $state(false)
   let jumpInput:       string  = $state('')
   let scanFilterOpen:  boolean = $state(false)
   let scanTab: 'prefer' | 'block' = $state('prefer')
@@ -98,6 +103,17 @@
   let folderPickerRef:  HTMLDivElement | undefined = $state()
 
   const hasFolders = $derived(mangaFolders.length > 0)
+  const hasBookmarks = $derived(seriesState.bookmarks.some(b => b.mangaId === mediaId))
+
+  $effect(() => {
+    if (!bmOpen) return
+    function onOutside(e: MouseEvent) {
+      if (!(e.target as HTMLElement).closest('.bm-wrap')) bmOpen = false
+    }
+    setTimeout(() => document.addEventListener('mousedown', onOutside, true), 0)
+    return () => document.removeEventListener('mousedown', onOutside, true)
+  })
+  $effect(() => { if (!hasBookmarks) bmOpen = false })
 
   const jumpChapter = $derived.by(() => {
     const q = jumpInput.trim().toLowerCase()
@@ -197,6 +213,19 @@
   </div>
 
   <div class="list-header-right">
+
+    {#if hasBookmarks}
+      <div class="bm-wrap">
+        <button class="icon-btn" class:active={bmOpen} onclick={() => bmOpen = !bmOpen} title={t('bookmarks.title')}>
+          <BookmarksSimple size={14} weight="light" />
+        </button>
+        {#if bmOpen}
+          <div class="bm-popover">
+            <BookmarkList {mediaId} onOpen={(ch, page) => { bmOpen = false; onOpenBookmark(ch, page) }} />
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     <div class="jump-wrap">
       <button class="icon-btn" class:active={jumpOpen} onclick={() => { jumpOpen = !jumpOpen; jumpInput = '' }} title={t('series.actions.jumpToChapter')}>
@@ -442,7 +471,14 @@
   .icon-btn.active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .icon-btn:disabled { opacity: 0.3; cursor: default; }
 
-  .jump-wrap { position: relative; }
+  .jump-wrap, .bm-wrap { position: relative; }
+  .bm-popover {
+    position: absolute; top: calc(100% + 4px); right: 0; width: 260px;
+    background: var(--bg-raised); border: 1px solid var(--border-base);
+    border-radius: var(--radius-md); padding: var(--sp-1); z-index: var(--z-dropdown);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    animation: scaleIn 0.1s ease both; transform-origin: top right;
+  }
   .jump-popover {
     position: absolute; top: calc(100% + 4px); right: 0; width: 220px;
     background: var(--bg-raised); border: 1px solid var(--border-base);

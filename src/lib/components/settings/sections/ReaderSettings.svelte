@@ -203,10 +203,6 @@
           <button role="switch" aria-checked={settingsState.settings.markReadOnNext ?? true} aria-label={t('settings.reader.markOnSkip')} class="s-toggle" class:on={settingsState.settings.markReadOnNext ?? true} onclick={() => updateSettings({ markReadOnNext: !(settingsState.settings.markReadOnNext ?? true) })}><span class="s-toggle-thumb"></span></button>
         </label>
       {/if}
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.reader.autoBookmark')}</span><span class="s-desc">{t('settings.reader.autoBookmarkDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.autoBookmark ?? true} aria-label={t('settings.reader.autoBookmarkAria')} class="s-toggle" class:on={settingsState.settings.autoBookmark ?? true} onclick={() => updateSettings({ autoBookmark: !(settingsState.settings.autoBookmark ?? true) })}><span class="s-toggle-thumb"></span></button>
-      </label>
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.preload')}</span><span class="s-desc">{t('settings.reader.preloadDesc')}</span></div>
         <div class="s-stepper">

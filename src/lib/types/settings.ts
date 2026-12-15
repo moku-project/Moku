@@ -175,7 +175,6 @@ export interface Settings {
 	storageLimitGb: number | null
 	markReadOnNext: boolean
 	readerDebounceMs: number
-	autoBookmark: boolean
 	theme: Theme
 	libraryBranches: boolean
 	renderLimit: number
@@ -283,7 +282,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	storageLimitGb: null,
 	markReadOnNext: true,
 	readerDebounceMs: 120,
-	autoBookmark: true,
 	theme: 'dark',
 	libraryBranches: true,
 	renderLimit: 48,

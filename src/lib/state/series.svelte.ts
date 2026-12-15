@@ -11,6 +11,7 @@ import { cache, CACHE_KEYS }                         from '#lib/core/cache/query
 import { mapEntryToManga }                          from '#lib/core/manga.ts'
 import { adoptLegacyKeys }                          from '#lib/state/library.svelte.ts'
 import { sourceErrorInfo }                            from '#lib/core/sourceErrors.ts'
+import { loadBookmarks, saveBookmarks }           from '#lib/core/persistence/persist.ts'
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
 
@@ -176,7 +177,6 @@ class SeriesStore {
     this.#abortCtrls.clear()
     this.#rawChapters = new Map()
     this.#fetchedAt.clear()
-    this.bookmarks = []
     this.#resume = new Map()
     this.activeManga = null
     this.previewManga = null
@@ -248,24 +248,25 @@ class SeriesStore {
     updateSettings({ mangaPrefs: { ...settingsState.settings.mangaPrefs, [mediaId]: { ...this.prefsFor(mediaId), [key]: value } } })
   }
 
-  setBookmark(entry: Omit<BookmarkEntry, 'savedAt'>) {
-    this.bookmarks = [
-      { ...entry, savedAt: Date.now() },
-      ...this.bookmarks.filter(b => b.mangaId !== entry.mangaId),
-    ].slice(0, 200)
+  async loadBookmarks() {
+    this.bookmarks = await loadBookmarks()
   }
 
-  findBookmark(mediaId: string, chapterId?: string): BookmarkEntry | undefined {
-    let best: BookmarkEntry | undefined
-    for (const b of this.bookmarks) {
-      if (b.mangaId !== mediaId || (chapterId && b.chapterId !== chapterId)) continue
-      if (!best || b.savedAt > best.savedAt) best = b
-    }
-    return best
+  setBookmarks(list: BookmarkEntry[]) {
+    this.bookmarks = list
+    void saveBookmarks(list).catch(console.error)
   }
 
-  removeBookmark(mediaId: string) {
-    this.bookmarks = this.bookmarks.filter(b => b.mangaId !== mediaId)
+  isBookmarked(mediaId: string, chapterId: string, pageNumber: number): boolean {
+    return this.bookmarks.some(b => b.mangaId === mediaId && b.chapterId === chapterId && b.pageNumber === pageNumber)
+  }
+
+  addBookmark(entry: Omit<BookmarkEntry, 'savedAt'>) {
+    this.setBookmarks([{ ...entry, savedAt: Date.now() }, ...this.bookmarks])
+  }
+
+  removeBookmarks(mediaId: string, chapterId: string, pages: number[]) {
+    this.setBookmarks(this.bookmarks.filter(b => !(b.mangaId === mediaId && b.chapterId === chapterId && pages.includes(b.pageNumber))))
   }
 }
 

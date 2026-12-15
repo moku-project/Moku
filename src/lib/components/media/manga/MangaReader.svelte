@@ -670,7 +670,7 @@
 
   $effect(() => {
     void displayChapter; void readerState.activeChapter; void readerState.activeManga;
-    void visibleChunkLastPage; void readerState.pageNumber;
+    void readerState.pageNumber; void readerState.pageReady;
     untrack(() => saveProgress(false));
   });
 

@@ -74,10 +74,6 @@ export function langBadge(raw: string | null | undefined): string {
 	return canonicalLang(raw).toUpperCase()
 }
 
-export function isAllLang(raw: string | null | undefined): boolean {
-	return canonicalLang(raw) === LANG_ALL
-}
-
 export function closestLang(input: string): string | null {
 	const n = canonicalLang(input).replace(/-/g, '')
 	if (!n) return null

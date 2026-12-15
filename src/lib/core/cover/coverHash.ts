@@ -47,7 +47,3 @@ export async function getHash(url: string): Promise<Uint8ClampedArray | null> {
 export function areDuplicates(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
   return similarity(a, b) <= DUPE_THRESH
 }
-
-export function clearHashCache(): void {
-  hashCache.clear()
-}

@@ -140,11 +140,6 @@ export function revokeBlobUrl(url: string): void {
   inflight.delete(url);
 }
 
-export function deprioritizeQueue(): void {
-  for (const entry of queue) entry.priority = 0;
-  queue.sort((a, b) => b.priority - a.priority);
-}
-
 export function cancelQueuedFetches(): void {
   const dropped = queue.splice(0);
   for (const entry of dropped) {

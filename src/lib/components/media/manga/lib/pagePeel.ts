@@ -231,11 +231,6 @@ export function easeOutCubic(t: number): number {
   return 1 - (1 - u) ** 3;
 }
 
-export function easeInOutCubic(t: number): number {
-  const u = Math.max(0, Math.min(1, t));
-  return u < 0.5 ? 4 * u * u * u : 1 - ((-2 * u + 2) ** 3) / 2;
-}
-
 /** Hold crease lighting for the first quarter, then drop it while the leaf still covers the neighbor. */
 export function spreadShade(t: number): number {
   const u = Math.max(0, Math.min(1, t));

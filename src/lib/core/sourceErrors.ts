@@ -82,8 +82,3 @@ export function sourceErrorInfo(e: unknown): SourceErrorInfo | null {
 export function sourceErrorLabel(e: unknown): string {
 	return sourceErrorInfo(e)?.label ?? (errorText(e) || t('notices.sourceError.internal'))
 }
-
-export function isExpectedSourceNoise(e: unknown): boolean {
-	const code = sourceErrorCode(e)
-	return code != null && code !== 'INTERNAL' && code !== 'SOURCE_PARSE'
-}

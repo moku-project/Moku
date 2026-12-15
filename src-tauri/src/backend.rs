@@ -231,11 +231,7 @@ fn kill_leftovers(bin: &Path, data: &Path, force: bool) -> usize {
     n
 }
 
-/// A server already answering where ours is about to listen is usually one a previous Moku left
-/// behind (a crash on Windows or macOS, where nothing ended it). Two servers on one data dir would
-/// share its database, so a leftover running our binary on our data dir is stopped first. A server
-/// the user runs themselves is left alone; ours then listens on another port, as Tsunagu does when
-/// its port is taken, and Moku connects to the URL it reports.
+/// Stops a server a crashed Moku left on our data dir, so two never share one database.
 async fn clear_stale_server(app: &AppHandle, bin: &Path, data: &Path) {
     let url = expected_url(data);
     let client = tauri_plugin_http::reqwest::Client::new();
@@ -266,9 +262,7 @@ async fn clear_stale_server(app: &AppHandle, bin: &Path, data: &Path) {
     tokio::time::sleep(Duration::from_millis(300)).await;
 }
 
-/// Asks the server to stop and waits for it. Closing its stdin is the signal: started with
-/// TSUNAGU_EXIT_WITH_STDIN=1, Tsunagu shuts down cleanly on EOF. A Tsunagu too old for that is
-/// sent SIGTERM on Unix, and killed if it still hasn't exited.
+/// Closing stdin asks Tsunagu to exit; an older build gets SIGTERM, then a kill.
 async fn shutdown_child(mut child: Child) {
     drop(child.stdin.take());
     if tokio::time::timeout(STDIN_EXIT_GRACE, child.wait())

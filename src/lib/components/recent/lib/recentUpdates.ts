@@ -21,30 +21,12 @@ export interface UpdateGroup {
   items: RecentUpdate[]
 }
 
-export interface UpdateStatus {
-  isRunning:    boolean
-  finishedJobs: number | null
-  totalJobs:    number | null
-  lastUpdated?: unknown
-}
-
 export function fetchedAtMs(item: Pick<RecentUpdate, 'fetchedAt'>): number {
   if (!item.fetchedAt) return 0
   const numeric = Number(item.fetchedAt)
   if (Number.isFinite(numeric)) return numeric * 1000
   const ts = new Date(item.fetchedAt).getTime()
   return Number.isFinite(ts) ? ts : 0
-}
-
-export function parseServerTimestamp(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null
-  if (typeof value === 'string') {
-    const numeric = Number(value)
-    if (Number.isFinite(numeric)) return numeric
-    const parsed = new Date(value).getTime()
-    return Number.isFinite(parsed) ? parsed : null
-  }
-  return null
 }
 
 export function groupUpdatesByDay(updates: RecentUpdate[]): UpdateGroup[] {

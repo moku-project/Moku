@@ -121,6 +121,12 @@
     return room > 1 ? Math.min(0.99, containerEl.scrollTop / room) : 0;
   }
 
+  // Chapter, page and offset read together from the page under the read line, so a chapter boundary can't mix them.
+  export function stripPosition(): { chapterId: string; page: number; total: number; offset: number } | null {
+    const p = flatPages[lastCenterIdx];
+    return p ? { chapterId: p.chapterId, page: p.localIndex + 1, total: p.total, offset: pageOffset() } : null;
+  }
+
   export function restoreOffset(offset: number) {
     stopHold?.();
     const el = containerEl;

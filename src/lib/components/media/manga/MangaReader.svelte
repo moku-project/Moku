@@ -610,23 +610,26 @@
 
   // Paged views start each page at its top; only a settled scroll says how far into it you are.
   function saveProgress(fromScroll: boolean) {
-    const ch    = displayChapter ?? readerState.activeChapter;
     const manga = readerState.activeManga;
-    // Longstrip strings chapters together; count pages of the one on screen.
-    const total = visibleChunkLastPage;
-    if (!ch || !manga || !total) return;
-    if (style === "longstrip" && visibleChapterId && ch.id !== visibleChapterId) return;
-    const page   = readerState.pageNumber;
-    const offset = fromScroll || style === "longstrip" ? pageViewRef?.pageOffset() ?? 0 : 0;
+    if (!manga || !readerState.pageReady) return;
+    let pos: { chapterId: string; page: number; total: number; offset: number } | null;
+    if (style === "longstrip") {
+      pos = pageViewRef?.stripPosition() ?? null;
+    } else {
+      const ch = readerState.activeChapter, total = readerState.pageUrls.length;
+      pos = ch && total ? { chapterId: ch.id, page: readerState.pageNumber, total, offset: fromScroll ? pageViewRef?.pageOffset() ?? 0 : 0 } : null;
+    }
+    if (!pos) return;
+    const { chapterId, page, total, offset } = pos;
     if (page > 1 || offset >= 0.05) hasNavigated = true;
     if (!hasNavigated) return;
     const atLast = page === total;
-    if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(ch.id, markedRead);
+    if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(chapterId, markedRead);
 
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    if (markedRead.has(ch.id)) { pendingProgress = null; return; }
-    seriesState.setResume(manga.id, ch.id, page, offset);
-    pendingProgress = { mediaId: manga.id, chapterId: ch.id, page, offset, total, completed: atLast };
+    if (markedRead.has(chapterId)) { pendingProgress = null; return; }
+    seriesState.setResume(manga.id, chapterId, page, offset);
+    pendingProgress = { mediaId: manga.id, chapterId, page, offset, total, completed: atLast };
     progressTimer = setTimeout(flushProgress, 2_000);
   }
 

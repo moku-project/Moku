@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { titleSimilarity } from "#lib/core/titles.ts";
   import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { migrateMedia, hasBookmarks, carryOverPrefs, carryOverBookmarks } from "#lib/components/shared/manga/lib/migrateMedia.ts";
@@ -38,15 +39,6 @@
     error?:     string;
   }
 
-  function titleSimilarity(a: string, b: string): number {
-    const norm = (s: string) =>
-      s.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
-    const wordsA = new Set(norm(a));
-    const wordsB = new Set(norm(b));
-    if (wordsA.size === 0 || wordsB.size === 0) return 0;
-    const intersection = [...wordsA].filter(w => wordsB.has(w)).length;
-    return intersection / new Set([...wordsA, ...wordsB]).size;
-  }
 
   function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 

@@ -1,18 +1,9 @@
 import type { TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
 import type { ImportLedger } from "./types";
+import { titleSimilarity } from "#lib/core/titles.ts";
 
 export function sleep(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
-}
-
-export function titleSimilarity(a: string, b: string): number {
-  const norm = (s: string) =>
-    s.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
-  const wordsA = new Set(norm(a));
-  const wordsB = new Set(norm(b));
-  if (wordsA.size === 0 || wordsB.size === 0) return 0;
-  const intersection = [...wordsA].filter(w => wordsB.has(w)).length;
-  return intersection / new Set([...wordsA, ...wordsB]).size;
 }
 
 export function alStatusToTrack(s: string): number {

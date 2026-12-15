@@ -46,11 +46,3 @@ export function mountSystemThemeSync(
   mediaQuery.addEventListener('change', mediaHandler)
   onSwitch(mediaQuery.matches ? darkTheme : lightTheme)
 }
-
-export function unmountSystemThemeSync() {
-  if (mediaQuery && mediaHandler) {
-    mediaQuery.removeEventListener('change', mediaHandler)
-    mediaHandler = null
-    mediaQuery   = null
-  }
-}

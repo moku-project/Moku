@@ -1,6 +1,5 @@
 import { platformService } from '#lib/platform-service/index.ts'
-import type { ReadSession }                   from '#lib/types/history.ts'
-import type { BookmarkEntry, StatsLedger }    from '#lib/types/history.ts'
+import type { ReadSession, BookmarkEntry, StatsLedger } from '#lib/types/history.ts'
 import { ledgerFromHistory, normalizeLedger } from '#lib/core/readingStats.ts'
 
 export const STORE_VERSION = 2
@@ -12,7 +11,6 @@ export interface PersistedSettings {
 
 export interface PersistedLibrary {
   sessions:  ReadSession[]
-  bookmarks: BookmarkEntry[]
   stats:     StatsLedger
 }
 
@@ -56,13 +54,11 @@ function migrateSessions(data: Record<string, unknown>, fromVersion: number): Om
         durationMs:       0,
         chaptersSpanned:  1,
       })),
-      bookmarks: (data.bookmarks ?? []) as BookmarkEntry[],
     }
   }
 
   return {
     sessions:  (data.sessions  ?? []) as ReadSession[],
-    bookmarks: (data.bookmarks ?? []) as BookmarkEntry[],
   }
 }
 

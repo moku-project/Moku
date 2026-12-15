@@ -5,16 +5,6 @@ export interface ChapterRef {
   lastPageRead?: number
 }
 
-export interface Category {
-  id:                string
-  name:              string
-  order:             number
-  default:           boolean
-  includeInUpdate:   boolean
-  includeInDownload: boolean
-  mangas?:           Manga[]
-}
-
 export interface Manga {
   id:           string
   title:        string

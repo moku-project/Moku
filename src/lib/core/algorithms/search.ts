@@ -3,12 +3,6 @@ export interface SearchResult<T> {
   score: number
 }
 
-export function searchItems<T>(items: T[], query: string, getField: (item: T) => string): T[] {
-  const q = query.trim().toLowerCase()
-  if (!q) return items
-  return items.filter(item => getField(item).toLowerCase().includes(q))
-}
-
 export function searchWithScore<T>(items: T[], query: string, getField: (item: T) => string): SearchResult<T>[] {
   const q = query.trim().toLowerCase()
   if (!q) return items.map(item => ({ item, score: 0 }))

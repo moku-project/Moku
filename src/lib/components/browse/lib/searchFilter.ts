@@ -70,29 +70,6 @@ export const MANGA_STATUSES: { value: string; label: MessageKey }[] = [
   { value: "UNKNOWN",   label: "common.unknown"         },
 ];
 
-export function buildTagFilter(
-  tags:     string[],
-  mode:     TagMode,
-  statuses: string[],
-): Record<string, unknown> {
-  const genrePart: Record<string, unknown> | null =
-    tags.length === 0 ? null :
-    mode === "AND"
-      ? { and: tags.map((tag) => ({ genre: { includesInsensitive: tag } })) }
-      : { or:  tags.map((tag) => ({ genre: { includesInsensitive: tag } })) };
-
-  const statusPart: Record<string, unknown> | null =
-    statuses.length === 0 ? null :
-    statuses.length === 1
-      ? { status: { equalTo: statuses[0] } }
-      : { or: statuses.map((s) => ({ status: { equalTo: s } })) };
-
-  if (!genrePart && !statusPart) return {};
-  if (genrePart  && !statusPart) return genrePart;
-  if (!genrePart && statusPart)  return statusPart;
-  return { and: [genrePart, statusPart] };
-}
-
 export function matchesTagMode(m: { genre?: string[] }, tags: string[], mode: TagMode): boolean {
   if (tags.length === 0) return true;
   const g = (m.genre ?? []).map((x) => x.toLowerCase());

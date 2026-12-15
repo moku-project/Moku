@@ -72,7 +72,6 @@ class ReaderState {
   resumeDismissed  = $state(false);
   resumeFading     = $state(false);
   resumeVisible    = $state(false);
-  stripResumeReady = $state(false);
 
   containerWidth   = $state(0);
   containerHeight  = $state(0);
@@ -111,7 +110,6 @@ class ReaderState {
     this.resumeOffset     = 0;
     this.resumeDismissed  = false;
     this.resumeVisible    = false;
-    this.stripResumeReady = false;
   }
 
   resetInspect() {

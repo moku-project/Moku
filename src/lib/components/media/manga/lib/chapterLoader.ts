@@ -12,11 +12,6 @@ function absolutePageUrl(p: string): string {
   return `${baseUrl()}${p}`;
 }
 
-export function scheduleResumeDismiss() {
-  setTimeout(() => { readerState.resumeFading = true; }, 1500);
-  setTimeout(() => { readerState.resumeVisible = false; readerState.resumeFading = false; }, 2500);
-}
-
 interface Prefetch {
   chapterId: string;
   urls:      string[];

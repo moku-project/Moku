@@ -160,7 +160,6 @@
 	"common": {
 		"add": "添加",
 		"all": "全部",
-		"apply": "应用",
 		"back": "返回",
 		"cancel": "取消",
 		"clear": "清除",
@@ -175,7 +174,6 @@
 		"copy": "复制",
 		"default": "默认",
 		"delete": "删除",
-		"disable": "禁用",
 		"done": "完成",
 		"edit": "编辑",
 		"enable": "启用",
@@ -187,10 +185,8 @@
 		"minutes_other": "{{count}} 分钟",
 		"never": "从不",
 		"next": "下一个",
-		"no": "否",
 		"none": "无",
 		"off": "关",
-		"ok": "确定",
 		"on": "开",
 		"open": "打开",
 		"refresh": "刷新",
@@ -201,8 +197,7 @@
 		"save": "保存",
 		"search": "搜索",
 		"unknown": "未知",
-		"update": "更新",
-		"yes": "是"
+		"update": "更新"
 	},
 	"downloads": {
 		"chapter": "章",

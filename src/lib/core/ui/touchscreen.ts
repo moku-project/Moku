@@ -81,50 +81,6 @@ export function tap(node: HTMLElement, opts: TapOptions) {
   }};
 }
 
-export interface SwipeOptions {
-  onSwipeLeft?:  (e: PointerEvent) => void;
-  onSwipeRight?: (e: PointerEvent) => void;
-  onSwipeUp?:    (e: PointerEvent) => void;
-  onSwipeDown?:  (e: PointerEvent) => void;
-  threshold?:    number;
-  lockAxis?:     boolean;
-}
-
-export function swipe(node: HTMLElement, opts: SwipeOptions) {
-  const { onSwipeLeft, onSwipeRight, onSwipeUp, onSwipeDown, threshold = 40, lockAxis = true } = opts;
-  let startX = 0, startY = 0, active = false;
-
-  function down(e: PointerEvent) {
-    if (e.pointerType === "mouse") return;
-    startX = e.clientX; startY = e.clientY; active = true;
-    node.setPointerCapture(e.pointerId);
-  }
-  function up(e: PointerEvent) {
-    if (!active) return; active = false;
-    const dx = e.clientX - startX, dy = e.clientY - startY;
-    const ax = Math.abs(dx), ay = Math.abs(dy);
-    if (Math.max(ax, ay) < threshold) return;
-    if (lockAxis && ax > ay) {
-      if (dx < 0) onSwipeLeft?.(e); else onSwipeRight?.(e);
-    } else if (lockAxis && ay >= ax) {
-      if (dy < 0) onSwipeUp?.(e); else onSwipeDown?.(e);
-    } else {
-      if (ax >= ay) { if (dx < 0) onSwipeLeft?.(e); else onSwipeRight?.(e); }
-      else          { if (dy < 0) onSwipeUp?.(e);   else onSwipeDown?.(e); }
-    }
-  }
-  function cancel() { active = false; }
-
-  node.addEventListener("pointerdown",   down);
-  node.addEventListener("pointerup",     up);
-  node.addEventListener("pointercancel", cancel);
-  return { destroy() {
-    node.removeEventListener("pointerdown",   down);
-    node.removeEventListener("pointerup",     up);
-    node.removeEventListener("pointercancel", cancel);
-  }};
-}
-
 export interface PinchOptions {
   onPinch:    (scale: number, origin: { x: number; y: number }) => void;
   onPinchEnd?: (scale: number) => void;
@@ -193,42 +149,5 @@ export function pinch(node: HTMLElement, opts: PinchOptions) {
     node.removeEventListener("pointermove",   gesture.onPointerMove);
     node.removeEventListener("pointerup",     gesture.onPointerUp);
     node.removeEventListener("pointercancel", gesture.onPointerUp);
-  }};
-}
-
-export interface DragScrollOptions {
-  direction?: "x" | "y" | "both";
-  onDragStart?: () => void;
-  onDragEnd?:   () => void;
-}
-
-export function dragScroll(node: HTMLElement, opts: DragScrollOptions = {}) {
-  const { direction = "both", onDragStart, onDragEnd } = opts;
-  let active = false, startX = 0, startY = 0, scrollX = 0, scrollY = 0;
-
-  function down(e: PointerEvent) {
-    if (e.pointerType === "mouse") return;
-    active = true;
-    startX = e.clientX; startY = e.clientY;
-    scrollX = node.scrollLeft; scrollY = node.scrollTop;
-    node.setPointerCapture(e.pointerId);
-    onDragStart?.();
-  }
-  function move(e: PointerEvent) {
-    if (!active) return;
-    if (direction !== "x") node.scrollTop  = scrollY - (e.clientY - startY);
-    if (direction !== "y") node.scrollLeft = scrollX - (e.clientX - startX);
-  }
-  function up() { if (active) { active = false; onDragEnd?.(); } }
-
-  node.addEventListener("pointerdown",   down);
-  node.addEventListener("pointermove",   move);
-  node.addEventListener("pointerup",     up);
-  node.addEventListener("pointercancel", up);
-  return { destroy() {
-    node.removeEventListener("pointerdown",   down);
-    node.removeEventListener("pointermove",   move);
-    node.removeEventListener("pointerup",     up);
-    node.removeEventListener("pointercancel", up);
   }};
 }

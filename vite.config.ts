@@ -1,6 +1,7 @@
 import adapterNode from '@sveltejs/adapter-node'
 import adapterStatic from '@sveltejs/adapter-static'
 import { sveltekit } from '@sveltejs/kit/vite'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { phosphorWeights } from './phosphor-weights.ts'
 
@@ -12,7 +13,7 @@ export default defineConfig({
   // Inside another Moku checkout, Vite would otherwise find the outer tsconfig.
   tsconfig: './tsconfig.json',
   plugins: [
-    phosphorWeights(new URL('./src', import.meta.url).pathname),
+    phosphorWeights(fileURLToPath(new URL('./src', import.meta.url))),
     sveltekit({
       adapter,
       compilerOptions: {

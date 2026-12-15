@@ -137,7 +137,7 @@ jobs:
           mkdir -p src-tauri/resources/sandbox
           cp "tsunagu-dl/tsunagu-windows-${{ matrix.tsunagu }}.exe" src-tauri/resources/tsunagu.exe
           cp tsunagu-dl/sandbox.jar                                   src-tauri/resources/sandbox/sandbox.jar
-          unzip -q "tsunagu-dl/runtime-windows-${{ matrix.tsunagu }}.zip" -d src-tauri/resources/sandbox/
+          pwsh -NoProfile -Command "Expand-Archive -Force -Path tsunagu-dl/runtime-windows-${{ matrix.tsunagu }}.zip -DestinationPath src-tauri/resources/sandbox/"
           test -f src-tauri/resources/tsunagu.exe
           test -f src-tauri/resources/sandbox/sandbox.jar
           test -f src-tauri/resources/sandbox/runtime/bin/java.exe

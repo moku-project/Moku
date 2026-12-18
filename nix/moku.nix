@@ -104,7 +104,7 @@ EOF2
       --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : "${gstPluginPath}" \
       --prefix GIO_EXTRA_MODULES : "${pkgs.glib-networking}/lib/gio/modules" \
       --set TSUNAGU_BIN "${tsunaguBin}" \
-      --set GDK_BACKEND wayland \
+      --set-default GDK_BACKEND wayland \
       --set WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS 1
   '';
 

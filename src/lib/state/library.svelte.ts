@@ -210,7 +210,7 @@ class LibraryState {
         case "lastRead":       d = (a.lastReadAt ?? 0) - (b.lastReadAt ?? 0); break;
         case "dateAdded":      d = (a.addedAt ?? 0) - (b.addedAt ?? 0); break;
         case "totalChapters":  d = (a.chapters?.totalCount ?? 0) - (b.chapters?.totalCount ?? 0); break;
-        case "latestFetched":  d = Number(a.latestFetchedChapter?.uploadDate ?? 0) - Number(b.latestFetchedChapter?.uploadDate ?? 0); break;
+        case "latestFetched":  d = (a.latestChapterSeenAt ?? 0) - (b.latestChapterSeenAt ?? 0); break;
         case "latestUploaded": d = Number(a.latestUploadedChapter?.uploadDate ?? 0) - Number(b.latestUploadedChapter?.uploadDate ?? 0); break;
         default:               return sign * titleCollator.compare(a.title, b.title);
       }

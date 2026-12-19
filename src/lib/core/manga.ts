@@ -1,6 +1,11 @@
 import type { Manga } from '#lib/types/index.ts'
 import type { LibraryEntry } from '#lib/server-adapters/types.ts'
 
+function toMillis(time: string | null | undefined): number | undefined {
+  const ms = time ? Date.parse(time) : NaN
+  return Number.isNaN(ms) ? undefined : ms
+}
+
 export function mapEntryToManga(entry: LibraryEntry): Manga {
   return {
     id:                 entry.id,
@@ -18,6 +23,10 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
     tags:               entry.tags,
     unreadCount:        entry.unreadCount,
     downloadCount:      entry.downloadCount,
+    bookmarkCount:      entry.bookmarkedCount,
+    addedAt:            toMillis(entry.addedAt),
+    lastReadAt:         toMillis(entry.lastReadAt),
+    latestChapterSeenAt: toMillis(entry.latestChapterSeenAt),
     chapters:           entry.chapterCount != null ? { totalCount: entry.chapterCount } : undefined,
     latestUploadedChapter: entry.latestChapter
       ? { id: '', chapterNumber: entry.latestChapter.number ?? 0, uploadDate: entry.latestChapter.uploadedAt ?? undefined }

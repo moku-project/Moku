@@ -35,6 +35,7 @@ export interface Manga {
   thumbnailUrlLastFetched?: string | null
   addedAt?:                 number
   lastReadAt?:              number
+  latestChapterSeenAt?:     number
 
   updateStrategy?: 'ALWAYS_UPDATE' | 'ONLY_FETCH_ONCE'
 

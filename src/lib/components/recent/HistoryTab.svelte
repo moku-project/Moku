@@ -140,7 +140,7 @@
                     <Thumbnail
                       src={thumbFor(item.mangaId, item.thumbnailUrl)}
                       alt={item.mangaTitle}
-                      class="thumb"
+                      class="thumb" width={40}
                       contentType={item.contentType}
                     />
                     {#if item.chaptersSpanned > 1}

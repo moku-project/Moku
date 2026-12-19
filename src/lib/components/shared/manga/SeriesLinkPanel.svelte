@@ -144,7 +144,7 @@
           {#each searchResults as m (`${m.extensionId}-${m.sourceEntryId}`)}
             {@const isLinked = linkedIds.includes(m.id)}
             <button class="row" class:row-linked={isLinked} onclick={() => toggle(m)}>
-              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" contentType={m.contentType} />
+              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
               <div class="info">
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
@@ -159,7 +159,7 @@
           <p class="section-label">{t("shared.seriesLink.linked")}</p>
           {#each linked as m (m.id)}
             <button class="row row-linked" onclick={() => toggle(m)}>
-              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" contentType={m.contentType} />
+              <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
               <div class="info">
                 <span class="manga-title">{m.title}</span>
                 {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}
@@ -177,7 +177,7 @@
           {#each suggestions as { manga: m, score, certain } (m.id)}
             <div class="row-wrap">
               <button class="row" onclick={() => toggle(m)}>
-                <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" contentType={m.contentType} />
+                <Thumbnail src={m.thumbnailUrl} alt={m.title} class="thumb" width={40} contentType={m.contentType} />
                 <div class="info">
                   <span class="manga-title">{m.title}</span>
                   {#if m.sourceName || m.source?.displayName}<span class="source">{m.sourceName ?? m.source?.displayName}</span>{/if}

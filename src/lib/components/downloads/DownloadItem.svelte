@@ -50,7 +50,7 @@
 >
   {#if manga?.thumbnailUrl}
     <div class="thumb">
-      <Thumbnail src={manga.thumbnailUrl} alt={manga.title} class="thumb-img" contentType={manga.contentType} />
+      <Thumbnail src={manga.thumbnailUrl} alt={manga.title} class="thumb-img" width={40} contentType={manga.contentType} />
     </div>
   {/if}
 

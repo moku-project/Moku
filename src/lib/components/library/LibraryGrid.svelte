@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { untrack } from 'svelte'
   import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
   import TrackerLogo from '#lib/components/tracking/TrackerLogo.svelte'
   import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
   import { resolvedCover } from '#lib/core/cover/coverResolver.ts'
@@ -45,6 +45,8 @@
 
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
+  // The focused card stays mounted when scrolled away, so focus isn't lost.
+  let focusedId = $state<string | null>(null)
 
   const trackIcon = (key: string) => trackerState.list.find(tr => tr.key === key)?.iconUrl ?? null
 
@@ -55,37 +57,9 @@
     !settingsState.settings.contentTypeFilter || settingsState.settings.contentTypeFilter === 'all',
   )
 
-  const PAGE = 48
-  let visibleCount = $state(PAGE)
-  let sentinel: HTMLDivElement | undefined = $state()
-  let observer: IntersectionObserver | null = null
-
-  const renderedItems = $derived(items.slice(0, visibleCount))
-  const hasMore       = $derived(visibleCount < items.length)
-
-  // A new tab starts from the top; a reload keeps the depth so the scroll position holds.
-  $effect(() => {
-    tab
-    visibleCount = PAGE
-  })
-  $effect(() => {
-    const len = items.length
-    if (len < untrack(() => visibleCount)) visibleCount = Math.max(PAGE, len)
-  })
-
-  $effect(() => {
-    // An observer only reports changes, so it is re-armed after each batch in case the sentinel is still on screen.
-    visibleCount
-    observer?.disconnect()
-    if (!sentinel) return
-    observer = new IntersectionObserver((entries) => {
-      if (entries[0]?.isIntersecting && hasMore) {
-        visibleCount = Math.min(visibleCount + PAGE, items.length)
-      }
-    }, { rootMargin: '200px' })
-    observer.observe(sentinel)
-    return () => observer?.disconnect()
-  })
+  function onContentClick(e: MouseEvent) {
+    if (selectMode && !(e.target as HTMLElement).closest('.card, .row')) onExitSelect()
+  }
 
   function onDocDown(e: MouseEvent) {
     if (!(e.target as HTMLElement).closest('.move-wrap')) movePanelOpen = false
@@ -153,14 +127,114 @@
   </div>
 {/if}
 
-<div
-  class="content"
-  role="presentation"
-  onclick={(e) => {
-    if (selectMode && !(e.target as HTMLElement).closest('.card')) onExitSelect()
-  }}
->
-  {#if loading}
+{#snippet listRow(m: Manga)}
+  {@const isSelected  = selected.has(m.id)}
+  {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
+  <div role="button" tabindex="0"
+    data-id={m.id}
+    class="row"
+    class:row-selected={isSelected}
+    class:select-mode={selectMode}
+    onclick={(e) => onCardClick(e, m)}
+    onkeydown={pressOnKey}
+    oncontextmenu={(e) => onCardContextMenu(e, m)}
+  >
+    <div class="thumb" class:cover-contain={!cropCovers}>
+      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading="eager" />
+    </div>
+    <div class="info">
+      <span class="row-title">{m.title}</span>
+      <div class="row-badges">
+        {#if m.trackLinks?.length}
+          <button class="row-track" title={t('library.grid.manageTracking')} onclick={(e) => { e.stopPropagation(); trackManga = m }}>
+            <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} iconUrl={trackIcon(m.trackLinks[0].trackerKey)} size={13} />
+          </button>
+        {/if}
+        {#if isCompleted}
+          <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
+        {/if}
+        {#if m.downloadCount}
+          <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
+        {/if}
+      </div>
+    </div>
+    {#if selectMode}
+      <div class="row-select" aria-hidden="true">
+        <div class="select-check" class:checked={isSelected}>
+          {#if isSelected}
+            <CheckSquare size={18} weight="fill" />
+          {:else}
+            <div class="check-empty"></div>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet gridCard(m: Manga)}
+  {@const isSelected  = selected.has(m.id)}
+  {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
+  <div role="button" tabindex="0"
+    data-id={m.id}
+    class="card"
+    class:card-selected={isSelected}
+    class:select-mode={selectMode}
+    class:stats-always={statsAlways}
+    onclick={(e) => onCardClick(e, m)}
+    onkeydown={pressOnKey}
+    oncontextmenu={(e) => onCardContextMenu(e, m)}
+  >
+    <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
+      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={290} id={m.id} contentType={m.contentType} loading="eager" />
+      {#if showTypeTag && m.contentType}
+        <span class="type-tag" title={m.contentType}>
+          {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />
+          {:else if m.contentType === 'NOVEL'}<BookOpenText size={12} weight="fill" />
+          {:else}<ImageSquare size={12} weight="fill" />{/if}
+        </span>
+      {/if}
+      <div class="badges">
+        {#if isCompleted}
+          <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
+        {/if}
+        {#if m.downloadCount}
+          <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
+        {/if}
+      </div>
+      {#if m.trackLinks?.length}
+        {@const link = m.trackLinks[0]}
+        {@const total = link.totalChapters || m.chapters?.totalCount || 0}
+        {@const statusText = statusLabel(link.status, trackerState.byKey(link.trackerKey), m.contentType)}
+        <button
+          class="track-strip"
+          title={m.trackLinks.length > 1
+            ? t('library.grid.trackStatusMore', { status: statusText, read: link.lastChapterRead, total: total || '?', more: m.trackLinks.length - 1 })
+            : t('library.grid.trackStatus', { status: statusText, read: link.lastChapterRead, total: total || '?' })}
+          onclick={(e) => { e.stopPropagation(); trackManga = m }}
+        >
+          <TrackerLogo trackerKey={link.trackerKey} iconUrl={trackIcon(link.trackerKey)} size={14} />
+          <span class="track-text">{statusText} · {link.lastChapterRead}/{total || '?'}</span>
+        </button>
+      {/if}
+      {#if selectMode}
+        <div class="select-overlay" aria-hidden="true">
+          <div class="select-check" class:checked={isSelected}>
+            {#if isSelected}
+              <CheckSquare size={20} weight="fill" />
+            {:else}
+              <div class="check-empty"></div>
+            {/if}
+          </div>
+        </div>
+      {/if}
+    </div>
+    <p class="title">{m.title}</p>
+  </div>
+{/snippet}
+
+{#if loading}
+  <div class="content">
     <div class="grid">
       {#each Array(12) as _}
         <div class="card-skeleton">
@@ -169,8 +243,10 @@
         </div>
       {/each}
     </div>
+  </div>
 
-  {:else if items.length === 0}
+{:else if items.length === 0}
+  <div class="content">
     <div class="empty">
       <ImageSquare size={26} weight="light" />
       <span class="empty-title">
@@ -186,123 +262,25 @@
           : t('library.grid.emptyLibraryHint')}
       </span>
     </div>
+  </div>
 
-  {:else if viewMode === 'list'}
-    <div class="list">
-    {#each renderedItems as m (m.id)}
-      {@const isSelected  = selected.has(m.id)}
-      {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-        <div role="button" tabindex="0"
-          class="row"
-          class:row-selected={isSelected}
-          class:select-mode={selectMode}
-          onclick={(e) => onCardClick(e, m)}
-          onkeydown={pressOnKey}
-          oncontextmenu={(e) => onCardContextMenu(e, m)}
-        >
-          <div class="thumb" class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading="eager" />
-          </div>
-          <div class="info">
-            <span class="row-title">{m.title}</span>
-            <div class="row-badges">
-              {#if m.trackLinks?.length}
-                <button class="row-track" title={t('library.grid.manageTracking')} onclick={(e) => { e.stopPropagation(); trackManga = m }}>
-                  <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} iconUrl={trackIcon(m.trackLinks[0].trackerKey)} size={13} />
-                </button>
-              {/if}
-              {#if isCompleted}
-                <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
-              {/if}
-              {#if m.downloadCount}
-                <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
-              {/if}
-            </div>
-          </div>
-          {#if selectMode}
-            <div class="row-select" aria-hidden="true">
-              <div class="select-check" class:checked={isSelected}>
-                {#if isSelected}
-                  <CheckSquare size={18} weight="fill" />
-                {:else}
-                  <div class="check-empty"></div>
-                {/if}
-              </div>
-            </div>
-          {/if}
-        </div>
-      {/each}
-    </div>
-    {#if hasMore}
-      <div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
-    {/if}
-  {:else}
-    <div class="grid">
-    {#each renderedItems as m (m.id)}
-      {@const isSelected  = selected.has(m.id)}
-      {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-        <div role="button" tabindex="0"
-          class="card"
-          class:card-selected={isSelected}
-          class:select-mode={selectMode}
-          class:stats-always={statsAlways}
-          onclick={(e) => onCardClick(e, m)}
-          onkeydown={pressOnKey}
-          oncontextmenu={(e) => onCardContextMenu(e, m)}
-        >
-          <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={290} id={m.id} contentType={m.contentType} loading="eager" />
-            {#if showTypeTag && m.contentType}
-              <span class="type-tag" title={m.contentType}>
-                {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />
-                {:else if m.contentType === 'NOVEL'}<BookOpenText size={12} weight="fill" />
-                {:else}<ImageSquare size={12} weight="fill" />{/if}
-              </span>
-            {/if}
-            <div class="badges">
-              {#if isCompleted}
-                <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
-              {/if}
-              {#if m.downloadCount}
-                <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
-              {/if}
-            </div>
-            {#if m.trackLinks?.length}
-              {@const link = m.trackLinks[0]}
-              {@const total = link.totalChapters || m.chapters?.totalCount || 0}
-              {@const statusText = statusLabel(link.status, trackerState.byKey(link.trackerKey), m.contentType)}
-              <button
-                class="track-strip"
-                title={m.trackLinks.length > 1
-                  ? t('library.grid.trackStatusMore', { status: statusText, read: link.lastChapterRead, total: total || '?', more: m.trackLinks.length - 1 })
-                  : t('library.grid.trackStatus', { status: statusText, read: link.lastChapterRead, total: total || '?' })}
-                onclick={(e) => { e.stopPropagation(); trackManga = m }}
-              >
-                <TrackerLogo trackerKey={link.trackerKey} iconUrl={trackIcon(link.trackerKey)} size={14} />
-                <span class="track-text">{statusText} · {link.lastChapterRead}/{total || '?'}</span>
-              </button>
-            {/if}
-            {#if selectMode}
-              <div class="select-overlay" aria-hidden="true">
-                <div class="select-check" class:checked={isSelected}>
-                  {#if isSelected}
-                    <CheckSquare size={20} weight="fill" />
-                  {:else}
-                    <div class="check-empty"></div>
-                  {/if}
-                </div>
-              </div>
-            {/if}
-          </div>
-          <p class="title">{m.title}</p>
-        </div>
-      {/each}
-    </div>
-    {#if hasMore}
-      <div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
-    {/if}
-  {/if}
-</div>
+{:else}
+  <!-- One instance for both views, so switching keeps the same titles in view. -->
+  <VirtualGrid
+    class="library-scroll {viewMode === 'list' ? 'library-list' : ''}"
+    role="presentation"
+    onclick={onContentClick}
+    onfocusin={(e) => focusedId = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id ?? null}
+    {items}
+    key={(m) => m.id}
+    columns={viewMode === 'list' ? 1 : undefined}
+    minItemWidth={145}
+    estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
+    keepMounted={focusedId}
+    resetKey={tab}
+    item={viewMode === 'list' ? listRow : gridCard}
+  />
+{/if}
 
 {#if trackManga}
   <TrackerPanel
@@ -315,11 +293,13 @@
 {/if}
 
 <style>
-  .content {
+  .content, :global(.library-scroll) {
     flex: 1; overflow-y: auto;
     padding: var(--sp-5) var(--sp-6) var(--sp-6);
     -webkit-overflow-scrolling: touch;
   }
+  :global(.library-scroll) { --vg-gap: var(--sp-4); }
+  :global(.library-scroll.library-list) { --vg-gap: var(--sp-2); }
 
   .select-bar {
     display: flex; align-items: center; gap: var(--sp-2);
@@ -381,15 +361,13 @@
     gap: var(--sp-4);
   }
 
-  .list { display: flex; flex-direction: column; gap: var(--sp-2); }
-
   .row {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
     background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
     width: 100%; cursor: pointer; text-align: left;
     transition: border-color var(--t-fast), background var(--t-fast);
   }
-  .row:not(.select-mode):hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  :global(.vg:not(.vg-scrolling)) .row:not(.select-mode):hover { border-color: var(--border-strong); background: var(--bg-elevated); }
   .row.select-mode { cursor: default; }
   .row.row-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent-dim); }
   .row.row-selected .row-title { color: var(--accent-fg); }
@@ -413,12 +391,13 @@
   .row-select { flex-shrink: 0; display: flex; align-items: center; }
 
   .card { background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
-  .card:not(.select-mode):hover .cover-wrap {
+  /* Hover effects wait for scrolling to stop, so cards passing under the pointer don't each animate. */
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .cover-wrap {
     transform: translateY(-3px);
     border-color: var(--border-strong);
     box-shadow: 0 6px 20px rgba(0,0,0,0.35);
   }
-  .card:not(.select-mode):hover .title { color: var(--text-primary); }
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .title { color: var(--text-primary); }
   .card.select-mode { cursor: default; }
   .card.card-selected .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-md); }
   .card.card-selected .title { color: var(--accent-fg); }
@@ -446,7 +425,7 @@
     display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
     opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
   }
-  .card:not(.select-mode):hover .badges { opacity: 1; }
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .badges { opacity: 1; }
   .stats-always .badges { opacity: 1; }
 
   .badge {
@@ -500,8 +479,6 @@
   .cover-skeleton { aspect-ratio: 2/3; border-radius: var(--radius-md); }
   .title-skeleton { height: 12px; margin-top: var(--sp-2); width: 80%; border-radius: var(--radius-sm); }
   .skeleton { background: var(--bg-raised); animation: pulse 1.4s ease infinite; }
-
-  .sentinel { height: 1px; width: 100%; }
 
   .empty {
     display: flex; flex-direction: column; align-items: center; justify-content: center;

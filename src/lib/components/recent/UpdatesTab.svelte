@@ -196,7 +196,7 @@
                     <Thumbnail
                       src={item.manga?.thumbnailUrl ?? ''}
                       alt={item.manga?.title ?? t('recent.updates.seriesCover')}
-                      class="thumb"
+                      class="thumb" width={40}
                       contentType={item.manga?.contentType}
                     />
                   </button>
@@ -237,7 +237,7 @@
                       <Thumbnail
                         src={first.manga?.thumbnailUrl ?? ''}
                         alt={first.manga?.title ?? t('recent.updates.seriesCover')}
-                        class="thumb"
+                        class="thumb" width={40}
                         contentType={first.manga?.contentType}
                       />
                     </button>

@@ -187,7 +187,7 @@
 
           {#if group.thumbnailUrl}
             <div class="thumb">
-              <Thumbnail src={group.thumbnailUrl} alt={group.mangaTitle} class="thumb-img" contentType={group.contentType} />
+              <Thumbnail src={group.thumbnailUrl} alt={group.mangaTitle} class="thumb-img" width={40} contentType={group.contentType} />
             </div>
           {/if}
 

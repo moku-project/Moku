@@ -199,7 +199,7 @@
       {#each visibleItems as m, i (`${m.extensionId}-${m.sourceEntryId}`)}
         <button class="card" onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }}>
           <div class="cover-wrap">
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
+            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={280} priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
             {#if isInLibrary(m)}<span class="in-library-badge">{t("browse.common.saved")}</span>{/if}
           </div>
           <p class="card-title">{m.title}</p>

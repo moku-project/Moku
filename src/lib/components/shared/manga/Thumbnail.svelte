@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import { serverImageUrl } from "#lib/core/net/serverFetch.ts";
+  import { serverImageUrl, isServerUrl } from "#lib/core/net/serverFetch.ts";
+  import { coverWidth, withCoverWidth } from "#lib/core/cover/coverSize.ts";
+  import { settingsState } from "#lib/state/settings.svelte.ts";
   import { appState } from "#lib/state/app.svelte.ts";
   import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
 
@@ -18,6 +20,8 @@
     // Above zero: one of the first covers on screen, fetched ahead of the rest.
     priority    = 0,
     contentType = undefined,
+    // Widest the cover is shown, in CSS px; the server then sends a resized copy instead of the full image.
+    width       = undefined,
     onerror     = undefined,
     ...rest
   }: {
@@ -30,6 +34,7 @@
     decoding?: "async" | "auto" | "sync";
     priority?: number;
     contentType?: string | null;
+    width?:    number;
     onerror?:  ((e: Event) => void) | undefined;
     [key: string]: any;
   } = $props();
@@ -63,9 +68,13 @@
     return `${url}${sep}id=${key}${v ? `&v=${v}` : ''}`;
   }
 
+  // The UI zoom scales CSS pixels without changing devicePixelRatio, so both count.
+  const scale = $derived((typeof window === "undefined" ? 1 : window.devicePixelRatio || 1) * (settingsState.settings.uiZoom ?? 1));
+
   function plainThumbUrl(path: string | null | undefined): string {
     const url = serverImageUrl(path);
-    return url ? withBust(url) : "";
+    if (!url) return "";
+    return withBust(isServerUrl(url) ? withCoverWidth(url, coverWidth(width ?? 0, scale)) : url);
   }
 
   const plainUrl = $derived(plainThumbUrl(usedAlt && fallbackSrc ? fallbackSrc : src));

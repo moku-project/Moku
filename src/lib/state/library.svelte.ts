@@ -7,6 +7,7 @@ import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
+import { defaultSortDir } from "#lib/core/librarySort.ts";
 
 const titleCollator = new Intl.Collator();
 
@@ -201,19 +202,21 @@ class LibraryState {
 
     const { mode, dir } = this.tabSort[tab] ?? { mode: "az" as LibrarySortOption, dir: "asc" as LibrarySortDir };
 
-    const sorted = [...items].sort((a, b) => {
+    const sign = dir === "desc" ? -1 : 1;
+    return [...items].sort((a, b) => {
+      let d: number;
       switch (mode) {
-        case "unreadCount":    return (b.unreadCount ?? 0) - (a.unreadCount ?? 0);
-        case "lastRead":       return (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0);
-        case "dateAdded":      return (b.addedAt ?? 0) - (a.addedAt ?? 0);
-        case "totalChapters":  return (b.chapters?.totalCount ?? 0) - (a.chapters?.totalCount ?? 0);
-        case "latestFetched":  return Number(b.latestFetchedChapter?.uploadDate ?? 0) - Number(a.latestFetchedChapter?.uploadDate ?? 0);
-        case "latestUploaded": return Number(b.latestUploadedChapter?.uploadDate ?? 0) - Number(a.latestUploadedChapter?.uploadDate ?? 0);
-        default:               return titleCollator.compare(a.title, b.title);
+        case "unreadCount":    d = (a.unreadCount ?? 0) - (b.unreadCount ?? 0); break;
+        case "lastRead":       d = (a.lastReadAt ?? 0) - (b.lastReadAt ?? 0); break;
+        case "dateAdded":      d = (a.addedAt ?? 0) - (b.addedAt ?? 0); break;
+        case "totalChapters":  d = (a.chapters?.totalCount ?? 0) - (b.chapters?.totalCount ?? 0); break;
+        case "latestFetched":  d = Number(a.latestFetchedChapter?.uploadDate ?? 0) - Number(b.latestFetchedChapter?.uploadDate ?? 0); break;
+        case "latestUploaded": d = Number(a.latestUploadedChapter?.uploadDate ?? 0) - Number(b.latestUploadedChapter?.uploadDate ?? 0); break;
+        default:               return sign * titleCollator.compare(a.title, b.title);
       }
+      // Ties read A-Z whichever way the sort runs, so the order is the same every load.
+      return d ? sign * d : titleCollator.compare(a.title, b.title);
     });
-
-    return dir === "desc" ? sorted.reverse() : sorted;
   });
 
   get hasActiveFilters(): boolean {
@@ -226,7 +229,7 @@ class LibraryState {
 
   setTabSort(tab: string, mode: LibrarySortOption, dir?: LibrarySortDir) {
     const prev   = this.tabSort[tab];
-    const newDir = dir ?? prev?.dir ?? "asc";
+    const newDir = dir ?? (prev?.mode === mode ? prev.dir : defaultSortDir(mode));
     this.tabSort = { ...this.tabSort, [tab]: { mode, dir: newDir } };
     updateSettings({ libraryTabSort: this.tabSort as any });
   }

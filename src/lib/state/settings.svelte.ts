@@ -1,6 +1,7 @@
 import type { Settings }    from '#lib/types/settings.ts'
 import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
 import { saveSettings }     from '#lib/core/persistence/persist.ts'
+import { migrateLibrarySort } from '#lib/core/librarySort.ts'
 
 export const settingsState = $state({
   settings: { ...DEFAULT_SETTINGS } as Settings,
@@ -39,7 +40,7 @@ function migrateReaderSettings(value: Record<string, unknown>): Record<string, u
 export async function loadSettingsIntoState(raw: unknown) {
   if (raw && typeof raw === 'object') {
     const loaded = raw as Record<string, unknown>
-    const migrated = migrateReaderSettings(loaded)
+    const migrated = migrateLibrarySort(migrateReaderSettings(loaded))
     const mangaSettings = loaded.mangaReaderSettings
     if (mangaSettings && typeof mangaSettings === 'object' && !Array.isArray(mangaSettings)) {
       migrated.mangaReaderSettings = Object.fromEntries(

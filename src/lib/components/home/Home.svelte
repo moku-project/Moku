@@ -15,6 +15,7 @@
   import { Clock } from 'phosphor-svelte'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
 
   const TOTAL_SLOTS = 4
 
@@ -81,12 +82,7 @@
     ''
   )
 
-  let heroThumb = $state('')
-  $effect(() => {
-    const path = heroThumbSrc
-    if (!path) { heroThumb = ''; return }
-    heroThumb = path
-  })
+  const heroThumb = $derived(serverImageUrl(heroThumbSrc))
 
   const heroUnread = $derived(heroManga?.unreadCount ?? 0)
 

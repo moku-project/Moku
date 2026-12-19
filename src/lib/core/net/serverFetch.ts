@@ -36,3 +36,8 @@ export async function serverFetch(pathOrUrl: string, init: RequestInit = {}): Pr
 	if (res.status === 401) handleUnauthorized(base)
 	return res
 }
+
+// For <img> and CSS backgrounds, which can't send the auth header.
+export function serverImageUrl(pathOrUrl: string | null | undefined): string {
+	return pathOrUrl ? withServerAuth(serverUrl(pathOrUrl)) : ''
+}

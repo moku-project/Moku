@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
-  import { baseUrl }       from "#lib/server-adapters/tsunagu/gql.ts";
+  import { serverImageUrl } from "#lib/core/net/serverFetch.ts";
   import { appState } from "#lib/state/app.svelte.ts";
   import { coverBustToken } from "#lib/core/cover/coverBust.svelte.ts";
 
@@ -64,9 +64,8 @@
   }
 
   function plainThumbUrl(path: string | null | undefined): string {
-    if (!path) return "";
-    const base = path.startsWith("http") ? path : `${baseUrl()}${path}`;
-    return withBust(base);
+    const url = serverImageUrl(path);
+    return url ? withBust(url) : "";
   }
 
   const plainUrl = $derived(plainThumbUrl(usedAlt && fallbackSrc ? fallbackSrc : src));

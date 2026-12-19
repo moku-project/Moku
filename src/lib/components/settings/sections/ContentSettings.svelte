@@ -6,6 +6,7 @@
   import type { ContentLevel } from '#lib/types/settings.ts'
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
 
   let contentSources        = $state<Extension[]>([])
   let contentSourcesLoading = $state(false)
@@ -298,7 +299,7 @@
               {@const isBlocked = ids.every(id => blocked.includes(id))}
               <div class="s-source-row" class:allowed={isAllowed} class:blocked={isBlocked}>
                 {#if group.iconUrl}
-                  <img src={group.iconUrl} alt="" class="s-source-icon" loading="lazy" decoding="async" />
+                  <img src={serverImageUrl(group.iconUrl)} alt="" class="s-source-icon" loading="lazy" decoding="async" />
                 {/if}
                 <div class="s-source-info">
                   <span class="s-source-name">{group.name}</span>

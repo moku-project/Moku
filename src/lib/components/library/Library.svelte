@@ -67,8 +67,10 @@
   }
 
   function openCtx(e: MouseEvent, m: Manga) {
-    if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
+    // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
     e.preventDefault()
+    e.stopPropagation()
+    if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
     ctx = { x: e.clientX, y: e.clientY, manga: m }
   }
 

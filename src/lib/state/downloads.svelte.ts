@@ -111,10 +111,8 @@ class DownloadStore {
     try {
       const status = await tsunagu.downloaderStatus();
       this.downloaderStatusVal = status;
-      const active =
-        status.isRunning ||
-        status.queuedCount > 0 ||
-        status.downloadingCount > 0;
+      // isRunning only means "not paused", so it is true while the queue sits empty.
+      const active = status.queuedCount > 0 || status.downloadingCount > 0;
       const busy = active || this.drawerOpen || this.wasActive;
       if (busy && this.needsFullFetch(status)) await this.poll(status);
       this.wasActive = active;

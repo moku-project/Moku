@@ -39,7 +39,6 @@ export interface Manga {
 
   updateStrategy?: 'ALWAYS_UPDATE' | 'ONLY_FETCH_ONCE'
 
-  latestFetchedChapter?:  ChapterRef | null
   latestUploadedChapter?: ChapterRef | null
   lastReadChapter?:       ChapterRef | null
   firstUnreadChapter?:    ChapterRef | null

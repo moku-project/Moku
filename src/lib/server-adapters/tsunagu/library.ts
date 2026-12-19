@@ -49,7 +49,7 @@ const METADATA_FIELDS = `mediaId provider providerId url coverUrl malId malUrl c
 const LIST_ITEM_FIELDS = `
 	id extensionId extensionName externalId contentType title inLibrary
 	thumbnailUrl description status extensionRemovedAt addedAt sourceName
-	unreadCount downloadCount: downloadedCount chapterCount downloadFolderPath
+	unreadCount downloadCount: downloadedCount bookmarkedCount chapterCount downloadFolderPath
 	latestChapter { number uploadedAt }
 	genres tags
 	metadata { coverUrl }
@@ -61,23 +61,42 @@ const LIST_ITEM_FIELDS = `
 	source { id }
 `
 
+// Servers before these fields reject the whole query, so a refusal drops them for that server.
+const TIME_FIELDS = `lastReadAt latestChapterSeenAt`
+const timeFieldsSupport = new Map<string, boolean>()
+
+function queryLibraryPages(name: string, variables: Record<string, unknown>, withTimes: boolean): Promise<LibraryEntry[]> {
+	return allLibraryPages<LibraryEntry>(
+		`query ${name}($filter: LibraryFilter, $limit: Int, $offset: Int) {
+			library(filter: $filter, limit: $limit, offset: $offset) { hasMore items { ${LIST_ITEM_FIELDS} ${withTimes ? TIME_FIELDS : ''} } }
+		}`,
+		variables,
+	)
+}
+
+async function libraryPages(name: string, variables: Record<string, unknown>): Promise<LibraryEntry[]> {
+	const server = baseUrl()
+	const withTimes = timeFieldsSupport.get(server) !== false
+	try {
+		const items = await queryLibraryPages(name, variables, withTimes)
+		if (withTimes) timeFieldsSupport.set(server, true)
+		return items
+	} catch (e) {
+		if (!withTimes || !isValidationError(e)) throw e
+		timeFieldsSupport.set(server, false)
+		return queryLibraryPages(name, variables, false)
+	}
+}
+
 export const library = {
 	library(contentType?: ContentType): Promise<LibraryEntry[]> {
-		return allLibraryPages<LibraryEntry>(
-			`query Library($filter: LibraryFilter, $limit: Int, $offset: Int) {
-				library(filter: $filter, limit: $limit, offset: $offset) { hasMore items { ${LIST_ITEM_FIELDS} } }
-			}`,
-			{ filter: contentType ? { contentType } : undefined },
-		)
+		return libraryPages('Library', { filter: contentType ? { contentType } : undefined })
 	},
 
 	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
-		return allLibraryPages<LibraryEntry>(
-			`query OrphanedDownloads($filter: LibraryFilter, $limit: Int, $offset: Int) {
-				library(filter: $filter, limit: $limit, offset: $offset) { hasMore items { ${LIST_ITEM_FIELDS} } }
-			}`,
-			{ filter: { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true } },
-		)
+		return libraryPages('OrphanedDownloads', {
+			filter: { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true },
+		})
 	},
 
 	async rescanLocalMedia(): Promise<Array<{ id: string; title: string; contentType: ContentType; chapterCount: number }>> {

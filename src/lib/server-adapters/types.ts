@@ -52,8 +52,11 @@ export interface LibraryEntry {
 	addedAt: string
 	unreadCount: number
 	downloadCount: number
+	bookmarkedCount?: number
 	chapterCount?: number
 	latestChapter?: { number: number | null; uploadedAt: string | null } | null
+	lastReadAt?: string | null
+	latestChapterSeenAt?: string | null
 	sourceName?: string
 	source: Extension | null
 	chapters: Chapter[]

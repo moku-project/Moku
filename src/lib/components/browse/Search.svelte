@@ -10,6 +10,7 @@
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { normalizeTitle }     from "#lib/core/titles.ts";
+  import { PagedCollection }    from "#lib/core/paging/pagedCollection.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
@@ -56,8 +57,7 @@
 
   $effect(() => { urlTab; if (anims) requestAnimationFrame(() => requestAnimationFrame(updateIndicator)); });
 
-  const SEARCH_PAGES        = 3;
-  const SEARCH_BATCH        = 20;
+  const POPULAR_PAGES       = 3;
   const POPULAR_CACHE_PAGES = 3;
 
   let allSourcesRaw:  Source[] = $state([]);
@@ -103,97 +103,27 @@
     return () => { ctrl.abort(); };
   });
 
-  let popular_raw:          Manga[] = $state([]);
-  let popular_loading                  = $state(false);
-  let popular_exhausted                = $state(false);
-  let popular_abortCtrl: AbortController | null = null;
-  let popular_sourcePool:   Source[] = [];
-  let popular_sourceCursor             = 0;
-  let popular_round                    = 0;
-  let popular_roundAdded               = 0;
-  let popular_seenIds    = new Set<string>();
-  let popular_seenTitles = new Set<string>();
-
-  const POPULAR_CEILING = 3000;
-
-  const popular_results = $derived(coverFirst(popular_raw).map((m, i) => ({ ...m, _priority: Math.max(0, 50 - i) })));
-
-  function popular_push(incoming: Manga[]) {
-    if (popular_raw.length >= POPULAR_CEILING) return;
-    const toAdd: Manga[] = [];
-    for (const m of incoming) {
-      if (shouldHideNsfw(m as any, settingsState.settings)) continue;
-      if (popular_seenIds.has(m.id)) continue;
-      const key = normalizeTitle(m.title);
-      if (key && popular_seenTitles.has(key)) continue;
-      popular_seenIds.add(m.id);
-      if (key) popular_seenTitles.add(key);
-      toAdd.push(m);
-    }
-    if (!toAdd.length) return;
-    popular_roundAdded += toAdd.length;
-    popular_raw = [...popular_raw, ...toAdd];
-  }
-
-  async function popular_fanOut(signal: AbortSignal) {
-    if (signal.aborted) return;
-    const batch = popular_sourcePool.slice(popular_sourceCursor, popular_sourceCursor + SEARCH_BATCH);
-    if (!batch.length) {
-      popular_sourceCursor = popular_sourcePool.length;
-      return;
-    }
-    const from = popular_round * SEARCH_PAGES + 1;
-    const to   = from + SEARCH_PAGES - 1;
-    await runConcurrent(batch, async (src) => {
-      for (let p = from; p <= to; p++) {
-        if (signal.aborted) return;
-        try {
-          const result = await tsunagu.popularManga(src.id, p, signal);
-          if (signal.aborted) return;
-          popular_push(result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)));
-          if (!result.hasNextPage) break;
-        } catch { break; }
-      }
-    }, signal);
-    popular_sourceCursor += batch.length;
-  }
-
-  async function popular_run(signal: AbortSignal) {
-    popular_roundAdded = 0;
-    try {
-      while (!signal.aborted && popular_sourceCursor < popular_sourcePool.length) {
-        await popular_fanOut(signal);
-      }
-    } catch {}
-    if (signal.aborted) return;
-    if (popular_roundAdded === 0 || popular_raw.length >= POPULAR_CEILING) popular_exhausted = true;
-    popular_loading = false;
-  }
+  // Popular titles across every source, a few pages from each per load.
+  const popular = new PagedCollection<Manga>({
+    keys:         (m) => [m.id, normalizeTitle(m.title)],
+    accept:       (m) => !shouldHideNsfw(m as any, settingsState.settings),
+    limit:        3000,
+    firstPages:   POPULAR_PAGES,
+    pagesPerLoad: POPULAR_PAGES,
+    onChange:     (s) => { popular_snapshot = s; },
+  });
+  let popular_snapshot = $state.raw(popular.snapshot);
+  const popular_results = $derived(coverFirst(popular_snapshot.items).map((m, i) => ({ ...m, _priority: Math.max(0, 50 - i) })));
 
   function popularStart(sources: Source[]) {
-    if (popular_raw.length > 0) return;
-    popular_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    popular_abortCtrl = ctrl;
-    popular_seenIds.clear();
-    popular_seenTitles.clear();
-    popular_raw = [];
-    popular_exhausted = false;
-    popular_round = 0;
-    popular_sourcePool   = sources;
-    popular_sourceCursor = 0;
-    popular_loading = true;
-    popular_run(ctrl.signal);
-  }
-
-  export function popularLoadMore() {
-    if (popular_loading || popular_exhausted || !popular_raw.length) return;
-    const ctrl = popular_abortCtrl;
-    if (!ctrl || ctrl.signal.aborted) return;
-    popular_round += 1;
-    popular_sourceCursor = 0;
-    popular_loading = true;
-    popular_run(ctrl.signal);
+    if (popular.snapshot.items.length > 0 || popular.snapshot.loading) return;
+    popular.start(sources.map((src) => ({
+      id: src.id,
+      async fetch(p, signal) {
+        const result = await tsunagu.popularManga(src.id, p, signal);
+        return { items: result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)), hasNextPage: result.hasNextPage };
+      },
+    }))).catch(console.error);
   }
 
   export const sourceCache = new Map<string, CachedManga>();
@@ -250,11 +180,7 @@
     if (ct === prevContentType) return;
     prevContentType = ct;
     untrack(() => {
-      popular_abortCtrl?.abort();
-      popular_raw = [];
-      popular_seenIds.clear();
-      popular_seenTitles.clear();
-      popular_sourceCursor = 0;
+      popular.reset();
       sourceCacheAbort?.abort();
       sourceCache.clear();
       sourceCacheReady   = false;
@@ -275,7 +201,7 @@
 
   onDestroy(() => {
     sourcesAbort?.abort();
-    popular_abortCtrl?.abort();
+    popular.dispose();
     sourceCacheAbort?.abort();
   });
 </script>
@@ -317,9 +243,9 @@
       {loadingSources}
       {pendingPrefill}
       popularResults={popular_results}
-      popularLoading={popular_loading}
-      popularExhausted={popular_exhausted}
-      onPopularLoadMore={popularLoadMore}
+      popularLoading={popular_snapshot.loading || popular_snapshot.loadingMore}
+      popularExhausted={!popular_snapshot.hasMore}
+      onPopularLoadMore={() => popular.loadMore().catch(console.error)}
       {sourceCache}
       query={urlQuery}
       onQueryChange={setQuery}

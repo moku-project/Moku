@@ -4,8 +4,8 @@
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
-  import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
-  import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
+  import { dedupeMangaByTitle } from "#lib/core/titles.ts";
+  import { PagedCollection } from "#lib/core/paging/pagedCollection.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail              from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
@@ -39,25 +39,24 @@
 
   const preferredLang = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL));
 
-  let kw_results:       SourceResult[] = $state([]);
   let kw_showAdvanced   = $state(false);
   let kw_selectedLangs: Set<string> = $state(new Set());
   let kw_inputEl:       HTMLInputElement | null = $state(null);
-  let kw_abortCtrl:     AbortController | null = null;
   let kw_debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let kw_localQuery     = $state("");
   let kw_pending        = $state(false);
 
-  interface SourceResult {
-    source:  Source;
-    mangas:  Manga[];
-    loading: boolean;
-    error:   string | null;
-    page:    number;
-    hasMore: boolean;
-  }
+  type SearchManga = Manga & { _sourceName?: string };
 
-  let kw_loadingMore = $state(false);
+  // Every visible source is searched at once, one page from each per load.
+  const kwSearch = new PagedCollection<SearchManga>({
+    keys:        (m) => [m.id],
+    accept:      (m) => !shouldHideNsfw(m as any, settingsState.settings),
+    concurrency: Infinity,
+    onChange:    (s) => { kw_snapshot = s; },
+  });
+  let kw_snapshot = $state.raw(kwSearch.snapshot);
+
   let kw_sentinel: HTMLDivElement | undefined = $state();
   let kw_observer: IntersectionObserver | null = null;
 
@@ -100,7 +99,7 @@
   function kwHandleInput(value: string) {
     kw_localQuery = value;
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
-    if (!value.trim()) { kw_abortCtrl?.abort(); kw_results = []; kw_pending = false; onQueryChange(""); return; }
+    if (!value.trim()) { kwSearch.reset(); kw_pending = false; onQueryChange(""); return; }
     kw_pending = true;
     kw_debounceTimer = setTimeout(() => {
       kw_pending = false;
@@ -116,72 +115,26 @@
     return srcs;
   });
 
-  async function kwDoSearch(q: string) {
+  function kwDoSearch(q: string) {
     const trimmed = q.trim();
     if (!trimmed) return;
     const visible = kw_visibleSources;
     if (!visible.length) return;
-
-    kw_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    kw_abortCtrl = ctrl;
-
-    kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false }));
     kw_renderCount = RENDER_PAGE;
-    const idxOf = new Map(visible.map((src, i) => [src.id, i]));
-
-    await Promise.allSettled(visible.map(async (src) => {
-      const idx = idxOf.get(src.id)!;
-      try {
-        const pkgName = src.id;
-        const result = await tsunagu.search(pkgName, trimmed, 1, undefined, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        const mangas = result.results
-          .map((r) => toBrowseManga(r, pkgName, src.id, src.contentType))
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-        kw_results[idx] = { ...kw_results[idx], mangas, loading: false, page: 1, hasMore: !!result.hasNextPage };
-      } catch (e: any) {
-        if (ctrl.signal.aborted || e?.name === "AbortError") return;
-        const info = sourceErrorInfo(e);
-        if (info?.code === "SOURCE_NOT_FOUND") {
-          kw_results[idx] = { ...kw_results[idx], loading: false, error: null };
-        } else {
-          kw_results[idx] = { ...kw_results[idx], loading: false, error: info?.label ?? e.message ?? t("common.error") };
-        }
-      }
-    }));
+    kwSearch.start(visible.map((src) => ({
+      id: src.id,
+      async fetch(page, signal) {
+        const result = await tsunagu.search(src.id, trimmed, page, undefined, signal);
+        return {
+          items: result.results.map((r) => ({ ...toBrowseManga(r, src.id, src.id, src.contentType), _sourceName: src.displayName })),
+          hasNextPage: result.hasNextPage,
+        };
+      },
+    }))).catch(console.error);
   }
 
-  async function kwLoadMore() {
-    if (kw_loadingMore || !kw_allDone) return;
-    const ctrl = kw_abortCtrl;
-    if (!ctrl || ctrl.signal.aborted) return;
-    const targets = kw_results
-      .map((r, i) => ({ r, i }))
-      .filter(({ r }) => r.hasMore && !r.loading && !r.error);
-    if (!targets.length) return;
-    const trimmed = kw_localQuery.trim();
-    if (!trimmed) return;
-    kw_loadingMore = true;
-    await Promise.allSettled(targets.map(async ({ r, i }) => {
-      const next = r.page + 1;
-      try {
-        const result = await tsunagu.search(r.source.id, trimmed, next, undefined, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        const mangas = result.results
-          .map((x) => toBrowseManga(x, r.source.id, r.source.id, r.source.contentType))
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-        kw_results[i] = {
-          ...kw_results[i],
-          mangas: [...kw_results[i].mangas, ...mangas],
-          page: next,
-          hasMore: !!result.hasNextPage,
-        };
-      } catch {
-        kw_results[i] = { ...kw_results[i], hasMore: false };
-      }
-    }));
-    kw_loadingMore = false;
+  function kwLoadMore() {
+    kwSearch.loadMore().catch(console.error);
   }
 
   function kwToggleLang(lang: string) {
@@ -192,33 +145,31 @@
   }
 
   const kw_visibleCount = $derived(kw_visibleSources.length);
-  const kw_anyLoading   = $derived(kw_results.some((r) => r.loading));
-  const kw_allDone      = $derived(kw_results.length > 0 && kw_results.every((r) => !r.loading));
-  const kw_hasResults   = $derived(kw_results.some((r) => r.mangas.length > 0));
+  const kw_anyLoading   = $derived(kw_snapshot.loading);
+  const kw_loadingMore  = $derived(kw_snapshot.loadingMore);
+  const kw_allDone      = $derived(kw_snapshot.feeds.length > 0 && !kw_snapshot.loading);
+  const kw_hasResults   = $derived(kw_snapshot.items.length > 0);
   const kw_searchingParts = $derived(tSplit("browse.keyword.searchingSources", "count", { count: kw_visibleCount }));
 
   const kw_flatResults = $derived.by(() => {
-    const all = kw_results.flatMap((r) =>
-      r.mangas.map((m) => ({ ...m, _sourceName: r.source.displayName }))
-    );
-    const deduped = dedupeMangaByTitle(
-      dedupeMangaById(all),
-      settingsState.settings.mangaLinks,
-    ) as (Manga & { _sourceName?: string })[];
+    const deduped = dedupeMangaByTitle(kw_snapshot.items, settingsState.settings.mangaLinks);
     return coverFirst(deduped).map((m, i) => ({ ...m, _priority: i < 12 ? 12 - i : 0 }));
   });
 
   const kw_renderedResults = $derived(kw_flatResults.slice(0, kw_renderCount));
   const pop_renderedResults = $derived(popularResults.slice(0, pop_renderCount));
 
+  // Observing again after each load gets a fresh callback, so a sentinel that stays in view keeps loading.
   $effect(() => {
+    void popularLoading; void kw_snapshot.loading; void kw_snapshot.loadingMore; void kw_renderCount; void pop_renderCount;
     kw_observer?.disconnect();
     if (!kw_sentinel) return;
     kw_observer = new IntersectionObserver((entries) => {
       if (!entries[0]?.isIntersecting) return;
+      // Nothing more is fetched until everything fetched is on the page.
       if (!kw_localQuery.trim()) {
-        if (!popularExhausted && !popularLoading) onPopularLoadMore();
-      } else {
+        if (!popularExhausted && !popularLoading && pop_renderCount >= popularResults.length) onPopularLoadMore();
+      } else if (kw_renderCount >= kw_flatResults.length) {
         kwLoadMore();
       }
     }, { rootMargin: "600px" });
@@ -227,6 +178,7 @@
   });
 
   $effect(() => {
+    void kw_renderCount; void kw_flatResults.length;
     kw_renderObserver?.disconnect();
     if (!kw_renderSentinel) return;
     kw_renderObserver = new IntersectionObserver((entries) => {
@@ -240,6 +192,7 @@
   });
 
   $effect(() => {
+    void pop_renderCount; void popularResults.length;
     pop_renderObserver?.disconnect();
     if (!pop_renderSentinel) return;
     pop_renderObserver = new IntersectionObserver((entries) => {
@@ -253,7 +206,7 @@
   });
 
   onDestroy(() => {
-    kw_abortCtrl?.abort();
+    kwSearch.dispose();
     kw_observer?.disconnect();
     kw_renderObserver?.disconnect();
     pop_renderObserver?.disconnect();

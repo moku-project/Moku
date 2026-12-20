@@ -5,7 +5,8 @@
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
-  import { runConcurrent, filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
+  import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
@@ -40,12 +41,19 @@
   });
   const tag_hasActiveFilters = $derived(tag_activeTags.length > 0 || tag_activeStatuses.length > 0);
 
-  let tag_fanOut:      Manga[] = $state([]);
-  let tag_loading              = $state(false);
-  let tag_loadingMore          = $state(false);
-  let tag_page                 = $state(1);
-  let tag_hasMore              = $state(false);
-  let tag_abort: AbortController | null = null;
+  const tagSearch = new PagedCollection<Manga>({
+    keys:         (m) => [m.id, normalizeTitle(m.title)],
+    accept:       (m) => !shouldHideNsfw(m as any, settingsState.settings),
+    limit:        SEARCH_LIMIT,
+    firstPages:   PAGES_PER_PASS,
+    pagesPerLoad: PAGES_PER_PASS,
+    onChange:     (s) => { tag_snapshot = s; },
+  });
+  let tag_snapshot = $state.raw(tagSearch.snapshot);
+  const tag_fanOut      = $derived(tag_snapshot.items);
+  const tag_loading     = $derived(tag_snapshot.loading);
+  const tag_loadingMore = $derived(tag_snapshot.loadingMore);
+  const tag_hasMore     = $derived(tag_snapshot.hasMore);
 
   const filterNodeCache = new Map<string, FilterNode[]>();
 
@@ -63,84 +71,39 @@
     const _mode     = tag_tagMode;
     const _statuses = tag_activeStatuses;
     void allSources.length;
-    untrack(() => runTagSearch(_tags, _mode, _statuses, 1, false));
+    untrack(() => runTagSearch(_tags, _mode, _statuses));
   });
 
-  async function runTagSearch(tags: string[], mode: TagMode, statuses: string[], startPage: number, append: boolean) {
-    tag_abort?.abort();
-    if (tags.length === 0 && statuses.length === 0) {
-      tag_fanOut = []; tag_loading = false; tag_hasMore = false; tag_page = 1;
-      return;
-    }
-    const ctrl = new AbortController();
-    tag_abort = ctrl;
-    if (append) tag_loadingMore = true;
-    else { tag_fanOut = []; tag_loading = true; tag_page = 1; }
+  // One feed per source: searched with the source's own genre filters where it has them, by the first tag as text where it doesn't, or its popular list for status alone.
+  function tagFeed(src: Source, tags: string[], mode: TagMode, statuses: string[]): Feed<Manga> {
+    let built: ReturnType<typeof buildGenreFilterInputs> | null = null;
+    return {
+      id: src.id,
+      async fetch(page, signal) {
+        // Throws when the filters don't load, which skips the source: searching the tag as text would bring back titles without it.
+        built ??= tags.length > 0 ? buildGenreFilterInputs(await getFilterNodes(src.id), tags) : { inputs: [], matched: 0 };
+        const result = tags.length > 0 && built.matched > 0 ? await tsunagu.search(src.id, "", page, built.inputs, signal)
+          : tags.length > 0 ? await tsunagu.search(src.id, tags[0], page, undefined, signal)
+          : await tsunagu.popularManga(src.id, page, signal);
+        return { items: result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)), hasNextPage: result.hasNextPage };
+      },
+      accept(m) {
+        if (!matchesStatus(m, statuses)) return false;
+        if (tags.length === 0) return true;
+        if ((m.genre ?? []).length === 0) return (built?.matched ?? 0) > 0;
+        return matchesTagMode(m, tags, mode);
+      },
+    };
+  }
 
+  function runTagSearch(tags: string[], mode: TagMode, statuses: string[]) {
+    if (tags.length === 0 && statuses.length === 0) { tagSearch.reset(); return; }
     const srcs = allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings));
-    const seenIds    = new Set(tag_fanOut.map((m) => m.id));
-    const seenTitles = new Set(tag_fanOut.map((m) => normalizeTitle(m.title)).filter(Boolean));
-    let anySourceHasMore = false;
-
-    await runConcurrent(srcs, async (src) => {
-      let nodes: FilterNode[] | null = null;
-      if (tags.length > 0) {
-        // Skipped like a source whose search failed: searching the tag as text would bring back titles without it.
-        try { nodes = await getFilterNodes(src.id); } catch { return; }
-      }
-      if (ctrl.signal.aborted) return;
-      const built = nodes ? buildGenreFilterInputs(nodes, tags) : { inputs: [], matched: 0 };
-
-      for (let p = startPage; p < startPage + PAGES_PER_PASS; p++) {
-        if (ctrl.signal.aborted) return;
-        let result;
-        try {
-          if (tags.length > 0 && built.matched > 0) {
-            result = await tsunagu.search(src.id, "", p, built.inputs, ctrl.signal);
-          } else if (tags.length > 0) {
-            result = await tsunagu.search(src.id, tags[0], p, undefined, ctrl.signal);
-          } else {
-            result = await tsunagu.popularManga(src.id, p, ctrl.signal);
-          }
-        } catch { return; }
-        if (!result || ctrl.signal.aborted) return;
-
-        const sourceFiltered = built.matched > 0;
-        const candidates = result.results
-          .map((r) => toBrowseManga(r, src.id, undefined, src.contentType))
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings))
-          .filter((m) => {
-            if (!matchesStatus(m, statuses)) return false;
-            if (tags.length === 0) return true;
-            if ((m.genre ?? []).length === 0) return sourceFiltered;
-            return matchesTagMode(m, tags, mode);
-          });
-
-        const toAdd: Manga[] = [];
-        for (const m of candidates) {
-          if (seenIds.has(m.id)) continue;
-          const key = normalizeTitle(m.title);
-          if (key && seenTitles.has(key)) continue;
-          seenIds.add(m.id);
-          if (key) seenTitles.add(key);
-          toAdd.push(m);
-        }
-        if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);
-        if (result.hasNextPage) anySourceHasMore = true;
-        if (!result.hasNextPage) break;
-      }
-    }, ctrl.signal);
-
-    if (ctrl.signal.aborted) return;
-    tag_hasMore = anySourceHasMore && tag_fanOut.length < SEARCH_LIMIT;
-    tag_loading = false;
-    tag_loadingMore = false;
+    tagSearch.start(srcs.map((src) => tagFeed(src, tags, mode, statuses))).catch(console.error);
   }
 
   function tagLoadMore() {
-    if (tag_loading || tag_loadingMore || !tag_hasMore) return;
-    tag_page += PAGES_PER_PASS;
-    runTagSearch(tag_activeTags, tag_tagMode, tag_activeStatuses, tag_page, true);
+    tagSearch.loadMore().catch(console.error);
   }
 
   const tag_cacheFiltered = $derived.by(() => {
@@ -184,7 +147,7 @@
   }
 
   onDestroy(() => {
-    tag_abort?.abort();
+    tagSearch.dispose();
   });
 </script>
 

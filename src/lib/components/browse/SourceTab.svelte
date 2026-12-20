@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack } from "svelte";
+  import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
@@ -30,14 +31,18 @@
 
   let src_selectedLang  = $state(LANG_ALL);
   let src_activeSource: Source | null = $state(null);
-  let src_browseResults: Manga[]      = $state([]);
-  let src_loadingBrowse               = $state(false);
   let src_browseQuery                 = $state("");
   let src_submitted                   = $state("");
-  let src_hasNextPage                 = $state(false);
-  let src_currentPage                 = $state(1);
-  let src_browseError: string | null  = $state(null);
-  let src_abortCtrl: AbortController | null = null;
+
+  const browse = new PagedCollection<Manga>({
+    keys:     (m) => [m.id],
+    accept:   (m) => !shouldHideNsfw(m as any, settingsState.settings),
+    onChange: (s) => { src_browse = s; },
+  });
+  let src_browse = $state.raw(browse.snapshot);
+  const src_browseResults = $derived(coverFirst(src_browse.items));
+  const src_loadingBrowse = $derived(src_browse.loading || src_browse.loadingMore);
+  const src_browseError   = $derived(src_browse.items.length === 0 ? browseErrorText(src_browse.feeds[0]?.error) : null);
 
   let ctx_x      = $state(0);
   let ctx_y      = $state(0);
@@ -59,7 +64,7 @@
   $effect(() => {
     const active = src_activeSource;
     if (active && allSources.length && !allSources.some((s) => s.id === active.id)) {
-      untrack(() => { src_activeSource = null; src_browseQuery = ""; src_submitted = ""; });
+      untrack(() => { src_activeSource = null; src_browseQuery = ""; src_submitted = ""; browse.reset(); });
     }
   });
 
@@ -96,63 +101,55 @@
     return Array.from(map.values());
   });
 
-  async function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q?: string, page = 1) {
-    src_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    src_abortCtrl = ctrl;
-    if (page === 1) { src_loadingBrowse = true; src_browseResults = []; src_browseError = null; }
-    try {
-      const pkgName = src.id;
-      const isLocal = !!localSource && src.id === localSource.id;
-      const result = isLocal
-        ? await tsunagu.localSourceSearch(type === "SEARCH" ? (q ?? "") : "", page, ctrl.signal)
-        : type === "SEARCH" && q
-          ? await tsunagu.search(pkgName, q, page, undefined, ctrl.signal)
-          : await tsunagu.popularManga(pkgName, page, ctrl.signal);
-      if (ctrl.signal.aborted) return;
-      const incoming = result.results
-        .map((r) => toBrowseManga(r, pkgName, src.id, src.contentType))
-        .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-      src_browseResults = coverFirst(page === 1 ? incoming : [...src_browseResults, ...incoming]);
-      src_hasNextPage   = result.hasNextPage;
-      src_currentPage   = page;
-    } catch (e: any) {
-      if (e?.name !== "AbortError") {
-        console.error(e);
-        if (!ctrl.signal.aborted && page === 1) {
-          const info = sourceErrorInfo(e);
-          if (info?.code === "SOURCE_NOT_FOUND") {
-            src_browseError = null;
-          } else if (info) {
-            src_browseError = info.cloudflare
-              ? t("browse.source.cloudflareError")
-              : t("browse.source.errorDetail", { label: info.label, message: info.message });
-          } else {
-            src_browseError = /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(String(e?.message ?? e))
-              ? t("browse.source.unreachable")
-              : (e?.message ?? t("browse.source.loadFailed"));
-          }
-        }
-      }
-    } finally {
-      if (!ctrl.signal.aborted) src_loadingBrowse = false;
+  function sourceFeed(src: Source, q: string): Feed<Manga> {
+    const isLocal = !!localSource && src.id === localSource.id;
+    return {
+      id: src.id,
+      async fetch(page, signal) {
+        const result = await (isLocal
+          ? tsunagu.localSourceSearch(q, page, signal)
+          : q
+            ? tsunagu.search(src.id, q, page, undefined, signal)
+            : tsunagu.popularManga(src.id, page, signal)
+        ).catch((e) => { if (!signal.aborted) console.error(e); throw e; });
+        return { items: result.results.map((r) => toBrowseManga(r, src.id, src.id, src.contentType)), hasNextPage: result.hasNextPage };
+      },
+    };
+  }
+
+  // Shows the popular list, or the search results when q is set.
+  function srcFetchBrowse(src: Source, q = "") {
+    browse.start([sourceFeed(src, q)]).catch(console.error);
+  }
+
+  function browseErrorText(e: any): string | null {
+    if (e == null) return null;
+    const info = sourceErrorInfo(e);
+    if (info?.code === "SOURCE_NOT_FOUND") return null;
+    if (info) {
+      return info.cloudflare
+        ? t("browse.source.cloudflareError")
+        : t("browse.source.errorDetail", { label: info.label, message: info.message });
     }
+    return /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(String(e?.message ?? e))
+      ? t("browse.source.unreachable")
+      : (e?.message ?? t("browse.source.loadFailed"));
   }
 
   function srcSelectSource(src: Source) {
     src_activeSource = src; src_browseQuery = ""; src_submitted = "";
-    srcFetchBrowse(src, "POPULAR");
+    srcFetchBrowse(src);
   }
 
   function srcHandleSearch() {
     if (!src_activeSource || !src_browseQuery.trim()) return;
     src_submitted = src_browseQuery.trim();
-    srcFetchBrowse(src_activeSource, "SEARCH", src_browseQuery.trim());
+    srcFetchBrowse(src_activeSource, src_submitted);
   }
 
   function srcClearSearch() {
     src_browseQuery = ""; src_submitted = "";
-    if (src_activeSource) srcFetchBrowse(src_activeSource, "POPULAR");
+    if (src_activeSource) srcFetchBrowse(src_activeSource);
   }
 
   function openCtx(e: MouseEvent, src: Source) {
@@ -173,7 +170,7 @@
     updateSettings({ pinnedSourceIds: next });
   }
 
-  onDestroy(() => { src_abortCtrl?.abort(); });
+  onDestroy(() => browse.dispose());
 </script>
 
 <div class="splitRoot">
@@ -318,12 +315,12 @@
               <p class="cardTitle">{m.title}</p>
             </button>
           {/each}
-          {#if src_hasNextPage}
+          {#if src_browse.hasMore || src_browse.failed}
             <div class="showMoreCell">
               <button
                 class="showMoreBtn"
                 disabled={src_loadingBrowse}
-                onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, src_currentPage + 1)}
+                onclick={() => (src_browse.failed ? browse.retry() : browse.loadMore()).catch(console.error)}
               >
                 {src_loadingBrowse ? t("common.loading") : t("browse.common.loadMore")}
               </button>
@@ -337,7 +334,7 @@
           <button
             class="searchBtn"
             style="margin-top:var(--sp-3)"
-            onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, 1)}
+            onclick={() => browse.retry().catch(console.error)}
           >
             {t("common.retry")}
           </button>

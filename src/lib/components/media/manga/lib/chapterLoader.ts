@@ -55,12 +55,13 @@ export async function getPagesForChapter(
 // A chapter cannot open until its edge pages are measured, so they jump ahead of spread measuring.
 const EDGE_PRIORITY = 1_000_000;
 
-async function stripDegenerateEdges(urls: string[], useBlob: boolean): Promise<string[]> {
-  if (urls.length < 2) return urls;
+// Stops once the chapter it was for is left, so a closed PDF isn't opened again just to measure it.
+async function stripDegenerateEdges(urls: string[], useBlob: boolean, signal: AbortSignal): Promise<string[]> {
+  if (urls.length < 2 || signal.aborted) return urls;
   let out = urls;
   const lastAspect = await measureAspect(out[out.length - 1], useBlob, EDGE_PRIORITY, "edge");
   if (isDegenerateAspect(lastAspect)) out = out.slice(0, -1);
-  if (out.length < 2) return out;
+  if (out.length < 2 || signal.aborted) return out;
   const firstAspect = await measureAspect(out[0], useBlob, EDGE_PRIORITY, "edge");
   if (isDegenerateAspect(firstAspect)) out = out.slice(1);
   return out;
@@ -91,7 +92,7 @@ export async function loadChapter(
   abortCtrl.current = ctrl;
 
   cancelQueuedFetches();
-  cancelMeasureQueue("spread");
+  cancelMeasureQueue();
   {
     clearResolvedUrlCache();
     for (const url of readerState.pageUrls) revokeBlobUrl(url);
@@ -128,7 +129,7 @@ export async function loadChapter(
     const cached = takeIfMatches(prevPrefetch, id) ?? takeIfMatches(nextPrefetch, id) ?? takeIfMatches(outgoing, id);
     const fetched = cached ?? await getPagesForChapter(mangaId, id, useBlob, ctrl.signal, resumeTo > 1 ? resumeTo - 1 : 0);
     if (ctrl.signal.aborted) return;
-    const urls = cached || !doublePage ? fetched : await stripDegenerateEdges(fetched, useBlob);
+    const urls = cached || !doublePage ? fetched : await stripDegenerateEdges(fetched, useBlob, ctrl.signal);
     if (ctrl.signal.aborted) return;
     if (urls.length === 0) throw new Error(t("reader.noPages"));
     readerState.pageUrls = urls;
@@ -177,7 +178,7 @@ export async function loadChapter(
     if (adjacent.prev && prevPrefetch?.urls.length === 0) {
       const prevId = adjacent.prev.id;
       getPagesForChapter(mangaId, prevId, useBlob, ctrl.signal)
-        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob) : fetched)
+        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob, ctrl.signal) : fetched)
         .then(fetched => {
           if (ctrl.signal.aborted || prevPrefetch?.chapterId !== prevId) return;
           prevPrefetch = { chapterId: prevId, urls: fetched };
@@ -190,7 +191,7 @@ export async function loadChapter(
     if (adjacent.next && nextPrefetch?.urls.length === 0) {
       const nextId = adjacent.next.id;
       getPagesForChapter(mangaId, nextId, useBlob, ctrl.signal)
-        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob) : fetched)
+        .then(fetched => doublePage ? stripDegenerateEdges(fetched, useBlob, ctrl.signal) : fetched)
         .then(fetched => {
           if (ctrl.signal.aborted || nextPrefetch?.chapterId !== nextId) return;
           nextPrefetch = { chapterId: nextId, urls: fetched };

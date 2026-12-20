@@ -6,20 +6,29 @@ import { PDFPAGE_RE, onPdfRelease } from "#lib/core/cache/pdfPageUrl.ts";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
+// Least recently used first; room for the previous, current and next chapter, so one reopened after its release is still freed.
 const docCache = new Map<string, PDFDocumentLoadingTask>();
+const MAX_DOCS = 3;
 
-onPdfRelease(chapterId => {
+function releaseDoc(chapterId: string) {
   const task = docCache.get(chapterId);
   docCache.delete(chapterId);
   // Frees the parsed document and its worker-side memory, not just the map entry.
   void task?.destroy();
-});
+}
+
+onPdfRelease(releaseDoc);
 
 function loadDoc(mediaId: string, chapterId: string): Promise<PDFDocumentProxy> {
   const cached = docCache.get(chapterId);
-  if (cached) return cached.promise;
+  if (cached) {
+    docCache.delete(chapterId);
+    docCache.set(chapterId, cached);
+    return cached.promise;
+  }
   const task = pdfjsLib.getDocument({ url: `${pageServerUrl()}/content/${mediaId}/${chapterId}/pdf` });
   docCache.set(chapterId, task);
+  while (docCache.size > MAX_DOCS) releaseDoc(docCache.keys().next().value!);
   task.promise.catch(() => { if (docCache.get(chapterId) === task) docCache.delete(chapterId); });
   return task.promise;
 }

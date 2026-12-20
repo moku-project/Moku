@@ -1,8 +1,8 @@
 import { goto } from "$app/navigation";
 import { Info, BookOpenText, Books, FolderSimple, Folder as FolderIcon, FolderSimplePlus } from "phosphor-svelte";
 import type { MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
-import { confirmLibraryRemoval, askFolderName } from "#lib/components/shared/manga/lib/libraryAsk.ts";
-import { libraryState, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
+import { toggleInLibrary, askFolderName } from "#lib/components/shared/manga/lib/libraryAsk.ts";
+import { libraryState, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
 import { seriesHref } from "#lib/state/series.svelte.ts";
 import { addToast } from "#lib/state/notifications.svelte.ts";
 import { errorMessage } from "#lib/core/runBulk.ts";
@@ -11,12 +11,6 @@ import { t } from "#lib/i18n/index.svelte.ts";
 
 function failed(title: string) {
   return (e: unknown) => addToast({ kind: "error", title, body: errorMessage(e) });
-}
-
-async function toggleLibrary(m: Manga) {
-  const inLibrary = isInLibrary(m);
-  if (inLibrary && !(await confirmLibraryRemoval(m.title, foldersOf(m.id)))) return;
-  await setInLibrary(m.id, !inLibrary).catch(failed(t("series.detail.addFailed")));
 }
 
 async function newFolderWith(m: Manga) {
@@ -37,7 +31,7 @@ export function browseMenu(m: Manga, onPreview: () => void): MenuEntry[] {
     { label: t("browse.menu.details"), icon: Info, onClick: onPreview },
     { label: t("browse.menu.openSeries"), icon: BookOpenText, onClick: () => goto(seriesHref(m)) },
     { separator: true },
-    { label: isInLibrary(m) ? t("library.menu.removeFromLibrary") : t("library.menu.addToLibrary"), icon: Books, onClick: () => toggleLibrary(m) },
+    { label: isInLibrary(m) ? t("library.menu.removeFromLibrary") : t("library.menu.addToLibrary"), icon: Books, onClick: () => toggleInLibrary(m) },
     {
       label: t("browse.menu.folders"), icon: FolderSimple, onClick: () => {},
       children: [...folderEntries, ...(folderEntries.length ? [{ separator: true } as MenuEntry] : []),

@@ -45,8 +45,6 @@
 
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
-  // The focused card stays mounted when scrolled away, so focus isn't lost.
-  let focusedId = $state<string | null>(null)
 
   const trackIcon = (key: string) => trackerState.list.find(tr => tr.key === key)?.iconUrl ?? null
 
@@ -127,11 +125,10 @@
   </div>
 {/if}
 
-{#snippet listRow(m: Manga)}
+{#snippet listRow(m: Manga, _: number, tabindex: number)}
   {@const isSelected  = selected.has(m.id)}
   {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-  <div role="button" tabindex="0"
-    data-id={m.id}
+  <div role="button" {tabindex}
     class="row"
     class:row-selected={isSelected}
     class:select-mode={selectMode}
@@ -172,11 +169,10 @@
   </div>
 {/snippet}
 
-{#snippet gridCard(m: Manga)}
+{#snippet gridCard(m: Manga, _: number, tabindex: number)}
   {@const isSelected  = selected.has(m.id)}
   {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
-  <div role="button" tabindex="0"
-    data-id={m.id}
+  <div role="button" {tabindex}
     class="card"
     class:card-selected={isSelected}
     class:select-mode={selectMode}
@@ -270,14 +266,11 @@
     class="library-scroll {viewMode === 'list' ? 'library-list' : ''}"
     role="presentation"
     onclick={onContentClick}
-    onfocusin={(e) => focusedId = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id ?? null}
-    onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusedId = null }}
     {items}
     key={(m) => m.id}
     columns={viewMode === 'list' ? 1 : undefined}
     minItemWidth={145}
     estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
-    keepMounted={focusedId}
     resetKey={tab}
     item={viewMode === 'list' ? listRow : gridCard}
   />
@@ -392,21 +385,21 @@
   .row-select { flex-shrink: 0; display: flex; align-items: center; }
 
   .card { background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
-  .card:not(.select-mode):hover .cover-wrap {
-    transform: translateY(-3px);
-    border-color: var(--border-strong);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-  }
-  .card:not(.select-mode):hover .title { color: var(--text-primary); }
+  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card:focus-visible { outline: none; }
+  .card:focus-visible .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card:not(.select-mode):hover .cover-wrap { border-color: var(--border-strong); }
+  .card:not(.select-mode):hover .cover-wrap :global(.cover) { filter: brightness(1.06); }
+  .card:not(.select-mode):hover .title, .card:focus-visible .title { color: var(--text-primary); }
   .card.select-mode { cursor: default; }
-  .card.card-selected .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-md); }
+  .card.card-selected .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card.card-selected .title { color: var(--accent-fg); }
 
   .cover-wrap {
     position: relative; aspect-ratio: 2/3; overflow: hidden;
     border-radius: var(--radius-md); background: var(--bg-raised);
     border: 1px solid var(--border-dim);
-    transition: transform 0.18s cubic-bezier(0.16,1,0.3,1), border-color var(--t-base), box-shadow 0.18s cubic-bezier(0.16,1,0.3,1);
+    transition: border-color var(--t-base);
   }
 
   .type-tag {
@@ -417,7 +410,7 @@
     border: 1px solid color-mix(in srgb, #fff 12%, transparent);
   }
 
-  :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter var(--t-base); }
   .cover-contain :global(.cover) { object-fit: contain; }
 
   .badges {
@@ -468,8 +461,8 @@
   }
 
   .title {
-    margin-top: var(--sp-2); font-size: var(--text-sm);
-    color: var(--text-secondary); line-height: var(--leading-snug);
+    margin: var(--sp-2) 0 0; font-size: var(--text-sm);
+    color: var(--text-secondary); line-height: var(--leading-tight);
     display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; height: 2lh;
     transition: color var(--t-base);

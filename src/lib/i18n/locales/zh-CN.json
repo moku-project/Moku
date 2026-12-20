@@ -12,7 +12,7 @@
 	},
 	"browse": {
 		"common": {
-		"more": "更多",
+			"more": "更多",
 			"addToLibrary": "加入库",
 			"inLibrary": "在库中",
 			"loadMore": "加载更多",
@@ -22,7 +22,7 @@
 		"genre": {
 			"empty": "未找到与“{{label}}”相关的漫画。",
 			"moreLoading": "加载更多…",
-			"resultCount": "{{total}} 中的 {{shown}}",
+			"resultCount": "{{shown}} 条结果",
 			"showMore": "显示更多",
 			"tagList": "{{list}} 与 {{last}}"
 		},

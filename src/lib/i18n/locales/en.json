@@ -1825,7 +1825,7 @@
     },
     "genre": {
       "tagList": "{{list}} & {{last}}",
-      "resultCount": "{{shown}} of {{total}}",
+      "resultCount": "{{shown}} results",
       "moreLoading": "More loading…",
       "empty": "No manga found for \"{{label}}\".",
       "showMore": "Show more"

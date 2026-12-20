@@ -1,13 +1,12 @@
 <script lang="ts">
-  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
-  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
-  import Thumbnail              from "#lib/components/shared/manga/Thumbnail.svelte";
+  import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
+  import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
@@ -19,7 +18,7 @@
     hasMultipleLangs:  boolean;
     loadingSources:    boolean;
     pendingPrefill:    string;
-    popularResults:    (Manga & { _priority: number })[];
+    popularResults:    Manga[];
     popularLoading:    boolean;
     popularExhausted:  boolean;
     onPopularLoadMore: () => void;
@@ -58,17 +57,8 @@
   }
 
   let kw_loadingMore = $state(false);
-  let kw_sentinel: HTMLDivElement | undefined = $state();
-  let kw_observer: IntersectionObserver | null = null;
 
-  const RENDER_PAGE = 36;
-  let kw_renderCount = $state(RENDER_PAGE);
-  let kw_renderSentinel: HTMLDivElement | undefined = $state();
-  let kw_renderObserver: IntersectionObserver | null = null;
 
-  let pop_renderCount = $state(RENDER_PAGE);
-  let pop_renderSentinel: HTMLDivElement | undefined = $state();
-  let pop_renderObserver: IntersectionObserver | null = null;
 
   $effect(() => {
     if (!allSources.length) return;
@@ -127,7 +117,6 @@
     kw_abortCtrl = ctrl;
 
     kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false }));
-    kw_renderCount = RENDER_PAGE;
     const idxOf = new Map(visible.map((src, i) => [src.id, i]));
 
     await Promise.allSettled(visible.map(async (src) => {
@@ -205,58 +194,14 @@
       dedupeMangaById(all),
       settingsState.settings.mangaLinks,
     ) as (Manga & { _sourceName?: string })[];
-    return coverFirst(deduped).map((m, i) => ({ ...m, _priority: i < 12 ? 12 - i : 0 }));
+    return coverFirst(deduped);
   });
 
-  const kw_renderedResults = $derived(kw_flatResults.slice(0, kw_renderCount));
-  const pop_renderedResults = $derived(popularResults.slice(0, pop_renderCount));
-
-  $effect(() => {
-    kw_observer?.disconnect();
-    if (!kw_sentinel) return;
-    kw_observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return;
-      if (!kw_localQuery.trim()) {
-        if (!popularExhausted && !popularLoading) onPopularLoadMore();
-      } else {
-        kwLoadMore();
-      }
-    }, { rootMargin: "600px" });
-    kw_observer.observe(kw_sentinel);
-    return () => kw_observer?.disconnect();
-  });
-
-  $effect(() => {
-    kw_renderObserver?.disconnect();
-    if (!kw_renderSentinel) return;
-    kw_renderObserver = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return;
-      if (kw_renderCount < kw_flatResults.length) {
-        kw_renderCount = Math.min(kw_renderCount + RENDER_PAGE, kw_flatResults.length);
-      }
-    }, { rootMargin: "1600px" });
-    kw_renderObserver.observe(kw_renderSentinel);
-    return () => kw_renderObserver?.disconnect();
-  });
-
-  $effect(() => {
-    pop_renderObserver?.disconnect();
-    if (!pop_renderSentinel) return;
-    pop_renderObserver = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return;
-      if (pop_renderCount < popularResults.length) {
-        pop_renderCount = Math.min(pop_renderCount + RENDER_PAGE, popularResults.length);
-      }
-    }, { rootMargin: "1600px" });
-    pop_renderObserver.observe(pop_renderSentinel);
-    return () => pop_renderObserver?.disconnect();
-  });
+  let innerWidth = $state(0);
+  const minCardWidth = $derived(Math.min(130, Math.max(90, innerWidth * 0.11)));
 
   onDestroy(() => {
     kw_abortCtrl?.abort();
-    kw_observer?.disconnect();
-    kw_renderObserver?.disconnect();
-    pop_renderObserver?.disconnect();
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
   });
 </script>
@@ -318,6 +263,18 @@
   {/if}
 </div>
 
+{#snippet card(m: Manga & { _sourceName?: string }, i: number, tabindex: number)}
+  <BrowseCard manga={m} index={i} {tabindex} overlay coverWidth={260} subtitle={m._sourceName ?? m.sourceName ?? m.source?.displayName} onclick={() => onPreview(m)} />
+{/snippet}
+
+{#snippet skeletonRow(cols: number)}
+  <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
+    {#each Array(cols) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
+  </div>
+{/snippet}
+
+<svelte:window bind:innerWidth />
+
 {#if !kw_localQuery.trim()}
   {#if popularLoading && popularResults.length === 0}
     <div class="searchGrid">
@@ -327,28 +284,18 @@
     <div class="searchHeader">
       <span class="searchLabel">{t("browse.keyword.popular")}</span>
     </div>
-    <div class="searchGrid">
-      {#each pop_renderedResults as m (`${m.extensionId}-${m.sourceEntryId}`)}
-        <button class="srchCard" onclick={() => onPreview(m)}>
-          <div class="srchCoverWrap">
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={260} priority={m._priority} id={m.id} contentType={m.contentType} />
-            <div class="srchGradient"></div>
-            {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
-            <div class="srchFooter">
-              <p class="srchTitle">{m.title}</p>
-              {#if m.sourceName || m.source?.displayName}<p class="srchSource">{m.sourceName ?? m.source?.displayName}</p>{/if}
-            </div>
-          </div>
-        </button>
-      {/each}
-      {#if popularLoading}
-        {#each Array(12) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-      {/if}
-      {#if pop_renderCount < popularResults.length}
-        <div bind:this={pop_renderSentinel} class="kw-sentinel" aria-hidden="true"></div>
-      {/if}
-      {#if !popularExhausted}<div bind:this={kw_sentinel} class="kw-sentinel" aria-hidden="true"></div>{/if}
-    </div>
+    <VirtualGrid
+      class="kwGrid"
+      items={popularResults}
+      key={(m) => m.id}
+      minItemWidth={minCardWidth}
+      estimateHeight={(w) => w * 1.5}
+      onEndReached={onPopularLoadMore}
+      loading={popularLoading}
+      item={card}
+    >
+      {#snippet footer(cols)}{#if popularLoading}{@render skeletonRow(cols)}{/if}{/snippet}
+    </VirtualGrid>
   {:else}
     <div class="empty">
       <svg width="36" height="36" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
@@ -373,28 +320,18 @@
     <div class="searchHeader">
       <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw_localQuery.trim() })}</span>
     </div>
-    <div class="searchGrid">
-      {#each kw_renderedResults as m (`${m.extensionId}-${m.sourceEntryId}`)}
-        <button class="srchCard" onclick={() => onPreview(m)}>
-          <div class="srchCoverWrap">
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={260} priority={m._priority} id={m.id} contentType={m.contentType} />
-            <div class="srchGradient"></div>
-            {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
-            <div class="srchFooter">
-              <p class="srchTitle">{m.title}</p>
-              {#if (m as any)._sourceName}<p class="srchSource">{(m as any)._sourceName}</p>{/if}
-            </div>
-          </div>
-        </button>
-      {/each}
-      {#if kw_anyLoading || kw_loadingMore}
-        {#each Array(6) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-      {/if}
-      {#if kw_renderCount < kw_flatResults.length}
-        <div bind:this={kw_renderSentinel} class="kw-sentinel" aria-hidden="true"></div>
-      {/if}
-      <div bind:this={kw_sentinel} class="kw-sentinel" aria-hidden="true"></div>
-    </div>
+    <VirtualGrid
+      class="kwGrid"
+      items={kw_flatResults}
+      key={(m) => m.id}
+      minItemWidth={minCardWidth}
+      estimateHeight={(w) => w * 1.5}
+      onEndReached={kwLoadMore}
+      loading={kw_anyLoading || kw_loadingMore}
+      item={card}
+    >
+      {#snippet footer(cols)}{#if kw_anyLoading || kw_loadingMore}{@render skeletonRow(cols)}{/if}{/snippet}
+    </VirtualGrid>
   {:else if kw_anyLoading}
     <div class="searchGrid">
       {#each Array(12) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
@@ -411,7 +348,6 @@
 {/if}
 
 <style>
-  .kw-sentinel   { grid-column: 1 / -1; height: 1px; }
   .keywordBar    { padding: var(--sp-3) var(--sp-4) var(--sp-2); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
   .searchBar     { display: flex; align-items: center; gap: var(--sp-2); background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-lg); padding: var(--sp-2) var(--sp-3); transition: border-color var(--t-base); }
   .searchBar:focus-within { border-color: var(--border-strong); }
@@ -438,14 +374,8 @@
   .searchHeader  { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4) var(--sp-1); flex-shrink: 0; }
   .searchLabel   { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
   .searchGrid    { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(90px, 11vw, 130px), 1fr)); gap: var(--sp-2); padding: var(--sp-2) var(--sp-4) var(--sp-6); overflow-y: auto; flex: 1; align-content: start; }
-  .srchCard      { background: none; border: none; padding: 0; cursor: pointer; text-align: left; contain: layout style paint; }
-  .srchCard:hover .srchCoverWrap { filter: brightness(1.08) saturate(1.05); }
-  .srchCoverWrap { position: relative; aspect-ratio: 2/3; border-radius: var(--radius-md); clip-path: inset(0 round var(--radius-md)); background: var(--bg-raised); border: 1px solid var(--border-dim); transition: filter var(--t-base); }
-  .srchGradient  { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.15) 50%, transparent 72%); pointer-events: none; }
-  .srchFooter    { position: absolute; bottom: 0; left: 0; right: 0; z-index: 2; padding: var(--sp-2); pointer-events: none; }
-  .srchTitle     { font-size: var(--text-xs); font-weight: var(--weight-medium); color: rgba(255,255,255,0.92); line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 4px rgba(0,0,0,0.7); }
-  .srchSource    { font-family: var(--font-ui); font-size: 9px; color: rgba(255,255,255,0.45); letter-spacing: var(--tracking-wide); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .inLibBadge    { position: absolute; top: var(--sp-2); left: var(--sp-2); z-index: 2; font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); padding: 1px 5px; }
+  :global(.kwGrid) { flex: 1; padding: var(--sp-2) var(--sp-4) var(--sp-6); --vg-gap: var(--sp-2); }
+  .skRow         { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); }
   .skCard        { display: flex; flex-direction: column; gap: var(--sp-2); flex-shrink: 0; width: 100%; }
   .skeleton      { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }

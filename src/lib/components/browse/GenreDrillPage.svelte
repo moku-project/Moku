@@ -6,15 +6,15 @@
   import { seriesState }     from "#lib/state/series.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById } from "#lib/core/titles.ts";
-  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
-  import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
+  import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
+  import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
   import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import { toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import {
-    PAGE_SIZE, INITIAL_PAGES, MAX_SOURCES,
+    INITIAL_PAGES, MAX_SOURCES,
     parseTags, tagsLabel, matchesAllTags, runConcurrent,
   } from "#lib/components/browse/lib/searchFilter.ts";
 
@@ -44,7 +44,6 @@
   let sourceManga:  Manga[]  = $state([]);
   let loadingInitial         = $state(true);
   let loadingMore            = $state(false);
-  let visibleCount           = $state(PAGE_SIZE);
   let ctx: { x: number; y: number; manga: Manga } | null = $state(null);
 
   const nextPageMap = new Map<string, number>();
@@ -57,10 +56,7 @@
     return coverFirst(dedupeMangaById([...libMatches, ...sourceManga.filter((m) => !libIds.has(m.id) && !shouldHideNsfw(m as any, settingsState.settings))]));
   });
 
-  const visibleItems   = $derived(filtered.slice(0, visibleCount));
-  const hasMoreVisible = $derived(visibleCount < filtered.length);
   const hasMoreNetwork = $derived(sources.some((s) => (nextPageMap.get(s.id) ?? -1) > 0));
-  const hasMore        = $derived(hasMoreVisible || hasMoreNetwork);
 
   $effect(() => { const f = genre; if (f) untrack(() => load(f)); });
 
@@ -71,7 +67,6 @@
     loadingInitial = true;
     sourceManga    = [];
     libraryManga   = [];
-    visibleCount   = PAGE_SIZE;
     nextPageMap.clear();
 
     const tagList = parseTags(filter);
@@ -125,7 +120,6 @@
 
   async function loadMore() {
     if (loadingMore) return;
-    if (hasMoreVisible) { visibleCount += PAGE_SIZE; return; }
     const srcs = sources.filter((s) => (nextPageMap.get(s.id) ?? -1) > 0);
     if (!srcs.length) return;
     loadingMore = true;
@@ -146,7 +140,7 @@
         if (mapped.length > 0) sourceManga = dedupeMangaById([...sourceManga, ...mapped]);
       }, ctrl.signal);
     } finally {
-      if (!ctrl.signal.aborted) { visibleCount += PAGE_SIZE; loadingMore = false; }
+      if (!ctrl.signal.aborted) loadingMore = false;
     }
   }
 
@@ -166,6 +160,8 @@
     ];
   }
 
+  let innerWidth = $state(0);
+
   $effect(() => () => { abortCtrl?.abort(); });
 </script>
 
@@ -176,7 +172,7 @@
     </button>
     <span class="title">{label}</span>
     {#if !loadingInitial || filtered.length > 0}
-      <span class="result-count">{t("browse.genre.resultCount", { shown: `${visibleItems.length}${filtered.length > visibleCount ? "+" : ""}`, total: filtered.length })}</span>
+      <span class="result-count">{t("browse.genre.resultCount", { shown: `${filtered.length}${hasMoreNetwork ? "+" : ""}` })}</span>
     {/if}
     {#if !loadingInitial && hasMoreNetwork}
       <span class="loading-hint">{t("browse.genre.moreLoading")}</span>
@@ -195,26 +191,30 @@
   {:else if filtered.length === 0}
     <div class="empty">{t("browse.genre.empty", { label })}</div>
   {:else}
-    <div class="grid">
-      {#each visibleItems as m, i (`${m.extensionId}-${m.sourceEntryId}`)}
-        <button class="card" onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }}>
-          <div class="cover-wrap">
-            <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={280} priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
-            {#if isInLibrary(m)}<span class="in-library-badge">{t("browse.common.saved")}</span>{/if}
+    <VirtualGrid
+      class="genreGrid"
+      items={filtered}
+      key={(m) => m.id}
+      minItemWidth={Math.min(140, Math.max(100, innerWidth * 0.13))}
+      estimateHeight={(w) => w * 1.5 + 44}
+    >
+      {#snippet item(m, i, tabindex)}
+        <BrowseCard manga={m} index={i} {tabindex} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+      {/snippet}
+      {#snippet footer()}
+        {#if hasMoreNetwork}
+          <div class="show-more-cell">
+            <button class="show-more-btn" onclick={loadMore} disabled={loadingMore}>
+              {#if loadingMore}<CircleNotchIcon size={13} weight="light" class="anim-spin" /> {t("common.loading")}{:else}{t("browse.genre.showMore")}{/if}
+            </button>
           </div>
-          <p class="card-title">{m.title}</p>
-        </button>
-      {/each}
-      {#if hasMore}
-        <div class="show-more-cell">
-          <button class="show-more-btn" onclick={loadMore} disabled={loadingMore}>
-            {#if loadingMore}<CircleNotchIcon size={13} weight="light" class="anim-spin" /> {t("common.loading")}{:else}{t("browse.genre.showMore")}{/if}
-          </button>
-        </div>
-      {/if}
-    </div>
+        {/if}
+      {/snippet}
+    </VirtualGrid>
   {/if}
 </div>
+
+<svelte:window bind:innerWidth />
 
 {#if ctx}
   <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
@@ -228,20 +228,14 @@
   .title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); letter-spacing: var(--tracking-tight); }
   .result-count, .loading-hint { margin-left: auto; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(100px,13vw,140px),1fr)); gap: var(--sp-4); padding: var(--sp-5) var(--sp-6) var(--sp-6); overflow-y: auto; flex: 1; align-content: start; contain: layout style; }
-  .card { background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
-  .card:hover :global(.cover) { filter: brightness(1.06); }
-  .card:hover .card-title { color: var(--text-primary); }
-  .cover-wrap { position: relative; aspect-ratio: 2/3; border-radius: var(--radius-md); clip-path: inset(0 round var(--radius-md)); background: var(--bg-raised); border: 1px solid var(--border-dim); }
-  :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; transition: filter var(--t-base); }
-  .in-library-badge { position: absolute; bottom: var(--sp-1); left: var(--sp-1); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); text-transform: uppercase; background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim); padding: 2px 5px; border-radius: var(--radius-sm); }
-  .card-title { margin-top: var(--sp-2); font-size: var(--text-sm); color: var(--text-secondary); line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color var(--t-base); }
   .card-skeleton { padding: 0; }
   .cover-skeleton { aspect-ratio: 2/3; border-radius: var(--radius-md); }
   .title-skeleton { height: 11px; margin-top: var(--sp-2); width: 75%; }
   .skeleton { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
   .empty { display: flex; align-items: center; justify-content: center; flex: 1; color: var(--text-faint); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); }
-  .show-more-cell { grid-column: 1/-1; display: flex; justify-content: center; padding: var(--sp-2) 0 var(--sp-4); }
+  .root :global(.genreGrid) { flex: 1; padding: var(--sp-5) var(--sp-6) var(--sp-6); --vg-gap: var(--sp-4); }
+  .show-more-cell { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-2); }
   .show-more-btn { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 20px; border-radius: var(--radius-md); background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border-dim); cursor: pointer; transition: color var(--t-base), border-color var(--t-base); }
   .show-more-btn:hover:not(:disabled) { color: var(--text-secondary); border-color: var(--border-strong); }
   .show-more-btn:disabled { opacity: 0.5; cursor: default; }

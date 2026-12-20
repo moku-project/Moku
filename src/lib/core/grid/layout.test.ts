@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anchorAt, columnsFor, computeLayout, itemTop, visibleRows } from "#lib/core/grid/layout.ts";
+import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows } from "#lib/core/grid/layout.ts";
 
 test("columns fit like CSS auto-fill with a minimum width", () => {
   assert.equal(columnsFor(1000, 145, 16), 6);
@@ -40,4 +40,23 @@ test("an anchor finds the item at the top and where its row sits", () => {
   assert.equal(anchorAt(l, 99999), null);
   assert.equal(itemTop(l, 13), 240);
   assert.equal(itemTop(l, 60), null);
+});
+
+test("keys move focus through the grid and stop at its edges", () => {
+  // 10 items in 4 columns: rows 0-3, 4-7, 8-9.
+  const move = (i: number, key: string, pageRows = 1) => moveIndex(i, key, 4, 10, pageRows);
+  assert.equal(move(5, "ArrowDown"), 9);
+  assert.equal(move(6, "ArrowDown"), 9);
+  assert.equal(move(9, "ArrowDown"), 9);
+  assert.equal(move(9, "ArrowUp"), 5);
+  assert.equal(move(1, "ArrowUp"), 1);
+  assert.equal(move(0, "ArrowLeft"), 0);
+  assert.equal(move(3, "ArrowRight"), 4);
+  assert.equal(move(9, "ArrowRight"), 9);
+  assert.equal(move(1, "PageDown", 5), 9);
+  assert.equal(move(9, "PageUp"), 5);
+  assert.equal(move(6, "PageUp", 5), 2);
+  assert.equal(move(6, "Home"), 0);
+  assert.equal(move(2, "End"), 9);
+  assert.equal(move(2, "Enter"), null);
 });

@@ -1,13 +1,13 @@
 <script lang="ts">
-  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
-  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
-  import Thumbnail              from "#lib/components/shared/manga/Thumbnail.svelte";
+  import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
+  import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
+  import { dedupeMangaById }    from "#lib/core/titles.ts";
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";
   import ContextMenu            from "#lib/components/shared/ui/ContextMenu.svelte";
   import { PushPin, PushPinSlash, ArrowRight } from "phosphor-svelte";
@@ -113,7 +113,7 @@
       const incoming = result.results
         .map((r) => toBrowseManga(r, pkgName, src.id, src.contentType))
         .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-      src_browseResults = coverFirst(page === 1 ? incoming : [...src_browseResults, ...incoming]);
+      src_browseResults = coverFirst(page === 1 ? incoming : dedupeMangaById([...src_browseResults, ...incoming]));
       src_hasNextPage   = result.hasNextPage;
       src_currentPage   = page;
     } catch (e: any) {
@@ -308,28 +308,31 @@
           {/each}
         </div>
       {:else if src_browseResults.length > 0}
-        <div class="tagGrid">
-          {#each src_browseResults as m, i (`${m.extensionId}-${m.sourceEntryId}`)}
-            <button class="card" onclick={() => onPreview(m)}>
-              <div class="coverWrap">
-                <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={220} priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
-                {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
+        <VirtualGrid
+          class="resultGrid"
+          items={src_browseResults}
+          key={(m) => m.id}
+          minItemWidth={110}
+          estimateHeight={(w) => w * 1.5 + 44}
+          resetKey={`${src_activeSource.id}|${src_submitted}`}
+        >
+          {#snippet item(m, i, tabindex)}
+            <BrowseCard manga={m} index={i} {tabindex} onclick={() => onPreview(m)} />
+          {/snippet}
+          {#snippet footer()}
+            {#if src_hasNextPage}
+              <div class="showMoreCell">
+                <button
+                  class="showMoreBtn"
+                  disabled={src_loadingBrowse}
+                  onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, src_currentPage + 1)}
+                >
+                  {src_loadingBrowse ? t("common.loading") : t("browse.common.loadMore")}
+                </button>
               </div>
-              <p class="cardTitle">{m.title}</p>
-            </button>
-          {/each}
-          {#if src_hasNextPage}
-            <div class="showMoreCell">
-              <button
-                class="showMoreBtn"
-                disabled={src_loadingBrowse}
-                onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, src_currentPage + 1)}
-              >
-                {src_loadingBrowse ? t("common.loading") : t("browse.common.loadMore")}
-              </button>
-            </div>
-          {/if}
-        </div>
+            {/if}
+          {/snippet}
+        </VirtualGrid>
       {:else if src_browseError}
         <div class="empty">
           <p class="emptyText">{t("browse.source.loadErrorTitle")}</p>
@@ -418,11 +421,8 @@
   .searchBtn:hover:not(:disabled) { background: var(--bg-overlay); color: var(--text-secondary); border-color: var(--border-strong); }
   .searchBtn:disabled { opacity: 0.4; cursor: default; }
   .tagGrid            { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--sp-4); padding: var(--sp-4); overflow-y: auto; flex: 1; align-content: start; }
-  .card               { background: none; border: none; padding: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: var(--sp-2); }
-  .coverWrap          { position: relative; aspect-ratio: 2/3; border-radius: var(--radius-md); clip-path: inset(0 round var(--radius-md)); background: var(--bg-raised); border: 1px solid var(--border-dim); }
-  .cardTitle          { font-size: var(--text-sm); color: var(--text-secondary); line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .inLibBadge         { position: absolute; top: var(--sp-2); left: var(--sp-2); font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); padding: 1px 5px; }
-  .showMoreCell       { grid-column: 1 / -1; display: flex; justify-content: center; padding: var(--sp-2) 0; }
+  .splitContent :global(.resultGrid) { flex: 1; padding: var(--sp-4); --vg-gap: var(--sp-4); }
+  .showMoreCell       { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-2); }
   .showMoreBtn        { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 5px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: none; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); cursor: pointer; transition: background var(--t-base), color var(--t-base), border-color var(--t-base); }
   .showMoreBtn:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-secondary); border-color: var(--border-strong); }
   .showMoreBtn:disabled { opacity: 0.4; cursor: default; }

@@ -6,7 +6,6 @@ import { shouldHideNsfw } from "#lib/core/util.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
 import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-export const PAGE_SIZE     = 50;
 export const INITIAL_PAGES = 3;
 export const MAX_SOURCES   = 12;
 export const CONCURRENCY   = 4;

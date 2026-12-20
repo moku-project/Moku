@@ -1,38 +1,42 @@
 <script lang="ts" generics="T">
-  import { untrack, type Snippet } from 'svelte'
+  import { tick, untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
-  import { anchorAt, columnsFor, computeLayout, itemTop, visibleRows } from '#lib/core/grid/layout.ts'
+  import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows } from '#lib/core/grid/layout.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:          T[]
     key:            (item: T) => string
-    item:           Snippet<[T]>
+    // The tabindex makes the grid one tab stop, moved through with the arrow keys.
+    item:           Snippet<[T, number, number]>
+    footer?:        Snippet<[number]>
     // A grid sets minItemWidth; a list sets columns: 1.
     minItemWidth?:  number
     columns?:       number
     // Row height to lay out with until a row has been measured.
     estimateHeight: (itemWidth: number) => number
     overscan?:      number
-    // This item's row stays mounted off screen, so it keeps focus.
-    keepMounted?:   string | null
+    onEndReached?:  () => void
+    loading?:       boolean
     // Changing this scrolls back to the top, for example on a tab change.
     resetKey?:      unknown
   }
 
   let {
-    items, key, item, minItemWidth, columns, estimateHeight,
-    overscan = 600, keepMounted = null, resetKey,
+    items, key, item, footer, minItemWidth, columns, estimateHeight,
+    overscan = 600, onEndReached, loading = false, resetKey,
     class: className = '', ...rest
   }: Props = $props()
 
   let root: HTMLDivElement | undefined = $state()
   let canvas: HTMLDivElement | undefined = $state()
-  let width     = $state(0)
-  let viewport  = $state(0)
-  let gap       = $state(0)
-  let scrollTop = $state(0)
-  let measured  = $state<number | null>(null)
-  let scrolling = $state(false)
+  let width       = $state(0)
+  let viewport    = $state(0)
+  let gap         = $state(0)
+  let scrollTop   = $state(0)
+  let measured    = $state<number | null>(null)
+  let scrolling   = $state(false)
+  let active      = $state(0)
+  let focusWithin = $state(false)
 
   // The item at the top of the viewport, kept in place when the items or the layout change.
   let anchor: { key: string; offset: number } | null = null
@@ -42,14 +46,20 @@
   const layout = $derived(computeLayout(items.length, cols, measured ?? estimateHeight(itemWidth), gap))
   const indexByKey = $derived(new Map(items.map((it, i) => [key(it), i])))
 
+  const range = $derived(visibleRows(layout, scrollTop, viewport, overscan))
+  const inView = $derived(visibleRows(layout, scrollTop, viewport))
+  const activeIndex = $derived(Math.min(active, items.length - 1))
+  const activeRow = $derived(Math.floor(activeIndex / cols))
+  // Tab lands on the last item focused while it's in view, else on the first one in view.
+  const tabStop = $derived(focusWithin || (activeRow >= inView.first && activeRow <= inView.last) ? activeIndex : inView.first * cols)
+
   const rendered = $derived.by(() => {
-    const { first, last } = visibleRows(layout, scrollTop, viewport, overscan)
     const rows: number[] = []
-    for (let r = first; r <= last; r++) rows.push(r)
-    const kept = keepMounted == null ? undefined : indexByKey.get(keepMounted)
-    if (kept != null) {
-      const r = Math.floor(kept / cols)
-      if (r < first || r > last) rows.push(r)
+    for (let r = range.first; r <= range.last; r++) rows.push(r)
+    // The focused item's row stays mounted, in order, so scrolling away doesn't drop focus.
+    if (focusWithin && activeIndex >= 0) {
+      if (activeRow < range.first) rows.unshift(activeRow)
+      else if (activeRow > range.last) rows.push(activeRow)
     }
     return rows
   })
@@ -69,6 +79,52 @@
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
+  }
+
+  async function focusIndex(i: number) {
+    const top = itemTop(layout, i)
+    if (top == null || !root) return
+    const y = top + offsetTop()
+    if (y < root.scrollTop) root.scrollTop = y
+    else if (y + layout.rowHeight > root.scrollTop + root.clientHeight) root.scrollTop = y + layout.rowHeight - root.clientHeight
+    scrollTop = root.scrollTop - offsetTop()
+    await tick()
+    const cell = root.querySelector(`[data-vg-index="${i}"]`)
+    ;(cell?.firstElementChild as HTMLElement | null)?.focus({ preventScroll: true })
+  }
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-vg-index]')
+    if (!cell) return
+    const pageRows = Math.max(1, Math.floor(viewport / layout.stride))
+    const to = moveIndex(Number(cell.dataset.vgIndex), e.key, cols, items.length, pageRows)
+    if (to == null) return
+    e.preventDefault()
+    void focusIndex(to)
+  }
+
+  // With nothing focused, an arrow key starts keyboard navigation in the grid on screen.
+  function onWindowKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (!e.key.startsWith('Arrow') || !root || items.length === 0) return
+    if (document.activeElement && document.activeElement !== document.body) return
+    const r = root.getBoundingClientRect()
+    if (r.width === 0 || r.height === 0) return
+    // Skips grids hidden under a modal, reader or other overlay.
+    if (!root.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return
+    e.preventDefault()
+    void focusIndex(tabStop)
+  }
+
+  function onFocusIn(e: FocusEvent) {
+    focusWithin = true
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-vg-index]')
+    if (cell) active = Number(cell.dataset.vgIndex)
+  }
+
+  function onFocusOut(e: FocusEvent) {
+    if (!root?.contains(e.relatedTarget as Node | null)) focusWithin = false
   }
 
   $effect(() => {
@@ -106,9 +162,15 @@
   $effect(() => () => rowObserver.disconnect())
 
   $effect(() => {
+    if (!onEndReached || loading || items.length === 0 || viewport === 0) return
+    if (scrollTop + viewport >= layout.height - overscan) untrack(onEndReached)
+  })
+
+  $effect(() => {
     resetKey
     untrack(() => {
       anchor = null
+      active = 0
       if (root) root.scrollTop = 0
       scrollTop = 0
     })
@@ -129,7 +191,18 @@
   })
 </script>
 
-<div bind:this={root} class="vg {className}" class:vg-scrolling={scrolling} onscroll={onScroll} {...rest}>
+<svelte:window onkeydown={onWindowKeydown} />
+
+<div
+  bind:this={root}
+  {...rest}
+  class="vg {className}"
+  class:vg-scrolling={scrolling}
+  onscroll={onScroll}
+  onkeydown={onKeydown}
+  onfocusin={onFocusIn}
+  onfocusout={onFocusOut}
+>
   <div bind:this={canvas} class="vg-canvas" style:height="{layout.height}px">
     {#each rendered as r (r)}
       <div
@@ -137,12 +210,14 @@
         style:transform="translateY({r * layout.stride}px)"
         style:grid-template-columns="repeat({cols}, minmax(0, 1fr))"
       >
-        {#each items.slice(r * cols, (r + 1) * cols) as it (key(it))}
-          {@render item(it)}
+        {#each items.slice(r * cols, (r + 1) * cols) as it, j (key(it))}
+          {@const i = r * cols + j}
+          <div class="vg-cell" data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1)}</div>
         {/each}
       </div>
     {/each}
   </div>
+  {#if footer}{@render footer(cols)}{/if}
 </div>
 
 <style>
@@ -155,4 +230,5 @@
     position: absolute; top: 0; left: 0; right: 0;
     display: grid; column-gap: var(--vg-gap, 0px); align-items: start;
   }
+  .vg-cell { display: contents; }
 </style>

@@ -14,6 +14,7 @@ import { storage } from './storage'
 import { auth } from './auth'
 import { sync } from './sync'
 import { history } from './history'
+import { chapters } from './chapters'
 
 export const tsunagu = {
 	...meta,
@@ -32,4 +33,5 @@ export const tsunagu = {
 	...auth,
 	...sync,
 	...history,
+	...chapters,
 }

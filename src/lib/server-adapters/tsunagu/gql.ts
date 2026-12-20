@@ -38,3 +38,7 @@ export async function withFallback<T>(feature: string, newer: () => Promise<T>, 
 		return older()
 	}
 }
+
+export function absoluteServerUrl(url: string): string {
+	return url.startsWith('http') ? url : `${baseUrl()}${url}`
+}

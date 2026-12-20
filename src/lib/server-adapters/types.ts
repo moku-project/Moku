@@ -121,6 +121,23 @@ export interface Chapter {
 	videoUrl: string | null
 }
 
+export interface SkipMarker {
+	type: string
+	name: string
+	startMs: number
+	endMs: number
+}
+
+export interface ChapterVideo {
+	videoUrl: string | null
+	videoStream: {
+		url: string | null
+		sources: { label: string | null; resolution: number | null; preferred: boolean | null; url: string }[] | null
+		subtitles: { lang: string; url: string }[] | null
+		skipMarkers: SkipMarker[] | null
+	} | null
+}
+
 export type DownloadStatus = 'QUEUED' | 'DOWNLOADING' | 'DONE' | 'FAILED'
 
 export interface Download {

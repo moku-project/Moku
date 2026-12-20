@@ -1,4 +1,5 @@
 @import '#lib/components/settings/Settings.css';
+@import '#lib/components/browse/Browse.css';
 @import '#lib/styles/themes.css';
 
 :root {

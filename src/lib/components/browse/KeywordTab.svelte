@@ -325,9 +325,5 @@
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
   .skCover       { aspect-ratio: 2 / 3; width: 100%; border-radius: var(--radius-md); }
   .empty         { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-8); }
-  .emptyIcon     { color: var(--text-faint); opacity: 0.5; }
-  .emptyText     { font-size: var(--text-sm); color: var(--text-muted); font-weight: var(--weight-medium); margin: 0; }
   .emptyHint     { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin: 0; }
-  @keyframes anim-spin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-  .anim-spin     { animation: anim-spin 0.8s linear infinite; }
 </style>

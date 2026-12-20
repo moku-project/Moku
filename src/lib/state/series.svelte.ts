@@ -16,9 +16,12 @@ import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
 import { addToast }                                   from '#lib/state/notifications.svelte.ts'
 import { errorMessage }                               from '#lib/core/runBulk.ts'
+import { evictable }                                  from '#lib/core/evict.ts'
 
 const CHAPTER_TTL_MS = 2 * 60 * 1000
 const SERIES_TTL_MS  = 5 * 60 * 1000
+// Chapter lists kept for titles opened lately; the one on screen is never dropped.
+const CHAPTER_CACHE_LIMIT = 50
 
 export function seriesHref(m: { id: string; extensionId?: string; sourceEntryId?: string }): string {
   const mid = encodeURIComponent(m.id)
@@ -129,6 +132,7 @@ class SeriesStore {
         : (e instanceof Error ? e.message : String(e))
       this.#errors = new Map(this.#errors).set(mediaId, msg)
     } finally {
+      if (this.#abortCtrls.get(mediaId) === ctrl) this.#abortCtrls.delete(mediaId)
       if (!ctrl.signal.aborted) {
         const next = new Set(this.#loading)
         next.delete(mediaId)
@@ -138,8 +142,21 @@ class SeriesStore {
   }
 
   #setChapters(mediaId: string, chapters: Chapter[]) {
-    this.#rawChapters = new Map(this.#rawChapters).set(mediaId, chapters)
+    const next = new Map(this.#rawChapters)
+    next.delete(mediaId)
+    next.set(mediaId, chapters)
+    const stale = evictable(next.keys(), CHAPTER_CACHE_LIMIT, id => this.#inUse(id))
+    if (stale.length) {
+      const resume = new Map(this.#resume)
+      for (const id of stale) { next.delete(id); this.#fetchedAt.delete(id); resume.delete(id) }
+      this.#resume = resume
+    }
+    this.#rawChapters = next
     this.#fetchedAt.set(mediaId, Date.now())
+  }
+
+  #inUse(mediaId: string): boolean {
+    return mediaId === this.activeManga?.id || mediaId === this.previewManga?.id || mediaId === this.activeChapter?.mangaId
   }
 
   #isFresh(mediaId: string): boolean {

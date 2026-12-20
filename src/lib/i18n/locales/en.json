@@ -297,7 +297,15 @@
       "imageCache": "Image cache",
       "imageCacheDesc": "Webview page image cache",
       "cleared": "Cleared",
-      "clearing": "Clearing…"
+      "clearing": "Clearing…",
+      "requestsTitle": "Server Requests",
+      "requests": "Request times",
+      "requestsDesc": "How long each kind of request to the server has taken since {{time}}. Shared in bug reports.",
+      "colRequest": "Request",
+      "colCalls": "Calls",
+      "colTypical": "Typical",
+      "colSlowest": "Slowest",
+      "colFailed": "Failed"
     },
     "player": {
       "playbackTitle": "Playback",

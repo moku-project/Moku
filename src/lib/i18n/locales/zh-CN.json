@@ -1595,7 +1595,15 @@
 			"renderingTitle": "渲染",
 			"sessionCacheTitle": "会话缓存",
 			"splashCards": "卡片背景动效",
-			"splashCardsDesc": "待机画面背景漂浮显示封面卡片"
+			"splashCardsDesc": "待机画面背景漂浮显示封面卡片",
+			"requestsTitle": "服务器请求",
+			"requests": "请求耗时",
+			"requestsDesc": "自 {{time}} 起每类服务器请求的耗时，会附在错误报告中。",
+			"colRequest": "请求",
+			"colCalls": "次数",
+			"colTypical": "通常",
+			"colSlowest": "最慢",
+			"colFailed": "失败"
 		},
 		"player": {
 			"autoplayNext": "自动播放下一集",

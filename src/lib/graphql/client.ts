@@ -1,4 +1,5 @@
 import { authHeaders, handleUnauthorized } from '#lib/state/auth.svelte.ts'
+import { operationName, recordRequest } from '#lib/core/requestMetrics.ts'
 
 export class GraphQLError extends Error {
 	code?: string
@@ -20,6 +21,26 @@ export class AuthRequiredError extends Error {
 }
 
 export async function gql<T>(
+	query: string,
+	variables: Record<string, unknown> | undefined,
+	baseUrl: string,
+	signal?: AbortSignal,
+): Promise<T> {
+	const start = performance.now()
+	try {
+		const data = await request<T>(query, variables, baseUrl, signal)
+		recordRequest(operationName(query), performance.now() - start, true)
+		return data
+	} catch (e) {
+		// A request the app cancelled didn't fail and its time says nothing about the server.
+		if ((e as { name?: string } | null)?.name !== 'AbortError') {
+			recordRequest(operationName(query), performance.now() - start, false)
+		}
+		throw e
+	}
+}
+
+async function request<T>(
 	query: string,
 	variables: Record<string, unknown> | undefined,
 	baseUrl: string,

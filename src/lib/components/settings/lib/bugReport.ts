@@ -2,6 +2,7 @@ import { appState }      from '#lib/state/app.svelte.ts'
 import { settingsState } from '#lib/state/settings.svelte.ts'
 import type { Settings } from '#lib/types/settings.ts'
 import type { MessageKey } from '#lib/i18n/index.svelte.ts'
+import { formatRequestStats, requestStats } from '#lib/core/requestMetrics.ts'
 
 export type ReportType = 'bug' | 'feature'
 
@@ -99,7 +100,13 @@ export function buildEnvironmentBlock(serverVersion?: string): string {
     `- Platform: ${appState.platform}`,
     `- OS: ${detectOs()}`,
     serverLine,
+    ...slowestRequests(),
   ].join('\n')
+}
+
+function slowestRequests(): string[] {
+  const lines = formatRequestStats(requestStats(), 5)
+  return lines ? ['- Slowest requests:', ...lines.split('\n').map(l => `  - ${l}`)] : []
 }
 
 export function buildSettingsBlock(keys: (keyof Settings)[]): string {

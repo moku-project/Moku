@@ -1,6 +1,7 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { cache } from '#lib/core/cache/queryCache.ts'
+  import { formatRequestStats, requestStats, requestStatsSince, resetRequestStats, type RequestStat } from '#lib/core/requestMetrics.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
 
   interface PerfSnapshot {
@@ -57,6 +58,32 @@
   }
 
   $effect(() => { refreshPerfMetrics() })
+
+  let stats      = $state<RequestStat[]>(requestStats())
+  let statsSince = $state(requestStatsSince())
+  let copied     = $state(false)
+
+  $effect(() => {
+    const iv = setInterval(() => { stats = requestStats(); statsSince = requestStatsSince() }, 2000)
+    return () => clearInterval(iv)
+  })
+
+  function fmtMs(ms: number): string {
+    return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`
+  }
+
+  function copyStats() {
+    void navigator.clipboard.writeText(formatRequestStats(stats)).then(() => {
+      copied = true
+      setTimeout(() => copied = false, 1500)
+    })
+  }
+
+  function resetStats() {
+    resetRequestStats()
+    stats = []
+    statsSince = requestStatsSince()
+  }
 </script>
 
 <div class="s-panel">
@@ -116,6 +143,42 @@
   </div>
 
   <div class="s-section">
+    <p class="s-section-title">{t('settings.performance.requestsTitle')}</p>
+    <div class="s-section-body">
+      <div class="s-row">
+        <div class="s-row-info">
+          <span class="s-label">{t('settings.performance.requests')}</span>
+          <span class="s-desc">{t('settings.performance.requestsDesc', { time: new Date(statsSince).toLocaleTimeString() })}</span>
+        </div>
+        <div class="s-btn-row">
+          <button class="s-btn" onclick={copyStats} disabled={!stats.length}>{copied ? t('common.copied') : t('common.copy')}</button>
+          <button class="s-btn" onclick={resetStats} disabled={!stats.length}>{t('common.reset')}</button>
+        </div>
+      </div>
+      {#if stats.length}
+        <div class="req-table" role="table">
+          <div class="req-row req-head" role="row">
+            <span role="columnheader">{t('settings.performance.colRequest')}</span>
+            <span role="columnheader">{t('settings.performance.colCalls')}</span>
+            <span role="columnheader">{t('settings.performance.colTypical')}</span>
+            <span role="columnheader">{t('settings.performance.colSlowest')}</span>
+            <span role="columnheader">{t('settings.performance.colFailed')}</span>
+          </div>
+          {#each stats.slice(0, 15) as s (s.name)}
+            <div class="req-row" role="row">
+              <span class="req-name" role="cell" title={s.name}>{s.name}</span>
+              <span role="cell">{s.calls}</span>
+              <span role="cell">{fmtMs(s.medianMs)}</span>
+              <span role="cell" class:req-slow={s.maxMs >= 3000}>{fmtMs(s.maxMs)}</span>
+              <span role="cell" class:req-failed={s.failures > 0}>{s.failures || ''}</span>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  </div>
+
+  <div class="s-section">
     <p class="s-section-title">{t('settings.performance.sessionCacheTitle')}</p>
     <div class="s-section-body">
       <div class="s-row">
@@ -160,3 +223,12 @@
   </div>
 
 </div>
+<style>
+  .req-table { display: flex; flex-direction: column; padding: 0 var(--sp-4) var(--sp-3); }
+  .req-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px 72px 72px 48px; gap: var(--sp-3); align-items: baseline; padding: 5px 0; border-top: 1px solid var(--border-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .req-row > span:not(.req-name) { text-align: right; }
+  .req-head { border-top: none; color: var(--text-faint); }
+  .req-name { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .req-slow { color: var(--text-primary); }
+  .req-failed { color: var(--color-error); }
+</style>

@@ -45,10 +45,8 @@
 
   const currentLang = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL))
 
-  let langDraft = $state(langBadge(settingsState.settings.preferredExtensionLang ?? LANG_ALL))
+  let langDraft = $derived(langBadge(currentLang))
   let langHint  = $state<string | null>(null)
-
-  $effect(() => { langDraft = langBadge(currentLang) })
 
   function commitLangDraft() {
     const canon = canonicalLang(langDraft)

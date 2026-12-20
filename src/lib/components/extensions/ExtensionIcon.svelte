@@ -12,8 +12,7 @@
   // Without a size the class sets it, as on extension cards.
   const box = $derived(size ? `width:${size}px;height:${size}px` : "width:32px;height:32px");
 
-  let failed = $state(false);
-  $effect(() => { src; failed = false; });
+  let failed = $derived.by(() => { src; return false; });
 </script>
 
 {#if src && !failed}

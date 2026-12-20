@@ -11,8 +11,7 @@
   let tab: "queue" | "history" = $state("queue");
 
   const PAGE = 30;
-  let shown = $state(PAGE);
-  $effect(() => { tab; shown = PAGE; });
+  let shown = $derived.by(() => { tab; return PAGE; });
   function onContentScroll(e: Event) {
     const el = e.currentTarget as HTMLElement;
     if (el.scrollHeight - el.scrollTop - el.clientHeight >= 600) return;

@@ -39,9 +39,8 @@
     [key: string]: any;
   } = $props();
 
-  let broke   = $state(false);
-  let usedAlt = $state(false);
-  $effect(() => { src; fallbackSrc; broke = false; usedAlt = false; });
+  let broke   = $derived.by(() => { src; fallbackSrc; return false; });
+  let usedAlt = $derived.by(() => { src; fallbackSrc; return false; });
 
   function handleError(e: Event) {
     if (fallbackSrc && !usedAlt && fallbackSrc !== src) { usedAlt = true; return; }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import type { ServerSetting, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
@@ -175,7 +176,7 @@
     }
   }
 
-  $effect(() => { load() })
+  onMount(() => { load() })
 
   // force: send even an unchanged value, which the server records as an explicit choice.
   async function commit(s: ServerSetting, value: string, force = false) {

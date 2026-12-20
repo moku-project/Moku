@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
@@ -112,7 +113,7 @@
     return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0]))
   })
 
-  $effect(() => { loadServerLevel(); loadRules() })
+  onMount(() => { loadServerLevel(); loadRules() })
 
   async function loadRules() {
     try { rules = await tsunagu.contentFilterRules() } catch { rules = [] }

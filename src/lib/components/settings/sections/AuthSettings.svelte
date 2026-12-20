@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast } from '#lib/state/notifications.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
@@ -26,7 +27,7 @@
     }
   }
 
-  $effect(() => { loadAuth() })
+  onMount(() => { loadAuth() })
 
   async function enable() {
     if (authBusy || !password) return

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t, currentLocale, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { uiZoom } from '#lib/core/util.ts'
   let {
     dailyReadCounts,
   }: {
@@ -29,7 +30,7 @@
       document.body.appendChild(tipEl)
     }
     tipEl.textContent = label
-    const zoom = parseFloat(document.documentElement.style.zoom) || 1
+    const zoom = uiZoom()
     tipEl.style.left = `${(rect.left + rect.width / 2) / zoom}px`
     tipEl.style.top  = `${(rect.top - 6) / zoom}px`
     tipEl.style.display = 'block'

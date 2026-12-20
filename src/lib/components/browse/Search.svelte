@@ -113,7 +113,7 @@
     onChange:     (s) => { popular_snapshot = s; },
   });
   let popular_snapshot = $state.raw(popular.snapshot);
-  const popular_results = $derived(coverFirst(popular_snapshot.items).map((m, i) => ({ ...m, _priority: Math.max(0, 50 - i) })));
+  const popular_results = $derived(coverFirst(popular_snapshot.items));
 
   function popularStart(sources: Source[]) {
     if (popular.snapshot.items.length > 0 || popular.snapshot.loading) return;

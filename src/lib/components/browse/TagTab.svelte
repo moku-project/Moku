@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import { onDestroy, untrack }  from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
@@ -7,8 +6,8 @@
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
   import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
   import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
-  import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
-  import Thumbnail               from "#lib/components/shared/manga/Thumbnail.svelte";
+  import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
+  import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import type { FilterNode }     from "#lib/server-adapters/types.ts";
   import { t }                   from "#lib/i18n/index.svelte.ts";
@@ -252,26 +251,27 @@
           {/each}
         </div>
       {:else if tag_mergedResults.length > 0}
-        <div class="tagGrid">
-          {#each tag_mergedResults as m, i (`${m.extensionId}-${m.sourceEntryId}`)}
-            <button class="card" onclick={() => onPreview(m)}>
-              <div class="coverWrap">
-                <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={220} priority={i < 12 ? 12 - i : 0} id={m.id} contentType={m.contentType} />
-                {#if isInLibrary(m)}<span class="inLibBadge">{t("browse.common.saved")}</span>{/if}
-              </div>
-              <p class="cardTitle">{m.title}</p>
-            </button>
-          {/each}
+        {#snippet tagCard(m: Manga)}<MediaItem manga={m} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
+        {#snippet tagFooter(cols: number)}
           {#if tag_loadingMore}
-            {#each Array(12) as _, i (i)}
-              <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>
-            {/each}
+            <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
+              {#each Array(cols) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>{/each}
+            </div>
           {:else if tag_hasMore}
             <div class="loadMoreRow">
               <button class="loadMoreBtn" onclick={tagLoadMore}>{t("browse.common.loadMore")}</button>
             </div>
           {/if}
-        </div>
+        {/snippet}
+        <VirtualGrid
+          class="browse-vgrid"
+          items={tag_mergedResults}
+          key={(m) => m.id}
+          minItemWidth={110}
+          estimateHeight={(w) => w * 1.5 + 44}
+          item={tagCard}
+          footer={tagFooter}
+        />
       {:else}
         <div class="empty">
           <p class="emptyText">{t("browse.common.noResults")}</p>
@@ -326,13 +326,11 @@
   .tagClearAll:hover    { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 40%, transparent); background: var(--color-error-bg, color-mix(in srgb, var(--color-error) 8%, transparent)); }
   .tagCheckMark         { font-size: var(--text-xs); color: var(--accent-fg); margin-left: auto; }
   .tagGrid              { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--sp-4); padding: var(--sp-4); overflow-y: auto; flex: 1; align-content: start; }
+  :global(.browse-vgrid) { flex: 1; padding: var(--sp-4); --vg-gap: var(--sp-4); }
+  .skRow                { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
   .loadMoreRow          { grid-column: 1 / -1; display: flex; justify-content: center; padding: var(--sp-2) 0 var(--sp-4); }
   .loadMoreBtn          { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: none; border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 6px 20px; cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .loadMoreBtn:hover    { color: var(--text-muted); border-color: var(--border-strong); background: var(--bg-raised); }
-  .card                 { background: none; border: none; padding: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: var(--sp-2); }
-  .coverWrap            { position: relative; aspect-ratio: 2/3; border-radius: var(--radius-md); clip-path: inset(0 round var(--radius-md)); background: var(--bg-raised); border: 1px solid var(--border-dim); }
-  .cardTitle            { font-size: var(--text-sm); color: var(--text-secondary); line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color var(--t-base); }
-  .inLibBadge           { position: absolute; top: var(--sp-2); left: var(--sp-2); font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); padding: 1px 5px; }
   .skCard               { display: flex; flex-direction: column; gap: var(--sp-2); }
   .skeleton             { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }

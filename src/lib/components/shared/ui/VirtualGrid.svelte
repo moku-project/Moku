@@ -17,11 +17,18 @@
     keepMounted?:   string | null
     // Changing this scrolls back to the top, for example on a tab change.
     resetKey?:      unknown
+    // Shown after the last row, given the column count, for a Load more button or placeholder cards.
+    footer?:        Snippet<[number]>
+    // Called while the end of the list is within endMargin of the viewport, including when it already is without scrolling.
+    onEndReached?:  () => void
+    endMargin?:     number
+    // While true the end isn't reported; when it turns false the end is checked again, so a load that leaves the end in view asks for the next.
+    endBusy?:       boolean
   }
 
   let {
     items, key, item, minItemWidth, columns, estimateHeight,
-    overscan = 600, keepMounted = null, resetKey,
+    overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
     class: className = '', ...rest
   }: Props = $props()
 
@@ -106,6 +113,11 @@
   $effect(() => () => rowObserver.disconnect())
 
   $effect(() => {
+    if (!onEndReached || endBusy || items.length === 0 || viewport === 0) return
+    if (scrollTop + viewport >= layout.height - endMargin) untrack(onEndReached)
+  })
+
+  $effect(() => {
     resetKey
     untrack(() => {
       anchor = null
@@ -143,6 +155,7 @@
       </div>
     {/each}
   </div>
+  {#if footer}<div class="vg-footer">{@render footer(cols)}</div>{/if}
 </div>
 
 <style>

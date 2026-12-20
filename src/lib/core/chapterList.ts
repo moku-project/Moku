@@ -21,18 +21,6 @@ export function filterChapters(list: Chapter[], filter: ChapterShowFilter): Chap
   return list.filter(c => keys.every(k => has[k](c) === (filter[k] === 'only')))
 }
 
-// One entry per chapter number: the copy you've read or started stands for it, else the first listed.
-export function oneCopyPerChapter(list: Chapter[]): Chapter[] {
-  const started = (c: Chapter) => c.read || (c.lastPageRead ?? 0) > 0
-  const pick = new Map<number, Chapter>()
-  for (const c of list) {
-    if (c.chapterNumber <= 0) continue
-    const cur = pick.get(c.chapterNumber)
-    if (!cur || (!started(cur) && started(c))) pick.set(c.chapterNumber, c)
-  }
-  return list.filter(c => c.chapterNumber <= 0 || pick.get(c.chapterNumber) === c)
-}
-
 export interface ChapterDisplayPrefs {
   sortMode?:           ChapterSortMode
   sortDir?:            ChapterSortDir

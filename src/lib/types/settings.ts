@@ -98,7 +98,6 @@ export interface MangaPrefs {
 	scanlatorBlacklist: string[]
 	scanlatorForce: boolean
 	chapterShow: ChapterShowFilter
-	oneRowPerChapter: boolean
 	autoDownloadScanlators: string[]
 	coverUrl?: string
 	preferredVideoSource?: string
@@ -117,7 +116,6 @@ export const DEFAULT_MANGA_PREFS: MangaPrefs = {
 	scanlatorBlacklist: [],
 	scanlatorForce: false,
 	chapterShow: {},
-	oneRowPerChapter: false,
 	autoDownloadScanlators: [],
 }
 

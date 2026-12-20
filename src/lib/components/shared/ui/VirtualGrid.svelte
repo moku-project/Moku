@@ -98,7 +98,7 @@
     if (root) root.scrollTop = top
   }
 
-  async function focusIndex(i: number) {
+  export async function focusIndex(i: number) {
     const top = itemTop(layout, i)
     if (top == null || !root) return
     const y = top + offsetTop()

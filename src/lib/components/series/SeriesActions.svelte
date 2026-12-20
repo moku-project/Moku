@@ -47,7 +47,6 @@
     scanlatorBlacklist:      string[]
     scanlatorForce:          boolean
     chapterShow:             ChapterShowFilter
-    oneRow:                  boolean
     anime:                   boolean
     allFolders:              Folder[]
     mangaFolders:            Folder[]
@@ -68,7 +67,6 @@
     onSetScanlatorBlacklist: (v: string[]) => void
     onSetScanlatorForce:     (v: boolean) => void
     onSetChapterShow:        (v: ChapterShowFilter) => void
-    onSetOneRow:             (v: boolean) => void
     onOpenFolder:            () => void
     onSortModeChange:        (v: ChapterSortMode) => void
     onSortDirChange:         (v: ChapterSortDir) => void
@@ -82,12 +80,12 @@
     chapters, sortedChapters, sortMode, sortDir, viewMode,
     downloadedCount, totalCount, deletingAll,
     hasSelection, selectedCount, continueChapter,
-    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce, chapterShow, oneRow, anime,
+    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce, chapterShow, anime,
     allFolders, mangaFolders, catsLoading, refreshing,
     onViewModeToggle, onDownloadSelected, onDeleteSelected,
     onMarkSelectedRead, onClearSelection, onEnqueueNext, onEnqueueMultiple,
     onDeleteAll, onRefresh, onToggleFolder, onCreateFolder,
-    onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce, onSetChapterShow, onSetOneRow,
+    onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce, onSetChapterShow,
     onOpenFolder, onSortModeChange, onSortDirChange, onJumpToChapter, mediaId, onOpenBookmark, isLocal = false,
   }: Props = $props()
 
@@ -114,7 +112,7 @@
     ['bookmarked', 'series.actions.filterBookmarked'],
   ])
   const showActive = $derived(Object.values(chapterShow).some(Boolean))
-  const filterActive = $derived(showActive || oneRow || scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0)
+  const filterActive = $derived(showActive || scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0)
 
   function cycleShow(key: ChapterShowKey) {
     const { [key]: cur, ...rest } = chapterShow
@@ -301,13 +299,6 @@
           {/each}
           {#if availableScanlators.length > 1}
             <div class="scan-filter-divider scan-filter-section"></div>
-            <div class="scan-filter-force-row">
-              <span class="scan-filter-force-label" title={t('series.actions.oneRowHint')}>{t('series.actions.oneRow')}</span>
-              <button class="scan-force-toggle" class:scan-force-on={oneRow} onclick={() => onSetOneRow(!oneRow)}>
-                {oneRow ? t('common.on') : t('common.off')}
-              </button>
-            </div>
-            <div class="scan-filter-divider"></div>
             <div class="scan-filter-header">
               <div class="scan-filter-tabs">
                 <button class="scan-filter-tab" class:scan-filter-tab-active={scanTab === 'prefer'} onclick={() => scanTab = 'prefer'}>{t('series.actions.prefer')}</button>

@@ -37,7 +37,6 @@
     "all": "All",
     "default": "Default",
     "unknown": "Unknown",
-    "error": "Error",
     "closingIn_one": "Closing in {{count}}…",
     "closingIn_other": "Closing in {{count}}…",
     "closeNow": "Close now",
@@ -1811,8 +1810,6 @@
       "folders": "Folders"
     },
     "common": {
-      "inLibrary": "In Library",
-      "addToLibrary": "Add to library",
       "saved": "Saved",
       "loadMore": "Load more",
       "noResults": "No results"

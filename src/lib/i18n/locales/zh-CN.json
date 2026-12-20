@@ -18,8 +18,6 @@
 		},
 		"common": {
 			"more": "更多",
-			"addToLibrary": "加入库",
-			"inLibrary": "在库中",
 			"loadMore": "加载更多",
 			"noResults": "没有结果",
 			"saved": "已保存"
@@ -178,7 +176,6 @@
 		"done": "完成",
 		"edit": "编辑",
 		"enable": "启用",
-		"error": "错误",
 		"install": "安装",
 		"loading": "加载中…",
 		"minutesShort": "{{count}} 分钟",

@@ -79,7 +79,6 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(backend::Backend::new())
-        .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_discord_rpc::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_os::init())

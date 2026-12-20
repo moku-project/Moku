@@ -4,7 +4,7 @@
 	import { appState, app, type AppStatus, checkForChangelog } from '#lib/state/app.svelte.ts'
 	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
 	import { notifications } from '#lib/state/notifications.svelte.ts'
-	import { settingsState, loadSettingsIntoState, updateSettings } from '#lib/state/settings.svelte.ts'
+	import { settingsState, loadStoredSettings, updateSettings } from '#lib/state/settings.svelte.ts'
 	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
 	import { setLocale } from '#lib/i18n/index.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
@@ -23,7 +23,6 @@
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
 	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
-	import { loadSettings } from '#lib/core/persistence/persist.ts'
 	import '../app.css'
 
 	let { children } = $props()
@@ -153,9 +152,7 @@
 
 				void subscribeBackend()
 
-				const persistedSettings = await loadSettings()
-				const raw = persistedSettings?.settings ?? persistedSettings ?? null
-				await loadSettingsIntoState(raw)
+				await loadStoredSettings()
 				await setLocale(settingsState.settings.uiLocale)
 				void seriesState.loadBookmarks()
 

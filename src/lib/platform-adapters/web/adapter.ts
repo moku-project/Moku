@@ -47,12 +47,8 @@ export class WebAdapter implements PlatformAdapter {
   }
 
   async loadStore(key: string): Promise<unknown> {
-    try {
-      const raw = localStorage.getItem(`moku:${key}`)
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
+    const raw = localStorage.getItem(`moku:${key}`)
+    return raw ? JSON.parse(raw) : null
   }
 
   async saveStore(key: string, value: unknown): Promise<void> {

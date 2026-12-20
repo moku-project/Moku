@@ -1,47 +1,99 @@
 use serde::Serialize;
-use std::path::PathBuf;
+use serde_json::{Map, Value};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use sysinfo::Disks;
 use tauri::Emitter;
 use tauri::Manager;
-use tauri_plugin_store::StoreExt;
 use walkdir::WalkDir;
+
+static STORE_LOCK: Mutex<()> = Mutex::new(());
+
+fn store_path(app: &tauri::AppHandle, name: &str) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    Ok(dir.join(format!("{name}.json")))
+}
+
+// A file that exists but won't parse is moved aside and reported, so the next save can't overwrite it.
+fn read_store(path: &Path) -> Result<Map<String, Value>, String> {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Map::new()),
+        Err(e) => return Err(format!("Couldn't read {}: {e}", path.display())),
+    };
+    serde_json::from_slice(&bytes).map_err(|e| {
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let aside = path.with_extension(format!("json.corrupt-{secs}"));
+        match std::fs::rename(path, &aside) {
+            Ok(()) => format!("{} is damaged ({e}); it was kept as {}", path.display(), aside.display()),
+            Err(re) => format!("{} is damaged ({e}) and couldn't be moved aside: {re}", path.display()),
+        }
+    })
+}
+
+// Written beside the old file and renamed over it, so a crash mid-save leaves the previous copy whole.
+fn write_store(path: &Path, map: &Map<String, Value>) -> std::io::Result<()> {
+    let dir = path.parent().expect("store path has a parent");
+    std::fs::create_dir_all(dir)?;
+    let tmp = path.with_extension("json.tmp");
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(&serde_json::to_vec_pretty(map)?)?;
+    file.sync_all()?;
+    std::fs::rename(&tmp, path)?;
+    #[cfg(unix)]
+    std::fs::File::open(dir)?.sync_all()?;
+    Ok(())
+}
+
+fn update_store(
+    app: &tauri::AppHandle,
+    name: &str,
+    update: impl FnOnce(&mut Map<String, Value>),
+) -> Result<(), String> {
+    let path = store_path(app, name)?;
+    let _lock = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut map = read_store(&path)?;
+    update(&mut map);
+    write_store(&path, &map).map_err(|e| format!("Couldn't save {}: {e}", path.display()))
+}
+
+fn read_store_key(app: &tauri::AppHandle, name: &str, key: &str) -> Result<Option<Value>, String> {
+    let path = store_path(app, name)?;
+    let _lock = STORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    Ok(read_store(&path)?.remove(key))
+}
 
 #[tauri::command(async)]
 pub fn load_store(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
-    let store = app
-        .store(format!("{}.json", key))
-        .map_err(|e| e.to_string())?;
-    let value = store.get(&key);
-    Ok(value.map(|v| v.to_string()))
+    Ok(read_store_key(&app, &key, &key)?.map(|v| v.to_string()))
 }
 
 #[tauri::command(async)]
 pub fn save_store(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
-    let store = app
-        .store(format!("{}.json", key))
-        .map_err(|e| e.to_string())?;
-    let parsed: serde_json::Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
-    store.set(key, parsed);
-    store.save().map_err(|e| e.to_string())
+    let parsed: Value = serde_json::from_str(&value).map_err(|e| e.to_string())?;
+    update_store(&app, &key, |map| {
+        map.insert(key.clone(), parsed);
+    })
 }
 
 #[tauri::command(async)]
 pub fn store_credential(app: tauri::AppHandle, key: String, value: String) -> Result<(), String> {
-    let store = app.store("credentials.json").map_err(|e| e.to_string())?;
-    if value.is_empty() {
-        store.delete(&key);
-    } else {
-        store.set(&key, serde_json::Value::String(value));
-    }
-    store.save().map_err(|e| e.to_string())
+    update_store(&app, "credentials", |map| {
+        if value.is_empty() {
+            map.remove(&key);
+        } else {
+            map.insert(key, Value::String(value));
+        }
+    })
 }
 
 #[tauri::command(async)]
 pub fn get_credential(app: tauri::AppHandle, key: String) -> Result<Option<String>, String> {
-    let store = app.store("credentials.json").map_err(|e| e.to_string())?;
-    Ok(store
-        .get(&key)
-        .and_then(|v| v.as_str().map(|s| s.to_owned())))
+    Ok(read_store_key(&app, "credentials", &key)?.and_then(|v| v.as_str().map(str::to_owned)))
 }
 
 #[derive(Serialize)]
@@ -152,7 +204,7 @@ fn in_local_library(path: &std::path::Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::in_local_library;
+    use super::{in_local_library, read_store, write_store};
     use std::path::Path;
 
     #[test]
@@ -163,6 +215,25 @@ mod tests {
         assert!(!in_local_library(Path::new("/home/u/.config/autostart/evil.desktop")));
         assert!(!in_local_library(Path::new("/srv/media/local/manga/../../../etc/passwd")));
         assert!(!in_local_library(Path::new("/srv/media/local/music/x.mp3")));
+    }
+
+    #[test]
+    fn store_round_trip_and_damaged_file_kept() {
+        let dir = std::env::temp_dir().join(format!("moku-store-test-{}", std::process::id()));
+        let path = dir.join("settings.json");
+        let mut map = serde_json::Map::new();
+        map.insert("settings".into(), serde_json::json!({ "theme": "dark" }));
+        write_store(&path, &map).unwrap();
+        assert_eq!(read_store(&path).unwrap(), map);
+
+        std::fs::write(&path, b"{\"settings\": {\"th").unwrap();
+        assert!(read_store(&path).is_err());
+        assert!(!path.exists());
+        let kept = std::fs::read_dir(&dir).unwrap().flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with("settings.json.corrupt-"));
+        assert!(kept);
+        assert!(read_store(&path).unwrap().is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
 

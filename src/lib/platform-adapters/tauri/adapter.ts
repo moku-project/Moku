@@ -41,15 +41,8 @@ export class TauriAdapter implements PlatformAdapter {
   }
 
   async loadStore(key: string): Promise<unknown> {
-    try {
-      const raw = await invoke<unknown>('load_store', { key })
-      if (typeof raw === 'string') {
-        try { return JSON.parse(raw) } catch { return null }
-      }
-      return raw
-    } catch {
-      return null
-    }
+    const raw = await invoke<string | null>('load_store', { key })
+    return raw === null ? null : JSON.parse(raw)
   }
 
   async saveStore(key: string, value: unknown): Promise<void> {

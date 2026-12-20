@@ -1,6 +1,9 @@
 import type { Settings }    from '#lib/types/settings.ts'
 import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
-import { saveSettings }     from '#lib/core/persistence/persist.ts'
+import { loadSettings, saveSettings } from '#lib/core/persistence/persist.ts'
+import { addToast }         from '#lib/state/notifications.svelte.ts'
+import { errorMessage }     from '#lib/core/runBulk.ts'
+import { t }                from '#lib/i18n/index.svelte.ts'
 import { migrateLibrarySort } from '#lib/core/librarySort.ts'
 
 export const settingsState = $state({
@@ -37,7 +40,7 @@ function migrateReaderSettings(value: Record<string, unknown>): Record<string, u
   return migrated
 }
 
-export async function loadSettingsIntoState(raw: unknown) {
+function loadSettingsIntoState(raw: unknown) {
   if (raw && typeof raw === 'object') {
     const loaded = raw as Record<string, unknown>
     const migrated = migrateLibrarySort(migrateReaderSettings(loaded))
@@ -71,11 +74,30 @@ export async function loadSettingsIntoState(raw: unknown) {
   settingsState.loaded = true
 }
 
+export async function loadStoredSettings() {
+  try {
+    loadSettingsIntoState((await loadSettings()).settings)
+  } catch (e) {
+    stopSavingSettings()
+    settingsState.loaded = true
+    addToast({ kind: 'error', title: t('notices.storage.settingsUnreadable'), body: t('notices.storage.notSaving', { error: errorMessage(e) }), duration: 10000 })
+  }
+}
+
 const SAVE_DELAY_MS = 400
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+// Off once the file couldn't be read or was replaced on disk, so this copy can't overwrite it.
+let saving = true
+
+export function stopSavingSettings() {
+  saving = false
+  if (saveTimer) clearTimeout(saveTimer)
+  saveTimer = null
+}
 
 export function updateSettings(patch: Partial<Settings>) {
   Object.assign(settingsState.settings, patch)
+  if (!saving) return
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => void flushSettings(), SAVE_DELAY_MS)
 }

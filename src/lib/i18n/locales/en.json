@@ -2143,6 +2143,11 @@
     },
     "bulk": {
       "partialFailed": "{{failed}} of {{total}} failed: {{reason}}"
+    },
+    "storage": {
+      "settingsUnreadable": "Couldn't load your settings",
+      "bookmarksUnreadable": "Couldn't load your bookmarks",
+      "notSaving": "{{error}} Changes won't be saved until Moku restarts."
     }
   },
   "time": {

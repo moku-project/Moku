@@ -205,8 +205,8 @@
       minItemWidth={Math.min(140, Math.max(100, innerWidth * 0.13))}
       estimateHeight={(w) => w * 1.5 + 44}
     >
-      {#snippet item(m, i, tabindex)}
-        <BrowseCard manga={m} index={i} {tabindex} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+      {#snippet item(m, i, tabindex, width)}
+        <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
       {/snippet}
       {#snippet footer()}
         {#if hasMoreNetwork}

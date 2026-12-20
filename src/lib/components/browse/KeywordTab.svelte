@@ -267,8 +267,8 @@
   {/if}
 </div>
 
-{#snippet card(m: Manga & { _sourceName?: string }, i: number, tabindex: number)}
-  <BrowseCard manga={m} index={i} {tabindex} overlay coverWidth={260} subtitle={m._sourceName ?? m.sourceName ?? m.source?.displayName} onclick={() => onPreview(m)} />
+{#snippet card(m: Manga & { _sourceName?: string }, i: number, tabindex: number, width: number)}
+  <BrowseCard manga={m} index={i} {tabindex} overlay coverWidth={width} subtitle={m._sourceName ?? m.sourceName ?? m.source?.displayName} onclick={() => onPreview(m)} />
 {/snippet}
 
 {#snippet skeletonRow(cols: number)}

@@ -173,7 +173,7 @@
   </div>
 {/snippet}
 
-{#snippet gridCard(m: Manga, _: number, tabindex: number)}
+{#snippet gridCard(m: Manga, _: number, tabindex: number, width: number)}
   {@const isSelected  = selected.has(m.id)}
   {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
   <div role="button" {tabindex}
@@ -186,7 +186,7 @@
     oncontextmenu={(e) => onCardContextMenu(e, m)}
   >
     <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
-      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" width={290} id={m.id} contentType={m.contentType} loading="eager" />
+      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" />
       {#if showTypeTag && m.contentType}
         <span class="type-tag" title={m.contentType}>
           {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />

@@ -1,31 +1,27 @@
 <script lang="ts" generics="T">
   import { untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
-  import { anchorAt, columnsFor, computeLayout, itemTop, rowOfItem, visibleRows, type Segment } from '#lib/core/grid/layout.ts'
+  import { anchorAt, columnsFor, computeLayout, itemTop, visibleRows } from '#lib/core/grid/layout.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-    items:           T[]
-    key:             (item: T) => string
-    item:            Snippet<[T, number]>
-    header?:         Snippet<[Segment]>
-    // Without segments the items are one section with no header.
-    segments?:       Segment[]
+    items:          T[]
+    key:            (item: T) => string
+    item:           Snippet<[T]>
     // A grid sets minItemWidth; a list sets columns: 1.
-    minItemWidth?:   number
-    columns?:        number
+    minItemWidth?:  number
+    columns?:       number
     // Row height to lay out with until a row has been measured.
-    estimateHeight:  (itemWidth: number) => number
-    headerHeight?:   number
-    overscan?:       number
-    // This item's row stays mounted even off screen, so it can hold focus.
-    keepMounted?:    string | null
+    estimateHeight: (itemWidth: number) => number
+    overscan?:      number
+    // This item's row stays mounted off screen, so it keeps focus.
+    keepMounted?:   string | null
     // Changing this scrolls back to the top, for example on a tab change.
-    resetKey?:       unknown
+    resetKey?:      unknown
   }
 
   let {
-    items, key, item, header, segments, minItemWidth, columns, estimateHeight,
-    headerHeight = 32, overscan = 600, keepMounted = null, resetKey,
+    items, key, item, minItemWidth, columns, estimateHeight,
+    overscan = 600, keepMounted = null, resetKey,
     class: className = '', ...rest
   }: Props = $props()
 
@@ -36,61 +32,43 @@
   let gap       = $state(0)
   let scrollTop = $state(0)
   let measured  = $state<number | null>(null)
+  let scrolling = $state(false)
 
   // The item at the top of the viewport, kept in place when the items or the layout change.
   let anchor: { key: string; offset: number } | null = null
 
-  const segs = $derived(segments ?? [{ key: 'all', count: items.length, header: false }])
   const cols = $derived(columns ?? columnsFor(width, minItemWidth ?? 0, gap))
   const itemWidth = $derived(Math.max(0, (width - gap * (cols - 1)) / cols))
-  const layout = $derived(computeLayout({
-    width, gap, headerHeight, segments: segs, minItemWidth, columns: cols,
-    itemHeight: measured ?? estimateHeight(itemWidth),
-  }))
+  const layout = $derived(computeLayout(items.length, cols, measured ?? estimateHeight(itemWidth), gap))
   const indexByKey = $derived(new Map(items.map((it, i) => [key(it), i])))
 
   const rendered = $derived.by(() => {
     const { first, last } = visibleRows(layout, scrollTop, viewport, overscan)
-    const out: number[] = []
-    for (let r = first; r <= last; r++) out.push(r)
-    const kept = keepMounted == null ? -1 : rowOfItem(layout, indexByKey.get(keepMounted) ?? -1)
-    if (kept >= 0 && (kept < first || kept > last)) out.push(kept)
-    return out
+    const rows: number[] = []
+    for (let r = first; r <= last; r++) rows.push(r)
+    const kept = keepMounted == null ? undefined : indexByKey.get(keepMounted)
+    if (kept != null) {
+      const r = Math.floor(kept / cols)
+      if (r < first || r > last) rows.push(r)
+    }
+    return rows
   })
 
   function offsetTop(): number {
     return canvas?.offsetTop ?? 0
   }
 
-  // True while scrolling and for a moment after, so hover effects can stay off while cards move under the pointer.
-  let scrolling = $state(false)
-  let lastScroll = 0
-  let scrollTimer: ReturnType<typeof setTimeout> | null = null
-  function settle() {
-    const left = 150 - (performance.now() - lastScroll)
-    if (left > 0) { scrollTimer = setTimeout(settle, left); return }
-    scrollTimer = null
-    scrolling = false
-  }
-  $effect(() => () => { if (scrollTimer) clearTimeout(scrollTimer) })
+  let scrollTimer: ReturnType<typeof setTimeout> | undefined
+  $effect(() => () => clearTimeout(scrollTimer))
 
   function onScroll() {
     if (!root) return
-    lastScroll = performance.now()
     scrolling = true
-    scrollTimer ??= setTimeout(settle, 150)
+    clearTimeout(scrollTimer)
+    scrollTimer = setTimeout(() => scrolling = false, 150)
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
-  }
-
-  export function scrollToIndex(index: number, align: 'start' | 'nearest' = 'nearest') {
-    const top = itemTop(layout, index)
-    if (top == null || !root) return
-    const row = layout.rows[rowOfItem(layout, index)]
-    const y = top + offsetTop()
-    if (align === 'start' || y < root.scrollTop) root.scrollTop = y
-    else if (y + row.height > root.scrollTop + root.clientHeight) root.scrollTop = y + row.height - root.clientHeight
   }
 
   $effect(() => {
@@ -113,20 +91,19 @@
     if (canvas) gap = parseFloat(getComputedStyle(canvas).rowGap) || 0
   })
 
-  // Rows are as tall as their content; one mounted item row is measured and the rest are laid out to match.
-  // The same row is watched until it unmounts, so scrolling doesn't re-attach the observer on every step.
+  // One mounted row is measured and the rest laid out to match; it's watched until it unmounts.
   let measuredRow: HTMLElement | null = null
-  const rowObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+  const rowObserver = new ResizeObserver(() => {
     if (measuredRow && measuredRow.offsetHeight > 0) measured = measuredRow.offsetHeight
   })
   $effect(() => {
     rendered
-    if (!canvas || !rowObserver || measuredRow?.isConnected) return
+    if (!canvas || measuredRow?.isConnected) return
     if (measuredRow) rowObserver.unobserve(measuredRow)
-    measuredRow = canvas.querySelector<HTMLElement>(':scope > .vg-items')
+    measuredRow = canvas.querySelector<HTMLElement>(':scope > .vg-row')
     if (measuredRow) rowObserver.observe(measuredRow)
   })
-  $effect(() => () => rowObserver?.disconnect())
+  $effect(() => () => rowObserver.disconnect())
 
   $effect(() => {
     resetKey
@@ -154,23 +131,16 @@
 
 <div bind:this={root} class="vg {className}" class:vg-scrolling={scrolling} onscroll={onScroll} {...rest}>
   <div bind:this={canvas} class="vg-canvas" style:height="{layout.height}px">
-    {#each rendered as r (layout.rows[r].key)}
-      {@const row = layout.rows[r]}
-      {#if row.kind === 'header'}
-        <div class="vg-row vg-header" style:transform="translateY({row.top}px)" style:height="{row.height}px">
-          {@render header?.(segs[row.segment])}
-        </div>
-      {:else}
-        <div
-          class="vg-row vg-items"
-          style:transform="translateY({row.top}px)"
-          style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))"
-        >
-          {#each items.slice(row.start, row.end) as it, i (key(it))}
-            {@render item(it, row.start + i)}
-          {/each}
-        </div>
-      {/if}
+    {#each rendered as r (r)}
+      <div
+        class="vg-row"
+        style:transform="translateY({r * layout.stride}px)"
+        style:grid-template-columns="repeat({cols}, minmax(0, 1fr))"
+      >
+        {#each items.slice(r * cols, (r + 1) * cols) as it (key(it))}
+          {@render item(it)}
+        {/each}
+      </div>
     {/each}
   </div>
 </div>
@@ -179,6 +149,10 @@
   /* Positioned so the canvas's offsetTop is measured from here. */
   .vg { overflow-y: auto; position: relative; }
   .vg-canvas { position: relative; row-gap: var(--vg-gap, 0px); }
-  .vg-row { position: absolute; top: 0; left: 0; right: 0; }
-  .vg-items { display: grid; column-gap: var(--vg-gap, 0px); align-items: start; }
+  /* Cards moving under the pointer while scrolling don't each run their hover effects. */
+  .vg-scrolling .vg-canvas { pointer-events: none; }
+  .vg-row {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: grid; column-gap: var(--vg-gap, 0px); align-items: start;
+  }
 </style>

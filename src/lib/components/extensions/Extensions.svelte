@@ -5,6 +5,7 @@
   import { platformService } from "#lib/platform-service/index.ts";
   import { addToast }      from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
+  import { sourceChecks } from "#lib/state/sourceChecks.svelte.ts";
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { libraryCountByPkg, type LibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
@@ -92,6 +93,7 @@
       if (items.length === 0 || offset >= total) break;
     }
     installedExts = acc;
+    void sourceChecks.load().then(() => sourceChecks.prune(acc.map((e) => e.id)));
   }
 
   async function loadMoreBrowse(gen = browseGen) {
@@ -357,7 +359,8 @@
     const matchesTab    = all.some((e) => matchesFilter(e, filter));
     const matchesLang   = langFilter === null || all.some((e) => e.lang === langFilter);
     const matchesType   = contentTypeFilter === "all" || all.some((e) => e.contentType === contentTypeFilter);
-    return matchesSearch && matchesTab && matchesLang && matchesType;
+    const matchesCheck  = !onlyProblems || all.some((e) => sourceChecks.checks[e.id]?.problem);
+    return matchesSearch && matchesTab && matchesLang && matchesType && matchesCheck;
   }));
 
   const availableLangs = $derived(
@@ -371,6 +374,10 @@
         )].filter((l) => l !== LANG_ALL).sort()
   );
 
+
+  let onlyProblems = $state(false);
+  const problemCount = $derived(sourceChecks.problems(installedExts.filter((e) => matchesType(e.contentType)).map((e) => e.id)));
+  $effect(() => { if (problemCount === 0) onlyProblems = false; });
 
   const pendingUpdates = $derived(installedExts.filter((e) => e.needsUpdate && matchesType(e.contentType)));
   const updateCount    = $derived(pendingUpdates.length);
@@ -426,6 +433,11 @@
       onPanel={openPanel}
       onRefresh={fetchFromRepo}
       onUpdateAll={updateAll}
+      checkProgress={sourceChecks.progress}
+      {problemCount} {onlyProblems}
+      onCheckAll={() => void sourceChecks.checkAll(installedExts.filter((e) => matchesType(e.contentType)))}
+      onStopChecks={() => sourceChecks.stop()}
+      onToggleProblems={() => onlyProblems = !onlyProblems}
     />
 
     {#if panel === "apk"}
@@ -519,6 +531,9 @@
             sources={sourcesByPkg[primary.packageName] ?? []}
             libraryCount={libCountByPkg[primary.packageName] ?? 0}
             expanded={expanded.has(base)}
+            checks={sourceChecks.checks}
+            checking={sourceChecks.running}
+            onCheck={(ext) => void sourceChecks.check(ext)}
             onToggle={toggleExpand}
             onMutate={mutate}
             onLibrary={(pkgName, extensionName, iconUrl) => libraryTarget = { pkgName, extensionName, iconUrl }}

@@ -1791,6 +1791,16 @@
       "migrateTitles_other": "Migrate {{count}} titles",
       "migrating": "Migrating…",
       "keepsRunning": "This keeps running on the server if you close this window."
+    },
+    "check": {
+      "checkAll": "Check installed sources",
+      "checking": "Checking…",
+      "checkedAgo": "Checked {{time}}. Click to check again.",
+      "empty": "Returned nothing",
+      "stop": "Stop checking",
+      "showProblems": "Show only sources that aren’t working",
+      "notWorking_one": "{{count}} not working",
+      "notWorking_other": "{{count}} not working"
     }
   },
   "browse": {

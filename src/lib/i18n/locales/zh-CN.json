@@ -381,6 +381,16 @@
 		"validation": {
 			"urlFileType": "URL 必须指向 {{ext}} 文件",
 			"urlScheme": "URL 必须以 http:// 或 https:// 开头"
+		},
+		"check": {
+			"checkAll": "检查已安装的来源",
+			"checking": "检查中…",
+			"checkedAgo": "{{time}}检查。点击重新检查。",
+			"empty": "没有返回内容",
+			"stop": "停止检查",
+			"showProblems": "只显示无法使用的来源",
+			"notWorking_one": "{{count}} 个无法使用",
+			"notWorking_other": "{{count}} 个无法使用"
 		}
 	},
 	"home": {

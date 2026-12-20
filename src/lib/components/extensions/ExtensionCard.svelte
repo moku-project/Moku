@@ -1,6 +1,8 @@
 <script lang="ts">
   import { CircleNotch, CaretRight, CaretDown, Books, ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import SourceCheckStatus from "#lib/components/extensions/SourceCheckStatus.svelte";
+  import type { SourceCheck } from "#lib/state/sourceChecks.svelte.ts";
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { langBadge } from "#lib/core/lang.ts";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
@@ -23,12 +25,15 @@
     anims:        boolean;
     sources:      SourceEntry[];
     libraryCount: number;
+    checks:       Record<string, SourceCheck>;
+    checking:     ReadonlySet<string>;
+    onCheck:      (ext: Extension) => void;
     onToggle:     (base: string) => void;
     onMutate:     (pkgName: string, op: "install" | "update" | "uninstall") => void;
     onLibrary:    (pkgName: string, extensionName: string, iconUrl: string) => void;
   }
 
-  let { base, primary, variants, expanded, working, anims, sources, libraryCount, onToggle, onMutate, onLibrary }: Props = $props();
+  let { base, primary, variants, expanded, working, anims, sources, libraryCount, checks, checking, onCheck, onToggle, onMutate, onLibrary }: Props = $props();
 
   const clickable = $derived(primary.installed);
 
@@ -55,6 +60,9 @@
           </span>
         {/if}
         v{primary.version}
+        {#if primary.installed}
+          <SourceCheckStatus check={checks[primary.id]} running={checking.has(primary.id)} onCheck={() => onCheck(primary)} />
+        {/if}
       </span>
     </div>
 
@@ -97,6 +105,9 @@
           <span class="variant-name">{v.name}</span>
           <span class="variant-version">v{v.version}</span>
           {#if v.needsUpdate}<span class="update-badge-small">↑</span>{/if}
+          {#if v.installed}
+            <SourceCheckStatus check={checks[v.id]} running={checking.has(v.id)} onCheck={() => onCheck(v)} />
+          {/if}
           <div class="variant-actions">
             {#if working.has(v.packageName)}
               <CircleNotch size={14} weight="light" class="anim-spin" style="color:var(--text-faint)" />

@@ -1,7 +1,10 @@
 <script lang="ts" generics="T">
-  import { untrack, type Snippet } from 'svelte'
+  import { tick, untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
   import { anchorAt, columnsFor, computeLayout, itemTop, rowOfItem, visibleRows, type Segment } from '#lib/core/grid/layout.ts'
+  import { moveForKey, moveIndex, rowsPerPage } from '#lib/core/grid/navigation.ts'
+  import GridCell from '#lib/components/shared/ui/GridCell.svelte'
+  import { openMenuOn } from '#lib/components/shared/ui/gridCell.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:           T[]
@@ -27,11 +30,18 @@
     endMargin?:      number
     // While true the end isn't reported; when it turns false the end is checked again, so a load that leaves the end in view asks for the next.
     endBusy?:        boolean
+    // Space on the focused item. Without it, Space presses the item like Enter.
+    onToggleItem?:   (item: T, index: number) => void
+    // An arrow, page or Home/End move with Shift held, from the item focus left to the one it reached, for extending a selection.
+    onExtend?:       (from: number, to: number) => void
+    // Whether an item is selected, for screen readers. Leave it out when the grid can't select.
+    isSelected?:     (item: T) => boolean
   }
 
   let {
     items, key, item, header, segments, minItemWidth, columns, estimateHeight,
     headerHeight = 32, overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
+    onToggleItem, onExtend, isSelected, onkeydown, onkeyup, onfocusin, onfocusout,
     class: className = '', ...rest
   }: Props = $props()
 
@@ -55,11 +65,29 @@
   }))
   const indexByKey = $derived(new Map(items.map((it, i) => [key(it), i])))
 
+  // The grid is one tab stop: the active item. It's the last item focused, or, once focus has left and the grid scrolls, the first item in view, so tabbing back in lands where you're looking.
+  let activeKey = $state<string | null>(null)
+  let focusWithin = $state(false)
+  const firstVisible = $derived.by(() => {
+    const { first, last } = visibleRows(layout, scrollTop, viewport, 0)
+    for (let r = first; r <= last; r++) {
+      const row = layout.rows[r]
+      if (row.kind === 'items') return row.start
+    }
+    return 0
+  })
+  const active = $derived(
+    activeKey != null && indexByKey.has(activeKey) ? activeKey
+      : items.length ? key(items[Math.min(firstVisible, items.length - 1)]) : null,
+  )
+
   const rendered = $derived.by(() => {
     const { first, last } = visibleRows(layout, scrollTop, viewport, overscan)
     const out: number[] = []
     for (let r = first; r <= last; r++) out.push(r)
-    const kept = keepMounted == null ? -1 : rowOfItem(layout, indexByKey.get(keepMounted) ?? -1)
+    // The focused item's row stays mounted while it's scrolled away, so focus isn't lost.
+    const keep = keepMounted ?? (focusWithin ? active : null)
+    const kept = keep == null ? -1 : rowOfItem(layout, indexByKey.get(keep) ?? -1)
     if (kept >= 0 && (kept < first || kept > last)) out.push(kept)
     return out
   })
@@ -88,6 +116,68 @@
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
+    if (!focusWithin) activeKey = null
+  }
+
+  function cellOf(target: EventTarget | null): HTMLElement | null {
+    const cell = (target as HTMLElement | null)?.closest?.<HTMLElement>('.vg-cell') ?? null
+    return cell && root?.contains(cell) ? cell : null
+  }
+
+  // The control to focus inside a cell: the item's own [data-grid-focus], or its first button or link.
+  function focusTarget(cell: Element): HTMLElement | null {
+    return cell.querySelector<HTMLElement>('[data-grid-focus]') ?? cell.querySelector<HTMLElement>('button, a[href], [tabindex]')
+  }
+
+  export async function focusIndex(index: number) {
+    if (index < 0 || index >= items.length) return
+    activeKey = key(items[index])
+    scrollToIndex(index)
+    await tick()
+    const cell = canvas?.querySelector(`.vg-cell[data-vg-index="${index}"]`)
+    if (cell) focusTarget(cell)?.focus({ preventScroll: true })
+  }
+
+  function handleFocusIn(e: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    onfocusin?.(e)
+    focusWithin = true
+    const k = cellOf(e.target)?.dataset.vgKey
+    if (k != null) activeKey = k
+  }
+
+  function handleFocusOut(e: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    onfocusout?.(e)
+    if (!root?.contains(e.relatedTarget as Node | null)) focusWithin = false
+  }
+
+  function handleKey(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    onkeydown?.(e)
+    if (e.defaultPrevented) return
+    const cell = cellOf(e.target)
+    if (!cell) return
+    const index = Number(cell.dataset.vgIndex)
+    const move = moveForKey(e)
+    if (move) {
+      const to = moveIndex(layout, index, move, rowsPerPage(layout, viewport))
+      if (to < 0) return
+      e.preventDefault()
+      if (to === index) return
+      if (e.shiftKey) onExtend?.(index, to)
+      void focusIndex(to)
+    } else if (e.key === ' ' && onToggleItem && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault()
+      onToggleItem(items[index], index)
+    } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+      // Opens the same menu a right-click would, placed on the item.
+      e.preventDefault()
+      openMenuOn(focusTarget(cell) ?? cell)
+    }
+  }
+
+  // A button presses on Space's keyup, so when Space toggles instead, the keyup is held back too.
+  function handleKeyUp(e: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    onkeyup?.(e)
+    if (e.key === ' ' && onToggleItem && cellOf(e.target)) e.preventDefault()
   }
 
   export function scrollToIndex(index: number, align: 'start' | 'nearest' = 'nearest') {
@@ -163,22 +253,36 @@
   })
 </script>
 
-<div bind:this={root} class="vg {className}" class:vg-scrolling={scrolling} onscroll={onScroll} {...rest}>
+<div
+  bind:this={root}
+  role="grid"
+  {...rest}
+  class="vg {className}"
+  class:vg-scrolling={scrolling}
+  onscroll={onScroll}
+  onkeydown={handleKey}
+  onkeyup={handleKeyUp}
+  onfocusin={handleFocusIn}
+  onfocusout={handleFocusOut}
+>
   <div bind:this={canvas} class="vg-canvas" style:height="{layout.height}px">
     {#each rendered as r (layout.rows[r].key)}
       {@const row = layout.rows[r]}
       {#if row.kind === 'header'}
-        <div class="vg-row vg-header" style:transform="translateY({row.top}px)" style:height="{row.height}px">
-          {@render header?.(segs[row.segment])}
+        <div class="vg-row vg-header" role="row" style:transform="translateY({row.top}px)" style:height="{row.height}px">
+          <div role="columnheader">{@render header?.(segs[row.segment])}</div>
         </div>
       {:else}
         <div
           class="vg-row vg-items"
+          role="row"
           style:transform="translateY({row.top}px)"
           style:grid-template-columns="repeat({layout.columns}, minmax(0, 1fr))"
         >
           {#each items.slice(row.start, row.end) as it, i (key(it))}
-            {@render item(it, row.start + i)}
+            <GridCell active={key(it) === active} index={row.start + i} cellKey={key(it)} selected={isSelected?.(it)}>
+              {@render item(it, row.start + i)}
+            </GridCell>
           {/each}
         </div>
       {/if}

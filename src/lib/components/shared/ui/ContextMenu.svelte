@@ -7,6 +7,8 @@
     disabled?:  boolean;
     separator?: never;
     children?:  MenuEntry[];
+    // The key that does the same, shown at the end of the row.
+    shortcut?:  string;
   }
   export interface MenuSeparator { separator: true }
   export type MenuEntry = MenuItem | MenuSeparator;
@@ -161,6 +163,7 @@
             {#if mi.icon}<mi.icon size={13} weight="light" />{/if}
           </span>
           <span class="label">{mi.label}</span>
+          {#if mi.shortcut}<kbd class="shortcut">{mi.shortcut}</kbd>{/if}
           {#if hasSub}<span class="sub-arrow">›</span>{/if}
         </button>
         {#if hasSub && subOpen === i}
@@ -229,6 +232,7 @@
   .icon { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex-shrink: 0; color: var(--text-faint); border-radius: var(--radius-sm); }
   .icon-danger { color: var(--color-error); opacity: 0.7; }
   .label { flex: 1; line-height: 1.3; }
+  .shortcut { font: inherit; font-size: var(--text-2xs, 10px); color: var(--text-faint); margin-left: auto; padding-left: var(--sp-3); }
   .sub-arrow { font-size: 14px; color: var(--text-faint); line-height: 1; margin-left: auto; padding-left: var(--sp-1); }
   .sep { height: 1px; background: var(--border-dim); margin: 3px var(--sp-1); }
 

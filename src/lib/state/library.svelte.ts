@@ -338,14 +338,26 @@ class LibraryState {
     this.patchItem(mediaId, m => ({ downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) }));
   }
 
+  // Where a shift range starts, and what was selected before it, so moving the range back shrinks it again.
+  private rangeAnchor: string | null = null;
+  private rangeBase = new Set<string>();
+
+  private setAnchor(id: string | null) {
+    this.rangeAnchor = id;
+    // exitSelect runs inside effects, so reading the selection here mustn't make them depend on it.
+    this.rangeBase   = untrack(() => new Set(this.selected));
+  }
+
   enterSelect(id?: string) {
     this.selectMode = true;
     if (id !== undefined) this.selected = new Set([id]);
+    this.setAnchor(id ?? null);
   }
 
   exitSelect() {
     this.selectMode = false;
     this.selected   = new Set();
+    this.setAnchor(null);
   }
 
   toggleSelect(id: string) {
@@ -353,10 +365,25 @@ class LibraryState {
     if (next.has(id)) next.delete(id); else next.add(id);
     this.selected = next;
     if (next.size === 0) this.exitSelect();
+    else this.setAnchor(id);
+  }
+
+  // Selects from the anchor to id in order, on top of what was selected before the range began. from is the anchor to use when there isn't one yet.
+  selectRange(order: string[], id: string, from: string = id) {
+    if (!this.selectMode || this.rangeAnchor == null || !order.includes(this.rangeAnchor)) {
+      if (!this.selectMode) { this.selectMode = true; this.selected = new Set(); }
+      this.setAnchor(from);
+    }
+    const a = order.indexOf(this.rangeAnchor!), b = order.indexOf(id);
+    if (a < 0 || b < 0) return;
+    const next = new Set(this.rangeBase);
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(order[i]);
+    this.selected = next;
   }
 
   selectAll(ids: string[]) {
     this.selected = new Set(ids);
+    this.setAnchor(null);
   }
 
   guardTab() {

@@ -18,6 +18,9 @@ export interface Keybinds {
   openSettings:           string;
   toggleBookmark:         string;
   toggleAutoScroll:       string;
+  libraryContinue:        string;
+  libraryPreview:         string;
+  libraryMenu:            string;
 }
 
 export const DEFAULT_KEYBINDS: Keybinds = {
@@ -38,6 +41,9 @@ export const DEFAULT_KEYBINDS: Keybinds = {
   openSettings:           "o",
   toggleBookmark:         "m",
   toggleAutoScroll:       "s",
+  libraryContinue:        "r",
+  libraryPreview:         "i",
+  libraryMenu:            "m",
 };
 
 export const KEYBIND_LABELS: Record<keyof Keybinds, MessageKey> = {
@@ -58,4 +64,17 @@ export const KEYBIND_LABELS: Record<keyof Keybinds, MessageKey> = {
   openSettings:           "keybinds.openSettings",
   toggleBookmark:         "keybinds.toggleBookmark",
   toggleAutoScroll:       "keybinds.toggleAutoScroll",
+  libraryContinue:        "keybinds.libraryContinue",
+  libraryPreview:         "keybinds.libraryPreview",
+  libraryMenu:            "keybinds.libraryMenu",
 };
+
+// Reader binds only act in the reader, and library binds only on a focused title, so the same key can be used in both.
+export const KEYBIND_GROUPS: { label: MessageKey; keys: (keyof Keybinds)[] }[] = [
+  { label: "settings.keybinds.groupReader", keys: [
+    "turnPageRight", "turnPageLeft", "scrollUp", "scrollDown", "pageUp", "pageDown", "firstPage", "lastPage",
+    "turnChapterRight", "turnChapterLeft", "exitReader", "toggleReadingDirection", "togglePageStyle",
+    "toggleFullscreen", "openSettings", "toggleBookmark", "toggleAutoScroll",
+  ] },
+  { label: "settings.keybinds.groupLibrary", keys: ["libraryContinue", "libraryPreview", "libraryMenu"] },
+];

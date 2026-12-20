@@ -239,6 +239,7 @@
     </div>
     <VirtualGrid
       class="search-vgrid"
+      aria-label={t("browse.keyword.popular")}
       items={popularResults}
       key={(m) => m.id}
       minItemWidth={130}
@@ -274,6 +275,7 @@
     </div>
     <VirtualGrid
       class="search-vgrid"
+      aria-label={t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw_localQuery.trim() })}
       items={kw_flatResults}
       key={(m) => m.id}
       minItemWidth={130}

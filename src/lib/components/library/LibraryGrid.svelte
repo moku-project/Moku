@@ -6,6 +6,8 @@
   import { continueReading } from '#lib/state/continueReading.ts'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
+  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
+  import { keybindLabel } from '#lib/core/keybinds/keybindEngine.ts'
   import { libraryState } from '#lib/state/library.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
@@ -23,6 +25,8 @@
     viewMode:               LibraryViewMode
     onCardClick:            (e: MouseEvent, m: Manga) => void
     onCardContextMenu:      (e: MouseEvent, m: Manga) => void
+    onToggleItem:           (m: Manga) => void
+    onExtendSelection:      (from: number, to: number) => void
     onSelectAll:            () => void
     onExitSelect:           () => void
     onBulkRemove:           () => void
@@ -34,15 +38,13 @@
   let {
     items, loading, selectMode, selected, tab,
     visibleFolders, bulkWorking, viewMode,
-    onCardClick, onCardContextMenu, onSelectAll, onExitSelect,
+    onCardClick, onCardContextMenu, onToggleItem, onExtendSelection, onSelectAll, onExitSelect,
     onBulkRemove, onBulkRemoveFromFolder, onBulkMove, onViewModeChange,
   }: Props = $props()
 
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
 
   let movePanelOpen = $state(false)
-  // The focused card stays mounted when scrolled away, so focus isn't lost.
-  let focusedId = $state<string | null>(null)
 
   const sortMode = $derived(libraryState.tabSort[tab]?.mode)
 
@@ -52,11 +54,12 @@
   }
 
   const hoverActions = $derived(settingsState.settings.mediaHoverActions ?? true)
+  const continueKey  = $derived(keybindLabel({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds }.libraryContinue))
 
   function actionsFor(m: Manga): MediaAction[] {
     if (!hoverActions) return []
     const again = resumeKind(progressOf(m)) === 'reread'
-    return [{ id: 'read', primary: true, label: resumeLabel(m), icon: again ? ArrowCounterClockwise : Play, run: () => continueReading(m) }]
+    return [{ id: 'read', primary: true, label: resumeLabel(m), shortcut: continueKey, icon: again ? ArrowCounterClockwise : Play, run: () => continueReading(m) }]
   }
 
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false)
@@ -150,6 +153,7 @@
     eager
     onclick={(e) => onCardClick(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
+    oncontinue={() => continueReading(m)}
   />
 {/snippet}
 
@@ -188,16 +192,17 @@
   <!-- One instance for both views, so switching keeps the same titles in view. -->
   <VirtualGrid
     class="library-scroll {viewMode === 'list' ? 'library-list' : ''}"
-    role="presentation"
+    aria-label={t('nav.library')}
+    aria-multiselectable={selectMode || undefined}
     onclick={onContentClick}
-    onfocusin={(e) => focusedId = (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id ?? null}
-    onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusedId = null }}
+    onToggleItem={onToggleItem}
+    onExtend={onExtendSelection}
+    isSelected={selectMode ? (m) => selected.has(m.id) : undefined}
     {items}
     key={(m) => m.id}
     columns={viewMode === 'list' ? 1 : undefined}
     minItemWidth={145}
     estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
-    keepMounted={focusedId}
     resetKey={tab}
     {item}
   />

@@ -6,6 +6,8 @@
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
   import { updateSettings, settingsState } from '#lib/state/settings.svelte.ts'
+  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
+  import { keybindLabel } from '#lib/core/keybinds/keybindEngine.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { goto }               from '$app/navigation'
   import { seriesHref, seriesState } from '#lib/state/series.svelte.ts'
@@ -65,10 +67,25 @@
   })
 
 
+  const order = () => libraryState.filteredItems.map(i => i.id)
+
   function onCardClick(e: MouseEvent, m: Manga) {
+    if (e.shiftKey) { e.preventDefault(); libraryState.selectRange(order(), m.id); return }
     if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
-    if (e.metaKey || e.ctrlKey || e.shiftKey) { e.preventDefault(); libraryState.enterSelect(m.id); return }
+    if (e.metaKey || e.ctrlKey) { e.preventDefault(); libraryState.enterSelect(m.id); return }
     goto(seriesHref(m))
+  }
+
+  // Space on the focused title, like a ctrl-click.
+  function toggleItem(m: Manga) {
+    if (libraryState.selectMode) libraryState.toggleSelect(m.id)
+    else libraryState.enterSelect(m.id)
+  }
+
+  // Shift with an arrow, page or Home/End key, like a shift-click on where focus lands.
+  function extendSelection(from: number, to: number) {
+    const items = libraryState.filteredItems
+    if (items[from] && items[to]) libraryState.selectRange(order(), items[to].id, items[from].id)
   }
 
   function openCtx(e: MouseEvent, m: Manga) {
@@ -214,6 +231,7 @@
   }
 
   function buildCtxItems(m: Manga): MenuEntry[] {
+    const binds = { ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds }
     const sorted   = [...libraryState.visibleFolders].sort(
       (a, b) => (libraryState.folderFrecency[b.id] ?? 0) - (libraryState.folderFrecency[a.id] ?? 0)
     )
@@ -226,7 +244,7 @@
     }
 
     return [
-      { label: resumeLabel(m), icon: Play, onClick: () => continueReading(m) },
+      { label: resumeLabel(m), icon: Play, shortcut: keybindLabel(binds.libraryContinue), onClick: () => continueReading(m) },
       { label: t('library.grid.manageTracking'), icon: Link, onClick: () => { trackManga = m } },
       { separator: true },
       { label: m.inLibrary ? t('library.menu.removeFromLibrary') : t('library.menu.addToLibrary'), icon: Books,
@@ -240,7 +258,7 @@
       { label: t('library.menu.deleteAllDownloads'), icon: Trash, danger: true,
         disabled: !(m.downloadCount && m.downloadCount > 0), onClick: () => doDeleteDownloads(m) },
       { separator: true },
-      { label: t('library.menu.select'), icon: CheckSquare, onClick: () => libraryState.enterSelect(m.id) },
+      { label: t('library.menu.select'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => libraryState.enterSelect(m.id) },
       ...(pinned.length ? [{ separator: true } as MenuEntry, ...pinned.map(makeFolderEntry)] : []),
       ...(overflow.length ? [{ label: t('library.menu.moreFolders', { count: overflow.length }), icon: FolderSimple, onClick: () => {}, children: overflow.map(makeFolderEntry) } as MenuEntry] : []),
       { separator: true },
@@ -456,6 +474,8 @@
       viewMode={libraryState.viewMode}
       onCardClick={onCardClick}
       onCardContextMenu={openCtx}
+      onToggleItem={toggleItem}
+      onExtendSelection={extendSelection}
       onSelectAll={() => libraryState.selectAll(libraryState.filteredItems.map(m => m.id))}
       onExitSelect={() => libraryState.exitSelect()}
       onBulkRemove={onBulkRemove}

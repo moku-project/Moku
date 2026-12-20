@@ -322,6 +322,7 @@
         {/snippet}
         <VirtualGrid
           class="browse-vgrid"
+          aria-label={t("nav.browse")}
           items={src_browseResults}
           key={(m) => m.id}
           minItemWidth={110}

@@ -267,6 +267,7 @@
         {/snippet}
         <VirtualGrid
           class="browse-vgrid"
+          aria-label={tag_activeTags.join(", ") || t("nav.browse")}
           items={tag_mergedResults}
           key={(m) => m.id}
           minItemWidth={110}

@@ -18,6 +18,8 @@
     icon:     Component<{ size?: number; weight?: "fill" | "bold" | "regular" }>;
     // The main thing to do, drawn in the accent colour and placed last, nearest the corner.
     primary?: boolean;
+    // The key that does the same on the focused item, shown in the tooltip.
+    shortcut?: string;
     run:      () => void;
   }
 </script>
@@ -28,6 +30,9 @@
   import type { MediaBadge } from "#lib/core/mediaInfo.ts";
   import { progressText } from "#lib/components/shared/manga/mediaText.ts";
   import { peekState } from "#lib/state/peek.svelte.ts";
+  import { cellTabIndex, getGridCell, openMenuOn } from "#lib/components/shared/ui/gridCell.ts";
+  import { matchesKeybind } from "#lib/core/keybinds/keybindEngine.ts";
+  import { DEFAULT_KEYBINDS } from "#lib/core/keybinds/defaultBinds.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -56,13 +61,17 @@
     eager?:         boolean;
     onclick:        (e: MouseEvent) => void;
     oncontextmenu?: (e: MouseEvent) => void;
+    // The continue reading key on the focused item.
+    oncontinue?:    () => void;
   }
   let {
     manga, layout = "card", subtitle = null, badges = [], facts = null, actions = [], peek = true,
-    fit = "cover", selectMode = false, selected = false, coverWidth, eager = false, onclick, oncontextmenu,
+    fit = "cover", selectMode = false, selected = false, coverWidth, eager = false, onclick, oncontextmenu, oncontinue,
   }: Props = $props();
 
   let root: HTMLElement;
+  // Inside a VirtualGrid only the active item is a tab stop and the arrow keys move between items.
+  const cell = getGridCell();
 
   const start    = $derived(badges.filter((b) => b.place === "start"));
   const end      = $derived(badges.filter((b) => b.place === "end"));
@@ -78,8 +87,13 @@
   }
   function leave() { peekState.hoverEnd(root); }
   function press(e: MouseEvent) { peekState.hide(true); onclick(e); }
+  const binds = $derived({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds });
+  // A bind of a single letter also matches with Caps Lock or Shift turning it upper case, but not when Shift extends a selection.
+  const bound = (e: KeyboardEvent, bind: string) => matchesKeybind(e, bind) || (bind.length === 1 && !e.shiftKey && e.key.toLowerCase() === bind && !e.ctrlKey && !e.altKey && !e.metaKey);
   function key(e: KeyboardEvent) {
-    if (canPeek && (e.key === "i" || e.key === "I") && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); peekState.toggle(manga, root); }
+    if (canPeek && bound(e, binds.libraryPreview)) { e.preventDefault(); peekState.toggle(manga, root); }
+    else if (oncontinue && !selectMode && bound(e, binds.libraryContinue)) { e.preventDefault(); peekState.hide(true); oncontinue(); }
+    else if (oncontextmenu && bound(e, binds.libraryMenu)) { e.preventDefault(); peekState.hide(true); openMenuOn(e.currentTarget as Element); }
     else if (e.key === "Escape" && peekState.isFor(root)) { e.preventDefault(); peekState.hide(); }
   }
   function focusOut(e: FocusEvent) {
@@ -117,7 +131,7 @@
 {/snippet}
 
 {#snippet actionButton(a: MediaAction, size: number)}
-  <button type="button" class="mi-action" class:mi-action-primary={a.primary} title={a.label} aria-label={a.label} onclick={() => { peekState.hide(true); a.run(); }}>
+  <button type="button" class="mi-action" class:mi-action-primary={a.primary} tabindex={cell ? -1 : undefined} title={a.shortcut ? `${a.label} (${a.shortcut})` : a.label} aria-label={a.label} aria-keyshortcuts={a.shortcut} onclick={() => { peekState.hide(true); a.run(); }}>
     <a.icon {size} weight={a.primary ? "fill" : "bold"} />
   </button>
 {/snippet}
@@ -137,7 +151,7 @@
   {oncontextmenu}
 >
   {#if layout === "row"}
-    <button type="button" class="mi-main" onclick={press} onkeydown={key}>
+    <button type="button" class="mi-main" data-grid-focus tabindex={cellTabIndex(cell)} onclick={press} onkeydown={key}>
       <span class="mi-thumb" class:contain={fit === "contain"}>
         <Thumbnail src={resolvedCover(manga.id, manga.thumbnailUrl)} fallbackSrc={manga.metadata?.coverUrl} alt="" class="mi-img" {width} id={manga.id} contentType={manga.contentType} loading={eager ? "eager" : undefined} />
       </span>
@@ -160,7 +174,7 @@
       </div>
     {/if}
   {:else}
-    <button type="button" class="mi-main" onclick={press} onkeydown={key}>
+    <button type="button" class="mi-main" data-grid-focus tabindex={cellTabIndex(cell)} onclick={press} onkeydown={key}>
       <span class="mi-cover" class:contain={fit === "contain"}>
         <Thumbnail src={resolvedCover(manga.id, manga.thumbnailUrl)} fallbackSrc={manga.metadata?.coverUrl} alt="" class="mi-img" {width} id={manga.id} contentType={manga.contentType} loading={eager ? "eager" : undefined} />
         {#if start.length}<span class="mi-corner mi-start">{#each start as b (b.kind)}{@render badge(b)}{/each}</span>{/if}

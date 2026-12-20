@@ -169,6 +169,7 @@
     {/snippet}
     <VirtualGrid
       class="genre-vgrid"
+      aria-label={genre}
       items={filtered}
       key={(m) => m.id}
       minItemWidth={140}

@@ -246,7 +246,10 @@
       "title": "Keyboard Shortcuts",
       "resetAll": "Reset all",
       "hint": "Click a binding to rebind, then press the new key combination.",
-      "listening": "Press key…"
+      "listening": "Press key…",
+      "groupReader": "Reader",
+      "groupLibrary": "Library and browse",
+      "libraryHint": "These act on the focused title. Arrow keys move, Enter opens, Space selects, and Shift with a move selects a range."
     },
     "library": {
       "displayTitle": "Display",
@@ -962,7 +965,10 @@
     "toggleFullscreen": "Toggle fullscreen",
     "openSettings": "Open settings",
     "toggleBookmark": "Toggle bookmark",
-    "toggleAutoScroll": "Toggle auto scroll"
+    "toggleAutoScroll": "Toggle auto scroll",
+    "libraryContinue": "Continue reading the focused title",
+    "libraryPreview": "Show the focused title's preview panel",
+    "libraryMenu": "Open the focused title's menu"
   },
   "backup": {
     "missingFile": "Backup is missing {{name}}",

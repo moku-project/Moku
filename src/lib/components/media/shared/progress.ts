@@ -8,7 +8,7 @@ function activeMediaId(): string | null {
   return manga?.id ?? null;
 }
 
-export function reportProgress(chapterId: string, fraction: number, opts: ProgressOpts = {}, mediaId = activeMediaId()): void {
+function reportProgress(chapterId: string, fraction: number, opts: ProgressOpts = {}, mediaId = activeMediaId()): void {
   if (!mediaId) return;
   tsunagu.updateReadingProgress({
     libraryEntryId: mediaId,

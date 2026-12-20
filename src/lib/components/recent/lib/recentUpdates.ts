@@ -21,7 +21,7 @@ export interface UpdateGroup {
   items: RecentUpdate[]
 }
 
-export function fetchedAtMs(item: Pick<RecentUpdate, 'fetchedAt'>): number {
+function fetchedAtMs(item: Pick<RecentUpdate, 'fetchedAt'>): number {
   if (!item.fetchedAt) return 0
   const numeric = Number(item.fetchedAt)
   if (Number.isFinite(numeric)) return numeric * 1000

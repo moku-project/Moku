@@ -13,7 +13,7 @@ type RawKey = Leaves<typeof en>
 export type MessageKey = RawKey | StripPlural<RawKey>
 export type MessageParams = Record<string, string | number>
 
-export const SOURCE_LOCALE = 'en'
+const SOURCE_LOCALE = 'en'
 export const SYSTEM_LOCALE = 'system'
 
 const loaders = import.meta.glob<{ default: Dict }>(['./locales/*.json', '!./locales/en.json'])

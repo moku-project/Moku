@@ -62,7 +62,7 @@ export function saveScroll(key: string, top: number) {
 export function getScroll(key: string): number {
 	return app.getScroll(key)
 }
-export function setNavPage(page: string) {
+function setNavPage(page: string) {
 	app.setNavPage(page)
 	appState.navPage = page
 }

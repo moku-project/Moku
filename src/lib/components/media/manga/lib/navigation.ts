@@ -49,7 +49,7 @@ function shownPagesLoaded(maxMs: number): Promise<void> {
   return Promise.race([Promise.all(loads).then(() => {}), new Promise<void>(r => setTimeout(r, maxMs))]);
 }
 
-export async function animateTurn(transition: string, dir: 1 | -1, fn: () => void) {
+async function animateTurn(transition: string, dir: 1 | -1, fn: () => void) {
   if (transition === "none" || !transition) { fn(); return; }
   if (readerState.turning) return;
   readerState.turnDir = dir;

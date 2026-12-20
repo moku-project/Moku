@@ -24,7 +24,7 @@ const RELEASES_API_BASE = 'https://api.github.com/repos/moku-project/Moku/releas
 
 const EXCLUDED_HEADINGS = /^(highlights?)$/i
 
-export function parseChangelog(raw: string): ChangelogEntry {
+function parseChangelog(raw: string): ChangelogEntry {
   const lines = raw.split('\n').map(l => l.trimEnd())
 
   let version: string | null = null

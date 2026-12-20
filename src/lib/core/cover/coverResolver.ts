@@ -16,7 +16,7 @@ export type CoverCandidate = {
 const FUZZY_SCORE_THRESHOLD = 0.65
 
 // Bypasses the cover override so the source's own cover stays pickable
-export function sourceCoverUrl(url: string): string {
+function sourceCoverUrl(url: string): string {
   const sep = url.includes('?') ? '&' : '?'
   return `${url}${sep}source=original`
 }

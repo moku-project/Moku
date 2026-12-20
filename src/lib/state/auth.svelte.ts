@@ -5,7 +5,7 @@ import { appState } from '#lib/state/app.svelte.ts'
 const LEGACY_TOKEN_KEY = 'serverAuthToken'
 const tokenKey = (origin: string) => `serverAuthToken:${origin}`
 
-export const authState = $state({
+const authState = $state({
 	tokens: {} as Record<string, string>,
 })
 

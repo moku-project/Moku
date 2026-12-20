@@ -1793,6 +1793,11 @@
     }
   },
   "browse": {
+    "menu": {
+      "details": "Show details",
+      "openSeries": "Open series page",
+      "folders": "Folders"
+    },
     "common": {
       "inLibrary": "In Library",
       "addToLibrary": "Add to library",

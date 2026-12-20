@@ -11,6 +11,11 @@
 		"remove": "删除书签"
 	},
 	"browse": {
+		"menu": {
+			"details": "查看详情",
+			"openSeries": "打开作品页面",
+			"folders": "文件夹"
+		},
 		"common": {
 			"more": "更多",
 			"addToLibrary": "加入库",

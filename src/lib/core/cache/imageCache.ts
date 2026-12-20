@@ -7,21 +7,25 @@ import { isPdfPageUrl } from "#lib/core/cache/pdfPageUrl.ts";
 const cache    = new Map<string, string>();
 const MAX_CACHED = 48;
 const evicted: ((url: string) => void)[] = [];
-const inflight = new Map<string, Promise<string>>();
+// The job that owns each url's next cache entry; one revoked or replaced meanwhile drops its result.
+const inflight = new Map<string, Job>();
 const refetch  = new Map<string, string>();
 const MAX_CONCURRENT = 6;
 let   active         = 0;
 let   drainScheduled = false;
 let   generation     = 0;
 
-interface QueueEntry {
+interface Job {
   url:      string;
   priority: number;
+  promise:  Promise<string>;
   resolve:  (v: string) => void;
   reject:   (e: unknown) => void;
 }
 
-const queue: QueueEntry[] = [];
+const queue: Job[] = [];
+
+const cancelled = () => new DOMException("Cancelled", "AbortError");
 
 export async function fetchPageBlob(url: string): Promise<Blob> {
   if (url.startsWith("blob:") || url.startsWith("data:")) return (await fetch(url)).blob();
@@ -30,15 +34,16 @@ export async function fetchPageBlob(url: string): Promise<Blob> {
     : platformService.fetchImage(url, isServerUrl(url) ? authHeaders() : {});
 }
 
-async function doFetch(url: string, gen: number): Promise<string> {
-  if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
-  const source = refetch.get(url) ?? url;
-  refetch.delete(url);
+async function doFetch(job: Job, gen: number): Promise<string> {
+  const current = () => gen === generation && inflight.get(job.url) === job;
+  if (!current()) throw cancelled();
+  const source = refetch.get(job.url) ?? job.url;
+  refetch.delete(job.url);
   const blob = await fetchPageBlob(source);
-  if (gen !== generation) throw new DOMException("Cancelled", "AbortError");
+  if (!current()) throw cancelled();
   const blobUrl = URL.createObjectURL(blob);
-  cache.set(url, blobUrl);
-  inflight.delete(url);
+  cache.set(job.url, blobUrl);
+  inflight.delete(job.url);
   trim();
   return blobUrl;
 }
@@ -56,7 +61,7 @@ function trim() {
   }
 }
 
-function insertSorted(entry: QueueEntry) {
+function insertSorted(entry: Job) {
   let lo = 0, hi = queue.length;
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
@@ -69,11 +74,11 @@ function insertSorted(entry: QueueEntry) {
 function drain() {
   drainScheduled = false;
   while (active < MAX_CONCURRENT && queue.length > 0) {
-    const entry = queue.shift()!;
-    const gen   = generation;
+    const job = queue.shift()!;
+    const gen = generation;
     active++;
-    doFetch(entry.url, gen)
-      .then(entry.resolve, entry.reject)
+    doFetch(job, gen)
+      .then(job.resolve, job.reject)
       .finally(() => { active--; drain(); });
   }
 }
@@ -84,16 +89,19 @@ function scheduleDrain() {
   requestAnimationFrame(drain);
 }
 
+function release(job: Job) {
+  if (inflight.get(job.url) === job) inflight.delete(job.url);
+}
+
 function enqueue(url: string, priority: number): Promise<string> {
-  const promise = new Promise<string>((resolve, reject) => {
-    insertSorted({ url, priority, resolve, reject });
-  }).catch(err => {
-    inflight.delete(url);
-    return Promise.reject(err);
-  });
-  inflight.set(url, promise);
+  let resolve!: Job["resolve"], reject!: Job["reject"];
+  const promise = new Promise<string>((res, rej) => { resolve = res; reject = rej; });
+  const job: Job = { url, priority, promise, resolve, reject };
+  job.promise.catch(() => release(job));
+  inflight.set(url, job);
+  insertSorted(job);
   scheduleDrain();
-  return promise;
+  return job.promise;
 }
 
 export function getBlobUrl(url: string, priority = 0): Promise<string> {
@@ -104,15 +112,15 @@ export function getBlobUrl(url: string, priority = 0): Promise<string> {
     cache.set(url, cached);
     return Promise.resolve(cached);
   }
-  const existing = inflight.get(url);
-  if (existing) {
-    const idx = queue.findIndex(e => e.url === url);
-    if (idx !== -1 && priority > queue[idx].priority) {
-      const [entry] = queue.splice(idx, 1);
-      entry.priority = priority;
-      insertSorted(entry);
+  const job = inflight.get(url);
+  if (job) {
+    const idx = queue.indexOf(job);
+    if (idx !== -1 && priority > job.priority) {
+      queue.splice(idx, 1);
+      job.priority = priority;
+      insertSorted(job);
     }
-    return existing;
+    return job.promise;
   }
   return enqueue(url, priority);
 }
@@ -138,9 +146,9 @@ export function revokeBlobUrl(url: string): void {
 
 export function cancelQueuedFetches(): void {
   const dropped = queue.splice(0);
-  for (const entry of dropped) {
-    inflight.delete(entry.url);
-    entry.reject(new DOMException("Cancelled", "AbortError"));
+  for (const job of dropped) {
+    release(job);
+    job.reject(cancelled());
   }
 }
 

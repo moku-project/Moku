@@ -28,6 +28,7 @@
   import Modal from '#lib/components/shared/ui/Modal.svelte';
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+  import { onOutside } from "#lib/core/ui/outside.ts";
 
   let manga: Manga | null         = $state(null);
   let loadingDetail               = $state(false);
@@ -38,7 +39,6 @@
   let creatingFolder              = $state(false);
   let queueingAll                 = $state(false);
   let fetchError: MessageKey | null = $state(null);
-  let folderRef: HTMLDivElement   = $state() as HTMLDivElement;
 
   let linkPickerOpen           = $state(false);
   let coverPickerOpen          = $state(false);
@@ -187,18 +187,9 @@
     newFolderName = ""; creatingFolder = false;
   }
 
-  function handleFolderOutside(e: MouseEvent) {
-    if (folderRef && !folderRef.contains(e.target as Node)) {
-      folderOpen = false; creatingFolder = false; newFolderName = "";
-    }
+  function closeFolders() {
+    folderOpen = false; creatingFolder = false; newFolderName = "";
   }
-
-  $effect(() => {
-    if (folderOpen) {
-      setTimeout(() => document.addEventListener("mousedown", handleFolderOutside), 0);
-      return () => document.removeEventListener("mousedown", handleFolderOutside);
-    }
-  });
 
   function focusAction(node: HTMLElement) { node.focus(); }
 </script>
@@ -237,7 +228,7 @@
           <span class="action-label">{t("shared.preview.seriesDetail")}</span>
         </button>
 
-        <div class="folder-wrap" bind:this={folderRef}>
+        <div class="folder-wrap" {@attach folderOpen && onOutside(closeFolders)}>
           <button
             class="action-btn"
             class:active={mangaFolders.length > 0}

@@ -11,6 +11,7 @@
   import type { Folder } from '#lib/server-adapters/types.ts'
   import type { ChapterSortMode, ChapterSortDir, ChapterShowFilter, ChapterShowKey } from '#lib/core/chapterList.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { onOutside } from '#lib/core/ui/outside.ts'
 
   const SORT_BUTTON_LABELS: Record<ChapterSortMode, MessageKey> = {
     source:        'series.actions.sortSource',
@@ -102,8 +103,6 @@
   let folderPickerOpen: boolean = $state(false)
   let folderCreating:   boolean = $state(false)
   let folderNewName:    string  = $state('')
-  let dlDropRef:        HTMLDivElement | undefined = $state()
-  let folderPickerRef:  HTMLDivElement | undefined = $state()
 
   const hasFolders = $derived(mangaFolders.length > 0)
   const showKeys = $derived<[ChapterShowKey, MessageKey][]>([
@@ -122,14 +121,6 @@
 
   const hasBookmarks = $derived(seriesState.bookmarks.some(b => b.mangaId === mediaId))
 
-  $effect(() => {
-    if (!bmOpen) return
-    function onOutside(e: MouseEvent) {
-      if (!(e.target as HTMLElement).closest('.bm-wrap')) bmOpen = false
-    }
-    setTimeout(() => document.addEventListener('mousedown', onOutside, true), 0)
-    return () => document.removeEventListener('mousedown', onOutside, true)
-  })
   $effect(() => { if (!hasBookmarks) bmOpen = false })
 
   const jumpChapter = $derived.by(() => {
@@ -162,32 +153,8 @@
     folderNewName = ''; folderCreating = false
   }
 
-  $effect(() => {
-    if (dlOpen) { setTimeout(() => document.addEventListener('mousedown', handleDlOutside, true), 0) }
-    else document.removeEventListener('mousedown', handleDlOutside, true)
-  })
-
-  $effect(() => {
-    if (folderPickerOpen) { setTimeout(() => document.addEventListener('mousedown', handleFolderOutside, true), 0) }
-    else document.removeEventListener('mousedown', handleFolderOutside, true)
-  })
-
-  $effect(() => {
-    if (!scanFilterOpen) return
-    function onOutside(e: MouseEvent) {
-      if (!(e.target as HTMLElement).closest('.scan-filter-wrap')) scanFilterOpen = false
-    }
-    setTimeout(() => document.addEventListener('mousedown', onOutside, true), 0)
-    return () => document.removeEventListener('mousedown', onOutside, true)
-  })
-
-  function handleDlOutside(e: MouseEvent) {
-    if (dlDropRef && !dlDropRef.contains(e.target as Node)) dlOpen = false
-  }
-  function handleFolderOutside(e: MouseEvent) {
-    if (folderPickerRef && !folderPickerRef.contains(e.target as Node)) {
-      folderPickerOpen = false; folderCreating = false; folderNewName = ''
-    }
+  function closeFolderPicker() {
+    folderPickerOpen = false; folderCreating = false; folderNewName = ''
   }
 </script>
 
@@ -232,7 +199,7 @@
   <div class="list-header-right">
 
     {#if hasBookmarks}
-      <div class="bm-wrap">
+      <div class="bm-wrap" {@attach bmOpen && onOutside(() => (bmOpen = false))}>
         <button class="icon-btn" class:active={bmOpen} onclick={() => bmOpen = !bmOpen} title={t('bookmarks.title')}>
           <BookmarksSimple size={14} weight="light" />
         </button>
@@ -266,7 +233,7 @@
       {/if}
     </div>
 
-    <div class="scan-filter-wrap">
+    <div class="scan-filter-wrap" {@attach scanFilterOpen && onOutside(() => (scanFilterOpen = false))}>
       <button
         class="icon-btn"
         class:active={filterActive}
@@ -365,7 +332,7 @@
       </button>
     {/if}
 
-    <div class="fp-wrap" bind:this={folderPickerRef}>
+    <div class="fp-wrap" {@attach folderPickerOpen && onOutside(closeFolderPicker)}>
       <button class="icon-btn" class:active={hasFolders} onclick={() => folderPickerOpen = !folderPickerOpen}>
         <FolderSimplePlus size={14} weight={hasFolders ? 'fill' : 'light'} />
       </button>
@@ -403,7 +370,7 @@
     </div>
 
     {#if chapters.length > 0 && !isLocal}
-      <div class="dl-wrap" bind:this={dlDropRef}>
+      <div class="dl-wrap" {@attach dlOpen && onOutside(() => (dlOpen = false))}>
         <button class="icon-btn dl-unified-btn" class:active={dlOpen} class:dl-has-count={downloadedCount > 0} onclick={() => dlOpen = !dlOpen} title={t('series.actions.downloadOptions')}>
           <Download size={13} weight={downloadedCount > 0 ? 'fill' : 'light'} />
           {#if downloadedCount > 0}<span class="dl-unified-count">{downloadedCount}</span>{/if}

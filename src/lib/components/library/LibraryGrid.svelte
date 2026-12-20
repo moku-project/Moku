@@ -402,6 +402,21 @@
     position: relative; aspect-ratio: 2/3; overflow: hidden;
     border-radius: var(--radius-md); background: var(--bg-raised);
     --ring: var(--border-dim);
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .card:not(.select-mode):hover .cover-wrap {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+  }
+  .card:not(.select-mode):active .cover-wrap {
+    transform: translateY(-1px) scale(0.99);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    transition-duration: 0.08s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cover-wrap { transition: box-shadow 0.22s ease; }
+    .card:not(.select-mode):hover .cover-wrap, .card:not(.select-mode):active .cover-wrap { transform: none; }
   }
   /* A ring over the cover rather than a border, which the tracker strip couldn't cover. */
   .cover-wrap::after {

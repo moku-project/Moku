@@ -83,10 +83,12 @@ pub fn open_path(path: String) -> Result<(), String> {
     let opener = "open";
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let opener = "xdg-open";
-    std::process::Command::new(opener)
+    let mut child = std::process::Command::new(opener)
         .arg(p)
         .spawn()
         .map_err(|e| e.to_string())?;
+    // Some openers run as long as the window they open, so reap off this thread.
+    std::thread::spawn(move || child.wait());
     Ok(())
 }
 

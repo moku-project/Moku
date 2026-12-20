@@ -2181,6 +2181,8 @@
       "openInFileManager": "Open in file manager",
       "deleteAllDownloads": "Delete all downloads",
       "select": "Select",
+      "deselect": "Deselect",
+      "removeSelected": "Remove {{count}} from library",
       "moreFolders": "More folders ({{count}})",
       "newFolder": "New folder",
       "showTab": "Show tab in library",

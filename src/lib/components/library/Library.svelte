@@ -19,7 +19,7 @@
   import {
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
-    PencilSimple, Star, Eye, EyeSlash,
+    PencilSimple, Star, Eye, EyeSlash, FolderMinus, Square, X,
   } from 'phosphor-svelte'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
@@ -73,14 +73,15 @@
   }
 
   function onWindowKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && libraryState.selectMode && !e.defaultPrevented) libraryState.exitSelect()
+    if (e.key === 'Escape' && libraryState.selectMode && !ctx && !e.defaultPrevented) libraryState.exitSelect()
   }
 
   function openCtx(e: MouseEvent, m: Manga) {
     // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
     e.preventDefault()
     e.stopPropagation()
-    if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
+    // While selecting, the menu acts on the whole selection, which the clicked title joins.
+    if (libraryState.selectMode && !libraryState.selected.has(m.id)) libraryState.toggleSelect(m.id)
     ctx = { x: e.clientX, y: e.clientY, manga: m }
   }
 
@@ -247,6 +248,20 @@
       ...(overflow.length ? [{ label: t('library.menu.moreFolders', { count: overflow.length }), icon: FolderSimple, onClick: () => {}, children: overflow.map(makeFolderEntry) } as MenuEntry] : []),
       { separator: true },
       { label: t('library.menu.newFolder'), icon: FolderSimplePlus, onClick: () => createAndAssign(m) },
+    ]
+  }
+
+  function buildSelectionCtx(m: Manga): MenuEntry[] {
+    const folders = libraryState.visibleFolders
+    const inFolderTab = libraryState.tab !== 'library' && libraryState.tab !== 'downloaded'
+    return [
+      ...(folders.length ? [{ label: t('library.grid.moveToFolder'), icon: FolderIcon, disabled: bulkWorking, onClick: () => {},
+        children: folders.map((f): MenuEntry => ({ label: f.name, icon: FolderIcon, onClick: () => bulkMove(f) })) } as MenuEntry] : []),
+      ...(inFolderTab ? [{ label: t('library.grid.removeFromFolder'), icon: FolderMinus, disabled: bulkWorking, onClick: bulkRemoveFromFolder }] : []),
+      { label: t('library.menu.removeSelected', { count: libraryState.selected.size }), icon: Trash, danger: true, disabled: bulkWorking, onClick: onBulkRemove },
+      { separator: true },
+      { label: t('library.menu.deselect'), icon: Square, onClick: () => libraryState.toggleSelect(m.id) },
+      { label: t('library.grid.exitSelect'), icon: X, onClick: () => libraryState.exitSelect() },
     ]
   }
 
@@ -471,7 +486,7 @@
 <svelte:window onkeydown={onWindowKey} />
 
 {#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
+  <ContextMenu x={ctx.x} y={ctx.y} items={libraryState.selectMode ? buildSelectionCtx(ctx.manga) : buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
 {/if}
 {#if emptyCtx}
   <ContextMenu x={emptyCtx.x} y={emptyCtx.y} items={buildEmptyCtx()} onClose={() => emptyCtx = null} />

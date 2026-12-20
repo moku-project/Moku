@@ -4,14 +4,12 @@
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { deleteCustomTheme } from '#lib/components/settings/lib/deleteTheme.ts';
 
+  import SettingSelect from '#lib/components/settings/SettingSelect.svelte'
+
   interface Props {
-    selectOpen: string | null
-    closingSelect: string | null
-    toggleSelect: (id: string) => void
-    anims: boolean
     onOpenThemeEditor?: (id?: string | null) => void
   }
-  let { selectOpen, closingSelect, toggleSelect, anims, onOpenThemeEditor }: Props = $props()
+  let { onOpenThemeEditor }: Props = $props()
 
   const THEMES: { id: string; label: MessageKey; description: MessageKey; swatches: string[] }[] = [
     { id: 'original', label: 'settings.appearance.themeOriginal', description: 'settings.appearance.themeOriginalDesc',         swatches: ['#101010','#151515','#a8c4a8','#f0efec'] },
@@ -21,13 +19,12 @@
     { id: 'warm',     label: 'settings.appearance.themeWarm',     description: 'settings.appearance.themeWarmDesc',       swatches: ['#16130c','#1c1810','#e0b860','#f5f0e0'] },
   ]
 
-  const allThemeOptions = $derived([
-    ...THEMES.map(th => ({ id: th.id, label: t(th.label) })),
-    ...(settingsState.settings.customThemes ?? []).map(th => ({ id: th.id, label: th.name })),
+  const themeOptions = $derived([
+    ...THEMES.map(th => ({ value: th.id, label: t(th.label) })),
+    ...(settingsState.settings.customThemes ?? []).map(th => ({ value: th.id, label: th.name })),
   ])
 
-  let triggerDark  = $state<HTMLButtonElement>(null!)
-  let triggerLight = $state<HTMLButtonElement>(null!)
+  const themeLabel = (id: string, fallback: MessageKey) => themeOptions.find(o => o.value === id)?.label ?? t(fallback)
 </script>
 
 <div class="s-panel">
@@ -49,41 +46,11 @@
       <div class="s-sync-pair">
         <div class="s-sync-item">
           <span class="s-sync-label">{t('settings.appearance.syncDark')}</span>
-          <div class="s-select">
-            <button bind:this={triggerDark} class="s-select-btn" onclick={() => toggleSelect('sync-dark')}>
-              <span>{allThemeOptions.find(o => o.id === (settingsState.settings.systemThemeDark ?? 'dark'))?.label ?? t('settings.appearance.themeDark')}</span>
-              <svg class="s-select-caret" class:open={selectOpen === 'sync-dark'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-            </button>
-            {#if selectOpen === 'sync-dark' || closingSelect === 'sync-dark'}
-              <div class="s-select-menu" class:anims class:closing={closingSelect === 'sync-dark'}>
-                {#each allThemeOptions as opt}
-                  <button class="s-select-option" class:active={opt.id === (settingsState.settings.systemThemeDark ?? 'dark')}
-                    onclick={() => { updateSettings({ systemThemeDark: opt.id }); toggleSelect('sync-dark') }}>
-                    {opt.label}
-                  </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
+          <SettingSelect value={settingsState.settings.systemThemeDark ?? 'dark'} options={themeOptions} label={themeLabel(settingsState.settings.systemThemeDark ?? 'dark', 'settings.appearance.themeDark')} onchange={(v) => updateSettings({ systemThemeDark: v })} />
         </div>
         <div class="s-sync-item">
           <span class="s-sync-label">{t('settings.appearance.syncLight')}</span>
-          <div class="s-select">
-            <button bind:this={triggerLight} class="s-select-btn" onclick={() => toggleSelect('sync-light')}>
-              <span>{allThemeOptions.find(o => o.id === (settingsState.settings.systemThemeLight ?? 'light'))?.label ?? t('settings.appearance.themeLight')}</span>
-              <svg class="s-select-caret" class:open={selectOpen === 'sync-light'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-            </button>
-            {#if selectOpen === 'sync-light' || closingSelect === 'sync-light'}
-              <div class="s-select-menu" class:anims class:closing={closingSelect === 'sync-light'}>
-                {#each allThemeOptions as opt}
-                  <button class="s-select-option" class:active={opt.id === (settingsState.settings.systemThemeLight ?? 'light')}
-                    onclick={() => { updateSettings({ systemThemeLight: opt.id }); toggleSelect('sync-light') }}>
-                    {opt.label}
-                  </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
+          <SettingSelect value={settingsState.settings.systemThemeLight ?? 'light'} options={themeOptions} label={themeLabel(settingsState.settings.systemThemeLight ?? 'light', 'settings.appearance.themeLight')} onchange={(v) => updateSettings({ systemThemeLight: v })} />
         </div>
       </div>
     {/if}

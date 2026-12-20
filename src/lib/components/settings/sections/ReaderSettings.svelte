@@ -1,45 +1,15 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import type { Settings, FitMode } from '#lib/types/settings.ts'
-  import type { Action } from 'svelte/action'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { TAP_ZONE_LAYOUT_OPTIONS } from '#lib/components/media/manga/lib/tapZones.ts'
+  import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
 
-  interface Props {
-    selectOpen:      string | null
-    closingSelect?:  string | null
-    toggleSelect:    (id: string) => void
-    registerTrigger: (id: string, el: HTMLElement) => void
-    getTrigger:      (id: string) => HTMLElement | undefined
-    selectPortal:    Action<HTMLElement, HTMLElement | undefined>
-    anims:           boolean
-  }
-  let { selectOpen, closingSelect, toggleSelect, registerTrigger, getTrigger, selectPortal, anims }: Props = $props()
-
-  let triggerPageStyle  = $state<HTMLButtonElement>(null!)
-  let triggerTransition = $state<HTMLButtonElement>(null!)
-  let triggerReadingDir = $state<HTMLButtonElement>(null!)
-  let triggerFitMode    = $state<HTMLButtonElement>(null!)
-  let triggerBarPos     = $state<HTMLButtonElement>(null!)
-  let triggerTapLayout  = $state<HTMLButtonElement>(null!)
-
-  const PAGE_STYLE_OPTIONS: [string, MessageKey][] = [['auto','settings.reader.pageAuto'],['paged','settings.reader.pagePaged'],['strip','settings.reader.pageStrip']]
-  const TRANSITION_OPTIONS: [string, MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
-  const READING_DIR_OPTIONS: [string, MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
-  const BAR_POS_OPTIONS: [string, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
-  const FIT_MODE_OPTIONS: [string, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['original','settings.reader.fitOriginal']]
-
-  function optionLabel(options: [string, MessageKey][], value: string): string {
-    const key = options.find(([v]) => v === value)?.[1]
-    return key ? t(key) : ''
-  }
-
-  $effect(() => { if (triggerPageStyle)  registerTrigger('page-style',  triggerPageStyle)  })
-  $effect(() => { if (triggerTransition) registerTrigger('transition',  triggerTransition) })
-  $effect(() => { if (triggerReadingDir) registerTrigger('reading-dir', triggerReadingDir) })
-  $effect(() => { if (triggerFitMode)    registerTrigger('fit-mode',    triggerFitMode)    })
-  $effect(() => { if (triggerBarPos)     registerTrigger('bar-pos',     triggerBarPos)     })
-  $effect(() => { if (triggerTapLayout)  registerTrigger('tap-layout',  triggerTapLayout)  })
+  const PAGE_STYLE_OPTIONS: [Settings['pageStyle'], MessageKey][] = [['auto','settings.reader.pageAuto'],['paged','settings.reader.pagePaged'],['strip','settings.reader.pageStrip']]
+  const TRANSITION_OPTIONS: [Settings['transition'], MessageKey][] = [['none','common.none'],['fade','settings.reader.transitionFade'],['slide','settings.reader.transitionSlide'],['flip','settings.reader.transitionTurn']]
+  const READING_DIR_OPTIONS: [Settings['readingDirection'], MessageKey][] = [['ltr','settings.reader.dirLtr'],['rtl','settings.reader.dirRtl']]
+  const BAR_POS_OPTIONS: [NonNullable<Settings['barPosition']>, MessageKey][] = [['top','settings.reader.barTop'],['left','settings.reader.barLeft'],['right','settings.reader.barRight']]
+  const FIT_MODE_OPTIONS: [FitMode, MessageKey][] = [['width','settings.reader.fitWidth'],['height','settings.reader.fitHeight'],['screen','settings.reader.fitScreen'],['original','settings.reader.fitOriginal']]
 </script>
 
 <div class="s-panel">
@@ -49,19 +19,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.defaultLayout')}</span><span class="s-desc">{t('settings.reader.defaultLayoutDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerPageStyle} class="s-select-btn" onclick={() => toggleSelect('page-style')}>
-            <span>{optionLabel(PAGE_STYLE_OPTIONS, settingsState.settings.pageStyle)}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'page-style'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'page-style' || closingSelect === 'page-style'}
-            <div use:selectPortal={getTrigger('page-style')} class="s-select-menu" class:anims class:closing={closingSelect === 'page-style'}>
-              {#each PAGE_STYLE_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={settingsState.settings.pageStyle === v} onclick={() => { updateSettings({ pageStyle: v as Settings['pageStyle'] }); toggleSelect('page-style') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.pageStyle} options={translatedOptions(PAGE_STYLE_OPTIONS)} onchange={(v) => updateSettings({ pageStyle: v })} />
       </div>
       {#if settingsState.settings.pageStyle === 'paged'}
         <label class="s-row">
@@ -77,35 +35,11 @@
       {/if}
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.transition')}</span><span class="s-desc">{t('settings.reader.transitionDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerTransition} class="s-select-btn" onclick={() => toggleSelect('transition')}>
-            <span>{optionLabel(TRANSITION_OPTIONS, settingsState.settings.transition ?? 'none')}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'transition'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'transition' || closingSelect === 'transition'}
-            <div use:selectPortal={getTrigger('transition')} class="s-select-menu" class:anims class:closing={closingSelect === 'transition'}>
-              {#each TRANSITION_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={(settingsState.settings.transition ?? 'none') === v} onclick={() => { updateSettings({ transition: v as Settings['transition'] }); toggleSelect('transition') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.transition ?? 'none'} options={translatedOptions(TRANSITION_OPTIONS)} onchange={(v) => updateSettings({ transition: v })} />
       </div>
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.readingDir')}</span><span class="s-desc">{t('settings.reader.readingDirDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerReadingDir} class="s-select-btn" onclick={() => toggleSelect('reading-dir')}>
-            <span>{optionLabel(READING_DIR_OPTIONS, settingsState.settings.readingDirection)}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'reading-dir'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'reading-dir' || closingSelect === 'reading-dir'}
-            <div use:selectPortal={getTrigger('reading-dir')} class="s-select-menu" class:anims class:closing={closingSelect === 'reading-dir'}>
-              {#each READING_DIR_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={settingsState.settings.readingDirection === v} onclick={() => { updateSettings({ readingDirection: v as Settings['readingDirection'] }); toggleSelect('reading-dir') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.readingDirection} options={translatedOptions(READING_DIR_OPTIONS)} onchange={(v) => updateSettings({ readingDirection: v })} />
       </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.pageGap')}</span><span class="s-desc">{t('settings.reader.pageGapDesc')}</span></div>
@@ -119,19 +53,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.barPos')}</span><span class="s-desc">{t('settings.reader.barPosDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerBarPos} class="s-select-btn" onclick={() => toggleSelect('bar-pos')}>
-            <span>{optionLabel(BAR_POS_OPTIONS, settingsState.settings.barPosition ?? 'top')}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'bar-pos'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'bar-pos' || closingSelect === 'bar-pos'}
-            <div use:selectPortal={getTrigger('bar-pos')} class="s-select-menu" class:anims class:closing={closingSelect === 'bar-pos'}>
-              {#each BAR_POS_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={(settingsState.settings.barPosition ?? 'top') === v} onclick={() => { updateSettings({ barPosition: v as 'top' | 'left' | 'right' }); toggleSelect('bar-pos') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.barPosition ?? 'top'} options={translatedOptions(BAR_POS_OPTIONS)} onchange={(v) => updateSettings({ barPosition: v })} />
       </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.tapToggle')}</span><span class="s-desc">{t('settings.reader.tapToggleDesc')}</span></div>
@@ -139,19 +61,7 @@
       </label>
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.tapZones')}</span><span class="s-desc">{t('settings.reader.tapZonesDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerTapLayout} class="s-select-btn" onclick={() => toggleSelect('tap-layout')}>
-            <span>{optionLabel(TAP_ZONE_LAYOUT_OPTIONS, settingsState.settings.tapZoneLayout ?? 'default')}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'tap-layout'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'tap-layout' || closingSelect === 'tap-layout'}
-            <div use:selectPortal={getTrigger('tap-layout')} class="s-select-menu" class:anims class:closing={closingSelect === 'tap-layout'}>
-              {#each TAP_ZONE_LAYOUT_OPTIONS as [value, label]}
-                <button class="s-select-option" class:active={(settingsState.settings.tapZoneLayout ?? 'default') === value} onclick={() => { updateSettings({ tapZoneLayout: value }); toggleSelect('tap-layout') }}>{t(label)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.tapZoneLayout ?? 'default'} options={translatedOptions(TAP_ZONE_LAYOUT_OPTIONS)} onchange={(v) => updateSettings({ tapZoneLayout: v })} />
       </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.containerized')}</span><span class="s-desc">{t('settings.reader.containerizedDesc')}</span></div>
@@ -165,19 +75,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.fitMode')}</span><span class="s-desc">{t('settings.reader.fitModeDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerFitMode} class="s-select-btn" onclick={() => toggleSelect('fit-mode')}>
-            <span>{optionLabel(FIT_MODE_OPTIONS, settingsState.settings.fitMode ?? 'width')}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'fit-mode'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'fit-mode' || closingSelect === 'fit-mode'}
-            <div use:selectPortal={getTrigger('fit-mode')} class="s-select-menu" class:anims class:closing={closingSelect === 'fit-mode'}>
-              {#each FIT_MODE_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={(settingsState.settings.fitMode ?? 'width') === v} onclick={() => { updateSettings({ fitMode: v as FitMode }); toggleSelect('fit-mode') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.fitMode ?? 'width'} options={translatedOptions(FIT_MODE_OPTIONS)} onchange={(v) => updateSettings({ fitMode: v })} />
       </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.contrast')}</span><span class="s-desc">{t('settings.reader.contrastDesc')}</span></div>

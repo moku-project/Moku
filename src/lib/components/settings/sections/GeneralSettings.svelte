@@ -1,34 +1,13 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import type { Settings } from '#lib/types/settings.ts'
   import { platformService } from '#lib/platform-service/index.ts'
   import { appState } from '#lib/state/app.svelte.ts'
-
-  import { selectPortal as _defaultPortal } from '#lib/core/ui/selectPortal.ts'
-  import type { Action } from 'svelte/action'
+  import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '#lib/core/lang.ts'
   import { t, setLocale, resolveLocale, localeName, LOCALES, SYSTEM_LOCALE, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
-  interface Props {
-    selectOpen:      string | null
-    closingSelect:   string | null
-    toggleSelect:    (id: string) => void
-    registerTrigger: (id: string, el: HTMLElement) => void
-    getTrigger:      (id: string) => HTMLElement | undefined
-    selectPortal:    Action<HTMLElement, HTMLElement | undefined>
-    anims:           boolean
-  }
-  let { selectOpen, closingSelect, toggleSelect, registerTrigger, getTrigger, selectPortal, anims }: Props = $props()
-
-  let triggerIdleTimeout = $state<HTMLButtonElement>(null!)
-  $effect(() => { if (triggerIdleTimeout) registerTrigger('idle-timeout', triggerIdleTimeout) })
-
-  let triggerDefaultView = $state<HTMLButtonElement>(null!)
-  $effect(() => { if (triggerDefaultView) registerTrigger('default-view', triggerDefaultView) })
-
-  let triggerUiLocale = $state<HTMLButtonElement>(null!)
-  $effect(() => { if (triggerUiLocale) registerTrigger('ui-locale', triggerUiLocale) })
-
-  const DEFAULT_VIEW_OPTIONS: [string, MessageKey][] = [
+  const DEFAULT_VIEW_OPTIONS: [NonNullable<Settings['defaultView']>, MessageKey][] = [
     ['home',       'nav.home'],
     ['library',    'nav.library'],
     ['browse',     'nav.browse'],
@@ -44,6 +23,7 @@
   ]
 
   const IDLE_OPTIONS = [0, 1, 2, 5, 10, 15, 30]
+  const idleMin = $derived(settingsState.settings.idleTimeoutMin ?? 5)
 
   function idleLabel(min: number): string {
     return min === 0 ? t('common.never') : t('common.minutes', { count: min })
@@ -60,7 +40,6 @@
   function pickUiLocale(pref: string) {
     updateSettings({ uiLocale: pref })
     void setLocale(pref)
-    toggleSelect('ui-locale')
   }
 
   const currentLang = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL))
@@ -149,19 +128,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.general.defaultView')}</span><span class="s-desc">{t('settings.general.defaultViewDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerDefaultView} class="s-select-btn" onclick={() => toggleSelect('default-view')}>
-            <span>{t(DEFAULT_VIEW_OPTIONS.find(([v]) => v === (settingsState.settings.defaultView ?? 'home'))?.[1] ?? 'nav.home')}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'default-view'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'default-view' || closingSelect === 'default-view'}
-            <div use:selectPortal={getTrigger('default-view')} class="s-select-menu" class:anims class:closing={closingSelect === 'default-view'}>
-              {#each DEFAULT_VIEW_OPTIONS as [v, l]}
-                <button class="s-select-option" class:active={(settingsState.settings.defaultView ?? 'home') === v} onclick={() => { updateSettings({ defaultView: v as typeof settingsState.settings.defaultView }); toggleSelect('default-view') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={settingsState.settings.defaultView ?? 'home'} options={translatedOptions(DEFAULT_VIEW_OPTIONS)} onchange={(v) => updateSettings({ defaultView: v })} />
       </div>
     </div>
   </div>
@@ -194,19 +161,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.general.idleTimeout')}</span><span class="s-desc">{t('settings.general.idleTimeoutDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerIdleTimeout} class="s-select-btn" onclick={() => toggleSelect('idle-timeout')}>
-            <span>{IDLE_OPTIONS.includes(settingsState.settings.idleTimeoutMin ?? 5) ? idleLabel(settingsState.settings.idleTimeoutMin ?? 5) : t('common.minutesShort', { count: settingsState.settings.idleTimeoutMin ?? 5 })}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'idle-timeout'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'idle-timeout' || closingSelect === 'idle-timeout'}
-            <div use:selectPortal={getTrigger('idle-timeout')} class="s-select-menu" class:anims class:closing={closingSelect === 'idle-timeout'}>
-              {#each IDLE_OPTIONS as v}
-                <button class="s-select-option" class:active={(settingsState.settings.idleTimeoutMin ?? 5) === v} onclick={() => { updateSettings({ idleTimeoutMin: v }); toggleSelect('idle-timeout') }}>{idleLabel(v)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={idleMin} options={IDLE_OPTIONS.map(v => ({ value: v, label: idleLabel(v) }))} label={IDLE_OPTIONS.includes(idleMin) ? undefined : t('common.minutesShort', { count: idleMin })} onchange={(v) => updateSettings({ idleTimeoutMin: v })} />
       </div>
     </div>
   </div>
@@ -236,19 +191,7 @@
     <div class="s-section-body">
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.general.appLanguage')}</span><span class="s-desc">{t('settings.general.appLanguageDesc')}</span></div>
-        <div class="s-select">
-          <button bind:this={triggerUiLocale} class="s-select-btn" onclick={() => toggleSelect('ui-locale')}>
-            <span>{uiLocaleLabel(uiLocalePref)}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'ui-locale'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'ui-locale' || closingSelect === 'ui-locale'}
-            <div use:selectPortal={getTrigger('ui-locale')} class="s-select-menu" class:anims class:closing={closingSelect === 'ui-locale'}>
-              {#each [SYSTEM_LOCALE, ...LOCALES] as code}
-                <button class="s-select-option" class:active={uiLocalePref === code} onclick={() => pickUiLocale(code)}>{uiLocaleLabel(code)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={uiLocalePref} options={[SYSTEM_LOCALE, ...LOCALES].map(code => ({ value: code, label: uiLocaleLabel(code) }))} onchange={pickUiLocale} />
       </div>
 
       <div class="s-row">

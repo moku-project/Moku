@@ -1,21 +1,10 @@
 <script lang="ts">
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast } from '#lib/state/notifications.svelte.ts'
-  import type { Action } from 'svelte/action'
   import type { ServerSetting, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
   import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
-
-  interface Props {
-    selectOpen:      string | null
-    closingSelect:   string | null
-    toggleSelect:    (id: string) => void
-    registerTrigger: (id: string, el: HTMLElement) => void
-    getTrigger:      (id: string) => HTMLElement | undefined
-    selectPortal:    Action<HTMLElement, HTMLElement | undefined>
-    anims:           boolean
-  }
-  let { selectOpen, closingSelect, toggleSelect, registerTrigger, getTrigger, selectPortal, anims }: Props = $props()
+  import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
 
   const LABELS: Record<string, MessageKey> = {
     cloudflare_solver_mode:  'settings.server.labels.cloudflareSolverMode',
@@ -110,9 +99,6 @@
       .map(g => ({ title: g.title, rows: g.keys.map(k => byKey.get(k)).filter((s): s is ServerSetting => !!s && s.editable && !hidden(s)) }))
       .filter(g => g.rows.length > 0),
   )
-
-  let triggerSolverMode = $state<HTMLButtonElement>(null!)
-  $effect(() => { if (triggerSolverMode) registerTrigger('cf-solver-mode', triggerSolverMode) })
 
   let cf     = $state<CloudflareSolver | null>(null)
   let cfBusy = $state(false)
@@ -232,19 +218,7 @@
           <span class="s-toggle-thumb"></span>
         </button>
       {:else if s.key === 'cloudflare_solver_mode'}
-        <div class="s-select">
-          <button bind:this={triggerSolverMode} class="s-select-btn" onclick={() => toggleSelect('cf-solver-mode')}>
-            <span>{modeLabel(s.value)}</span>
-            <svg class="s-select-caret" class:open={selectOpen === 'cf-solver-mode'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
-          </button>
-          {#if selectOpen === 'cf-solver-mode' || closingSelect === 'cf-solver-mode'}
-            <div use:selectPortal={getTrigger('cf-solver-mode')} class="s-select-menu" class:anims class:closing={closingSelect === 'cf-solver-mode'}>
-              {#each modeOptions as [v, l]}
-                <button class="s-select-option" class:active={s.value === v} onclick={() => { commit(s, v); toggleSelect('cf-solver-mode') }}>{t(l)}</button>
-              {/each}
-            </div>
-          {/if}
-        </div>
+        <SettingSelect value={s.value} options={translatedOptions(modeOptions)} label={modeLabel(s.value)} onchange={(v) => commit(s, v)} />
       {:else}
         <input class="s-input" type={s.type === 'INT' ? 'number' : 'text'} min={s.type === 'INT' ? 0 : undefined}
           value={drafts[s.key] ?? ''} placeholder={s.default || '—'} disabled={busy === s.key}

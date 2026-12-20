@@ -7,7 +7,6 @@
   import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
   import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
-  import { selectPortal } from '#lib/core/ui/selectPortal.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
@@ -98,42 +97,6 @@
     window.addEventListener('keydown', capture, true)
     return () => window.removeEventListener('keydown', capture, true)
   })
-
-  let selectOpen: string | null    = $state(null)
-  let closingSelect: string | null = $state(null)
-  const CLOSE_ANIM_MS = 120
-  const selectTriggers = new Map<string, HTMLElement>()
-
-  function closeSelect() {
-    if (!selectOpen) return
-    closingSelect = selectOpen
-    selectOpen = null
-    setTimeout(() => { closingSelect = null }, CLOSE_ANIM_MS)
-  }
-
-  function toggleSelect(id: string) {
-    if (selectOpen === id) { closeSelect() }
-    else { closingSelect = null; selectOpen = id }
-  }
-
-  function registerTrigger(id: string, el: HTMLElement) {
-    selectTriggers.set(id, el)
-  }
-
-  function getTrigger(id: string): HTMLElement | undefined {
-    return selectTriggers.get(id)
-  }
-
-  $effect(() => {
-    const handler = (e: MouseEvent) => {
-      if (!selectOpen) return
-      const target = e.target as HTMLElement
-      if (target.closest('.s-select') || target.closest('.s-select-menu')) return
-      closeSelect()
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  })
 </script>
 
 <Modal onClose={close}>
@@ -183,15 +146,15 @@
 
       <div class="s-content-body" bind:this={contentBodyEl}>
         {#if tab === 'general'}
-          <GeneralSettings {selectOpen} {closingSelect} {toggleSelect} {registerTrigger} {getTrigger} {selectPortal} {anims} />
+          <GeneralSettings />
         {:else if tab === 'appearance'}
-          <AppearanceSettings {selectOpen} {closingSelect} {toggleSelect} {anims} {onOpenThemeEditor} />
+          <AppearanceSettings {onOpenThemeEditor} />
         {:else if tab === 'reader'}
-          <ReaderSettings {selectOpen} {closingSelect} {toggleSelect} {registerTrigger} {getTrigger} {selectPortal} {anims} />
+          <ReaderSettings />
         {:else if tab === 'player'}
           <PlayerSettings />
         {:else if tab === 'library'}
-          <LibrarySettings {selectOpen} {closingSelect} {toggleSelect} {registerTrigger} {getTrigger} {selectPortal} {anims} />
+          <LibrarySettings />
           <FoldersSettings />
         {:else if tab === 'automation'}
           <AutomationSettings />
@@ -208,7 +171,7 @@
         {:else if tab === 'sync'}
           <SyncSettings />
         {:else if tab === 'server'}
-          <ServerSettings {selectOpen} {closingSelect} {toggleSelect} {registerTrigger} {getTrigger} {selectPortal} {anims} />
+          <ServerSettings />
         {:else if tab === 'auth'}
           <AuthSettings />
         {:else if tab === 'about'}

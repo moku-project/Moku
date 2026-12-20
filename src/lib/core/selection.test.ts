@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NO_RANGE, selectRange, startRange, toggleId } from "#lib/core/selection.ts";
+import { NO_RANGE, menuTargets, selectRange, startRange, toggleId } from "#lib/core/selection.ts";
 
 const order = ["a", "b", "c", "d", "e"];
 const ids = (s: Set<string> | null) => (s ? [...s].sort().join("") : null);
@@ -25,4 +25,10 @@ test("no range, or an anchor that's gone from the order, selects nothing", () =>
 test("toggling adds and removes one id", () => {
   assert.equal(ids(toggleId(new Set(["a"]), "b")), "ab");
   assert.equal(ids(toggleId(new Set(["a", "b"]), "a")), "b");
+});
+
+test("a menu on a selected item acts on the selection in order, and on anything else just that item", () => {
+  assert.deepEqual(menuTargets("d", new Set(["d", "b"]), order), ["b", "d"]);
+  assert.deepEqual(menuTargets("a", new Set(["d", "b"]), order), ["a"]);
+  assert.deepEqual(menuTargets("b", new Set(["b"]), order), ["b"]);
 });

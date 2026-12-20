@@ -9,6 +9,7 @@
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
     ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare,
     BookmarkSimple, Stack, Check, Star,
+    X,
   } from 'phosphor-svelte'
 
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
@@ -29,7 +30,7 @@
   import { pickResume, readProgress, filterChapters, type ChapterFilter } from '#lib/core/chapterList.ts'
   import { unitTerms }               from '#lib/core/mediaUnits.ts'
   import { keybindLabel }            from '#lib/core/keybinds/keybindEngine.ts'
-  import { NO_RANGE, selectRange, startRange, toggleId } from '#lib/core/selection.ts'
+  import { NO_RANGE, menuTargets, selectRange, startRange, toggleId } from '#lib/core/selection.ts'
   import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -351,7 +352,9 @@
     }
   }
 
-  function buildCtxItems(ch: Chapter, _shownIdx: number, versions: Chapter[] = [ch]): MenuEntry[] {
+  function buildCtxItems(ch: Chapter, versions: Chapter[], order: string[]): MenuEntry[] {
+    const targets = menuTargets(ch.id, selectedIds, order)
+    if (targets.length > 1) return buildBulkCtxItems(targets)
     // Above and below are in the whole list, so a filter doesn't change what they reach.
     const idx = sortedChapters.findIndex(c => c.id === ch.id)
     const above = sortedChapters.slice(0, idx + 1)
@@ -360,7 +363,7 @@
     const terms  = unitTerms(manga?.contentType)
     const items: MenuEntry[] = [
       { label: t(ch.read ? terms.markNotDone : terms.markDone), icon: ch.read ? Circle : CheckCircle, onClick: () => markRead(ch.id, !ch.read) },
-      { label: t('series.menu.select'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => { if (!selectedIds.has(ch.id)) toggleSelect(ch.id) } },
+      { label: t(selectedIds.has(ch.id) ? 'series.menu.deselect' : 'series.menu.select'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => toggleSelect(ch.id) },
       { label: t(ch.bookmarked ? 'series.menu.removeBookmark' : 'series.menu.bookmark'), icon: BookmarkSimple, onClick: () => bookmark([ch.id], !ch.bookmarked) },
       { separator: true },
       { label: t(terms.markAboveDone),   icon: ArrowFatLinesUp,   onClick: () => markAboveRead(idx),   disabled: above.filter(c => !c.read).length === 0 },
@@ -394,6 +397,28 @@
       )
     }
     return items
+  }
+
+  // The selection bar's actions, for the selected chapters.
+  function buildBulkCtxItems(ids: string[]): MenuEntry[] {
+    const n = ids.length
+    const terms = unitTerms(manga?.contentType)
+    const picked = ids.map(id => chapters.find(c => c.id === id)).filter((c): c is Chapter => !!c)
+    const toDownload = picked.filter(c => !c.downloaded).map(c => c.id)
+    const downloaded = picked.filter(c => c.downloaded).map(c => c.id)
+    const allMarked = picked.every(c => c.bookmarked)
+    const done = (p: Promise<unknown>) => p.then(clearSelection)
+    return [
+      { label: t(terms.markManyDone, { count: n }), icon: CheckCircle, disabled: picked.every(c => c.read), onClick: () => done(markBulk(ids, true)) },
+      { label: t(terms.markManyNotDone, { count: n }), icon: Circle, disabled: !picked.some(c => c.read), onClick: () => done(markBulk(ids, false)) },
+      { label: t(allMarked ? 'series.menu.removeBookmarks' : 'series.menu.bookmarkMany', { count: n }), icon: BookmarkSimple, onClick: () => done(bookmark(ids, !allMarked)) },
+      // Each counts only the chapters it would change, and is left out when that's none.
+      ...(!isLocal && (toDownload.length || downloaded.length) ? [{ separator: true } as MenuEntry] : []),
+      ...(!isLocal && toDownload.length ? [{ label: t('series.menu.downloadMany', { count: toDownload.length }), icon: Download, onClick: () => done(enqueueMultiple(toDownload)) } as MenuEntry] : []),
+      ...(!isLocal && downloaded.length ? [{ label: t('series.menu.deleteDownloads', { count: downloaded.length }), icon: Trash, danger: true, onClick: () => done(deleteChapterDownloads(downloaded)) } as MenuEntry] : []),
+      { separator: true },
+      { label: t('series.menu.clearSelection'), icon: X, shortcut: keybindLabel('Escape'), onClick: clearSelection },
+    ]
   }
 
   function enqueueNext(n: number) {

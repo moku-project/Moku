@@ -18,6 +18,9 @@ export interface UnitTerms {
   again:           MessageKey
   markDone:        MessageKey
   markNotDone:     MessageKey
+  // The same for a selection of count.
+  markManyDone:    MessageKey
+  markManyNotDone: MessageKey
   markAboveDone:   MessageKey
   markAboveNotDone: MessageKey
   markBelowDone:   MessageKey
@@ -39,6 +42,8 @@ const READ: UnitTerms = {
   again:            "series.header.readAgain",
   markDone:         "series.menu.markRead",
   markNotDone:      "series.menu.markUnread",
+  markManyDone:     "series.menu.markManyRead",
+  markManyNotDone:  "series.menu.markManyUnread",
   markAboveDone:    "series.menu.markAboveRead",
   markAboveNotDone: "series.menu.markAboveUnread",
   markBelowDone:    "series.menu.markBelowRead",
@@ -60,6 +65,8 @@ const WATCH: UnitTerms = {
   again:            "series.header.watchAgain",
   markDone:         "series.menu.markWatched",
   markNotDone:      "series.menu.markUnwatched",
+  markManyDone:     "series.menu.markManyWatched",
+  markManyNotDone:  "series.menu.markManyUnwatched",
   markAboveDone:    "series.menu.markAboveWatched",
   markAboveNotDone: "series.menu.markAboveUnwatched",
   markBelowDone:    "series.menu.markBelowWatched",

@@ -1,10 +1,6 @@
 <script lang="ts">
   import { Download, CheckSquare, Square, CircleNotch, Trash, BookmarkSimple, CaretDown } from 'phosphor-svelte'
-  import { longPress } from '#lib/core/ui/touchscreen.ts'
-  import { cellTabIndex, getGridCell, openMenuOn } from '#lib/components/shared/ui/gridCell.ts'
-  import { matchesItemKeybind } from '#lib/core/keybinds/keybindEngine.ts'
-  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
-  import { settingsState } from '#lib/state/settings.svelte.ts'
+  import { cellTabIndex, getGridCell } from '#lib/components/shared/ui/gridCell.ts'
   import type { UnitProgress } from '#lib/core/mediaUnits.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
@@ -35,33 +31,21 @@
     onToggle:      (e: MouseEvent) => void
     onEnqueue:     (e: MouseEvent) => void
     onDelete:      () => void
-    onMenu:        (x: number, y: number) => void
   }
 
-  let { ch, layout, selected, selecting, enqueueing, isLocal, progress, fallbackName, scanHue, read, depth, versionCount, expanded, versionScans, onExpand, onPress, onToggle, onEnqueue, onDelete, onMenu }: Props = $props()
+  let { ch, layout, selected, selecting, enqueueing, isLocal, progress, fallbackName, scanHue, read, depth, versionCount, expanded, versionScans, onExpand, onPress, onToggle, onEnqueue, onDelete }: Props = $props()
 
   const cell = getGridCell()
   // Side buttons stay out of the tab order inside a grid; they're in the right-click menu too.
   const sideTab = $derived(cell ? -1 : undefined)
-  const binds = $derived({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds })
 
   const plain = (e: KeyboardEvent) => !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
   function key(e: KeyboardEvent) {
-    if (matchesItemKeybind(e, binds.libraryMenu)) { e.preventDefault(); openMenuOn(e.currentTarget as Element) }
     // In the list, Right shows an entry's other copies and Left hides them again, from the entry or from a copy.
-    else if (layout === 'row' && plain(e) && e.key === 'ArrowRight' && versionCount > 1 && !expanded) { e.preventDefault(); onExpand(true) }
+    if (layout === 'row' && plain(e) && e.key === 'ArrowRight' && versionCount > 1 && !expanded) { e.preventDefault(); onExpand(true) }
     else if (layout === 'row' && plain(e) && e.key === 'ArrowLeft' && (expanded || depth === 1)) { e.preventDefault(); onExpand(false) }
   }
   const versionsLabel = $derived(t('series.chapterList.versions', { count: versionCount }))
-
-  function menu(e: MouseEvent) {
-    e.preventDefault()
-    onMenu(e.clientX, e.clientY)
-  }
-
-  function hold(node: HTMLElement) {
-    return longPress(node, { onLongPress(e) { onMenu(e.clientX, e.clientY) } })
-  }
 
   const number = $derived(ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1))
 
@@ -95,10 +79,8 @@
     class:selected
     data-grid-focus
     tabindex={cellTabIndex(cell)}
-    use:hold
     onclick={onPress}
     onkeydown={key}
-    oncontextmenu={menu}
     title={[ch.name?.trim() || fallbackName, versionCount > 1 ? versionScans.map(v => v.name).join(', ') : ch.scanlator, progressLabel, ch.bookmarked ? t('series.chapterList.bookmarked') : ''].filter(Boolean).join(' · ')}
   >
     {#if selected}<span class="tile-check">✓</span>{/if}
@@ -115,7 +97,7 @@
 {:else}
   <!-- Right-clicking anywhere on the row opens its menu; from the keyboard, the main button opens it. -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="row" class:read class:selected class:version={depth === 1} use:hold oncontextmenu={menu}>
+  <div class="row" class:read class:selected class:version={depth === 1}>
     <button type="button" class="check" class:visible={selecting} tabindex={sideTab} onclick={onToggle} title={t('series.menu.select')}>
       {#if selected}<CheckSquare size={15} weight="fill" />{:else}<Square size={15} weight="light" />{/if}
     </button>

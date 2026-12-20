@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import { Trash, Folder, FolderPlus, FolderMinus, ImageSquare, Play, ArrowCounterClockwise, CaretDown } from 'phosphor-svelte'
   import MediaItem, { type MediaAction, type MediaFacts } from '#lib/components/shared/manga/MediaItem.svelte'
   import { libraryBadges, progressOf, resumeKind, sortFact } from '#lib/core/mediaInfo.ts'
@@ -32,7 +33,8 @@
     bulkWorking:            boolean
     viewMode:               LibraryViewMode
     onCardClick:            (e: MouseEvent, m: Manga) => void
-    onCardContextMenu:      (e: MouseEvent, m: Manga) => void
+    // A title's menu; the grid opens it.
+    menu:                   (m: Manga) => MenuEntry[] | null
     onToggleItem:           (m: Manga) => void
     onExtendSelection:      (from: number, to: number) => void
     onSelectAll:            () => void
@@ -46,7 +48,7 @@
   let {
     items, sections, group, collapsed, onToggleSection, loading, selectMode, selected, tab,
     visibleFolders, bulkWorking, viewMode,
-    onCardClick, onCardContextMenu, onToggleItem, onExtendSelection, onSelectAll, onExitSelect,
+    onCardClick, menu, onToggleItem, onExtendSelection, onSelectAll, onExitSelect,
     onBulkRemove, onBulkRemoveFromFolder, onBulkMove, onViewModeChange,
   }: Props = $props()
 
@@ -184,7 +186,6 @@
     selected={selected.has(m.id)}
     eager
     onclick={(e) => onCardClick(e, m)}
-    oncontextmenu={(e) => onCardContextMenu(e, m)}
     oncontinue={() => continueReading(m)}
   />
 {/snippet}
@@ -251,6 +252,7 @@
     aria-multiselectable={selectMode || undefined}
     onclick={onContentClick}
     onToggleItem={onToggleItem}
+    {menu}
     onExtend={onExtendSelection}
     isSelected={selectMode ? (m) => selected.has(m.id) : undefined}
     {items}

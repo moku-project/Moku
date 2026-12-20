@@ -1479,7 +1479,25 @@
       "removeBookmark": "Remove bookmark",
       "versions_one": "{{count}} version",
       "versions_other": "{{count}} versions",
-      "preferScanlator": "Prefer {{name}}"
+      "preferScanlator": "Prefer {{name}}",
+      "markManyRead_one": "Mark {{count}} chapter as read",
+      "markManyRead_other": "Mark {{count}} chapters as read",
+      "markManyUnread_one": "Mark {{count}} chapter as unread",
+      "markManyUnread_other": "Mark {{count}} chapters as unread",
+      "markManyWatched_one": "Mark {{count}} episode as watched",
+      "markManyWatched_other": "Mark {{count}} episodes as watched",
+      "markManyUnwatched_one": "Mark {{count}} episode as unwatched",
+      "markManyUnwatched_other": "Mark {{count}} episodes as unwatched",
+      "bookmarkMany_one": "Bookmark {{count}}",
+      "bookmarkMany_other": "Bookmark {{count}}",
+      "removeBookmarks_one": "Remove {{count}} bookmark",
+      "removeBookmarks_other": "Remove {{count}} bookmarks",
+      "downloadMany_one": "Download {{count}}",
+      "downloadMany_other": "Download {{count}}",
+      "deleteDownloads_one": "Delete {{count}} download",
+      "deleteDownloads_other": "Delete {{count}} downloads",
+      "deselect": "Deselect",
+      "clearSelection": "Clear selection"
     },
     "status": {
       "ongoing": "Ongoing",
@@ -1915,6 +1933,11 @@
       "pin": "Pin source",
       "unpin": "Unpin source",
       "browse": "Browse source"
+    },
+    "menu": {
+      "preview": "Show details",
+      "openSeries": "Open series page",
+      "folders": "Add to folder"
     }
   },
   "chrome": {
@@ -2232,7 +2255,16 @@
       "includeInUpdates": "Include in update checks",
       "excludeFromAutoDownload": "Exclude from auto-download",
       "includeInAutoDownload": "Include in auto-download",
-      "deleteFolder": "Delete folder"
+      "deleteFolder": "Delete folder",
+      "deselect": "Deselect",
+      "addToSelection": "Add to selection",
+      "moveSelected_one": "Move {{count}} title to",
+      "moveSelected_other": "Move {{count}} titles to",
+      "removeSelectedFromFolder_one": "Remove {{count}} title from this folder",
+      "removeSelectedFromFolder_other": "Remove {{count}} titles from this folder",
+      "removeSelectedFromLibrary_one": "Remove {{count}} title from library",
+      "removeSelectedFromLibrary_other": "Remove {{count}} titles from library",
+      "clearSelection": "Clear selection"
     },
     "toolbar": {
       "sortAz": "A–Z",

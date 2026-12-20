@@ -26,3 +26,9 @@ export function toggleId(selected: ReadonlySet<string>, id: string): Set<string>
   if (next.has(id)) next.delete(id); else next.add(id)
   return next
 }
+
+// What a menu opened on id acts on: the whole selection, in order, when id is part of a selection of more than one, else just id.
+export function menuTargets(id: string, selected: ReadonlySet<string>, order: readonly string[]): string[] {
+  if (selected.size < 2 || !selected.has(id)) return [id]
+  return order.filter(x => selected.has(x))
+}

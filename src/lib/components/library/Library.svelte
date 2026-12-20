@@ -22,6 +22,7 @@
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
     PencilSimple, Star, Eye, EyeSlash, Play, Link,
+    FolderMinus, X,
   } from 'phosphor-svelte'
   import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
   import { trackingState } from '#lib/state/tracking.svelte.ts'
@@ -30,12 +31,12 @@
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
+  import { menuTargets } from '#lib/core/selection.ts'
 
   const CTX_FOLDER_CAP = 4
   const SEARCH_DEBOUNCE_MS = 150
 
   let tabsEl: HTMLDivElement = $state() as HTMLDivElement
-  let ctx:      { x: number; y: number; manga: Manga } | null = $state(null)
   let emptyCtx: { x: number; y: number } | null              = $state(null)
   let tabCtx:   { x: number; y: number; id: string } | null  = $state(null)
   let trackManga = $state<Manga | null>(null)
@@ -89,12 +90,10 @@
     if (items[from] && items[to]) libraryState.selectRange(order(), items[to].id, items[from].id)
   }
 
-  function openCtx(e: MouseEvent, m: Manga) {
-    // The empty-space handler on .root would also open its menu, so the item's menu stops here.
-    e.preventDefault()
-    e.stopPropagation()
-    if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
-    ctx = { x: e.clientX, y: e.clientY, manga: m }
+  // A title's menu: for the whole selection when it's one of several selected, else for the title.
+  function cardMenu(m: Manga): MenuEntry[] {
+    const ids = menuTargets(m.id, libraryState.selectMode ? libraryState.selected : new Set(), order())
+    return ids.length > 1 ? buildBulkCtxItems(ids) : buildCtxItems(m)
   }
 
   async function doRemove(m: Manga) {
@@ -156,24 +155,23 @@
     } catch (e) { folderFailed(e) }
   }
 
-  async function bulkMove(folder: Folder) {
+  async function bulkMove(folder: Folder, ids = [...libraryState.selected]) {
     bulkWorking = true
     try {
-      reportBulkFailures(await setManyInFolder([...libraryState.selected], folder.id, true), t('library.toast.bulkMoveFailed'))
+      reportBulkFailures(await setManyInFolder(ids, folder.id, true), t('library.toast.bulkMoveFailed'))
     } finally { bulkWorking = false; libraryState.exitSelect() }
   }
 
-  async function bulkRemoveFromFolder() {
+  async function bulkRemoveFromFolder(ids = [...libraryState.selected]) {
     const folderId = libraryState.tab
     if (folderId === 'library' || folderId === 'downloaded') return
     bulkWorking = true
     try {
-      reportBulkFailures(await setManyInFolder([...libraryState.selected], folderId, false), t('library.toast.bulkRemoveFromFolderFailed'))
+      reportBulkFailures(await setManyInFolder(ids, folderId, false), t('library.toast.bulkRemoveFromFolderFailed'))
     } finally { bulkWorking = false; libraryState.exitSelect() }
   }
 
-  async function onBulkRemove() {
-    const ids = [...libraryState.selected]
+  async function onBulkRemove(ids = [...libraryState.selected]) {
     const foldered = ids.filter(id => foldersOf(id).length).length
     if (foldered && !confirm(
       t('library.confirm.bulkRemoveInFolders', { count: foldered, total: ids.length })
@@ -259,11 +257,29 @@
       { label: t('library.menu.deleteAllDownloads'), icon: Trash, danger: true,
         disabled: !(m.downloadCount && m.downloadCount > 0), onClick: () => doDeleteDownloads(m) },
       { separator: true },
-      { label: t('library.menu.select'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => libraryState.enterSelect(m.id) },
+      libraryState.selectMode
+        ? { label: libraryState.selected.has(m.id) ? t('library.menu.deselect') : t('library.menu.addToSelection'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => libraryState.toggleSelect(m.id) }
+        : { label: t('library.menu.select'), icon: CheckSquare, shortcut: keybindLabel(' '), onClick: () => libraryState.enterSelect(m.id) },
       ...(pinned.length ? [{ separator: true } as MenuEntry, ...pinned.map(makeFolderEntry)] : []),
       ...(overflow.length ? [{ label: t('library.menu.moreFolders', { count: overflow.length }), icon: FolderSimple, onClick: () => {}, children: overflow.map(makeFolderEntry) } as MenuEntry] : []),
       { separator: true },
       { label: t('library.menu.newFolder'), icon: FolderSimplePlus, onClick: () => createAndAssign(m) },
+    ]
+  }
+
+  // The selection bar's actions, for the selected titles.
+  function buildBulkCtxItems(ids: string[]): MenuEntry[] {
+    const n = ids.length
+    const folders = [...libraryState.visibleFolders].sort((a, b) => (libraryState.folderFrecency[b.id] ?? 0) - (libraryState.folderFrecency[a.id] ?? 0))
+    const tab = libraryState.tab
+    const inFolderTab = tab !== 'library' && tab !== 'downloaded'
+    return [
+      ...(folders.length ? [{ label: t('library.menu.moveSelected', { count: n }), icon: FolderSimple, disabled: bulkWorking, onClick: () => {},
+        children: folders.map(f => ({ label: f.name, icon: FolderIcon, onClick: () => bulkMove(f, ids) })) } as MenuEntry] : []),
+      ...(inFolderTab ? [{ label: t('library.menu.removeSelectedFromFolder', { count: n }), icon: FolderMinus, disabled: bulkWorking, onClick: () => bulkRemoveFromFolder(ids) } as MenuEntry] : []),
+      { label: t('library.menu.removeSelectedFromLibrary', { count: n }), icon: Books, danger: true, disabled: bulkWorking, onClick: () => onBulkRemove(ids) },
+      { separator: true },
+      { label: t('library.menu.clearSelection'), icon: X, shortcut: keybindLabel('Escape'), onClick: () => libraryState.exitSelect() },
     ]
   }
 
@@ -480,22 +496,19 @@
       {bulkWorking}
       viewMode={libraryState.viewMode}
       onCardClick={onCardClick}
-      onCardContextMenu={openCtx}
+      menu={cardMenu}
       onToggleItem={toggleItem}
       onExtendSelection={extendSelection}
       onSelectAll={() => libraryState.selectAll(order())}
       onExitSelect={() => libraryState.exitSelect()}
-      onBulkRemove={onBulkRemove}
-      onBulkRemoveFromFolder={bulkRemoveFromFolder}
-      onBulkMove={bulkMove}
+      onBulkRemove={() => onBulkRemove()}
+      onBulkRemoveFromFolder={() => bulkRemoveFromFolder()}
+      onBulkMove={(f) => bulkMove(f)}
       onViewModeChange={(mode) => libraryState.setViewMode(mode)}
     />
   {/if}
 </div>
 
-{#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
-{/if}
 {#if emptyCtx}
   <ContextMenu x={emptyCtx.x} y={emptyCtx.y} items={buildEmptyCtx()} onClose={() => emptyCtx = null} />
 {/if}

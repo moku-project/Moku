@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
+  import { onDestroy, onMount, untrack } from "svelte";
   import { page }               from "$app/state";
   import { goto }               from "$app/navigation";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
@@ -16,6 +17,9 @@
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
   import TagTab     from "#lib/components/browse/TagTab.svelte";
   import SourceTab  from "#lib/components/browse/SourceTab.svelte";
+
+  // Folders and library membership, for the menus on browse results.
+  onMount(() => { if (!libraryState.items.length) void loadLibrary(); });
 
   interface Props {
     initialTab?:          "keyword" | "tag" | "source";

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
   import ChapterItem from '#lib/components/series/ChapterItem.svelte'
@@ -35,7 +34,8 @@
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
     onDeleteDownload:(id: string) => void
     // idx is the chapter's place in sortedChapters; versions are every copy of it, for opening another.
-    buildCtxItems:   (ch: Chapter, idx: number, versions: Chapter[]) => MenuEntry[]
+    // A chapter's menu, given the copies in its entry and the chapter ids in the order on screen; the grid opens it.
+    buildCtxItems:   (ch: Chapter, versions: Chapter[], order: string[]) => MenuEntry[]
   }
 
   let {
@@ -47,7 +47,6 @@
   }: Props = $props()
 
   // Raw, so the chapter stays the list's own object rather than a reactive copy.
-  let ctx: { x: number; y: number; chapter: Chapter; versions: Chapter[] } | null = $state.raw(null)
   let grid: VirtualGrid<ChapterRow> | undefined = $state()
 
   const hasSelection = $derived(selectedIds.size > 0)
@@ -163,6 +162,7 @@
     estimateHeight={(w) => isGrid ? w : 49}
     {startKey}
     isSelected={hasSelection ? (r) => selectedIds.has(r.ch.id) : undefined}
+    menu={(r) => buildCtxItems(r.ch, r.group.versions, order)}
     onToggleItem={(r) => onToggleSelect(r.ch.id)}
     onExtend={(from, to) => onSelectRange(order, rows[to].ch.id, rows[from].ch.id)}
     onkeydown={onKey}
@@ -190,15 +190,11 @@
         onToggle={(e) => { e.stopPropagation(); if (e.shiftKey) onSelectRange(order, ch.id); else onToggleSelect(ch.id) }}
         onEnqueue={(e) => onEnqueue(ch, e)}
         onDelete={() => onDeleteDownload(ch.id)}
-        onMenu={(x, y) => ctx = { x, y, chapter: ch, versions: row.group.versions }}
       />
     {/snippet}
   </VirtualGrid>
 {/if}
 
-{#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.chapter, sortedChapters.findIndex(c => c.id === ctx!.chapter.id), ctx.versions)} onClose={() => ctx = null} />
-{/if}
 
 <style>
   :global(.ch-scroll) { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }

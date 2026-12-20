@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { isInLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
-  import { untrack }             from "svelte";
+  import { browseMenu } from "#lib/components/browse/lib/browseMenu.ts";
+  import { isInLibrary, libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
+  import { onMount, untrack }    from "svelte";
   import { PagedCollection }     from "#lib/core/paging/pagedCollection.ts";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
@@ -10,8 +11,7 @@
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
   import { browseBadges } from "#lib/core/mediaInfo.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
-  import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
-  import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";
+  import { ArrowLeftIcon, CircleNotchIcon } from "phosphor-svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import { toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -20,23 +20,14 @@
     parseTags, tagsLabel, matchesAllTags,
   } from "#lib/components/browse/lib/searchFilter.ts";
 
-  interface MenuItem {
-    label:      string;
-    icon?:      any;
-    onClick:    () => void;
-    danger?:    boolean;
-    disabled?:  boolean;
-    separator?: never;
-    children?:  MenuEntry[];
-  }
-  interface MenuSeparator { separator: true }
-  type MenuEntry = MenuItem | MenuSeparator;
-
   interface Props {
     genre:  string;
     onBack: () => void;
   }
   let { genre, onBack }: Props = $props();
+
+  // Folders and library membership, for the menus on results.
+  onMount(() => { if (!libraryState.items.length) void loadLibrary(); });
 
   const tags       = $derived(parseTags(genre));
   const primaryTag = $derived(tags[0] ?? "");
@@ -44,7 +35,6 @@
 
   let libraryManga: Manga[]  = $state([]);
   let loadingSources         = $state(true);
-  let ctx: { x: number; y: number; manga: Manga } | null = $state(null);
   let abortCtrl: AbortController | null = null;
 
   // Searches each source for the first tag; the other tags are matched on the results.
@@ -110,21 +100,7 @@
     network.loadMore().catch(console.error);
   }
 
-  function openCtx(e: MouseEvent, m: Manga) {
-    e.preventDefault();
-    ctx = { x: e.clientX, y: e.clientY, manga: m };
-  }
 
-  function buildCtxItems(m: Manga): MenuEntry[] {
-    return [
-      {
-        label: isInLibrary(m) ? t("browse.common.inLibrary") : t("browse.common.addToLibrary"),
-        icon: BookmarkSimpleIcon,
-        disabled: isInLibrary(m),
-        onClick: () => setInLibrary(m.id, true).catch(console.error),
-      },
-    ];
-  }
 
   $effect(() => () => { abortCtrl?.abort(); network.dispose(); });
 </script>
@@ -156,7 +132,7 @@
     <div class="empty">{t("browse.genre.empty", { label })}</div>
   {:else}
     {#snippet genreCard(m: Manga)}
-      <MediaItem manga={m} badges={browseBadges(isInLibrary(m))} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+      <MediaItem manga={m} badges={browseBadges(isInLibrary(m))} coverWidth={280} onclick={() => { seriesState.previewManga = m }} />
     {/snippet}
     {#snippet genreFooter()}
       {#if hasMoreNetwork}
@@ -172,6 +148,7 @@
       aria-label={genre}
       items={filtered}
       key={(m) => m.id}
+      menu={(m) => browseMenu(m, (x) => { seriesState.previewManga = x })}
       minItemWidth={140}
       estimateHeight={(w) => w * 1.5 + 44}
       item={genreCard}
@@ -181,9 +158,6 @@
   {/if}
 </div>
 
-{#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
-{/if}
 
 <style>
   .root { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }

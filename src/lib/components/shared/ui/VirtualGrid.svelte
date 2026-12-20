@@ -5,6 +5,10 @@
   import { moveFocus, moveForKey, moveIndex, rowsPerPage, type GridFocus } from '#lib/core/grid/navigation.ts'
   import GridCell from '#lib/components/shared/ui/GridCell.svelte'
   import { openMenuOn } from '#lib/components/shared/ui/gridCell.ts'
+  import ContextMenu, { type MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
+  import { matchesItemKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:           T[]
@@ -40,12 +44,14 @@
     onExtend?:       (from: number, to: number) => void
     // Whether an item is selected, for screen readers. Leave it out when the grid can't select.
     isSelected?:     (item: T) => boolean
+    // The item's menu, opened by a right-click, a long press, the menu keybind, Shift+F10 or the Menu key on it. Null opens nothing.
+    menu?:           (item: T, index: number) => MenuEntry[] | null
   }
 
   let {
     items, key, item, header, segments, minItemWidth, columns, estimateHeight,
     headerHeight = 32, headerGap, overscan = 600, keepMounted = null, startKey = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
-    onToggleItem, onExtend, isSelected, onkeydown, onkeyup, onfocusin, onfocusout,
+    onToggleItem, onExtend, isSelected, menu, onkeydown, onkeyup, onfocusin, onfocusout,
     class: className = '', ...rest
   }: Props = $props()
 
@@ -220,11 +226,74 @@
     } else if (e.key === ' ' && onToggleItem && !e.ctrlKey && !e.altKey && !e.metaKey) {
       e.preventDefault()
       onToggleItem(items[index], index)
-    } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+    } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey) || (menu && matchesItemKeybind(e, menuBind))) {
       // Opens the same menu a right-click would, placed on the item.
       e.preventDefault()
-      openMenuOn(focusTarget(cell) ?? cell)
+      if (menu) openMenuAt(index, cell)
+      else openMenuOn(focusTarget(cell) ?? cell)
     }
+  }
+
+  // The open menu, and the item it was opened on.
+  let menuOpen = $state.raw<{ x: number; y: number; entries: MenuEntry[]; key: string } | null>(null)
+  const menuBind = $derived(settingsState.settings.keybinds?.libraryMenu ?? DEFAULT_KEYBINDS.libraryMenu)
+
+  // Opens at a point, or on the cell from the keyboard; false when the item has no menu.
+  function openMenuAt(index: number, cell: Element, x?: number, y?: number): boolean {
+    const it = items[index]
+    const entries = it === undefined ? null : menu?.(it, index)
+    if (!entries?.length) return false
+    if (x === undefined || y === undefined) {
+      const r = (focusTarget(cell) ?? cell).getBoundingClientRect()
+      x = r.left + r.width / 2; y = r.top + Math.min(r.height / 2, 48)
+    }
+    menuOpen = { x, y, entries, key: key(it) }
+    return true
+  }
+
+  // Back to the item the menu was on, unless an action moved focus somewhere else on purpose.
+  function closeMenu() {
+    const k = menuOpen?.key
+    menuOpen = null
+    if (k == null) return
+    requestAnimationFrame(() => {
+      const a = document.activeElement
+      if (a && a !== document.body && !root?.contains(a)) return
+      const i = indexByKey.get(k)
+      if (i !== undefined) void focusIndex(i)
+    })
+  }
+
+  // Ours alone: the page's own background menu doesn't open as well.
+  function handleContextMenu(e: MouseEvent) {
+    const cell = cellOf(e.target)
+    if (!menu || !cell) return
+    // Touch browsers send this after a long press the grid has already answered.
+    if (pressed) { e.preventDefault(); e.stopPropagation(); return }
+    if (openMenuAt(Number(cell.dataset.vgIndex), cell, e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation() }
+  }
+
+  // A long press with touch or a pen opens the menu, and the tap that ends it doesn't also press the item.
+  let pressTimer: ReturnType<typeof setTimeout> | null = null
+  let pressStart = { x: 0, y: 0 }
+  let pressed = false
+  function handlePointerDown(e: PointerEvent) {
+    pressed = false
+    if (!menu || e.pointerType === 'mouse') return
+    const cell = cellOf(e.target)
+    if (!cell) return
+    pressStart = { x: e.clientX, y: e.clientY }
+    cancelPress()
+    pressTimer = setTimeout(() => { pressTimer = null; pressed = openMenuAt(Number(cell.dataset.vgIndex), cell, pressStart.x, pressStart.y) }, 500)
+  }
+  function handlePointerMove(e: PointerEvent) {
+    if (pressTimer && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 8) cancelPress()
+  }
+  function cancelPress() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } }
+  function swallowClick(e: MouseEvent) {
+    if (!pressed) return
+    pressed = false
+    e.preventDefault(); e.stopPropagation()
   }
 
   // A button presses on Space's keyup, so when Space toggles instead, the keyup is held back too.
@@ -338,6 +407,12 @@
   onkeyup={handleKeyUp}
   onfocusin={handleFocusIn}
   onfocusout={handleFocusOut}
+  oncontextmenu={handleContextMenu}
+  onpointerdown={handlePointerDown}
+  onpointermove={handlePointerMove}
+  onpointerup={cancelPress}
+  onpointercancel={cancelPress}
+  onclickcapture={swallowClick}
 >
   <div bind:this={canvas} class="vg-canvas" style:height="{layout.height}px">
     {#each rendered as r (layout.rows[r].key)}
@@ -364,6 +439,7 @@
   </div>
   {#if footer}<div class="vg-footer">{@render footer(cols)}</div>{/if}
 </div>
+{#if menuOpen}<ContextMenu x={menuOpen.x} y={menuOpen.y} items={menuOpen.entries} onClose={closeMenu} />{/if}
 
 <style>
   /* Positioned so the canvas's offsetTop is measured from here. */

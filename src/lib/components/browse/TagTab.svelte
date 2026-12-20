@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browseMenu } from "#lib/components/browse/lib/browseMenu.ts";
   import { onDestroy, untrack }  from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
@@ -270,6 +271,7 @@
           aria-label={tag_activeTags.join(", ") || t("nav.browse")}
           items={tag_mergedResults}
           key={(m) => m.id}
+          menu={(m) => browseMenu(m, onPreview)}
           minItemWidth={110}
           estimateHeight={(w) => w * 1.5 + 44}
           item={tagCard}

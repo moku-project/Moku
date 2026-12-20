@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { browseMenu } from "#lib/components/browse/lib/browseMenu.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -242,6 +243,7 @@
       aria-label={t("browse.keyword.popular")}
       items={popularResults}
       key={(m) => m.id}
+      menu={(m) => browseMenu(m, onPreview)}
       minItemWidth={130}
       estimateHeight={(w) => w * 1.5}
       item={popCard}
@@ -278,6 +280,7 @@
       aria-label={t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw_localQuery.trim() })}
       items={kw_flatResults}
       key={(m) => m.id}
+      menu={(m) => browseMenu(m, onPreview)}
       minItemWidth={130}
       estimateHeight={(w) => w * 1.5}
       item={hitCard}

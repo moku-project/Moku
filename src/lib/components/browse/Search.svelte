@@ -5,7 +5,8 @@
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { seriesState }    from "#lib/state/series.svelte.ts";
-  import { toCachedManga, toBrowseManga, toSource, runConcurrent, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { toCachedManga, toBrowseManga, toSource, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
@@ -57,7 +58,6 @@
   $effect(() => { urlTab; if (anims) requestAnimationFrame(() => requestAnimationFrame(updateIndicator)); });
 
   const SEARCH_PAGES        = 3;
-  const SEARCH_BATCH        = 20;
   const POPULAR_CACHE_PAGES = 3;
 
   let allSourcesRaw:  Source[] = $state([]);
@@ -103,20 +103,22 @@
     return () => { ctrl.abort(); };
   });
 
-  let popular_raw:          Manga[] = $state([]);
-  let popular_loading                  = $state(false);
-  let popular_exhausted                = $state(false);
-  let popular_abortCtrl: AbortController | null = null;
-  let popular_sourcePool:   Source[] = [];
-  let popular_sourceCursor             = 0;
-  let popular_round                    = 0;
-  let popular_roundAdded               = 0;
+  const POPULAR_CEILING = 3000;
+  const idle: PagerState = { loading: false, loadingMore: false, hasMore: false };
+
+  async function popularPage(src: Source, page: number, signal: AbortSignal) {
+    const r = await tsunagu.popularManga(src.id, page, signal);
+    return { items: r.results.map((x) => toBrowseManga(x, src.id, undefined, src.contentType)), hasNextPage: r.hasNextPage };
+  }
+
+  let popular_raw: Manga[] = $state([]);
+  let popular_paging: PagerState = $state(idle);
   let popular_seenIds    = new Set<string>();
   let popular_seenTitles = new Set<string>();
 
-  const POPULAR_CEILING = 3000;
-
-  const popular_results = $derived(coverFirst(popular_raw));
+  const popular_results   = $derived(coverFirst(popular_raw));
+  const popular_loading   = $derived(popular_paging.loading || popular_paging.loadingMore);
+  const popular_exhausted = $derived(!popular_paging.hasMore || popular_raw.length >= POPULAR_CEILING);
 
   function popular_push(incoming: Manga[]) {
     if (popular_raw.length >= POPULAR_CEILING) return;
@@ -130,118 +132,47 @@
       if (key) popular_seenTitles.add(key);
       toAdd.push(m);
     }
-    if (!toAdd.length) return;
-    popular_roundAdded += toAdd.length;
-    popular_raw = [...popular_raw, ...toAdd];
+    if (toAdd.length) popular_raw = [...popular_raw, ...toAdd];
   }
 
-  async function popular_fanOut(signal: AbortSignal) {
-    if (signal.aborted) return;
-    const batch = popular_sourcePool.slice(popular_sourceCursor, popular_sourceCursor + SEARCH_BATCH);
-    if (!batch.length) {
-      popular_sourceCursor = popular_sourcePool.length;
-      return;
-    }
-    const from = popular_round * SEARCH_PAGES + 1;
-    const to   = from + SEARCH_PAGES - 1;
-    await runConcurrent(batch, async (src) => {
-      for (let p = from; p <= to; p++) {
-        if (signal.aborted) return;
-        try {
-          const result = await tsunagu.popularManga(src.id, p, signal);
-          if (signal.aborted) return;
-          popular_push(result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)));
-          if (!result.hasNextPage) break;
-        } catch { break; }
-      }
-    }, signal);
-    popular_sourceCursor += batch.length;
-  }
-
-  async function popular_run(signal: AbortSignal) {
-    popular_roundAdded = 0;
-    try {
-      while (!signal.aborted && popular_sourceCursor < popular_sourcePool.length) {
-        await popular_fanOut(signal);
-      }
-    } catch {}
-    if (signal.aborted) return;
-    if (popular_roundAdded === 0 || popular_raw.length >= POPULAR_CEILING) popular_exhausted = true;
-    popular_loading = false;
-  }
+  const popular_pager = new SourcePager<Source, Manga>({
+    fetch: popularPage,
+    key: (m) => m.id,
+    onItems: popular_push,
+    onChange: (s) => { popular_paging = s; },
+    firstPages: SEARCH_PAGES,
+    morePages:  SEARCH_PAGES,
+  });
 
   function popularStart(sources: Source[]) {
     if (popular_raw.length > 0) return;
-    popular_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    popular_abortCtrl = ctrl;
     popular_seenIds.clear();
     popular_seenTitles.clear();
-    popular_raw = [];
-    popular_exhausted = false;
-    popular_round = 0;
-    popular_sourcePool   = sources;
-    popular_sourceCursor = 0;
-    popular_loading = true;
-    popular_run(ctrl.signal);
+    popular_pager.start(sources);
   }
 
-  export function popularLoadMore() {
-    if (popular_loading || popular_exhausted || !popular_raw.length) return;
-    const ctrl = popular_abortCtrl;
-    if (!ctrl || ctrl.signal.aborted) return;
-    popular_round += 1;
-    popular_sourceCursor = 0;
-    popular_loading = true;
-    popular_run(ctrl.signal);
+  function popularLoadMore() {
+    if (!popular_exhausted) popular_pager.more();
   }
 
-  export const sourceCache = new Map<string, CachedManga>();
-  let sourceCacheReady     = $state(false);
-  let sourceCacheLoading   = $state(false);
-  let sourceCacheEnriching = $state(false);
-  let sourceCacheAbort: AbortController | null = null;
+  const sourceCache    = new Map<string, CachedManga>();
+  let sourceCacheReady = $state(false);
+  let sourceCachePaging: PagerState = $state(idle);
+  let sourceCacheRun   = 0;
 
-  async function buildSourceCache(sources: Source[], signal: AbortSignal) {
-    const tasks: { src: Source; page: number }[] = [];
-    for (const src of sources) {
-      for (let p = 1; p <= POPULAR_CACHE_PAGES; p++) tasks.push({ src, page: p });
-    }
-    await runConcurrent(tasks, async ({ src, page: p }) => {
-      if (signal.aborted) return;
-      try {
-        const result = await tsunagu.popularManga(src.id, p, signal);
-        if (signal.aborted) return;
-        for (const r of result.results) {
-          const m = toBrowseManga(r, src.id, undefined, src.contentType);
-          if (!sourceCache.has(m.id)) sourceCache.set(m.id, toCachedManga(m as any, src.id));
-        }
-      } catch (e: any) {
-        if (e?.name === "AbortError") return;
-      }
-    }, signal);
-  }
-
-  async function enrichGenres(_signal: AbortSignal) {}
+  const sourceCachePager = new SourcePager<Source, Manga>({
+    fetch: popularPage,
+    key: (m) => m.id,
+    onItems: (items, src) => { for (const m of items) if (!sourceCache.has(m.id)) sourceCache.set(m.id, toCachedManga(m as any, src.id)); },
+    onChange: (s) => { sourceCachePaging = s; },
+    firstPages: POPULAR_CACHE_PAGES,
+  });
 
   function startSourceCacheBuild() {
-    if (sourceCacheLoading || sourceCacheReady) return;
-    sourceCacheAbort?.abort();
-    const ctrl = new AbortController();
-    sourceCacheAbort  = ctrl;
-    sourceCacheLoading = true;
+    if (sourceCachePaging.loading || sourceCacheReady) return;
+    const run = ++sourceCacheRun;
     sourceCache.clear();
-    buildSourceCache(allSources, ctrl.signal)
-      .then(() => {
-        if (ctrl.signal.aborted) return;
-        sourceCacheReady   = true;
-        sourceCacheLoading = false;
-        enrichGenres(ctrl.signal);
-      })
-      .catch((e) => {
-        if (e?.name !== "AbortError") console.error(e);
-        sourceCacheLoading = false;
-      });
+    sourceCachePager.start(allSources).then(() => { if (run === sourceCacheRun) sourceCacheReady = true; });
   }
 
   let prevContentType = untrack(() => contentTypeFilter);
@@ -250,15 +181,12 @@
     if (ct === prevContentType) return;
     prevContentType = ct;
     untrack(() => {
-      popular_abortCtrl?.abort();
+      popular_pager.cancel();
       popular_raw = [];
-      popular_seenIds.clear();
-      popular_seenTitles.clear();
-      popular_sourceCursor = 0;
-      sourceCacheAbort?.abort();
+      sourceCacheRun++;
+      sourceCachePager.cancel();
       sourceCache.clear();
-      sourceCacheReady   = false;
-      sourceCacheLoading = false;
+      sourceCacheReady = false;
     });
   });
 
@@ -275,8 +203,8 @@
 
   onDestroy(() => {
     sourcesAbort?.abort();
-    popular_abortCtrl?.abort();
-    sourceCacheAbort?.abort();
+    popular_pager.cancel();
+    sourceCachePager.cancel();
   });
 </script>
 
@@ -318,7 +246,6 @@
       {pendingPrefill}
       popularResults={popular_results}
       popularLoading={popular_loading}
-      popularExhausted={popular_exhausted}
       onPopularLoadMore={popularLoadMore}
       {sourceCache}
       query={urlQuery}
@@ -331,8 +258,7 @@
       {allSources}
       {sourceCache}
       {sourceCacheReady}
-      {sourceCacheLoading}
-      {sourceCacheEnriching}
+      sourceCacheLoading={sourceCachePaging.loading}
       onPreview={(m) => { seriesState.previewManga = m }}
     />
   {:else}

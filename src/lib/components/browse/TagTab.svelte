@@ -5,11 +5,12 @@
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
-  import { runConcurrent, filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import type { FilterNode }     from "#lib/server-adapters/types.ts";
+  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { t }                   from "#lib/i18n/index.svelte.ts";
 
   interface Props {
@@ -17,12 +18,11 @@
     sourceCache:          Map<string, CachedManga>;
     sourceCacheReady:     boolean;
     sourceCacheLoading:   boolean;
-    sourceCacheEnriching: boolean;
     onPreview:            (m: Manga) => void;
   }
   let {
     allSources, sourceCache,
-    sourceCacheReady, sourceCacheLoading, sourceCacheEnriching,
+    sourceCacheReady, sourceCacheLoading,
     onPreview,
   }: Props = $props();
 
@@ -40,14 +40,14 @@
   });
   const tag_hasActiveFilters = $derived(tag_activeTags.length > 0 || tag_activeStatuses.length > 0);
 
-  let tag_fanOut:      Manga[] = $state([]);
-  let tag_loading              = $state(false);
-  let tag_loadingMore          = $state(false);
-  let tag_page                 = $state(1);
-  let tag_hasMore              = $state(false);
-  let tag_abort: AbortController | null = null;
-  // Filtered-out ids too, to spot a source repeating a page.
-  let tag_fetched = new Set<string>();
+  let tag_fanOut: Manga[] = $state([]);
+  let tag_paging: PagerState = $state({ loading: false, loadingMore: false, hasMore: false });
+  const tag_hasMore = $derived(tag_paging.hasMore && tag_fanOut.length < SEARCH_LIMIT);
+  let tag_run = { tags: [] as string[], mode: "AND" as TagMode, statuses: [] as string[] };
+  let tag_seenIds    = new Set<string>();
+  let tag_seenTitles = new Set<string>();
+  // Whether a source searched by its own genre filters, so titles listing no genres can be trusted.
+  const tag_byFilters = new Map<string, boolean>();
 
   const filterNodeCache = new Map<string, FilterNode[]>();
 
@@ -60,95 +60,57 @@
     return nodes;
   }
 
-  $effect(() => {
-    const _tags     = tag_activeTags;
-    const _mode     = tag_tagMode;
-    const _statuses = tag_activeStatuses;
-    void allSources.length;
-    untrack(() => runTagSearch(_tags, _mode, _statuses, 1, false));
+  const tag_pager = new SourcePager<Source, Manga>({
+    fetch: async (src, page, signal) => {
+      const { tags } = tag_run;
+      // A source whose filters don't load is skipped: searching the tag as text would bring back titles without it.
+      const built = tags.length ? buildGenreFilterInputs(await getFilterNodes(src.id), tags) : { inputs: [], matched: 0 };
+      tag_byFilters.set(src.id, built.matched > 0);
+      const result = tags.length && built.matched > 0 ? await tsunagu.search(src.id, "", page, built.inputs, signal)
+        : tags.length ? await tsunagu.search(src.id, tags[0], page, undefined, signal)
+        : await tsunagu.popularManga(src.id, page, signal);
+      return { items: result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)), hasNextPage: result.hasNextPage };
+    },
+    key: (m) => m.id,
+    onItems: (items, src) => {
+      const { tags, mode, statuses } = tag_run;
+      const toAdd: Manga[] = [];
+      for (const m of items) {
+        if (shouldHideNsfw(m as any, settingsState.settings) || !matchesStatus(m, statuses)) continue;
+        if (tags.length && ((m.genre ?? []).length === 0 ? !tag_byFilters.get(src.id) : !matchesTagMode(m, tags, mode))) continue;
+        if (tag_seenIds.has(m.id)) continue;
+        const key = normalizeTitle(m.title);
+        if (key && tag_seenTitles.has(key)) continue;
+        tag_seenIds.add(m.id);
+        if (key) tag_seenTitles.add(key);
+        toAdd.push(m);
+      }
+      if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);
+    },
+    onChange: (s) => { tag_paging = s; },
+    firstPages: PAGES_PER_PASS,
+    morePages:  PAGES_PER_PASS,
   });
 
-  async function runTagSearch(tags: string[], mode: TagMode, statuses: string[], startPage: number, append: boolean) {
-    tag_abort?.abort();
-    if (tags.length === 0 && statuses.length === 0) {
-      tag_fanOut = []; tag_loading = false; tag_hasMore = false; tag_page = 1;
-      return;
-    }
-    const ctrl = new AbortController();
-    tag_abort = ctrl;
-    if (append) tag_loadingMore = true;
-    else { tag_fanOut = []; tag_loading = true; tag_page = 1; tag_fetched = new Set(); }
+  $effect(() => {
+    const tags     = tag_activeTags;
+    const mode     = tag_tagMode;
+    const statuses = tag_activeStatuses;
+    void allSources.length;
+    untrack(() => runTagSearch(tags, mode, statuses));
+  });
 
-    const srcs = allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings));
-    const seenIds    = new Set(tag_fanOut.map((m) => m.id));
-    const seenTitles = new Set(tag_fanOut.map((m) => normalizeTitle(m.title)).filter(Boolean));
-    let anySourceHasMore = false;
-
-    await runConcurrent(srcs, async (src) => {
-      let nodes: FilterNode[] | null = null;
-      if (tags.length > 0) {
-        // Skipped like a source whose search failed: searching the tag as text would bring back titles without it.
-        try { nodes = await getFilterNodes(src.id); } catch { return; }
-      }
-      if (ctrl.signal.aborted) return;
-      const built = nodes ? buildGenreFilterInputs(nodes, tags) : { inputs: [], matched: 0 };
-
-      let more = false;
-      for (let p = startPage; p < startPage + PAGES_PER_PASS; p++) {
-        if (ctrl.signal.aborted) return;
-        let result;
-        try {
-          if (tags.length > 0 && built.matched > 0) {
-            result = await tsunagu.search(src.id, "", p, built.inputs, ctrl.signal);
-          } else if (tags.length > 0) {
-            result = await tsunagu.search(src.id, tags[0], p, undefined, ctrl.signal);
-          } else {
-            result = await tsunagu.popularManga(src.id, p, ctrl.signal);
-          }
-        } catch { return; }
-        if (!result || ctrl.signal.aborted) return;
-
-        const sourceFiltered = built.matched > 0;
-        const fetched = tag_fetched;
-        const fresh = result.results
-          .map((r) => toBrowseManga(r, src.id, undefined, src.contentType))
-          .filter((m) => !fetched.has(m.id));
-        for (const m of fresh) fetched.add(m.id);
-        const candidates = fresh
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings))
-          .filter((m) => {
-            if (!matchesStatus(m, statuses)) return false;
-            if (tags.length === 0) return true;
-            if ((m.genre ?? []).length === 0) return sourceFiltered;
-            return matchesTagMode(m, tags, mode);
-          });
-
-        const toAdd: Manga[] = [];
-        for (const m of candidates) {
-          if (seenIds.has(m.id)) continue;
-          const key = normalizeTitle(m.title);
-          if (key && seenTitles.has(key)) continue;
-          seenIds.add(m.id);
-          if (key) seenTitles.add(key);
-          toAdd.push(m);
-        }
-        if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);
-        more = result.hasNextPage && fresh.length > 0;
-        if (!more) break;
-      }
-      if (more) anySourceHasMore = true;
-    }, ctrl.signal);
-
-    if (ctrl.signal.aborted) return;
-    tag_hasMore = anySourceHasMore && tag_fanOut.length < SEARCH_LIMIT;
-    tag_loading = false;
-    tag_loadingMore = false;
+  function runTagSearch(tags: string[], mode: TagMode, statuses: string[]) {
+    tag_fanOut = [];
+    tag_seenIds = new Set();
+    tag_seenTitles = new Set();
+    if (tags.length === 0 && statuses.length === 0) { tag_pager.cancel(); return; }
+    tag_run = { tags, mode, statuses };
+    tag_pager.start(allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings)));
   }
 
   function tagLoadMore() {
-    if (tag_loading || tag_loadingMore || !tag_hasMore) return;
-    tag_page += PAGES_PER_PASS;
-    runTagSearch(tag_activeTags, tag_tagMode, tag_activeStatuses, tag_page, true);
+    if (tag_hasMore) tag_pager.more();
   }
 
   const tag_cacheFiltered = $derived.by(() => {
@@ -192,7 +154,7 @@
   }
 
   onDestroy(() => {
-    tag_abort?.abort();
+    tag_pager.cancel();
   });
 </script>
 
@@ -276,21 +238,21 @@
             {[...tag_activeStatuses.map(statusLabel), ...tag_activeTags].join(` ${modeLabel(tag_tagMode)} `)}
           {/if}
         </span>
-        {#if tag_loading}
+        {#if tag_paging.loading}
           <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" class="anim-spin" style="color:var(--text-faint)" aria-hidden="true">
             <path d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>
           </svg>
         {:else}
           <span class="splitResultCount">
             {t("browse.tag.resultCount", { shown: `${tag_totalVisible}${tag_hasMore ? "+" : ""}` })}
-            {#if sourceCacheLoading || sourceCacheEnriching}
+            {#if sourceCacheLoading}
               {t("browse.tag.caching")}
             {/if}
           </span>
         {/if}
       </div>
 
-      {#if tag_loading && tag_mergedResults.length === 0}
+      {#if tag_paging.loading && tag_mergedResults.length === 0}
         <div class="tagGrid">
           {#each Array(48) as _, i (i)}
             <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>
@@ -309,7 +271,7 @@
             <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => onPreview(m)} />
           {/snippet}
           {#snippet footer(cols)}
-            {#if tag_loadingMore}
+            {#if tag_paging.loadingMore}
               <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
                 {#each Array(cols) as _, i (i)}
                   <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>

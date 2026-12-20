@@ -3,6 +3,7 @@
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
@@ -32,14 +33,13 @@
   let src_selectedLang  = $state(LANG_ALL);
   let src_activeSource: Source | null = $state(null);
   let src_browseResults: Manga[]      = $state([]);
-  let src_loadingBrowse               = $state(false);
   let src_browseQuery                 = $state("");
   let src_submitted                   = $state("");
-  let src_hasNextPage                 = $state(false);
-  let src_currentPage                 = $state(1);
   let src_browseError: string | null  = $state(null);
   let src_moreFailed                  = $state(false);
-  let src_abortCtrl: AbortController | null = null;
+  let src_paging: PagerState         = $state({ loading: false, loadingMore: false, hasMore: false });
+  let src_request: { type: "POPULAR" | "SEARCH"; q: string } = { type: "POPULAR", q: "" };
+  const src_loadingBrowse = $derived(src_paging.loading || src_paging.loadingMore);
 
   let ctx_x      = $state(0);
   let ctx_y      = $state(0);
@@ -98,51 +98,49 @@
     return Array.from(map.values());
   });
 
-  async function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q?: string, page = 1) {
-    src_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    src_abortCtrl = ctrl;
-    src_loadingBrowse = true;
-    src_moreFailed = false;
-    if (page === 1) { src_browseResults = []; src_browseError = null; }
-    try {
-      const pkgName = src.id;
-      const isLocal = !!localSource && src.id === localSource.id;
-      const result = isLocal
-        ? await tsunagu.localSourceSearch(type === "SEARCH" ? (q ?? "") : "", page, ctrl.signal)
+  const src_pager = new SourcePager<Source, Manga>({
+    fetch: async (src, page, signal) => {
+      const { type, q } = src_request;
+      const result = localSource && src.id === localSource.id
+        ? await tsunagu.localSourceSearch(type === "SEARCH" ? q : "", page, signal)
         : type === "SEARCH" && q
-          ? await tsunagu.search(pkgName, q, page, undefined, ctrl.signal)
-          : await tsunagu.popularManga(pkgName, page, ctrl.signal);
-      if (ctrl.signal.aborted) return;
-      const mapped = result.results.map((r) => toBrowseManga(r, pkgName, src.id, src.contentType));
-      const known = new Set(src_browseResults.map((m) => m.id));
-      const incoming = mapped.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-      src_browseResults = coverFirst(page === 1 ? incoming : dedupeMangaById([...src_browseResults, ...incoming]));
-      // Stops a source that keeps returning the same page.
-      src_hasNextPage   = result.hasNextPage && mapped.some((m) => !known.has(m.id));
-      src_currentPage   = page;
-    } catch (e: any) {
-      if (e?.name !== "AbortError") {
-        console.error(e);
-        if (!ctrl.signal.aborted && page > 1) src_moreFailed = true;
-        else if (!ctrl.signal.aborted) {
-          const info = sourceErrorInfo(e);
-          if (info?.code === "SOURCE_NOT_FOUND") {
-            src_browseError = null;
-          } else if (info) {
-            src_browseError = info.cloudflare
-              ? t("browse.source.cloudflareError")
-              : t("browse.source.errorDetail", { label: info.label, message: info.message });
-          } else {
-            src_browseError = /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(String(e?.message ?? e))
-              ? t("browse.source.unreachable")
-              : (e?.message ?? t("browse.source.loadFailed"));
-          }
-        }
-      }
-    } finally {
-      if (!ctrl.signal.aborted) src_loadingBrowse = false;
-    }
+          ? await tsunagu.search(src.id, q, page, undefined, signal)
+          : await tsunagu.popularManga(src.id, page, signal);
+      return { items: result.results.map((r) => toBrowseManga(r, src.id, src.id, src.contentType)), hasNextPage: result.hasNextPage };
+    },
+    key: (m) => m.id,
+    onItems: (items) => {
+      const incoming = items.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+      src_browseResults = coverFirst(dedupeMangaById([...src_browseResults, ...incoming]));
+    },
+    onChange: (s) => { src_paging = s; },
+    onError: (e, _src, page) => {
+      if (page > 1) src_moreFailed = true;
+      else src_browseError = browseErrorText(e);
+    },
+  });
+
+  function browseErrorText(e: any): string | null {
+    const info = sourceErrorInfo(e);
+    if (info?.code === "SOURCE_NOT_FOUND") return null;
+    if (info) return info.cloudflare ? t("browse.source.cloudflareError") : t("browse.source.errorDetail", { label: info.label, message: info.message });
+    return /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(String(e?.message ?? e))
+      ? t("browse.source.unreachable")
+      : (e?.message ?? t("browse.source.loadFailed"));
+  }
+
+  function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q = "") {
+    src_request = { type, q };
+    src_browseResults = [];
+    src_browseError = null;
+    src_moreFailed = false;
+    src_pager.start([src]);
+  }
+
+  function srcMore() {
+    if (!src_moreFailed) { src_pager.more(); return; }
+    src_moreFailed = false;
+    src_pager.retry();
   }
 
   function srcSelectSource(src: Source) {
@@ -179,7 +177,7 @@
     updateSettings({ pinnedSourceIds: next });
   }
 
-  onDestroy(() => { src_abortCtrl?.abort(); });
+  onDestroy(() => src_pager.cancel());
 </script>
 
 <div class="splitRoot">
@@ -326,12 +324,12 @@
             <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => onPreview(m)} />
           {/snippet}
           {#snippet footer()}
-            {#if src_hasNextPage}
+            {#if src_paging.hasMore || src_moreFailed}
               <div class="showMoreCell">
                 <button
                   class="showMoreBtn"
                   disabled={src_loadingBrowse}
-                  onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, src_currentPage + 1)}
+                  onclick={srcMore}
                 >
                   {src_loadingBrowse ? t("common.loading") : src_moreFailed ? t("common.retry") : t("browse.common.loadMore")}
                 </button>
@@ -346,7 +344,7 @@
           <button
             class="searchBtn"
             style="margin-top:var(--sp-3)"
-            onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, 1)}
+            onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted)}
           >
             {t("common.retry")}
           </button>

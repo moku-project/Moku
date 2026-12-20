@@ -5,11 +5,11 @@
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
-  import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t, tSplit } from "#lib/i18n/index.svelte.ts";
 
@@ -21,7 +21,6 @@
     pendingPrefill:    string;
     popularResults:    Manga[];
     popularLoading:    boolean;
-    popularExhausted:  boolean;
     onPopularLoadMore: () => void;
     sourceCache:       Map<string, unknown>;
     query:             string;
@@ -31,7 +30,7 @@
   }
   let {
     allSources, availableLangs, hasMultipleLangs, loadingSources,
-    pendingPrefill, popularResults, popularLoading, popularExhausted, onPopularLoadMore,
+    pendingPrefill, popularResults, popularLoading, onPopularLoadMore,
     sourceCache,
     query, onQueryChange,
     onPrefillConsumed, onPreview,
@@ -39,29 +38,31 @@
 
   const preferredLang = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL));
 
-  let kw_results:       SourceResult[] = $state([]);
   let kw_showAdvanced   = $state(false);
   let kw_selectedLangs: Set<string> = $state(new Set());
   let kw_inputEl:       HTMLInputElement | null = $state(null);
-  let kw_abortCtrl:     AbortController | null = null;
   let kw_debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let kw_localQuery     = $state("");
   let kw_pending        = $state(false);
 
-  interface SourceResult {
-    source:  Source;
-    mangas:  Manga[];
-    loading: boolean;
-    error:   string | null;
-    page:    number;
-    hasMore: boolean;
-    // Every id this source has returned, hidden ones included.
-    seen:    Set<string>;
-  }
+  let kw_items: (Manga & { _sourceName?: string })[] = $state([]);
+  let kw_started = $state(false);
+  let kw_paging: PagerState = $state({ loading: false, loadingMore: false, hasMore: false });
+  let kw_query = "";
 
-  let kw_loadingMore = $state(false);
-
-
+  const kw_pager = new SourcePager<Source, Manga>({
+    fetch: async (src, page, signal) => {
+      const r = await tsunagu.search(src.id, kw_query, page, undefined, signal);
+      return { items: r.results.map((x) => toBrowseManga(x, src.id, src.id, src.contentType)), hasNextPage: r.hasNextPage };
+    },
+    key: (m) => m.id,
+    onItems: (items, src) => {
+      const shown = items.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+      kw_items = [...kw_items, ...shown.map((m) => ({ ...m, _sourceName: src.displayName }))];
+    },
+    onChange: (s) => { kw_paging = s; },
+    concurrency: Infinity,
+  });
 
   $effect(() => {
     if (!allSources.length) return;
@@ -93,7 +94,7 @@
   function kwHandleInput(value: string) {
     kw_localQuery = value;
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
-    if (!value.trim()) { kw_abortCtrl?.abort(); kw_results = []; kw_pending = false; onQueryChange(""); return; }
+    if (!value.trim()) { kw_pager.cancel(); kw_items = []; kw_started = false; kw_pending = false; onQueryChange(""); return; }
     kw_pending = true;
     kw_debounceTimer = setTimeout(() => {
       kw_pending = false;
@@ -109,73 +110,14 @@
     return srcs;
   });
 
-  async function kwDoSearch(q: string) {
+  function kwDoSearch(q: string) {
     const trimmed = q.trim();
-    if (!trimmed) return;
     const visible = kw_visibleSources;
-    if (!visible.length) return;
-
-    kw_abortCtrl?.abort();
-    const ctrl = new AbortController();
-    kw_abortCtrl = ctrl;
-
-    kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false, seen: new Set<string>() }));
-    const idxOf = new Map(visible.map((src, i) => [src.id, i]));
-
-    await Promise.allSettled(visible.map(async (src) => {
-      const idx = idxOf.get(src.id)!;
-      try {
-        const pkgName = src.id;
-        const result = await tsunagu.search(pkgName, trimmed, 1, undefined, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        const all = result.results.map((r) => toBrowseManga(r, pkgName, src.id, src.contentType));
-        const mangas = all.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-        kw_results[idx] = { ...kw_results[idx], mangas, loading: false, page: 1, hasMore: !!result.hasNextPage, seen: new Set(all.map((m) => m.id)) };
-      } catch (e: any) {
-        if (ctrl.signal.aborted || e?.name === "AbortError") return;
-        const info = sourceErrorInfo(e);
-        if (info?.code === "SOURCE_NOT_FOUND") {
-          kw_results[idx] = { ...kw_results[idx], loading: false, error: null };
-        } else {
-          kw_results[idx] = { ...kw_results[idx], loading: false, error: info?.label ?? e.message ?? t("common.error") };
-        }
-      }
-    }));
-  }
-
-  async function kwLoadMore() {
-    if (kw_loadingMore || !kw_allDone) return;
-    const ctrl = kw_abortCtrl;
-    if (!ctrl || ctrl.signal.aborted) return;
-    const targets = kw_results
-      .map((r, i) => ({ r, i }))
-      .filter(({ r }) => r.hasMore && !r.loading && !r.error);
-    if (!targets.length) return;
-    const trimmed = kw_localQuery.trim();
-    if (!trimmed) return;
-    kw_loadingMore = true;
-    await Promise.allSettled(targets.map(async ({ r, i }) => {
-      const next = r.page + 1;
-      try {
-        const result = await tsunagu.search(r.source.id, trimmed, next, undefined, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        const seen = kw_results[i].seen;
-        const fresh = result.results
-          .map((x) => toBrowseManga(x, r.source.id, r.source.id, r.source.contentType))
-          .filter((m) => !seen.has(m.id));
-        for (const m of fresh) seen.add(m.id);
-        kw_results[i] = {
-          ...kw_results[i],
-          mangas: [...kw_results[i].mangas, ...fresh.filter((m) => !shouldHideNsfw(m as any, settingsState.settings))],
-          page: next,
-          // A source repeating a page would otherwise be asked forever while the end is in view.
-          hasMore: !!result.hasNextPage && fresh.length > 0,
-        };
-      } catch {
-        kw_results[i] = { ...kw_results[i], hasMore: false };
-      }
-    }));
-    kw_loadingMore = false;
+    if (!trimmed || !visible.length) return;
+    kw_query = trimmed;
+    kw_items = [];
+    kw_started = true;
+    kw_pager.start(visible);
   }
 
   function kwToggleLang(lang: string) {
@@ -186,17 +128,14 @@
   }
 
   const kw_visibleCount = $derived(kw_visibleSources.length);
-  const kw_anyLoading   = $derived(kw_results.some((r) => r.loading));
-  const kw_allDone      = $derived(kw_results.length > 0 && kw_results.every((r) => !r.loading));
-  const kw_hasResults   = $derived(kw_results.some((r) => r.mangas.length > 0));
+  const kw_anyLoading   = $derived(kw_paging.loading);
+  const kw_allDone      = $derived(kw_started && !kw_paging.loading);
+  const kw_hasResults   = $derived(kw_items.length > 0);
   const kw_searchingParts = $derived(tSplit("browse.keyword.searchingSources", "count", { count: kw_visibleCount }));
 
   const kw_flatResults = $derived.by(() => {
-    const all = kw_results.flatMap((r) =>
-      r.mangas.map((m) => ({ ...m, _sourceName: r.source.displayName }))
-    );
     const deduped = dedupeMangaByTitle(
-      dedupeMangaById(all),
+      dedupeMangaById(kw_items),
       settingsState.settings.mangaLinks,
     ) as (Manga & { _sourceName?: string })[];
     return coverFirst(deduped);
@@ -206,7 +145,7 @@
   const minCardWidth = $derived(Math.min(130, Math.max(90, innerWidth * 0.11)) * cardScale(settingsState.settings.libraryCardSize));
 
   onDestroy(() => {
-    kw_abortCtrl?.abort();
+    kw_pager.cancel();
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
   });
 </script>
@@ -331,11 +270,11 @@
       key={(m) => m.id}
       minItemWidth={minCardWidth}
       estimateHeight={(w) => w * 1.5}
-      onEndReached={kwLoadMore}
-      loading={kw_anyLoading || kw_loadingMore}
+      onEndReached={() => kw_pager.more()}
+      loading={kw_anyLoading || kw_paging.loadingMore}
       item={card}
     >
-      {#snippet footer(cols)}{#if kw_anyLoading || kw_loadingMore}{@render skeletonRow(cols)}{/if}{/snippet}
+      {#snippet footer(cols)}{#if kw_anyLoading || kw_paging.loadingMore}{@render skeletonRow(cols)}{/if}{/snippet}
     </VirtualGrid>
   {:else if kw_anyLoading}
     <div class="searchGrid">

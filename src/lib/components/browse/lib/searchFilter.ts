@@ -8,7 +8,6 @@ import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
 export const INITIAL_PAGES = 3;
 export const MAX_SOURCES   = 12;
-export const CONCURRENCY   = 4;
 
 export function parseTags(f: string): string[] {
   return f.split("+").map((x) => x.trim()).filter(Boolean);
@@ -22,21 +21,6 @@ export function tagsLabel(tags: string[]): string {
 export function matchesAllTags(m: { genre?: string[] }, tags: string[]): boolean {
   const g = (m.genre ?? []).map((x) => x.toLowerCase());
   return tags.every((tag) => g.includes(tag.toLowerCase()));
-}
-
-export async function runConcurrent<T>(
-  items:  T[],
-  fn:     (item: T) => Promise<void>,
-  signal: AbortSignal,
-): Promise<void> {
-  let i = 0;
-  async function worker() {
-    while (i < items.length) {
-      if (signal.aborted) return;
-      await fn(items[i++]).catch(() => {});
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
 }
 
 export type TagMode = "AND" | "OR";

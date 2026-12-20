@@ -1,7 +1,6 @@
 <script lang="ts">
   import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { untrack }             from "svelte";
-  import { SvelteMap }           from "svelte/reactivity";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { seriesState }     from "#lib/state/series.svelte.ts";
@@ -11,12 +10,9 @@
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import { ArrowLeftIcon, CircleNotchIcon } from "phosphor-svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
-  import { toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
-  import {
-    INITIAL_PAGES, MAX_SOURCES,
-    parseTags, tagsLabel, matchesAllTags, runConcurrent,
-  } from "#lib/components/browse/lib/searchFilter.ts";
+  import { INITIAL_PAGES, MAX_SOURCES, parseTags, tagsLabel, matchesAllTags, toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
 
   interface Props {
     genre:  string;
@@ -28,16 +24,23 @@
   const primaryTag = $derived(tags[0] ?? "");
   const label      = $derived(tagsLabel(tags));
 
-  let libraryManga: Manga[]  = $state([]);
-  let sourceManga:  Manga[]  = $state([]);
-  let loadingInitial         = $state(true);
-  let loadingMore            = $state(false);
+  let libraryManga: Manga[] = $state([]);
+  let sourceManga:  Manga[] = $state([]);
+  let sources: Source[] | null = $state(null);
+  let paging: PagerState = $state({ loading: false, loadingMore: false, hasMore: false });
 
-  const nextPageMap = new SvelteMap<string, number>();
-  let sources: Source[]                  = $state([]);
-  let abortCtrl: AbortController | null = null;
-  // Separate, so Show more doesn't cancel sources still on their first pages.
-  let moreCtrl:  AbortController | null = null;
+  const pager = new SourcePager<Source, Manga>({
+    fetch: async (src, page, signal) => {
+      const r = await tsunagu.search(src.id, primaryTag, page, undefined, signal);
+      return { items: r.results.map((x) => toBrowseManga(x, src.id, undefined, src.contentType)), hasNextPage: r.hasNextPage };
+    },
+    key: (m) => m.id,
+    onItems: (items) => { sourceManga = [...sourceManga, ...items]; },
+    onChange: (s) => { paging = s; },
+    firstPages: INITIAL_PAGES,
+  });
+
+  const loading = $derived(sources === null || paging.loading);
 
   const filtered = $derived.by(() => {
     const libMatches = libraryManga.filter((m) => matchesAllTags(m, tags) && !shouldHideNsfw(m as any, settingsState.settings));
@@ -45,101 +48,33 @@
     return coverFirst(dedupeMangaById([...libMatches, ...sourceManga.filter((m) => !libIds.has(m.id) && !shouldHideNsfw(m as any, settingsState.settings))]));
   });
 
-  const hasMoreNetwork = $derived(sources.some((s) => (nextPageMap.get(s.id) ?? -1) > 0));
+  tsunagu.library().then((entries) => {
+    libraryManga = entries.map((e) => ({
+      id:            e.id,
+      title:         e.title,
+      thumbnailUrl:  e.thumbnailUrl ?? "",
+      inLibrary:     true,
+      unreadCount:   e.unreadCount,
+      downloadCount: e.downloadCount,
+      genre:         e.genres,
+      status:        e.status,
+      source:        e.source ? { id: e.source.id, name: e.source.name, displayName: e.source.displayName, isNsfw: e.source.isNsfw } : null,
+    }));
+  }).catch(() => {});
 
-  $effect(() => { const f = genre; if (f) untrack(() => load(f)); });
+  tsunagu.installedExtensions()
+    .then((exts) => { sources = exts.filter((e) => e.installed).map(toSource).slice(0, MAX_SOURCES); })
+    .catch(() => { sources = []; });
 
-  async function load(filter: string) {
-    abortCtrl?.abort();
-    moreCtrl?.abort();
-    loadingMore = false;
-    const ctrl = new AbortController();
-    abortCtrl  = ctrl;
-    loadingInitial = true;
-    sourceManga    = [];
-    libraryManga   = [];
-    nextPageMap.clear();
+  $effect(() => {
+    void genre;
+    const srcs = sources;
+    if (srcs) untrack(() => { sourceManga = []; pager.start(srcs); });
+  });
 
-    const tagList = parseTags(filter);
-    const pt      = tagList[0] ?? "";
-
-    tsunagu.library().then((entries) => {
-      if (ctrl.signal.aborted) return;
-      libraryManga = entries.map((e) => ({
-        id:            e.id,
-        title:         e.title,
-        thumbnailUrl:  e.thumbnailUrl ?? "",
-        inLibrary:     true,
-        unreadCount:   e.unreadCount,
-        downloadCount: e.downloadCount,
-        genre:         e.genres,
-        status:        e.status,
-        source:        e.source ? { id: e.source.id, name: e.source.name, displayName: e.source.displayName, isNsfw: e.source.isNsfw } : null,
-      }));
-    }).catch(() => {});
-
-    tsunagu.installedExtensions().then(async (exts) => {
-      if (ctrl.signal.aborted) return;
-      const srcs = exts.filter((e) => e.installed).map(toSource).slice(0, MAX_SOURCES);
-      sources    = srcs;
-      for (const src of srcs) nextPageMap.set(src.id, -1);
-
-      await runConcurrent(srcs, async (src) => {
-        if (ctrl.signal.aborted) return;
-        const pageItems: Manga[] = [];
-        for (let page = 1; page <= INITIAL_PAGES; page++) {
-          if (ctrl.signal.aborted) return;
-          let result: Awaited<ReturnType<typeof tsunagu.search>> | null = null;
-          try {
-            result = await tsunagu.search(src.id, pt, page, undefined, ctrl.signal);
-          } catch { break; }
-          if (!result || ctrl.signal.aborted) break;
-          const mapped = result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType));
-          pageItems.push(...mapped);
-          if (!result.hasNextPage) { nextPageMap.set(src.id, -1); break; }
-          else if (page === INITIAL_PAGES) nextPageMap.set(src.id, INITIAL_PAGES + 1);
-        }
-        if (!ctrl.signal.aborted && pageItems.length > 0) {
-          sourceManga    = dedupeMangaById([...sourceManga, ...pageItems]);
-          loadingInitial = false;
-        }
-      }, ctrl.signal);
-
-      if (!ctrl.signal.aborted) loadingInitial = false;
-    }).catch(() => { if (!ctrl.signal.aborted) loadingInitial = false; });
-  }
-
-  async function loadMore() {
-    if (loadingMore) return;
-    const srcs = sources.filter((s) => (nextPageMap.get(s.id) ?? -1) > 0);
-    if (!srcs.length) return;
-    loadingMore = true;
-    const ctrl = new AbortController();
-    moreCtrl   = ctrl;
-    try {
-      await runConcurrent(srcs, async (src) => {
-        const page = nextPageMap.get(src.id)!;
-        if (ctrl.signal.aborted) return;
-        let result: Awaited<ReturnType<typeof tsunagu.search>> | null = null;
-        try {
-          result = await tsunagu.search(src.id, primaryTag, page, undefined, ctrl.signal);
-        } catch { if (!ctrl.signal.aborted) nextPageMap.set(src.id, -1); return; }
-        if (!result || ctrl.signal.aborted) return;
-        const mapped = result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType));
-        const known  = new Set(sourceManga.map((m) => m.id));
-        const fresh  = mapped.filter((m) => !known.has(m.id));
-        // Stops a source that keeps returning the same page.
-        nextPageMap.set(src.id, result.hasNextPage && fresh.length > 0 ? page + 1 : -1);
-        if (fresh.length > 0) sourceManga = [...sourceManga, ...fresh];
-      }, ctrl.signal);
-    } finally {
-      if (!ctrl.signal.aborted) loadingMore = false;
-    }
-  }
+  $effect(() => () => pager.cancel());
 
   let innerWidth = $state(0);
-
-  $effect(() => () => { abortCtrl?.abort(); moreCtrl?.abort(); });
 </script>
 
 <div class="root">
@@ -148,15 +83,15 @@
       <ArrowLeftIcon size={13} weight="light" /><span>{t("common.back")}</span>
     </button>
     <span class="title">{label}</span>
-    {#if !loadingInitial || filtered.length > 0}
-      <span class="result-count">{t("browse.genre.resultCount", { shown: `${filtered.length}${hasMoreNetwork ? "+" : ""}` })}</span>
+    {#if !loading || filtered.length > 0}
+      <span class="result-count">{t("browse.genre.resultCount", { shown: `${filtered.length}${paging.hasMore ? "+" : ""}` })}</span>
     {/if}
-    {#if !loadingInitial && hasMoreNetwork}
+    {#if !loading && paging.hasMore}
       <span class="loading-hint">{t("browse.genre.moreLoading")}</span>
     {/if}
   </div>
 
-  {#if loadingInitial && filtered.length === 0}
+  {#if loading && filtered.length === 0}
     <div class="grid">
       {#each Array(50) as _}
         <div class="card-skeleton">
@@ -179,10 +114,10 @@
         <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => { seriesState.previewManga = m }} />
       {/snippet}
       {#snippet footer()}
-        {#if hasMoreNetwork}
+        {#if paging.hasMore}
           <div class="show-more-cell">
-            <button class="show-more-btn" onclick={loadMore} disabled={loadingMore}>
-              {#if loadingMore}<CircleNotchIcon size={13} weight="light" class="anim-spin" /> {t("common.loading")}{:else}{t("browse.genre.showMore")}{/if}
+            <button class="show-more-btn" onclick={() => pager.more()} disabled={paging.loadingMore}>
+              {#if paging.loadingMore}<CircleNotchIcon size={13} weight="light" class="anim-spin" /> {t("common.loading")}{:else}{t("browse.genre.showMore")}{/if}
             </button>
           </div>
         {/if}

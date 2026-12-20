@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Icon } from '#lib/types/index.ts'
   import { Fire, BookOpen, Clock, Books, CalendarCheck, CalendarBlank, TrendUp } from 'phosphor-svelte'
   import { formatReadTime, timeAgo } from '#lib/core/util.ts'
   import type { ReadingStats, MediaKind } from '#lib/types/history.ts'
@@ -52,7 +53,7 @@
     return (stats.totalChaptersRead / days).toFixed(1)
   })
 
-  const tiles: { icon: any; value: string; label: MessageKey }[] = $derived([
+  const tiles: { icon: Icon; value: string; label: MessageKey }[] = $derived([
     { icon: BookOpen,      value: String(stats.totalChaptersRead), label: 'home.stats.chaptersEpisodes' },
     { icon: Clock,         value: formatReadTime(stats.totalMinutesRead), label: 'home.stats.readTime' },
     { icon: CalendarBlank, value: String(stats.chaptersThisWeek), label: 'home.stats.thisWeek' },

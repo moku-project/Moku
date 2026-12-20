@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Icon } from "#lib/types/index.ts";
   import { onDestroy } from "svelte";
   import {
     X, Check, Trash, PencilSimple,
@@ -126,20 +127,20 @@
     onApplySettings({ readerZoomMinFit: enabled });
   }
 
-  const fitOptions: { value: FitMode; label: MessageKey; icon: any }[] = [
+  const fitOptions: { value: FitMode; label: MessageKey; icon: Icon }[] = [
     { value: "width",    label: "reader.settings.fitWidth",    icon: ArrowsLeftRight },
     { value: "height",   label: "reader.settings.fitHeight",   icon: ArrowsVertical },
     { value: "screen",   label: "reader.settings.fitScreen",   icon: ArrowsIn },
     { value: "original", label: "reader.settings.fitOriginal", icon: ArrowsOut },
   ];
 
-  const styleOptions: { value: string; label: MessageKey; icon: any }[] = [
+  const styleOptions: { value: string; label: MessageKey; icon: Icon }[] = [
     { value: "auto",      label: "reader.settings.layoutAuto",   icon: Sparkle },
     { value: "paged",     label: "reader.settings.layoutPaged",  icon: BookOpen },
     { value: "strip",     label: "reader.settings.layoutStrip",  icon: Rows },
   ];
 
-  const transitionOptions: { value: string; label: MessageKey; icon: any }[] = [
+  const transitionOptions: { value: string; label: MessageKey; icon: Icon }[] = [
     { value: "none",  label: "common.none",                     icon: Prohibit },
     { value: "fade",  label: "reader.settings.transitionFade",  icon: MonitorPlay },
     { value: "slide", label: "reader.settings.transitionSlide", icon: ArrowsHorizontal },

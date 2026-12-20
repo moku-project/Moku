@@ -6,14 +6,12 @@
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
   import ChapterList      from '#lib/components/series/ChapterList.svelte'
+  import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
     ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare, BookmarkSimple, Square, X, Stack, Check, Star,
   } from 'phosphor-svelte'
 
-  type MenuSeparator = { separator: true }
-  type MenuItem     = { label: string; icon?: any; onClick: () => void; danger?: boolean; disabled?: boolean; separator?: never; children?: MenuEntry[] }
-  type MenuEntry    = MenuItem | MenuSeparator
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
   import { seriesState, seriesHref, loadSeries, resolveMediaId } from '#lib/state/series.svelte.ts'

@@ -1,7 +1,8 @@
 <script module lang="ts">
+  import type { Icon } from "#lib/types/index.ts";
   export interface MenuItem {
     label:      string;
-    icon?:      any;
+    icon?:      Icon;
     onClick:    () => void;
     danger?:    boolean;
     disabled?:  boolean;

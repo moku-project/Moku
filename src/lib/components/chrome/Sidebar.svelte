@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Icon } from '#lib/types/index.ts'
   import { goto }   from '$app/navigation'
   import { page }   from '$app/state'
   import { app }    from '#lib/state/app.svelte.ts'
@@ -12,7 +13,7 @@
     ImageSquare, BookOpenText, FilmSlate, SquaresFour,
   } from 'phosphor-svelte'
 
-  const CONTENT_TYPES: { id: ContentTypeFilter; label: MessageKey; icon: any }[] = [
+  const CONTENT_TYPES: { id: ContentTypeFilter; label: MessageKey; icon: Icon }[] = [
     { id: 'all',   label: 'nav.contentAll',    icon: SquaresFour  },
     { id: 'MANGA', label: 'nav.contentManga',  icon: ImageSquare  },
     { id: 'NOVEL', label: 'nav.contentNovels', icon: BookOpenText },
@@ -24,7 +25,7 @@
     updateSettings({ contentTypeFilter: type })
   }
 
-  const TABS: { path: string; label: MessageKey; icon: any }[] = [
+  const TABS: { path: string; label: MessageKey; icon: Icon }[] = [
     { path: '/',           label: 'nav.home',       icon: House           },
     { path: '/library',    label: 'nav.library',    icon: Books           },
     { path: '/browse',     label: 'nav.browse',     icon: MagnifyingGlass },

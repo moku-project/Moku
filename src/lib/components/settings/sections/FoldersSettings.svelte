@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Icon } from '#lib/types/index.ts'
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
@@ -6,7 +7,7 @@
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
-  const FOLDER_TYPES: { id: ContentType; label: MessageKey; icon: any }[] = [
+  const FOLDER_TYPES: { id: ContentType; label: MessageKey; icon: Icon }[] = [
     { id: 'MANGA', label: 'nav.contentManga',  icon: ImageSquare  },
     { id: 'NOVEL', label: 'nav.contentNovels', icon: BookOpenText },
     { id: 'ANIME', label: 'nav.contentAnime',  icon: FilmSlate    },

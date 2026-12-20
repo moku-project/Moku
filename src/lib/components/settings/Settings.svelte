@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Icon } from '#lib/types/index.ts'
   import { tick, untrack } from 'svelte'
   import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
@@ -35,7 +36,7 @@
   let { onclose, onOpenThemeEditor }: Props = $props()
 
   type Tab = 'general'|'appearance'|'reader'|'player'|'library'|'automation'|'tracking'|'performance'|'keybinds'|'storage'|'content'|'sync'|'server'|'auth'|'about'
-  const TABS: { id: Tab; label: MessageKey; icon: any }[] = [
+  const TABS: { id: Tab; label: MessageKey; icon: Icon }[] = [
     { id: 'general',     label: 'settings.shell.tabGeneral',     icon: Gear        },
     { id: 'appearance',  label: 'settings.shell.tabAppearance',  icon: PaintBrush  },
     { id: 'reader',      label: 'settings.shell.tabReader',      icon: Book        },

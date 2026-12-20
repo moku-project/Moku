@@ -204,11 +204,7 @@
 		<p class="s-section-title">{t('settings.devtools.runtimeTitle')}</p>
 		<div class="s-section-body">
 			<div class="s-dev-grid">
-				<span class="s-dev-key">{t('settings.devtools.filter')}</span>  <span class="s-dev-val">{appState.libraryFilter}</span>
-				<span class="s-dev-key">{t('settings.devtools.folders')}</span> <span class="s-dev-val">{appState.categories.filter(c => c.id !== 0).map(c => c.name).join(', ') || t('settings.devtools.none')}</span>
-				<span class="s-dev-key">{t('settings.devtools.history')}</span> <span class="s-dev-val">{t('settings.devtools.entries', { count: appState.history?.length ?? 0 })}</span>
 				<span class="s-dev-key">{t('settings.devtools.cache')}</span>   <span class="s-dev-val">{perfSnapshot ? t('settings.devtools.entries', { count: perfSnapshot.cacheEntries }) : t('settings.devtools.entriesUnknown')}</span>
-				<span class="s-dev-key">{t('settings.devtools.toasts')}</span> <span class="s-dev-val">{t('settings.devtools.queued', { count: appState.toasts.length })}</span>
 				<span class="s-dev-key">{t('settings.devtools.version')}</span> <span class="s-dev-val">{appVersion} · {import.meta.env.MODE}</span>
 			</div>
 			<div class="s-row">

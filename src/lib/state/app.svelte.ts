@@ -1,5 +1,4 @@
 import type { Platform } from '#lib/platform-adapters/types.ts'
-import type { Extension, SearchResult } from '#lib/server-adapters/types.ts'
 import { fetchChangelogForVersion, type ChangelogEntry } from '#lib/core/changelog.ts'
 import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
 
@@ -8,15 +7,11 @@ export type AppStatus = 'booting' | 'not-configured' | 'locked' | 'auth-required
 class AppStore {
 	settingsOpen: boolean = $state(false)
 	settingsTab: string = $state('general')
-	navPage: string = $state('')
 	scrollPositions: Map<string, number> = $state(new Map())
 
 	setSettingsOpen(next: boolean, tab?: string) {
 		if (tab) this.settingsTab = tab
 		this.settingsOpen = next
-	}
-	setNavPage(next: string) {
-		this.navPage = next
 	}
 
 	saveScroll(key: string, top: number) {
@@ -38,19 +33,11 @@ export const appState = $state({
 	serverUrl: '',
 	platform: 'web' as Platform,
 	version: '',
-	libraryFilter: '',
-	navPage: '',
-	categories: [] as { id: number; name: string }[],
-	history: [] as unknown[],
-	toasts: [] as unknown[],
-	appDir: '',
 	idleSplash: false,
 	devSplash: false,
 	changelogVisible: false,
 	changelogLoading: false,
 	changelogEntry: null as ChangelogEntry | null,
-	activeSource: null as Extension | null,
-	activeManga: null as SearchResult | null,
 })
 
 export function setSettingsOpen(next: boolean, tab?: string) {
@@ -61,10 +48,6 @@ export function saveScroll(key: string, top: number) {
 }
 export function getScroll(key: string): number {
 	return app.getScroll(key)
-}
-function setNavPage(page: string) {
-	app.setNavPage(page)
-	appState.navPage = page
 }
 
 export async function checkForChangelog() {

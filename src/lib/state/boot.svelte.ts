@@ -131,7 +131,6 @@ export async function initApp(): Promise<void> {
 	await platformAdapter.init()
 	appState.platform = platformAdapter.platform
 	appState.version = await platformService.getVersion().catch(() => '')
-	appState.appDir = await platformService.getAppDir().catch(() => '')
 
 	appState.serverUrl = resolvedServerUrl()
 	await loadPersistedToken()

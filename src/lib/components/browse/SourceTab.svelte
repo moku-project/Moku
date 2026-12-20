@@ -4,6 +4,7 @@
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
+  import { scaledCardWidth } from "#lib/core/grid/cardSize.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
@@ -172,6 +173,10 @@
   }
 
   onDestroy(() => browse.dispose());
+
+  // Columns follow the Card size setting; covers are requested at the width a column really is.
+  const minCardWidth = $derived(scaledCardWidth(110, settingsState.settings.cardSize));
+  let cellWidth = $state(0);
 </script>
 
 <div class="splitRoot">
@@ -306,7 +311,7 @@
           {/each}
         </div>
       {:else if src_browseResults.length > 0}
-        {#snippet srcCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
+        {#snippet srcCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={cellWidth || undefined} />{/snippet}
         {#snippet srcFooter()}
           {#if src_browse.hasMore || src_browse.failed}
             <div class="showMoreCell">
@@ -325,7 +330,8 @@
           aria-label={t("nav.browse")}
           items={src_browseResults}
           key={(m) => m.id}
-          minItemWidth={110}
+          minItemWidth={minCardWidth}
+          bind:cellWidth
           estimateHeight={(w) => w * 1.5 + 44}
           item={srcCard}
           footer={srcFooter}

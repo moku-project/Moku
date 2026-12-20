@@ -19,6 +19,8 @@
     // Row height to lay out with until a row has been measured.
     estimateHeight:  (itemWidth: number) => number
     headerHeight?:   number
+    // The width one column comes out at, for asking for images at the size they're shown.
+    cellWidth?:      number
     // Space under a header; defaults to the gap between rows.
     headerGap?:      number
     overscan?:       number
@@ -42,7 +44,7 @@
 
   let {
     items, key, item, header, segments, minItemWidth, columns, estimateHeight,
-    headerHeight = 32, headerGap, overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
+    headerHeight = 32, headerGap, cellWidth = $bindable(0), overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
     onToggleItem, onExtend, isSelected, onkeydown, onkeyup, onfocusin, onfocusout,
     class: className = '', ...rest
   }: Props = $props()
@@ -65,6 +67,7 @@
     width, gap, headerHeight, headerGap, segments: segs, minItemWidth, columns: cols,
     itemHeight: measured ?? estimateHeight(itemWidth),
   }))
+  $effect(() => { cellWidth = itemWidth })
   const indexByKey = $derived(new Map(items.map((it, i) => [key(it), i])))
 
   // The grid is one tab stop: the active item. It's the last item focused, or, once focus has left and the grid scrolls, the first item in view, so tabbing back in lands where you're looking.

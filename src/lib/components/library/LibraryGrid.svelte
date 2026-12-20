@@ -11,6 +11,7 @@
   import { settingsState } from '#lib/state/settings.svelte.ts'
   import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import { keybindLabel } from '#lib/core/keybinds/keybindEngine.ts'
+  import { clampCardSize } from '#lib/core/grid/cardSize.ts'
   import { libraryState } from '#lib/state/library.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
@@ -93,6 +94,9 @@
     const again = resumeKind(progressOf(m)) === 'reread'
     return [{ id: 'read', primary: true, label: resumeLabel(m), shortcut: continueKey, icon: again ? ArrowCounterClockwise : Play, run: () => continueReading(m) }]
   }
+
+  const cardSize = $derived(clampCardSize(settingsState.settings.cardSize))
+  let cellWidth = $state(0)
 
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false)
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers  ?? true)
@@ -180,6 +184,7 @@
     facts={factsFor(m)}
     actions={actionsFor(m)}
     fit={cropCovers ? 'cover' : 'contain'}
+    coverWidth={list ? undefined : cellWidth || undefined}
     {selectMode}
     selected={selected.has(m.id)}
     eager
@@ -256,7 +261,8 @@
     {items}
     key={(m) => m.id}
     columns={viewMode === 'list' ? 1 : undefined}
-    minItemWidth={145}
+    minItemWidth={cardSize}
+    bind:cellWidth
     estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
     resetKey={tab}
     {segments}

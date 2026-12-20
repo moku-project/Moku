@@ -2,6 +2,7 @@
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
+  import { scaledCardWidth } from "#lib/core/grid/cardSize.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaByTitle } from "#lib/core/titles.ts";
   import { PagedCollection } from "#lib/core/paging/pagedCollection.ts";
@@ -157,6 +158,10 @@
     kwSearch.dispose();
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
   });
+
+  // Columns follow the Card size setting; covers are requested at the width a column really is.
+  const minCardWidth = $derived(scaledCardWidth(130, settingsState.settings.cardSize));
+  let cellWidth = $state(0);
 </script>
 
 <div class="keywordBar">
@@ -217,10 +222,10 @@
 </div>
 
 {#snippet popCard(m: Manga)}
-  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} subtitle={m.sourceName ?? m.source?.displayName} />
+  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} coverWidth={cellWidth || undefined} onclick={() => onPreview(m)} subtitle={m.sourceName ?? m.source?.displayName} />
 {/snippet}
 {#snippet hitCard(m: SearchManga)}
-  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} subtitle={m._sourceName} />
+  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} coverWidth={cellWidth || undefined} onclick={() => onPreview(m)} subtitle={m._sourceName} />
 {/snippet}
 {#snippet skeletonRow(cols: number)}
   <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
@@ -242,7 +247,8 @@
       aria-label={t("browse.keyword.popular")}
       items={popularResults}
       key={(m) => m.id}
-      minItemWidth={130}
+      minItemWidth={minCardWidth}
+      bind:cellWidth
       estimateHeight={(w) => w * 1.5}
       item={popCard}
       footer={popularLoading ? skeletonRow : undefined}
@@ -278,7 +284,8 @@
       aria-label={t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw_localQuery.trim() })}
       items={kw_flatResults}
       key={(m) => m.id}
-      minItemWidth={130}
+      minItemWidth={minCardWidth}
+      bind:cellWidth
       estimateHeight={(w) => w * 1.5}
       item={hitCard}
       footer={kw_anyLoading || kw_loadingMore ? skeletonRow : undefined}

@@ -286,7 +286,15 @@
       "autoLinkDesc": "When opening a manga, automatically link it to similarly-titled entries",
       "history": "Reading history",
       "historyDesc_one": "{{count}} entries · clearing keeps your reading stats",
-      "historyDesc_other": "{{count}} entries · clearing keeps your reading stats"
+      "historyDesc_other": "{{count}} entries · clearing keeps your reading stats",
+      "cardSize": "Card size",
+      "cardSizeDesc": "How wide library and browse cards are. Bigger cards fit fewer to a row and load sharper covers.",
+      "cardSizeReset": "Reset card size",
+      "cardSizeSmall": "Small",
+      "cardSizeMedium": "Medium",
+      "cardSizeLarge": "Large",
+      "cardSizeHuge": "Extra large",
+      "cardSizeUnit": "px"
     },
     "performance": {
       "ageSeconds": "{{count}}s ago",

@@ -5,6 +5,7 @@
   import type { Settings } from '#lib/types/settings.ts'
   import type { Action } from 'svelte/action'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { CARD_SIZE_DEFAULT, CARD_SIZE_MAX, CARD_SIZE_MIN, CARD_SIZE_PRESETS, clampCardSize } from '#lib/core/grid/cardSize.ts'
 
   interface Props {
     selectOpen:      string | null
@@ -43,6 +44,7 @@
   function clearHistory() {
     historyState.clearHistory()
   }
+  const cardSize = $derived(clampCardSize(settingsState.settings.cardSize))
 </script>
 
 <div class="s-panel">
@@ -50,6 +52,24 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.library.displayTitle')}</p>
     <div class="s-section-body">
+      <div class="s-row-info" style="padding:var(--sp-3) var(--sp-4) 0">
+        <span class="s-label">{t('settings.library.cardSize')}</span>
+        <span class="s-desc">{t('settings.library.cardSizeDesc')}</span>
+      </div>
+      <div class="s-slider-row">
+        <input type="range" min={CARD_SIZE_MIN} max={CARD_SIZE_MAX} step={5} value={cardSize} aria-label={t('settings.library.cardSize')}
+          oninput={(e) => updateSettings({ cardSize: Number(e.currentTarget.value) })} class="s-slider" />
+        <input type="number" min={CARD_SIZE_MIN} max={CARD_SIZE_MAX} step={1} class="s-slider-val" value={cardSize} aria-label={t('settings.library.cardSize')}
+          oninput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (n >= CARD_SIZE_MIN && n <= CARD_SIZE_MAX) updateSettings({ cardSize: n }) }}
+          onblur={(e) => { const n = clampCardSize(parseInt(e.currentTarget.value, 10)); updateSettings({ cardSize: n }); e.currentTarget.value = String(n) }} />
+        <span class="s-slider-unit">{t('settings.library.cardSizeUnit')}</span>
+        <button class="s-btn-icon" onclick={() => updateSettings({ cardSize: CARD_SIZE_DEFAULT })} disabled={cardSize === CARD_SIZE_DEFAULT} title={t('settings.library.cardSizeReset')}>↺</button>
+      </div>
+      <div class="s-presets">
+        {#each CARD_SIZE_PRESETS as p}
+          <button class="s-preset" class:active={cardSize === p.size} onclick={() => updateSettings({ cardSize: p.size })}>{t(p.label)}</button>
+        {/each}
+      </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.library.statsAlways')}</span><span class="s-desc">{t('settings.library.statsAlwaysDesc')}</span></div>
         <button role="switch" aria-checked={settingsState.settings.libraryStatsAlways ?? false} aria-label={t('settings.library.statsAlways')} class="s-toggle" class:on={settingsState.settings.libraryStatsAlways ?? false} onclick={() => updateSettings({ libraryStatsAlways: !(settingsState.settings.libraryStatsAlways ?? false) })}><span class="s-toggle-thumb"></span></button>

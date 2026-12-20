@@ -196,6 +196,8 @@ export interface Settings {
 	libraryTabTrackerStatus: Record<string, LibraryTrackerStatusFilter>
 	libraryTabFilters: Record<string, Partial<Record<LibraryContentFilter, boolean>>>
 	libraryTabGroup: Record<string, LibraryGroup>
+	// Smallest width a library card is laid out at; browse grids scale with it.
+	cardSize: number
 	libraryTabCollapsed: Record<string, string[]>
 	maxPageWidth?: number
 	extraScanDirs: string[]
@@ -313,6 +315,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	libraryTabTrackerStatus: {},
 	libraryTabFilters: {},
 	libraryTabGroup: {},
+	cardSize: 145,
 	libraryTabCollapsed: {},
 	extraScanDirs: [],
 	serverDownloadsPath: '',

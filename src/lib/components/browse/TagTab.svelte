@@ -2,6 +2,7 @@
   import { onDestroy, untrack }  from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
+  import { scaledCardWidth } from "#lib/core/grid/cardSize.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
   import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
@@ -150,6 +151,10 @@
   onDestroy(() => {
     tagSearch.dispose();
   });
+
+  // Columns follow the Card size setting; covers are requested at the width a column really is.
+  const minCardWidth = $derived(scaledCardWidth(110, settingsState.settings.cardSize));
+  let cellWidth = $state(0);
 </script>
 
 <div class="splitRoot">
@@ -253,7 +258,7 @@
           {/each}
         </div>
       {:else if tag_mergedResults.length > 0}
-        {#snippet tagCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
+        {#snippet tagCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={cellWidth || undefined} />{/snippet}
         {#snippet tagFooter(cols: number)}
           {#if tag_loadingMore}
             <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
@@ -270,7 +275,8 @@
           aria-label={tag_activeTags.join(", ") || t("nav.browse")}
           items={tag_mergedResults}
           key={(m) => m.id}
-          minItemWidth={110}
+          minItemWidth={minCardWidth}
+          bind:cellWidth
           estimateHeight={(w) => w * 1.5 + 44}
           item={tagCard}
           footer={tagFooter}

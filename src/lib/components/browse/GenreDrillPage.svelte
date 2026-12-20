@@ -4,6 +4,7 @@
   import { PagedCollection }     from "#lib/core/paging/pagedCollection.ts";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
+  import { scaledCardWidth } from "#lib/core/grid/cardSize.ts";
   import { seriesState }     from "#lib/state/series.svelte.ts";
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById } from "#lib/core/titles.ts";
@@ -127,6 +128,10 @@
   }
 
   $effect(() => () => { abortCtrl?.abort(); network.dispose(); });
+
+  // Columns follow the Card size setting; covers are requested at the width a column really is.
+  const minCardWidth = $derived(scaledCardWidth(140, settingsState.settings.cardSize));
+  let cellWidth = $state(0);
 </script>
 
 <div class="root">
@@ -156,7 +161,7 @@
     <div class="empty">{t("browse.genre.empty", { label })}</div>
   {:else}
     {#snippet genreCard(m: Manga)}
-      <MediaItem manga={m} badges={browseBadges(isInLibrary(m))} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+      <MediaItem manga={m} badges={browseBadges(isInLibrary(m))} coverWidth={cellWidth || undefined} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
     {/snippet}
     {#snippet genreFooter()}
       {#if hasMoreNetwork}
@@ -172,7 +177,8 @@
       aria-label={genre}
       items={filtered}
       key={(m) => m.id}
-      minItemWidth={140}
+      minItemWidth={minCardWidth}
+      bind:cellWidth
       estimateHeight={(w) => w * 1.5 + 44}
       item={genreCard}
       footer={genreFooter}

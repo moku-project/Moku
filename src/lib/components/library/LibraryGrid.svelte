@@ -1,8 +1,11 @@
 <script lang="ts">
-  import { Trash, Folder, FolderPlus, FolderMinus, ImageSquare, Play, ArrowCounterClockwise } from 'phosphor-svelte'
+  import { Trash, Folder, FolderPlus, FolderMinus, ImageSquare, Play, ArrowCounterClockwise, CaretDown } from 'phosphor-svelte'
   import MediaItem, { type MediaAction, type MediaFacts } from '#lib/components/shared/manga/MediaItem.svelte'
   import { libraryBadges, progressOf, resumeKind, sortFact } from '#lib/core/mediaInfo.ts'
-  import { resumeLabel, sortFactText, trackerFacts } from '#lib/components/shared/manga/mediaText.ts'
+  import { resumeLabel, sortFactText, statusText, trackerFacts } from '#lib/components/shared/manga/mediaText.ts'
+  import type { LibraryGroup, LibrarySection } from '#lib/core/librarySections.ts'
+  import type { Segment } from '#lib/core/grid/layout.ts'
+  import type { MessageKey } from '#lib/i18n/index.svelte.ts'
   import { continueReading } from '#lib/state/continueReading.ts'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
@@ -15,7 +18,12 @@
   import { t } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
+    // The titles on screen, in section order without collapsed sections.
     items:                  Manga[]
+    sections:               LibrarySection[]
+    group:                  LibraryGroup
+    collapsed:              Set<string>
+    onToggleSection:        (key: string) => void
     loading:                boolean
     selectMode:             boolean
     selected:               Set<string>
@@ -36,11 +44,35 @@
   }
 
   let {
-    items, loading, selectMode, selected, tab,
+    items, sections, group, collapsed, onToggleSection, loading, selectMode, selected, tab,
     visibleFolders, bulkWorking, viewMode,
     onCardClick, onCardContextMenu, onToggleItem, onExtendSelection, onSelectAll, onExitSelect,
     onBulkRemove, onBulkRemoveFromFolder, onBulkMove, onViewModeChange,
   }: Props = $props()
+
+  const total = $derived(sections.reduce((n, s) => n + s.items.length, 0))
+  const segments = $derived<Segment[] | undefined>(group === 'none' ? undefined
+    : sections.map(s => ({ key: s.key, count: collapsed.has(s.key) ? 0 : s.items.length, header: true })))
+  const byKey = $derived(new Map(sections.map(s => [s.key, s])))
+
+  const SECTION_KEYS: Record<string, MessageKey> = {
+    reading: 'library.sections.reading', unstarted: 'library.sections.unstarted', caughtUp: 'library.sections.caughtUp',
+    today: 'library.sections.today', week: 'library.sections.week', month: 'library.sections.month',
+    earlier: 'library.sections.earlier', never: 'library.sections.never',
+    MANGA: 'nav.contentManga', NOVEL: 'nav.contentNovels', ANIME: 'nav.contentAnime',
+  }
+
+  // Left collapses and Right expands, as in a tree; Enter and Space toggle.
+  function headerKey(e: KeyboardEvent, key: string) {
+    const shut = collapsed.has(key)
+    if ((e.key === 'ArrowLeft' && !shut) || (e.key === 'ArrowRight' && shut)) { e.preventDefault(); onToggleSection(key) }
+  }
+
+  function sectionName(s: LibrarySection): string {
+    if (group === 'source') return s.name || t('library.sections.unknownSource')
+    if (group === 'status') return statusText(s.key) ?? t('library.sections.unknownStatus')
+    return SECTION_KEYS[s.key] ? t(SECTION_KEYS[s.key]) : s.key
+  }
 
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
 
@@ -157,6 +189,29 @@
   />
 {/snippet}
 
+{#snippet header(seg: Segment)}
+  {@const s = byKey.get(seg.key)}
+  {#if s}
+    {@const shut = collapsed.has(s.key)}
+    {@const name = sectionName(s)}
+    <!-- Out of the tab order so the grid stays one tab stop; Ctrl+Up and Ctrl+Down jump between sections. -->
+    <button
+      type="button"
+      class="section"
+      class:shut
+      tabindex="-1"
+      aria-expanded={!shut}
+      title={t(shut ? 'library.sections.expand' : 'library.sections.collapse', { name })}
+      onclick={() => onToggleSection(s.key)}
+      onkeydown={(e) => headerKey(e, s.key)}
+    >
+      <CaretDown size={14} weight="bold" class="section-caret" />
+      <span class="section-name">{name}</span>
+      <span class="section-count">{s.items.length}</span>
+    </button>
+  {/if}
+{/snippet}
+
 {#if loading}
   <div class="content">
     <div class="grid">
@@ -169,7 +224,7 @@
     </div>
   </div>
 
-{:else if items.length === 0}
+{:else if total === 0}
   <div class="content">
     <div class="empty">
       <ImageSquare size={26} weight="light" />
@@ -204,12 +259,27 @@
     minItemWidth={145}
     estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
     resetKey={tab}
+    {segments}
+    headerHeight={viewMode === 'list' ? 34 : 38}
+    headerGap={viewMode === 'list' ? 4 : 8}
     {item}
+    {header}
   />
 {/if}
 
 
 <style>
+  .section {
+    display: flex; align-items: center; gap: var(--sp-2); height: 100%; width: 100%;
+    padding: 0 var(--sp-1); border: none; border-bottom: 1px solid var(--border-dim); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    background: none; color: var(--text-primary); font-family: var(--font-sans); font-size: var(--text-lg);
+    font-weight: var(--weight-semi); cursor: pointer; text-align: left;
+  }
+  .section:hover { background: var(--bg-overlay); }
+  .section:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .section :global(.section-caret) { flex-shrink: 0; color: var(--text-faint); transition: transform var(--t-base); }
+  .section.shut :global(.section-caret) { transform: rotate(-90deg); }
+  .section-count { color: var(--text-faint); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: var(--weight-normal); font-variant-numeric: tabular-nums; }
   .content, :global(.library-scroll) {
     flex: 1; overflow-y: auto;
     padding: var(--sp-5) var(--sp-6) var(--sp-6);

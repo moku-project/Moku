@@ -6,12 +6,14 @@
   import LibraryFilters from "./LibraryFilters.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import type { Folder as FolderType } from "#lib/server-adapters/types.ts";
+  import { LIBRARY_GROUPS, type LibraryGroup } from "#lib/core/librarySections.ts";
   import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
 
   interface Props {
     tab:              string;
     tabSortMode:      LibrarySortOption;
     tabSortDir:       LibrarySortDir;
+    tabGroup:         LibraryGroup;
     tabStatus:        LibraryStatusFilter;
     tabTrackerStatus: LibraryTrackerStatusFilter;
     tabFilters:       Partial<Record<LibraryContentFilter, boolean>>;
@@ -34,6 +36,7 @@
     onTabChange:         (f: string) => void;
     onSortChange:        (mode: LibrarySortOption) => void;
     onSortDirToggle:     () => void;
+    onGroupChange:       (group: LibraryGroup) => void;
     onStatusChange:      (s: LibraryStatusFilter) => void;
     onTrackerStatusChange: (s: LibraryTrackerStatusFilter) => void;
     onFilterToggle:      (f: LibraryContentFilter) => void;
@@ -48,12 +51,12 @@
   }
 
   let {
-    tab, tabSortMode, tabSortDir, tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
+    tab, tabSortMode, tabSortDir, tabGroup, tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
     anims = false, visibleFolders, visibleTabIds, completedFolderId,
     counts, search, viewMode,
     activeDragKind, dragInsertIdx, dragTabId, dragOverTabId, sortPanelOpen, filterPanelOpen,
     tabsEl = $bindable(),
-    onSearchChange, onTabChange, onSortChange, onSortDirToggle, onStatusChange,
+    onSearchChange, onTabChange, onSortChange, onSortDirToggle, onGroupChange, onStatusChange,
     onTrackerStatusChange, onFilterToggle, onFiltersClear, onSortPanelToggle, onFilterPanelToggle,
     onViewModeChange, refreshingLibrary, onRefreshLibrary,
     onTabPointerDown, onTabContextMenu,
@@ -94,6 +97,15 @@
     lastRead:       "library.toolbar.sortLastRead",
     latestFetched:  "library.toolbar.sortLatestFetched",
     latestUploaded: "library.toolbar.sortLatestUploaded",
+  };
+
+  const GROUP_LABELS: Record<LibraryGroup, MessageKey> = {
+    none:     "library.toolbar.groupNone",
+    reading:  "library.toolbar.groupReading",
+    status:   "library.toolbar.groupStatus",
+    lastRead: "library.toolbar.groupLastRead",
+    source:   "library.toolbar.groupSource",
+    type:     "library.toolbar.groupType",
   };
 
   const ALL_SORT_MODES: LibrarySortOption[] = [
@@ -175,7 +187,7 @@
     <div class="sort-panel-wrap">
       <button
         class="icon-btn"
-        class:icon-btn-active={tabSortMode !== "az" || tabSortDir !== "asc"}
+        class:icon-btn-active={tabSortMode !== "az" || tabSortDir !== "asc" || tabGroup !== "none"}
         title={t("library.toolbar.sort")}
         onclick={onSortPanelToggle}
       >
@@ -207,6 +219,17 @@
             {#if tabSortDir === "asc"}<CaretUp size={11} weight="bold" />
             {:else}<CaretDown size={11} weight="bold" />{/if}
           </button>
+          <div class="panel-divider"></div>
+          <p class="panel-label">{t("library.toolbar.groupBy")}</p>
+          {#each LIBRARY_GROUPS as g}
+            <button
+              class="panel-item"
+              class:panel-item-active={tabGroup === g}
+              role="menuitemradio"
+              aria-checked={tabGroup === g}
+              onclick={() => onGroupChange(g)}
+            >{t(GROUP_LABELS[g])}</button>
+          {/each}
         </div>
       {/if}
     </div>

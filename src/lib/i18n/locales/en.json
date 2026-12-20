@@ -2225,7 +2225,14 @@
       "sort": "Sort",
       "orderBy": "Order by",
       "ascending": "Ascending",
-      "descending": "Descending"
+      "descending": "Descending",
+      "groupBy": "Group by",
+      "groupNone": "None",
+      "groupReading": "Reading state",
+      "groupStatus": "Status",
+      "groupLastRead": "Last read",
+      "groupSource": "Source",
+      "groupType": "Content type"
     },
     "filters": {
       "filter": "Filter",
@@ -2257,6 +2264,20 @@
       "badgeDone": "✓ Done",
       "trackStatus": "{{status}} · {{read}}/{{total}}",
       "trackStatusMore": "{{status}} · {{read}}/{{total}} · +{{more}} more"
+    },
+    "sections": {
+      "reading": "Reading",
+      "unstarted": "Not started",
+      "caughtUp": "Caught up",
+      "today": "Today",
+      "week": "This week",
+      "month": "This month",
+      "earlier": "Earlier",
+      "never": "Never read",
+      "unknownStatus": "Unknown status",
+      "unknownSource": "Unknown source",
+      "collapse": "Collapse {{name}}",
+      "expand": "Expand {{name}}"
     }
   },
   "recent": {

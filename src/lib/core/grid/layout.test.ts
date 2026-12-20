@@ -68,3 +68,12 @@ test("an anchor finds the item at the top and where its row sits", () => {
   assert.equal(itemTop(l, 13), 240);
   assert.equal(itemTop(l, 60), null);
 });
+
+test("a header can sit closer to its items than rows sit to each other", () => {
+  const l = computeLayout({
+    width: 400, gap: 16, headerGap: 4, itemHeight: 100, headerHeight: 30, columns: 4,
+    segments: [{ key: "a", count: 5, header: true }, { key: "b", count: 1, header: true }],
+  });
+  assert.deepEqual(l.rows.map(r => r.top), [0, 34, 150, 266, 300]);
+  assert.equal(l.height, 400);
+});

@@ -8,6 +8,7 @@ import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
 import { defaultSortDir } from "#lib/core/librarySort.ts";
+import { groupLibrary, type LibraryGroup } from "#lib/core/librarySections.ts";
 
 const titleCollator = new Intl.Collator();
 
@@ -51,6 +52,9 @@ class LibraryState {
   tabStatus  = $state<Record<string, LibraryStatusFilter>>({});
   tabTrackerStatus = $state<Record<string, LibraryTrackerStatusFilter>>({});
   tabFilters = $state<Record<string, Partial<Record<LibraryContentFilter, boolean>>>>({});
+  tabGroup     = $state<Record<string, LibraryGroup>>({});
+  // Collapsed sections per tab, as "group:key", so each grouping remembers its own.
+  tabCollapsed = $state<Record<string, string[]>>({});
 
   hiddenTabs            = $state<Set<string>>(new Set());
   pinnedTabOrder        = $state<string[]>([]);
@@ -219,6 +223,12 @@ class LibraryState {
     });
   });
 
+  group = $derived(this.tabGroup[this.tab] ?? "none");
+  sections = $derived(groupLibrary(this.filteredItems, this.group));
+  collapsed = $derived(new Set((this.tabCollapsed[this.tab] ?? []).filter(k => k.startsWith(`${this.group}:`)).map(k => k.slice(this.group.length + 1))));
+  // What the grid shows, in order: every section's titles except those in collapsed sections.
+  visibleItems = $derived(this.group === "none" ? this.filteredItems : this.sections.flatMap(s => this.collapsed.has(s.key) ? [] : s.items));
+
   get hasActiveFilters(): boolean {
     const tab     = this.tab;
     const status  = this.tabStatus[tab]  ?? "ALL";
@@ -239,6 +249,18 @@ class LibraryState {
     const mode = prev?.mode ?? "az";
     const dir  = prev?.dir  === "asc" ? "desc" : "asc";
     this.setTabSort(tab, mode, dir);
+  }
+
+  setTabGroup(tab: string, group: LibraryGroup) {
+    this.tabGroup = { ...this.tabGroup, [tab]: group };
+    updateSettings({ libraryTabGroup: this.tabGroup });
+  }
+
+  toggleSection(tab: string, key: string) {
+    const id = `${this.tabGroup[tab] ?? "none"}:${key}`;
+    const current = this.tabCollapsed[tab] ?? [];
+    this.tabCollapsed = { ...this.tabCollapsed, [tab]: current.includes(id) ? current.filter(k => k !== id) : [...current, id] };
+    updateSettings({ libraryTabCollapsed: this.tabCollapsed });
   }
 
   setTabStatus(tab: string, status: LibraryStatusFilter) {
@@ -275,6 +297,8 @@ class LibraryState {
     libraryTabStatus?:           Record<string, LibraryStatusFilter>;
     libraryTabTrackerStatus?:    Record<string, LibraryTrackerStatusFilter>;
     libraryTabFilters?:          Record<string, Partial<Record<LibraryContentFilter, boolean>>>;
+    libraryTabGroup?:            Record<string, LibraryGroup>;
+    libraryTabCollapsed?:        Record<string, string[]>;
   }) {
     // The library writes these settings itself; assigning the same values back would rerun every tab and filter.
     const same = (cur: () => unknown, next: unknown) => untrack(() => JSON.stringify(cur()) === JSON.stringify(next));
@@ -288,6 +312,8 @@ class LibraryState {
     if (s.libraryTabStatus && !same(() => this.tabStatus, s.libraryTabStatus)) this.tabStatus = s.libraryTabStatus;
     if (s.libraryTabTrackerStatus !== undefined && !same(() => this.tabTrackerStatus, s.libraryTabTrackerStatus)) this.tabTrackerStatus = s.libraryTabTrackerStatus;
     if (s.libraryTabFilters && !same(() => this.tabFilters, s.libraryTabFilters)) this.tabFilters = s.libraryTabFilters;
+    if (s.libraryTabGroup && !same(() => this.tabGroup, s.libraryTabGroup)) this.tabGroup = s.libraryTabGroup;
+    if (s.libraryTabCollapsed && !same(() => this.tabCollapsed, s.libraryTabCollapsed)) this.tabCollapsed = s.libraryTabCollapsed;
   }
 
   setViewMode(mode: LibraryViewMode) {

@@ -15,6 +15,8 @@ export interface LayoutInput {
   // A grid fits as many columns of at least minItemWidth as it can; a list passes columns: 1.
   minItemWidth?: number
   columns?:      number
+  // Space under a header, so it sits close to the items it names. Defaults to gap.
+  headerGap?:    number
 }
 
 export type Row =
@@ -44,7 +46,7 @@ export function computeLayout(input: LayoutInput): Layout {
   let top = 0
   let index = 0
   const push = (row: Row) => {
-    if (rows.length > 0) top += gap
+    if (rows.length > 0) top += rows[rows.length - 1].kind === 'header' ? (input.headerGap ?? gap) : gap
     row.top = top
     rows.push(row)
     top += row.height

@@ -66,7 +66,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
 const REDACTED = new Set<keyof Settings>([
   'serverAuthUser', 'serverAuthPass', 'appLockPin',
   'keybinds', 'customThemes', 'heroSlots', 'mangaLinks', 'mangaPrefs',
-  'libraryTabSort', 'libraryTabStatus', 'libraryTabFilters',
+  'libraryTabSort', 'libraryTabStatus', 'libraryTabFilters', 'libraryTabGroup', 'libraryTabCollapsed',
   'nsfwAllowedSourceIds', 'nsfwBlockedSourceIds',
   'mangaReaderSettings', 'readerPresets',
   'hiddenCategoryIds', 'libraryPinnedTabOrder', 'hiddenLibraryTabs',

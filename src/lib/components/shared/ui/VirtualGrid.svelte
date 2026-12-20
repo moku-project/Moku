@@ -2,7 +2,7 @@
   import { tick, untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
   import { anchorAt, columnsFor, computeLayout, itemTop, rowOfItem, visibleRows, type Segment } from '#lib/core/grid/layout.ts'
-  import { moveForKey, moveIndex, rowsPerPage } from '#lib/core/grid/navigation.ts'
+  import { moveFocus, moveForKey, moveIndex, rowsPerPage, type GridFocus } from '#lib/core/grid/navigation.ts'
   import GridCell from '#lib/components/shared/ui/GridCell.svelte'
   import { openMenuOn } from '#lib/components/shared/ui/gridCell.ts'
 
@@ -19,6 +19,8 @@
     // Row height to lay out with until a row has been measured.
     estimateHeight:  (itemWidth: number) => number
     headerHeight?:   number
+    // Space under a header; defaults to the gap between rows.
+    headerGap?:      number
     overscan?:       number
     // This item's row stays mounted even off screen, so it can hold focus.
     keepMounted?:    string | null
@@ -40,7 +42,7 @@
 
   let {
     items, key, item, header, segments, minItemWidth, columns, estimateHeight,
-    headerHeight = 32, overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
+    headerHeight = 32, headerGap, overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
     onToggleItem, onExtend, isSelected, onkeydown, onkeyup, onfocusin, onfocusout,
     class: className = '', ...rest
   }: Props = $props()
@@ -60,7 +62,7 @@
   const cols = $derived(columns ?? columnsFor(width, minItemWidth ?? 0, gap))
   const itemWidth = $derived(Math.max(0, (width - gap * (cols - 1)) / cols))
   const layout = $derived(computeLayout({
-    width, gap, headerHeight, segments: segs, minItemWidth, columns: cols,
+    width, gap, headerHeight, headerGap, segments: segs, minItemWidth, columns: cols,
     itemHeight: measured ?? estimateHeight(itemWidth),
   }))
   const indexByKey = $derived(new Map(items.map((it, i) => [key(it), i])))
@@ -68,6 +70,11 @@
   // The grid is one tab stop: the active item. It's the last item focused, or, once focus has left and the grid scrolls, the first item in view, so tabbing back in lands where you're looking.
   let activeKey = $state<string | null>(null)
   let focusWithin = $state(false)
+  // The segment whose header has focus, if one does. Headers are reached with the arrow keys and aren't tab stops.
+  let focusedHeader = $state<number | null>(null)
+  // The column focus was last in, so moving through a header lands back in it.
+  let column = 0
+  const hasHeaders = $derived(layout.rows.some(r => r.kind === 'header'))
   const firstVisible = $derived.by(() => {
     const { first, last } = visibleRows(layout, scrollTop, viewport, 0)
     for (let r = first; r <= last; r++) {
@@ -89,7 +96,10 @@
     const keep = keepMounted ?? (focusWithin ? active : null)
     const kept = keep == null ? -1 : rowOfItem(layout, indexByKey.get(keep) ?? -1)
     if (kept >= 0 && (kept < first || kept > last)) out.push(kept)
-    return out
+    const head = focusWithin && focusedHeader != null ? layout.rows.findIndex(r => r.kind === 'header' && r.segment === focusedHeader) : -1
+    if (head >= 0 && (head < first || head > last) && head !== kept) out.push(head)
+    // In row order, so a kept row that comes back into view isn't moved in the DOM, which would drop its focus.
+    return out.sort((a, b) => a - b)
   })
 
   function offsetTop(): number {
@@ -129,13 +139,31 @@
     return cell.querySelector<HTMLElement>('[data-grid-focus]') ?? cell.querySelector<HTMLElement>('button, a[href], [tabindex]')
   }
 
+  function headerOf(target: EventTarget | null): HTMLElement | null {
+    const head = (target as HTMLElement | null)?.closest?.<HTMLElement>('.vg-header') ?? null
+    return head && root?.contains(head) ? head : null
+  }
+
+  async function focusHeader(segment: number) {
+    const r = layout.rows.findIndex(row => row.kind === 'header' && row.segment === segment)
+    if (r < 0) return
+    // The scroll mounts the target; what had focus stays mounted until focus moves, so focus is never dropped on the way.
+    scrollToRow(r)
+    await tick()
+    const head = canvas?.querySelector(`.vg-header[data-vg-segment="${segment}"]`)
+    if (head) focusTarget(head)?.focus({ preventScroll: true })
+  }
+
   export async function focusIndex(index: number) {
     if (index < 0 || index >= items.length) return
-    activeKey = key(items[index])
+    const r = rowOfItem(layout, index)
+    if (r >= 0) column = index - (layout.rows[r] as { start: number }).start
+    // As with headers, the active item changes once focus has moved, so the old one isn't unmounted while it still has focus.
     scrollToIndex(index)
     await tick()
     const cell = canvas?.querySelector(`.vg-cell[data-vg-index="${index}"]`)
     if (cell) focusTarget(cell)?.focus({ preventScroll: true })
+    activeKey = key(items[index])
   }
 
   function handleFocusIn(e: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
@@ -143,6 +171,8 @@
     focusWithin = true
     const k = cellOf(e.target)?.dataset.vgKey
     if (k != null) activeKey = k
+    const head = headerOf(e.target)
+    focusedHeader = head ? Number(head.dataset.vgSegment) : null
   }
 
   function handleFocusOut(e: FocusEvent & { currentTarget: EventTarget & HTMLDivElement }) {
@@ -154,9 +184,25 @@
     onkeydown?.(e)
     if (e.defaultPrevented) return
     const cell = cellOf(e.target)
-    if (!cell) return
-    const index = Number(cell.dataset.vgIndex)
+    const head = cell ? null : headerOf(e.target)
+    if (!cell && !head) return
+    const index = cell ? Number(cell.dataset.vgIndex) : -1
     const move = moveForKey(e)
+    // With section headers, the arrow keys stop on them too, so a collapsed section can be opened again.
+    if (move && hasHeaders) {
+      const from: GridFocus = cell ? { kind: 'item', index } : { kind: 'header', segment: Number(head!.dataset.vgSegment) }
+      const to = moveFocus(layout, from, move, rowsPerPage(layout, viewport), column)
+      if (!to) return
+      e.preventDefault()
+      if (to.kind === 'header') {
+        if (from.kind !== 'header' || from.segment !== to.segment) void focusHeader(to.segment)
+      } else if (to.index !== index) {
+        if (e.shiftKey && cell) onExtend?.(index, to.index)
+        void focusIndex(to.index)
+      }
+      return
+    }
+    if (!cell) return
     if (move) {
       const to = moveIndex(layout, index, move, rowsPerPage(layout, viewport))
       if (to < 0) return
@@ -180,13 +226,22 @@
     if (e.key === ' ' && onToggleItem && cellOf(e.target)) e.preventDefault()
   }
 
-  export function scrollToIndex(index: number, align: 'start' | 'nearest' = 'nearest') {
-    const top = itemTop(layout, index)
-    if (top == null || !root) return
-    const row = layout.rows[rowOfItem(layout, index)]
-    const y = top + offsetTop()
-    if (align === 'start' || y < root.scrollTop) root.scrollTop = y
+  function scrollToRow(r: number, align: 'start' | 'nearest' = 'nearest') {
+    const row = layout.rows[r]
+    if (!row || !root) return
+    const y = row.top + offsetTop()
+    // Scrolling up to a section's first row shows its header too.
+    const above = layout.rows[r - 1]
+    const upTo = row.kind === 'items' && above?.kind === 'header' ? above.top + offsetTop() : y
+    if (align === 'start' || y < root.scrollTop) root.scrollTop = upTo
     else if (y + row.height > root.scrollTop + root.clientHeight) root.scrollTop = y + row.height - root.clientHeight
+    // Mount the rows now rather than on the scroll event, so the row is in place before it's focused.
+    scrollTop = root.scrollTop - offsetTop()
+  }
+
+  export function scrollToIndex(index: number, align: 'start' | 'nearest' = 'nearest') {
+    const r = rowOfItem(layout, index)
+    if (r >= 0) scrollToRow(r, align)
   }
 
   $effect(() => {
@@ -269,7 +324,7 @@
     {#each rendered as r (layout.rows[r].key)}
       {@const row = layout.rows[r]}
       {#if row.kind === 'header'}
-        <div class="vg-row vg-header" role="row" style:transform="translateY({row.top}px)" style:height="{row.height}px">
+        <div class="vg-row vg-header" role="row" data-vg-segment={row.segment} style:transform="translateY({row.top}px)" style:height="{row.height}px">
           <div role="columnheader">{@render header?.(segs[row.segment])}</div>
         </div>
       {:else}
@@ -296,5 +351,6 @@
   .vg { overflow-y: auto; position: relative; }
   .vg-canvas { position: relative; row-gap: var(--vg-gap, 0px); }
   .vg-row { position: absolute; top: 0; left: 0; right: 0; }
+  .vg-header > div { height: 100%; }
   .vg-items { display: grid; column-gap: var(--vg-gap, 0px); align-items: start; }
 </style>

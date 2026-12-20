@@ -67,7 +67,8 @@
   })
 
 
-  const order = () => libraryState.filteredItems.map(i => i.id)
+  // Selection ranges follow what's on screen: section order, without collapsed sections.
+  const order = () => libraryState.visibleItems.map(i => i.id)
 
   function onCardClick(e: MouseEvent, m: Manga) {
     if (e.shiftKey) { e.preventDefault(); libraryState.selectRange(order(), m.id); return }
@@ -84,7 +85,7 @@
 
   // Shift with an arrow, page or Home/End key, like a shift-click on where focus lands.
   function extendSelection(from: number, to: number) {
-    const items = libraryState.filteredItems
+    const items = libraryState.visibleItems
     if (items[from] && items[to]) libraryState.selectRange(order(), items[to].id, items[from].id)
   }
 
@@ -429,6 +430,7 @@
       tab={libraryState.tab}
       tabSortMode={libraryState.tabSort[libraryState.tab]?.mode ?? 'az'}
       tabSortDir={libraryState.tabSort[libraryState.tab]?.dir ?? 'asc'}
+      tabGroup={libraryState.group}
       tabStatus={libraryState.tabStatus[libraryState.tab] ?? 'ALL'}
       tabTrackerStatus={libraryState.tabTrackerStatus[libraryState.tab] ?? 'ALL'}
       tabFilters={libraryState.tabFilters[libraryState.tab] ?? {}}
@@ -450,6 +452,7 @@
       onSearchChange={onSearch}
       onSortChange={(mode) => libraryState.setTabSort(libraryState.tab, mode)}
       onSortDirToggle={() => libraryState.toggleTabSortDir(libraryState.tab)}
+      onGroupChange={(g) => libraryState.setTabGroup(libraryState.tab, g)}
       onSortPanelToggle={() => sortPanelOpen = !sortPanelOpen}
       onStatusChange={(s) => libraryState.setTabStatus(libraryState.tab, s)}
       onTrackerStatusChange={(s) => libraryState.setTabTrackerStatus(libraryState.tab, s)}
@@ -464,7 +467,11 @@
     />
 
     <LibraryGrid
-      items={libraryState.filteredItems}
+      items={libraryState.visibleItems}
+      sections={libraryState.sections}
+      group={libraryState.group}
+      collapsed={libraryState.collapsed}
+      onToggleSection={(key) => libraryState.toggleSection(libraryState.tab, key)}
       loading={libraryState.loading}
       selectMode={libraryState.selectMode}
       selected={libraryState.selected}
@@ -476,7 +483,7 @@
       onCardContextMenu={openCtx}
       onToggleItem={toggleItem}
       onExtendSelection={extendSelection}
-      onSelectAll={() => libraryState.selectAll(libraryState.filteredItems.map(m => m.id))}
+      onSelectAll={() => libraryState.selectAll(order())}
       onExitSelect={() => libraryState.exitSelect()}
       onBulkRemove={onBulkRemove}
       onBulkRemoveFromFolder={bulkRemoveFromFolder}

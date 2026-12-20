@@ -638,9 +638,6 @@
 	},
 	"notices": {
 		"automation": {
-			"libraryUpdated": "库已更新",
-			"newChapters_one": "{{count}} 个新章节",
-			"newChapters_other": "{{count}} 个新章节",
 			"resetRulesFailed": "规则重置失败",
 			"saveRuleFailed": "作品规则保存失败",
 			"saveSettingsFailed": "自动化设置保存失败"
@@ -974,8 +971,7 @@
 			"deleteFailed": "删除失败",
 			"downloadQueued": "已加入下载队列",
 			"openChapterFailed": "无法打开章节",
-			"openedSeriesInstead": "已改为打开作品页。",
-			"updateStartFailed": "无法启动库更新。"
+			"openedSeriesInstead": "已改为打开作品页。"
 		},
 		"toolbar": {
 			"clearHistory": "清除历史",

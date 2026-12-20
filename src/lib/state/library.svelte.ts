@@ -1,5 +1,5 @@
 import type { Manga }  from "#lib/types/index.ts";
-import type { ContentType, Folder } from "#lib/server-adapters/types.ts";
+import type { ContentType, Folder, LibraryUpdateStatus } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
@@ -10,6 +10,7 @@ import { runBulk, reportBulkFailures, errorMessage, type BulkResult } from "#lib
 import { addToast } from "#lib/state/notifications.svelte.ts";
 import { askConfirm } from "#lib/state/ask.svelte.ts";
 import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 import { idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir } from "#lib/core/librarySort.ts";
 
@@ -71,8 +72,8 @@ class LibraryState {
   // Where a Shift-click range starts: the title last picked on its own.
   selectAnchor: string | null = null;
 
-  refreshProgress   = $state({ finished: 0, total: 0 });
-  refreshDone       = $state(false);
+  // The server runs one library update at a time; this is the last word on it.
+  updateStatus = $state<LibraryUpdateStatus | null>(null);
 
   refreshingMangaId  = $state<string | null>(null);
   refreshingFolderId = $state<string | null>(null);
@@ -385,12 +386,22 @@ class LibraryState {
 export const libraryState = new LibraryState();
 
 const LIBRARY_TTL_MS = 20_000;
+const UPDATE_POLL_MS = 1_500;
 let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
 let loadSeq = 0;
+let updateGen = 0;
+let following: Promise<LibraryUpdateStatus | null> | null = null;
+// Whether anyone asked for this run; an app-open update only speaks up when it finds something.
+let asked = false;
 
 export function resetLibrary(): void {
   loadSeq++;
+  updateGen++;
+  following = null;
+  asked = false;
+  libraryState.updateStatus = null;
+  libraryState.refreshing = false;
   inFlight = null;
   lastLibraryLoad = 0;
   libraryState.items = [];
@@ -461,6 +472,77 @@ export async function loadLibrary(force = false) {
 }
 
 
+
+function follow(byUser: boolean): Promise<LibraryUpdateStatus | null> {
+  asked ||= byUser;
+  if (!following) {
+    const run = trackUpdate().finally(() => { if (following === run) { following = null; asked = false; } });
+    following = run;
+  }
+  return following;
+}
+
+// One poll at a time, held by the app rather than a page, so it ends once whichever views are open.
+async function trackUpdate(): Promise<LibraryUpdateStatus | null> {
+  const gen = updateGen;
+  libraryState.refreshing = true;
+  try {
+    let status = await tsunagu.libraryUpdateStatus();
+    while (gen === updateGen) {
+      libraryState.updateStatus = status;
+      if (!status.running) break;
+      await new Promise(r => setTimeout(r, UPDATE_POLL_MS));
+      status = await tsunagu.libraryUpdateStatus();
+    }
+    if (gen !== updateGen) return null;
+    cache.clear(CACHE_KEYS.RECENT_UPDATES);
+    seriesState.invalidateAllChapters();
+    await loadLibrary(true);
+    announceUpdate(status);
+    return status;
+  } catch (e) {
+    if (asked) addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    else console.error("library update:", e);
+    return null;
+  } finally {
+    if (gen === updateGen) libraryState.refreshing = false;
+  }
+}
+
+function announceUpdate(status: LibraryUpdateStatus) {
+  const n = status.newChapterCount;
+  if (!asked && n === 0) return;
+  addToast({
+    kind:  n > 0 ? "success" : "info",
+    title: t("library.toast.updateComplete"),
+    body:  n > 0 ? t("library.toast.newChapters", { count: n }) : t("library.toast.noNewChapters"),
+  });
+  if (asked && status.failedTitles.length) {
+    addToast({ kind: "error", title: t("library.toast.seriesFailedToUpdate", { count: status.failedTitles.length }), body: status.failedTitles.slice(0, 3).join(", ") });
+  }
+}
+
+// Joins the update already running, here or started elsewhere, and resolves with how it ended.
+export async function followLibraryUpdate(byUser = true): Promise<LibraryUpdateStatus | null> {
+  if (following) return follow(byUser);
+  const status = await tsunagu.libraryUpdateStatus().catch(() => null);
+  if (status) libraryState.updateStatus = status;
+  return status?.running ? follow(byUser) : null;
+}
+
+export async function runLibraryUpdate(): Promise<LibraryUpdateStatus | null> {
+  if (following) return follow(true);
+  try {
+    if (!(await tsunagu.startLibraryUpdate()) && !(await tsunagu.libraryUpdateStatus()).running) {
+      addToast({ kind: "info", title: t("library.toast.nothingToUpdate"), body: t("library.toast.nothingToUpdateBody") });
+      return null;
+    }
+  } catch (e) {
+    addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    return null;
+  }
+  return follow(true);
+}
 
 export function isInLibrary(m: Pick<Manga, "id" | "inLibrary">): boolean {
   return libraryState.membership[m.id] ?? m.inLibrary;

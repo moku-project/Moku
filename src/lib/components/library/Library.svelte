@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
@@ -9,8 +9,7 @@
   import { updateSettings, settingsState } from '#lib/state/settings.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { goto }               from '$app/navigation'
-  import { seriesHref, seriesState } from '#lib/state/series.svelte.ts'
-  import { cache, CACHE_KEYS } from '#lib/core/cache/queryCache.ts'
+  import { seriesHref } from '#lib/state/series.svelte.ts'
   import LibraryToolbar  from '#lib/components/library/LibraryToolbar.svelte'
   import LibraryGrid     from '#lib/components/library/LibraryGrid.svelte'
   import ContextMenu, { type MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
@@ -175,39 +174,6 @@
       reportBulkFailures(await setManyInLibrary(ids, false), t('library.toast.bulkRemoveFailed'))
       libraryState.exitSelect()
     } finally { bulkWorking = false }
-  }
-
-  async function runLibraryRefresh() {
-    if (libraryState.refreshing || libraryState.refreshingFolderId !== null) return
-    libraryState.refreshing = true
-    try {
-      const started = await tsunagu.startLibraryUpdate()
-      let status = await tsunagu.libraryUpdateStatus()
-      if (!started && !status.running) {
-        addToast({ kind: 'info', title: t('library.toast.nothingToUpdate'), body: t('library.toast.nothingToUpdateBody') })
-        return
-      }
-      while (status.running) {
-        await new Promise(r => setTimeout(r, 1500))
-        status = await tsunagu.libraryUpdateStatus()
-      }
-      cache.clear(CACHE_KEYS.RECENT_UPDATES)
-      seriesState.invalidateAllChapters()
-      await loadLibrary(true)
-      const n = status.newChapterCount
-      addToast({
-        kind:  n > 0 ? 'success' : 'info',
-        title: t('library.toast.updateComplete'),
-        body:  n > 0 ? t('library.toast.newChapters', { count: n }) : t('library.toast.noNewChapters'),
-      })
-      if (status.failedTitles.length) {
-        addToast({ kind: 'error', title: t('library.toast.seriesFailedToUpdate', { count: status.failedTitles.length }), body: status.failedTitles.slice(0, 3).join(', ') })
-      }
-    } catch (e: any) {
-      addToast({ kind: 'error', title: t('library.toast.updateFailed'), body: e?.message ?? String(e) })
-    } finally {
-      libraryState.refreshing = false
-    }
   }
 
   async function refreshFolder(folderId: string) {
@@ -431,7 +397,7 @@
       onFilterPanelToggle={() => filterPanelOpen = !filterPanelOpen}
       onViewModeChange={(mode) => libraryState.setViewMode(mode)}
       refreshingLibrary={libraryState.refreshing}
-      onRefreshLibrary={runLibraryRefresh}
+      onRefreshLibrary={runLibraryUpdate}
       onTabPointerDown={onTabPointerDown}
       onTabContextMenu={openTabCtx}
     />

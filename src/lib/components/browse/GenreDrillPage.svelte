@@ -4,7 +4,7 @@
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { seriesState }     from "#lib/state/series.svelte.ts";
-  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
   import { dedupeMangaById } from "#lib/core/titles.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
@@ -43,9 +43,9 @@
   const loading = $derived(sources === null || paging.loading);
 
   const filtered = $derived.by(() => {
-    const libMatches = libraryManga.filter((m) => matchesAllTags(m, tags) && !shouldHideNsfw(m as any, settingsState.settings));
+    const libMatches = libraryManga.filter((m) => matchesAllTags(m, tags) && !shouldHideNsfw(m, settingsState.settings));
     const libIds     = new Set(libMatches.map((m) => m.id));
-    return coverFirst(dedupeMangaById([...libMatches, ...sourceManga.filter((m) => !libIds.has(m.id) && !shouldHideNsfw(m as any, settingsState.settings))]));
+    return coverFirst(dedupeMangaById([...libMatches, ...sourceManga.filter((m) => !libIds.has(m.id) && !shouldHideNsfw(m, settingsState.settings))]));
   });
 
   tsunagu.library().then((entries) => {

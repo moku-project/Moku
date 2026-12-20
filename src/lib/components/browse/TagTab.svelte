@@ -3,7 +3,7 @@
   import { onDestroy, untrack }  from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
-  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw, shouldHideSource } from "#lib/core/contentFilter.ts";
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
   import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
@@ -76,7 +76,7 @@
       const { tags, mode, statuses } = tag_run;
       const toAdd: Manga[] = [];
       for (const m of items) {
-        if (shouldHideNsfw(m as any, settingsState.settings) || !matchesStatus(m, statuses)) continue;
+        if (shouldHideNsfw(m, settingsState.settings) || !matchesStatus(m, statuses)) continue;
         if (tags.length && ((m.genre ?? []).length === 0 ? !tag_byFilters.get(src.id) : !matchesTagMode(m, tags, mode))) continue;
         if (tag_seenIds.has(m.id)) continue;
         const key = normalizeTitle(m.title);
@@ -106,7 +106,7 @@
     tag_seenTitles = new Set();
     if (tags.length === 0 && statuses.length === 0) { tag_pager.cancel(); return; }
     tag_run = { tags, mode, statuses };
-    tag_pager.start(allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings)));
+    tag_pager.start(allSources.filter((s) => !shouldHideSource(s, settingsState.settings)));
   }
 
   function tagLoadMore() {

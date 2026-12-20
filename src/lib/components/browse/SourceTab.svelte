@@ -5,7 +5,7 @@
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
-  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
@@ -110,7 +110,7 @@
     },
     key: (m) => m.id,
     onItems: (items) => {
-      const incoming = items.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+      const incoming = items.filter((m) => !shouldHideNsfw(m, settingsState.settings));
       src_browseResults = coverFirst(dedupeMangaById([...src_browseResults, ...incoming]));
     },
     onChange: (s) => { src_paging = s; },

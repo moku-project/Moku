@@ -53,12 +53,7 @@ export function validateUrl(url: string, ext?: string): string | null {
   return null;
 }
 
-export const FILTERS: { id: Filter; label: MessageKey }[] = [
-  { id: "installed", label: "extensions.filters.installed" },
-  { id: "available", label: "extensions.filters.available" },
-  { id: "updates",   label: "extensions.filters.updates"   },
-  { id: "all",       label: "common.all"                 },
-];
+export const FILTERS: Filter[] = ["installed", "available", "updates", "all"];
 
 export const CONTENT_TYPES: { id: ContentTypeFilter; label: MessageKey }[] = [
   { id: "all",    label: "nav.contentAll"    },

@@ -20,7 +20,7 @@ export function timeAgo(ts: number): string {
   if (h < 24) return t("time.hoursAgo", { count: h });
   const d = Math.floor(h / 24);
   if (d < 7)  return t("time.daysAgo", { count: d });
-  return new Date(ts).toLocaleDateString(currentLocale(), { month: "short", day: "numeric" });
+  return shortDate(ts);
 }
 
 export function dayLabel(ts: number): string {
@@ -100,4 +100,24 @@ export function formatBytes(n: number): string {
   let v = Math.max(0, n), i = 0;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
   return `${v.toFixed(i > 0 && v < 10 ? 1 : 0)} ${units[i]}`;
+}
+
+function toDate(v: string | number | Date): Date {
+  if (v instanceof Date) return v;
+  // Sources send dates as ISO text or as epoch seconds or milliseconds.
+  const n = typeof v === "number" ? v : /^\d+$/.test(v) ? Number(v) : NaN;
+  return Number.isNaN(n) ? new Date(v) : new Date(n > 1e10 ? n : n * 1000);
+}
+
+// "Mar 4" in the app's language, with the year when it isn't this one.
+export function shortDate(v: string | number | Date | null | undefined): string {
+  if (v == null || v === "") return "";
+  const d = toDate(v);
+  if (Number.isNaN(d.getTime())) return "";
+  const year = d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } as const : {};
+  return d.toLocaleDateString(currentLocale(), { month: "short", day: "numeric", ...year });
+}
+
+export function dateTime(v: string | number | Date): string {
+  return toDate(v).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" });
 }

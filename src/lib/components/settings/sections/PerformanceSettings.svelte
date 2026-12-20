@@ -1,7 +1,7 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { formatRequestStats, requestStats, requestStatsSince, resetRequestStats, type RequestStat } from '#lib/core/requestMetrics.ts'
-  import { t } from '#lib/i18n/index.svelte.ts'
+  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
 
   let clearing     = $state(false)
   let cleared      = $state(false)
@@ -81,7 +81,7 @@
       <div class="s-row">
         <div class="s-row-info">
           <span class="s-label">{t('settings.performance.requests')}</span>
-          <span class="s-desc">{t('settings.performance.requestsDesc', { time: new Date(statsSince).toLocaleTimeString() })}</span>
+          <span class="s-desc">{t('settings.performance.requestsDesc', { time: new Date(statsSince).toLocaleTimeString(currentLocale(), { timeStyle: 'short' }) })}</span>
         </div>
         <div class="s-btn-row">
           <button class="s-btn" onclick={copyStats} disabled={!stats.length}>{copied ? t('common.copied') : t('common.copy')}</button>

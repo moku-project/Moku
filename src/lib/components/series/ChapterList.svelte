@@ -10,7 +10,8 @@
   import type { ContentType } from '#lib/server-adapters/types.ts'
   import { unitFraction } from '#lib/core/mediaUnits.ts'
   import { chapterRows, groupVersions, type ChapterGroup, type ChapterRow } from '#lib/core/chapterVersions.ts'
-  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import { shortDate } from '#lib/core/util.ts'
 
   interface Props {
     sortedChapters:  Chapter[]
@@ -129,12 +130,6 @@
     return { destroy, update(next: ChapterRow) { current = next } }
   }
 
-  function formatDate(ts: string | null | undefined): string {
-    if (!ts) return ''
-    const d = new Date(ts)
-    if (isNaN(d.getTime())) return ''
-    return d.toLocaleDateString(currentLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
-  }
 </script>
 
 {#snippet cell(r: ChapterRow, _i: number, tabindex: number)}
@@ -189,7 +184,7 @@
     <div class="ch-left">
       <span class="ch-name">{ch.name}</span>
       <div class="ch-meta">
-        {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
+        {#if ch.uploadDate}<span class="ch-meta-item">{shortDate(ch.uploadDate)}</span>{/if}
         {#if ch.scanlator}<span class="ch-meta-item ch-scan">{ch.scanlator}</span>{/if}
       </div>
     </div>

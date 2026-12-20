@@ -16,7 +16,7 @@
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
   import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
-  import { formatBytes } from '#lib/core/util.ts'
+  import { formatBytes, dateTime } from '#lib/core/util.ts'
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
 
   // The server names its storage categories in English; known ones are shown in the app's language.
@@ -868,7 +868,7 @@
           <div class="s-row">
             <div class="s-row-info">
               <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{formatBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
+              <span class="s-desc">{formatBytes(b.bytes)} · {dateTime(b.createdAt)}</span>
             </div>
             <div class="s-btn-row">
               {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
@@ -912,7 +912,7 @@
           <div class="s-row">
             <div class="s-row-info">
               <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{formatBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
+              <span class="s-desc">{formatBytes(b.bytes)} · {dateTime(b.createdAt)}</span>
             </div>
             <div class="s-btn-row">
               {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}

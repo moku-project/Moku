@@ -83,6 +83,8 @@ class SeriesStore {
   #errors      = $state<Map<string, string>>(new Map())
   // Off when the stored bookmarks couldn't be read, so an empty list can't replace them.
   #bookmarksSaving = true
+  // One save at a time, each writing the newest list, so an older list can't land last.
+  #bookmarkSave: Promise<void> = Promise.resolve()
 
   readonly activeChapterList = $derived.by(() => {
     const id = this.activeManga?.id
@@ -264,7 +266,8 @@ class SeriesStore {
 
   setBookmarks(list: BookmarkEntry[]) {
     this.bookmarks = list
-    if (this.#bookmarksSaving) void saveBookmarks(list).catch(console.error)
+    if (!this.#bookmarksSaving) return
+    this.#bookmarkSave = this.#bookmarkSave.then(() => saveBookmarks($state.snapshot(this.bookmarks))).catch(console.error)
   }
 
   isBookmarked(mediaId: string, chapterId: string, pageNumber: number): boolean {

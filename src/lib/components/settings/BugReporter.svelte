@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { Bug, Lightbulb, X, ArrowSquareOut, ClipboardText, Check, CaretDown, CaretRight } from 'phosphor-svelte'
+  import { Bug, Lightbulb, ArrowSquareOut, ClipboardText, Check, CaretDown, CaretRight } from 'phosphor-svelte'
   import { platformService } from '#lib/platform-service/index.ts'
   import { tsunagu }  from '#lib/server-adapters/tsunagu/index.ts'
   import { settingsState }   from '#lib/state/settings.svelte.ts'
   import type { Settings }   from '#lib/types/settings.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
   import {
     SETTINGS_GROUPS,
     buildEnvironmentBlock,
@@ -14,6 +15,7 @@
     type BugFields,
     type FeatureFields,
   } from './lib/bugReport'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   interface Props { onClose: () => void }
   let { onClose }: Props = $props()
@@ -102,8 +104,6 @@
     await platformService.openExternal(url)
   }
 
-  function onKey(e: KeyboardEvent) { if (e.key === 'Escape') onClose() }
-
   function formatKeyVal(key: keyof Settings): string {
     const v = settingsState.settings[key]
     if (v === undefined || v === null) return '~'
@@ -132,15 +132,9 @@
   }
 </script>
 
-<svelte:window onkeydown={onKey} />
+<Modal {onClose}>
 
-<div class="br-backdrop"
-  role="button" tabindex="-1" aria-label={t('common.close')}
-  onclick={(e) => { if (e.target === e.currentTarget) onClose() }}
-  onkeydown={(e) => e.key === 'Escape' && onClose()}>
-
-  <div class="br-shell" role="dialog" tabindex="-1" aria-label={t('settings.bugReport.dialogLabel')}
-    onkeydown={(e) => e.stopPropagation()}>
+  <div class="br-shell" role="dialog" aria-modal="true" tabindex="-1" aria-label={t('settings.bugReport.dialogLabel')}>
 
     <header class="br-header">
       <div class="br-header-left">
@@ -153,7 +147,7 @@
           {step === 'type' ? t('settings.bugReport.title') : reportType === 'bug' ? t('settings.bugReport.bugReport') : t('settings.bugReport.featureRequest')}
         </span>
       </div>
-      <button class="br-close" onclick={onClose} aria-label={t('common.close')}><X size={14} weight="bold" /></button>
+      <CloseButton onclick={onClose} />
     </header>
 
     {#if step === 'type'}
@@ -318,19 +312,10 @@
     {/if}
 
   </div>
-</div>
+</Modal>
 
 <style>
-  .br-backdrop {
-    position: fixed; inset: 0;
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,0.55);
-    backdrop-filter: blur(4px);
-    animation: br-fade 0.14s ease both;
-  }
 
-  @keyframes br-fade  { from { opacity: 0 }              to { opacity: 1 } }
   @keyframes br-scale { from { transform: scale(0.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 
   .br-shell {
@@ -355,14 +340,6 @@
   .br-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
   :global(.br-header-icon.bug)     { color: var(--color-error); }
   :global(.br-header-icon.feature) { color: var(--accent-fg); }
-  .br-close {
-    display: flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px;
-    border-radius: var(--radius-md); border: none; background: none;
-    color: var(--text-faint); cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .br-close:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .br-type-step {
     flex: 1; display: flex; flex-direction: column;

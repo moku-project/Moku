@@ -14,6 +14,7 @@
     X,
   } from 'phosphor-svelte'
   import type { ChangelogSection } from '#lib/core/changelog.ts'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
 
   function iconFor(heading: string) {
     const h = heading.toLowerCase()
@@ -39,10 +40,6 @@
     return s
   }
 
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') dismissChangelog()
-  }
-
   function distribute(sections: ChangelogSection[]) {
     const sorted = [...sections].sort((a, b) => b.items.length - a.items.length)
     const left: ChangelogSection[] = []
@@ -59,12 +56,9 @@
   const columns = $derived(appState.changelogEntry ? distribute(appState.changelogEntry.sections) : null)
 </script>
 
-<svelte:window onkeydown={appState.changelogVisible ? onKeydown : undefined} />
-
 {#if appState.changelogVisible && appState.changelogEntry && columns}
   {@const entry = appState.changelogEntry}
-  <div class="scrim" role="presentation" onclick={dismissChangelog}></div>
-  <div class="card-wrap">
+  <Modal onClose={dismissChangelog} system>
     <div class="card" role="dialog" aria-modal="true" aria-label={t('chrome.changelog.dialogLabel')}>
       <button class="close" onclick={dismissChangelog} aria-label={t('common.close')}>
         <X size={16} weight="bold" />
@@ -124,15 +118,12 @@
         <button class="btn" onclick={dismissChangelog}>{t('chrome.changelog.gotIt')}</button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
-  .scrim { position:fixed; inset:0; z-index:var(--z-tour); background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); animation:overlayIn 0.28s cubic-bezier(0,0,0.2,1) both; }
-  .card-wrap { position:fixed; inset:0; z-index:var(--z-tour); display:flex; align-items:center; justify-content:center; pointer-events:none; padding: var(--sp-5); }
 
   .card {
-    pointer-events:auto;
     position:relative;
     width:min(760px, 100%);
     height:min(540px, calc(100vh - 64px));
@@ -224,6 +215,5 @@
   }
   .btn:hover { filter:brightness(1.12); }
 
-  @keyframes overlayIn { from { opacity:0 } to { opacity:1 } }
   @keyframes cardIn    { from { opacity:0; transform:translateY(28px) scale(0.97) } to { opacity:1; transform:translateY(0) scale(1) } }
 </style>

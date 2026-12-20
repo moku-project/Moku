@@ -9,12 +9,14 @@
   import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
   import { trackingState } from "#lib/state/tracking.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
-  import ModalBlur from "#lib/components/shared/ui/ModalBlur.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
+  import { askConfirm } from "#lib/state/ask.svelte.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import type { Manga } from "#lib/types/index.ts";
   import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { timeAgo } from "#lib/core/util.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     mediaId:   string;
@@ -43,7 +45,6 @@
   let editingId      = $state<string | null>(null);
   let chapterDraft   = $state(0);
 
-  let confirmUnlinkId = $state<string | null>(null);
 
   const connected = $derived(trackerState.list.filter((tr) => tr.isLoggedIn));
   const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
@@ -66,7 +67,6 @@
       searchSeq++;
       searchResults   = [];
       searching       = false;
-      confirmUnlinkId = null;
       if (tab === "records") return;
       if (!searchInited.has(tab)) {
         searchQuery  = manga?.title ?? "";
@@ -119,9 +119,18 @@
     }
   }
 
+  async function confirmUnbind(link: TrackLink) {
+    const name = connected.find((tr) => tr.key === link.trackerKey)?.name;
+    const ok = await askConfirm({
+      title:  name ? t("series.tracker.unlinkTitle", { name }) : t("series.tracker.unlinkTitleGeneric"),
+      body:   name ? t("series.tracker.unlinkBody", { name }) : t("series.tracker.unlinkBodyGeneric"),
+      action: t("series.metadataMatch.unlink"),
+    });
+    if (ok) await unbind(link);
+  }
+
   async function unbind(link: TrackLink) {
     busyLink = link.id;
-    confirmUnlinkId = null;
     dirty = true;
     try {
       await tsunagu.unbindTrack(link.id);
@@ -186,15 +195,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => {
-  if (e.key !== "Escape") return;
-  if (confirmUnlinkId !== null) confirmUnlinkId = null;
-  else if (editingId !== null) editingId = null;
-  else onClose();
-}} />
-
-<ModalBlur blur={4} dim={0.68} />
-<div class="backdrop" role="presentation" onmousedown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.tracking")}>
 
     <div class="modal-header">
@@ -202,7 +203,7 @@
         <span class="modal-title">{t("series.header.tracking")}</span>
         {#if manga?.title}<span class="modal-subtitle">{manga.title}</span>{/if}
       </div>
-      <button class="close-btn" onclick={onClose} aria-label={t("common.close")}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     {#if (trackerState.loading || refreshing) && trackerState.list.length === 0}
@@ -266,7 +267,7 @@
                         <ArrowsClockwise size={12} weight="light" class={syncing === link.id ? "anim-spin" : ""} />
                       </button>
                       <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} disabled={isBusy}
-                        onclick={() => (confirmUnlinkId = link.id)}>
+                        onclick={() => confirmUnbind(link)}>
                         <X size={11} weight="bold" />
                       </button>
                     </div>
@@ -314,7 +315,7 @@
                             <input type="number" class="editor-input" min="0"
                               max={link.totalChapters > 0 ? link.totalChapters : undefined}
                               step="1" bind:value={chapterDraft}
-                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") cancelEditor(); }}
+                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") { e.stopPropagation(); cancelEditor(); } }}
                               use:autoFocus />
                             {#if link.totalChapters > 0}<span class="editor-total">/ {link.totalChapters}</span>{/if}
                           </div>
@@ -371,7 +372,7 @@
           {:else}
             {#each searchResults as r (r.remoteId)}
               {@const isBound = bound?.remoteId === r.remoteId}
-              {@const pick = () => { if (binding) return; isBound && bound ? (confirmUnlinkId = bound.id) : bind(activeTab, r); }}
+              {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
               <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
                 role="button" tabindex={binding ? -1 : 0}
                 onclick={pick}
@@ -404,33 +405,9 @@
     {/if}
 
   </div>
-</div>
-
-{#if confirmUnlinkId !== null}
-  {@const rec = local.find((l) => l.id === confirmUnlinkId)}
-  {@const trk = rec ? connected.find((tr) => tr.key === rec.trackerKey) : null}
-  <ModalBlur blur={2} dim={0.45} />
-  <div class="confirm-backdrop" role="button" tabindex="-1" aria-label={t("common.cancel")}
-    onclick={() => (confirmUnlinkId = null)}
-    onkeydown={(e) => { if (e.key === "Escape") confirmUnlinkId = null; }}>
-    <div class="confirm-modal" role="dialog" tabindex="-1"
-      onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
-      <p class="confirm-title">{trk?.name ? t("series.tracker.unlinkTitle", { name: trk.name }) : t("series.tracker.unlinkTitleGeneric")}</p>
-      <p class="confirm-body">{trk?.name ? t("series.tracker.unlinkBody", { name: trk.name }) : t("series.tracker.unlinkBodyGeneric")}</p>
-      <div class="confirm-row">
-        <button class="confirm-cancel" onclick={() => (confirmUnlinkId = null)}>{t("common.cancel")}</button>
-        <button class="confirm-ok" onclick={() => rec && unbind(rec)}>{t("series.metadataMatch.unlink")}</button>
-      </div>
-    </div>
-  </div>
-{/if}
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal {
     width: min(540px, calc(100vw - 40px));
     max-height: min(660px, calc(100vh - 72px));
@@ -449,8 +426,6 @@
   .header-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .modal-title    { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
   .modal-subtitle { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-sm); color: var(--text-faint); background: none; border: none; cursor: pointer; flex-shrink: 0; transition: color var(--t-base), background var(--t-base); }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .state-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-5); flex: 1; }
   .state-text { font-size: var(--text-sm); color: var(--text-muted); }
@@ -561,16 +536,6 @@
   .result-row:hover:not(:disabled) .result-action { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .result-action-on { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
 
-  .confirm-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; animation: fadeIn 0.1s ease both; }
-  .confirm-modal { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-xl); padding: var(--sp-5); width: 260px; display: flex; flex-direction: column; gap: var(--sp-3); box-shadow: 0 16px 48px rgba(0,0,0,0.5); animation: scaleIn 0.15s ease both; }
-  .confirm-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0; }
-  .confirm-body { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); line-height: 1.5; margin: 0; letter-spacing: var(--tracking-wide); }
-  .confirm-row { display: flex; gap: var(--sp-2); }
-  .confirm-cancel { flex: 1; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 0; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: none; color: var(--text-muted); cursor: pointer; transition: border-color var(--t-base), color var(--t-base); }
-  .confirm-cancel:hover { border-color: var(--border-strong); color: var(--text-primary); }
-  .confirm-ok { flex: 1; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 0; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent); background: color-mix(in srgb, var(--color-error) 8%, transparent); color: var(--color-error); cursor: pointer; transition: filter var(--t-base); }
-  .confirm-ok:hover { filter: brightness(1.2); }
 
-  @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
   @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

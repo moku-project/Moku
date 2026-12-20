@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { httpUrl } from "#lib/core/util.ts";
-  import { onMount, onDestroy, untrack } from "svelte";
+  import { httpUrl, seriesStatusLabel } from "#lib/core/util.ts";
+  import { untrack } from "svelte";
   import {
-    X, BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
+    BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
     Books, CaretDown, FolderSimplePlus, Folder, LinkSimpleHorizontalBreak, Image,
   } from "phosphor-svelte";
   import Thumbnail        from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -22,21 +22,12 @@
   import { addToast }          from "#lib/state/notifications.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeries } from "#lib/state/series.svelte.ts";
-  import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/confirmRemoval.ts";
+  import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/libraryAsk.ts";
   import type { Manga } from "#lib/types/index.ts";
   import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
-  import ModalBlur from '#lib/components/shared/ui/ModalBlur.svelte';
+  import Modal from '#lib/components/shared/ui/Modal.svelte';
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
-
-  const STATUS_LABELS: Record<string, MessageKey> = {
-    ONGOING:             "series.status.ongoing",
-    COMPLETED:           "series.status.completed",
-    HIATUS:              "series.status.hiatus",
-    ON_HIATUS:           "series.status.onHiatus",
-    CANCELLED:           "series.status.cancelled",
-    PUBLISHING_FINISHED: "series.status.publishingFinished",
-    UNKNOWN:             "common.unknown",
-  };
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   let manga: Manga | null         = $state(null);
   let loadingDetail               = $state(false);
@@ -75,11 +66,7 @@
   );
   const firstUpload  = $derived(uploadDates.length ? new Date(Math.min(...uploadDates)) : null);
   const lastUpload   = $derived(uploadDates.length ? new Date(Math.max(...uploadDates)) : null);
-  const statusLabel  = $derived(
-    displayManga?.status
-      ? (STATUS_LABELS[displayManga.status] ? t(STATUS_LABELS[displayManga.status]) : displayManga.status.charAt(0) + displayManga.status.slice(1).toLowerCase())
-      : null,
-  );
+  const statusLabel  = $derived(seriesStatusLabel(displayManga?.status));
 
   const continueChapter = $derived.by(() => {
     const r = pickResume(chaptersAscending(chapters), mangaId ? seriesState.resumeFor(mangaId) : null);
@@ -144,7 +131,7 @@
   async function toggleLibrary() {
     if (!manga || togglingLib) return;
     const next = !inLibrary;
-    if (!next && !confirmLibraryRemoval(mangaFolders)) return;
+    if (!next && !(await confirmLibraryRemoval(manga.title, mangaFolders))) return;
     togglingLib = true;
     try {
       await setInLibrary(manga.id, next);
@@ -214,23 +201,11 @@
   });
 
   function focusAction(node: HTMLElement) { node.focus(); }
-
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
-  onMount(() => window.addEventListener("keydown", onKey));
-  onDestroy(() => window.removeEventListener("keydown", onKey));
 </script>
 
 {#if seriesState.previewManga}
-<ModalBlur blur={4} dim={0.72} />
-<div
-  class="backdrop"
-  role="button"
-  tabindex="-1"
-  aria-label={t("shared.preview.closeLabel")}
-  onclick={(e) => { if (e.target === e.currentTarget) close(); }}
-  onkeydown={(e) => { if (e.key === "Escape") close(); }}
->
-  <div class="modal" role="dialog" aria-label={t("shared.preview.dialogLabel")}>
+<Modal onClose={close}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t("shared.preview.dialogLabel")}>
 
     <div class="cover-col">
       <div class="cover-wrap">
@@ -303,7 +278,7 @@
                     bind:value={newFolderName}
                     onkeydown={(e) => {
                       if (e.key === "Enter")  handleFolderCreate();
-                      if (e.key === "Escape") { creatingFolder = false; newFolderName = ""; }
+                      if (e.key === "Escape") { e.stopPropagation(); creatingFolder = false; newFolderName = ""; }
                     }}
                     use:focusAction
                   />
@@ -359,7 +334,7 @@
             </p>
           {/if}
         </div>
-        <button class="close-btn" onclick={close}><X size={15} weight="light" /></button>
+        <CloseButton onclick={close} />
       </div>
 
       <div class="content-body">
@@ -516,7 +491,7 @@
     </div>
 
   </div>
-</div>
+</Modal>
 {/if}
 
 {#if linkPickerOpen && seriesState.previewManga}
@@ -535,12 +510,6 @@
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal {
     width: min(800px, calc(100vw - 48px));
     height: min(560px, calc(100vh - 80px));
@@ -666,14 +635,6 @@
   .title   { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
   .byline  { font-size: var(--text-sm); color: var(--text-muted); line-height: var(--leading-snug); }
   .sk-byline { height: 14px; width: 55%; background: var(--bg-overlay); border-radius: var(--radius-sm); animation: pulse 1.4s ease infinite; }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; flex-shrink: 0;
-    border-radius: var(--radius-sm); color: var(--text-faint);
-    background: none; border: none; cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .content-body {
     flex: 1; min-height: 0;

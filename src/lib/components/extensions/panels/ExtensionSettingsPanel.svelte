@@ -1,11 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { X, CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
+  import { CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import type { SourcePreference } from "#lib/server-adapters/types.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   export type SourceEntry = { id: string; displayName: string };
 
@@ -121,21 +123,18 @@
     setTimeout(onClose, 200);
   }
 
+  // Escape steps back out of an open list or a single source before it closes the panel.
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      if (editKey)  { editKey = null; return; }
-      if (listOpen) { listOpen = null; return; }
-      if (sources.length > 1 && activeIndex >= 0) { activeIndex = -1; return; }
-      dismiss();
-    }
+    if (e.key !== "Escape") return;
+    if (listOpen) listOpen = null;
+    else if (sources.length > 1 && activeIndex >= 0) activeIndex = -1;
+    else return;
+    e.stopPropagation();
   }
-  function onBackdrop(e: MouseEvent) { if (e.target === e.currentTarget) dismiss(); }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
-
-<div class="backdrop" class:backdrop-out={closing} role="presentation" onmousedown={onBackdrop}>
-  <div class="panel" class:panel-out={closing} role="dialog" aria-modal="true" aria-label={extensionName}>
+<Modal onClose={dismiss} leaving={closing}>
+  <div class="panel" class:panel-out={closing} role="dialog" aria-modal="true" aria-label={extensionName} tabindex="-1" onkeydown={onKeydown}>
 
     <div class="panel-header">
       <div class="ext-identity">
@@ -148,9 +147,7 @@
           <span class="ext-name">{extensionName}</span>
         </div>
       </div>
-      <button class="close-btn" onclick={dismiss} aria-label={t("common.close")}>
-        <X size={13} weight="bold" />
-      </button>
+      <CloseButton onclick={dismiss} />
     </div>
 
     {#if sources.length > 1}
@@ -278,7 +275,7 @@
                     </div>
                     <div class="edit-row">
                       <input class="edit-input" bind:value={editValue} disabled={isSaving} {@attach (el) => el.focus()}
-                        onkeydown={(e) => { if (e.key === "Enter") submitEdit(pref.key); if (e.key === "Escape") editKey = null; }} />
+                        onkeydown={(e) => { if (e.key === "Enter") submitEdit(pref.key); if (e.key === "Escape") { e.stopPropagation(); editKey = null; } }} />
                       <button class="action-dim" onclick={() => editKey = null}>{t("common.cancel")}</button>
                       <button class="action-btn" onclick={() => submitEdit(pref.key)} disabled={isSaving}>
                         {#if isSaving}<CircleNotch size={10} weight="light" class="anim-spin" />{:else}{t("common.save")}{/if}
@@ -332,20 +329,9 @@
     {/if}
 
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.28);
-    backdrop-filter: blur(2px);
-    z-index: var(--z-modal);
-    animation: fadeIn 0.15s ease both;
-  }
-  .backdrop-out { animation: fadeOut 0.2s ease forwards; pointer-events: none; }
-
-  @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
-  @keyframes fadeOut { from { opacity: 1 } to { opacity: 0 } }
 
   .panel {
     position: absolute; inset-block: 0; right: 0;
@@ -384,13 +370,6 @@
     font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px; flex-shrink: 0;
-    border-radius: var(--radius-md); color: var(--text-faint);
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
 
   .source-bar {
     display: flex; align-items: center; gap: var(--sp-1);

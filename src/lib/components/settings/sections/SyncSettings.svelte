@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowsClockwise, X, QrCode } from 'phosphor-svelte'
+  import { ArrowsClockwise, QrCode } from 'phosphor-svelte'
   import { renderSVG } from 'uqr'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
@@ -9,9 +9,8 @@
   import { cache } from '#lib/core/cache/queryCache.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
   import { seriesState } from '#lib/state/series.svelte.ts'
-
-  interface Props { popupOpen?: boolean }
-  let { popupOpen = $bindable(false) }: Props = $props()
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   const NAME_MAX = 40
   const NIXOS_FIREWALL = 'programs.moku.openFirewall = true;'
@@ -57,8 +56,6 @@
     return `moku://pair?${q}`
   })
   const qrSvg = $derived(pairLink ? renderSVG(pairLink, { ecc: 'M', border: 2, whiteColor: '#fff', blackColor: '#000' }) : '')
-
-  $effect(() => { popupOpen = codeOpen })
 
   function message(e: unknown) { return e instanceof Error ? e.message : String(e) }
 
@@ -488,14 +485,12 @@
   {/if}
 </div>
 
-<svelte:window onkeydown={(e) => { if (codeOpen && e.key === 'Escape') { e.stopPropagation(); closeCode() } }} />
-
 {#if codeOpen && code && status?.name}
-  <div class="sy-backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) closeCode() }}>
+  <Modal onClose={closeCode}>
     <div class="sy-dialog" role="dialog" aria-modal="true" aria-label={t('settings.sync.pairingCode')}>
       <header class="sy-dialog-head">
         <span class="sy-dialog-title">{t('settings.sync.pairWith', { name: status.name })}</span>
-        <button class="sy-close" aria-label={t('common.close')} onclick={closeCode}><X size={14} weight="bold" /></button>
+        <CloseButton onclick={closeCode} />
       </header>
       <div class="sy-dialog-body" class:dim={expired}>
         {#if qrSvg}
@@ -516,7 +511,7 @@
         <div class="sy-dialog-foot"><button class="s-btn s-btn-accent" disabled={codeBusy} onclick={showCode}>{t('settings.sync.newCode')}</button></div>
       {/if}
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
@@ -534,12 +529,6 @@
     color: var(--accent-fg); background: var(--accent-muted); border: 1px solid var(--accent-dim);
     border-radius: var(--radius-md); padding: 6px 14px; user-select: all;
   }
-  .sy-backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);
-    animation: sy-fade 0.14s ease both;
-  }
   .sy-dialog {
     width: min(340px, calc(100vw - 32px));
     background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-2xl);
@@ -551,20 +540,14 @@
     padding: 12px var(--sp-4); border-bottom: 1px solid var(--border-dim);
   }
   .sy-dialog-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
-  .sy-close {
-    display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
-    border: none; background: none; border-radius: var(--radius-md); color: var(--text-faint); cursor: pointer;
-  }
-  .sy-close:hover { color: var(--text-muted); background: var(--bg-raised); }
   .sy-dialog-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5); }
   .sy-dialog-body.dim .sy-qr, .sy-dialog-body.dim .sy-code { opacity: 0.25; }
   .sy-dialog-foot { display: flex; justify-content: center; padding: 0 var(--sp-5) var(--sp-5); }
   .sy-qr { width: 200px; height: 200px; padding: 6px; background: #fff; border-radius: var(--radius-lg); }
   .sy-qr :global(svg) { display: block; width: 100%; height: 100%; }
   .sy-center { text-align: center; }
-  @keyframes sy-fade { from { opacity: 0 } to { opacity: 1 } }
   @keyframes sy-pop { from { transform: scale(0.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-  @media (prefers-reduced-motion: reduce) { .sy-backdrop, .sy-dialog { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sy-dialog { animation: none; } }
   .sy-code-input { width: 130px; letter-spacing: 0.12em; text-transform: uppercase; }
   .sy-preview {
     margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1em);

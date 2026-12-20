@@ -1,12 +1,13 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
-  import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning } from "phosphor-svelte";
+  import { MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning } from "phosphor-svelte";
   import { untrack }        from "svelte";
   import { tsunagu }        from "#lib/server-adapters/tsunagu/index.ts";
   import { migrateMedia }   from "#lib/components/shared/manga/lib/migrateMedia.ts";
   import Thumbnail          from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker       from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal              from "#lib/components/shared/ui/Modal.svelte";
   import { toSource }       from "#lib/components/browse/lib/searchFilter.ts";
   import { resolvedCover }  from "#lib/core/cover/coverResolver.ts";
   import type { Manga, Chapter } from "#lib/types/index.ts";
@@ -14,6 +15,7 @@
   import { t } from "#lib/i18n/index.svelte.ts";
   import { GraphQLError } from "#lib/graphql/client.ts";
   import { mapEntryToManga } from "#lib/core/manga.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     manga:           Manga;
@@ -47,7 +49,6 @@
   }
 
 
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 
   let step: Step                      = $state("source");
   let extensions: Extension[]         = $state([]);
@@ -82,9 +83,6 @@
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   });
 
   async function searchSource(ext: Extension, q: string) {
@@ -165,7 +163,7 @@
   }
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={manga.title}>
 
     <div class="modal-header">
@@ -181,7 +179,7 @@
           {/if}
         </div>
       </div>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <div class="steps">
@@ -356,10 +354,9 @@
 
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 520px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
 
   .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
@@ -370,8 +367,6 @@
   .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .modal-title  { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .modal-source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; margin-top: 2px; }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .steps { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
   .step { display: flex; align-items: center; gap: var(--sp-2); opacity: 0.35; transition: opacity var(--t-base); }
@@ -455,6 +450,4 @@
   .migrate-btn:disabled { opacity: 0.5; cursor: default; }
 
   .error { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-xs); color: var(--color-error); padding: var(--sp-2) var(--sp-3); background: rgba(180,60,60,0.08); border-radius: var(--radius-md); border: 1px solid rgba(180,60,60,0.2); flex-shrink: 0; }
-
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

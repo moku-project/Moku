@@ -6,14 +6,6 @@
 @keyframes s-dropdown-in  { from { transform: translateY(-6px) scale(0.98); opacity: 0 } to { transform: translateY(0) scale(1); opacity: 1 } }
 
 
-.s-backdrop {
-  position: fixed; inset: 0;
-
-  z-index: var(--z-modal);
-  display: flex; align-items: center; justify-content: center;
-  animation: s-fade-in 0.14s ease both;
-}
-
 .s-modal {
   width: min(760px, calc(100vw - 40px));
   height: min(640px, calc(100vh - 72px));

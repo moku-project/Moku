@@ -268,7 +268,7 @@
                 {:else if f}
                   {#if editingId === f.id}
                     <input class="s-input full" bind:value={editingName}
-                      onkeydown={(e) => { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') { editingId = null } }}
+                      onkeydown={(e) => { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') { e.stopPropagation(); editingId = null } }}
                       onblur={commitEdit} use:focusInput />
                     <button class="s-btn-icon" onclick={commitEdit} title={t('common.save')}>✓</button>
                   {:else}

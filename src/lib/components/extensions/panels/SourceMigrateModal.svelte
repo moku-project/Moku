@@ -1,12 +1,13 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
-  import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
+  import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { migrateMedia, hasBookmarks, carryOverPrefs, carryOverBookmarks } from "#lib/components/shared/manga/lib/migrateMedia.ts";
   import type { MigrationJob, MigrationItem } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker  from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal         from "#lib/components/shared/ui/Modal.svelte";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
 
   import { addToast }        from "#lib/state/notifications.svelte.ts";
@@ -15,6 +16,7 @@
   import type { PreviewChapter, Chapter, ContentType } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     sourceId:      string;
@@ -39,7 +41,6 @@
   }
 
 
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 
   let phase: Phase              = $state("pick-target");
   let allSources: Source[]      = $state([]);
@@ -64,9 +65,6 @@
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   });
 
   async function startSearch(target: Source) {
@@ -218,8 +216,8 @@
   });
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }} onkeydown={(e) => { if (e.key === "Escape") onClose(); }}>
-  <div class="modal">
+<Modal {onClose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={sourceName}>
 
     <div class="modal-header">
       <div class="source-context">
@@ -232,7 +230,7 @@
           <span class="modal-sub">{t("extensions.migrate.titlesInLibrary", { count: manga.length })}</span>
         </div>
       </div>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <div class="body">
@@ -362,10 +360,9 @@
 
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
 
   .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
@@ -378,8 +375,6 @@
   .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
   .modal-title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
   .modal-sub { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; margin-top: 2px; }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 
@@ -425,6 +420,4 @@
   .migrate-btn { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
   .migrate-btn:hover:not(:disabled) { background: var(--accent-muted); border-color: var(--accent-bright); }
   .migrate-btn:disabled { opacity: 0.4; cursor: default; }
-
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

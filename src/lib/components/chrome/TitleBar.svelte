@@ -10,6 +10,7 @@
   import { mediaViewState } from '#lib/state/mediaView.svelte.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
 
   interface Props {
     forceOverlay?: boolean
@@ -101,10 +102,6 @@
     if (choice === 'tray') await doHide()
     else await doQuit()
   }
-
-  function onBackdropKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { closeDialogOpen = false; closeRemember = false }
-  }
 </script>
 
 <div class="wrap" class:overlay>
@@ -153,20 +150,13 @@
 </div>
 
 {#if closeDialogOpen}
-  <div
-    class="close-backdrop"
-    role="presentation"
-    onclick={() => { closeDialogOpen = false; closeRemember = false }}
-    onkeydown={onBackdropKey}
-  >
+  <Modal onClose={() => { closeDialogOpen = false; closeRemember = false }} system>
     <div
       class="close-dialog"
       role="dialog"
       aria-modal="true"
       aria-label={t('chrome.titleBar.closeDialogLabel')}
       tabindex="-1"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
     >
       <div class="close-header">
         <p class="close-title">{t('chrome.titleBar.closeTitle')}</p>
@@ -187,7 +177,7 @@
         <span class="close-remember-label">{t('chrome.titleBar.rememberChoice')}</span>
       </button>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
@@ -245,16 +235,6 @@
   .controls button:hover { color: var(--text-muted); background: rgba(255,255,255,0.06); }
   .controls .close:hover { color: #fff; background: #c0392b; }
 
-  .close-backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.5);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    display: flex; align-items: center; justify-content: center;
-    z-index: var(--z-modal);
-    animation: cdFade 0.18s ease both;
-  }
-  @keyframes cdFade { from { opacity: 0 } to { opacity: 1 } }
 
   .close-dialog {
     font-family: var(--font-ui);

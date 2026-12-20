@@ -2,6 +2,7 @@
   import { Pencil, Trash, Plus } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { deleteCustomTheme } from '#lib/components/settings/lib/deleteTheme.ts';
 
   interface Props {
     selectOpen: string | null
@@ -27,11 +28,6 @@
 
   let triggerDark  = $state<HTMLButtonElement>(null!)
   let triggerLight = $state<HTMLButtonElement>(null!)
-
-  function deleteCustomTheme(id: string) {
-    updateSettings({ customThemes: (settingsState.settings.customThemes ?? []).filter(th => th.id !== id) })
-    if (settingsState.settings.theme === id) updateSettings({ theme: 'dark' })
-  }
 </script>
 
 <div class="s-panel">
@@ -125,7 +121,7 @@
           <div class="s-theme-actions">
             <button class="s-theme-action-btn edit" onclick={() => onOpenThemeEditor?.(custom.id)} title={t('settings.appearance.editTheme')}><Pencil size={10} /></button>
             <button class="s-theme-action-btn delete"
-              onclick={() => { if (confirm(t('settings.appearance.deleteThemeConfirm', { name: custom.name }))) deleteCustomTheme(custom.id) }}
+              onclick={() => deleteCustomTheme(custom.id, custom.name)}
               title={t('settings.appearance.deleteTheme')}><Trash size={10} /></button>
           </div>
           <button style="border:none;padding:0;width:100%;display:block;background:none;cursor:pointer"

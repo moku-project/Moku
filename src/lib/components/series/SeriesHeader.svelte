@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { httpUrl } from "#lib/core/util.ts";
+  import { httpUrl, seriesStatusLabel } from "#lib/core/util.ts";
   import {
     ArrowLeft, BookmarkSimple, ArrowSquareOut, Play, CaretDown,
     ArrowsClockwise, LinkSimpleHorizontalBreak,
@@ -13,7 +13,7 @@
   import { renderMarkdown, externalLinks } from '#lib/core/markdown.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder } from '#lib/server-adapters/types.ts'
-  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
 
   import { seriesState }                                        from '#lib/state/series.svelte.ts'
 
@@ -67,21 +67,7 @@
   let descExpanded:   boolean = $state(false)
   let altOpen:        boolean = $state(false)
 
-  const STATUS_LABELS: Record<string, MessageKey> = {
-    ONGOING:             'series.status.ongoing',
-    COMPLETED:           'series.status.completed',
-    HIATUS:              'series.status.hiatus',
-    ON_HIATUS:           'series.status.onHiatus',
-    CANCELLED:           'series.status.cancelled',
-    PUBLISHING_FINISHED: 'series.status.publishingFinished',
-    UNKNOWN:             'common.unknown',
-  }
-
-  const statusLabel = $derived(
-    manga?.status
-      ? (STATUS_LABELS[manga.status] ? t(STATUS_LABELS[manga.status]) : manga.status.charAt(0) + manga.status.slice(1).toLowerCase())
-      : null
-  )
+  const statusLabel = $derived(seriesStatusLabel(manga?.status))
 
   const sourceLabel = $derived(
     manga?.sourceName || manga?.source?.displayName || manga?.source?.name || null

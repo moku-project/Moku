@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from "#lib/i18n/index.svelte.ts";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
 
   interface Props {
     onConfirm: () => void;
@@ -9,16 +10,8 @@
   const { onConfirm, onCancel }: Props = $props();
 </script>
 
-<div
-  class="backdrop"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="storage-dialog-title"
-  tabindex="-1"
-  onclick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
-  onkeydown={(e) => { if (e.key === "Escape") onCancel(); }}
->
-  <div class="panel">
+<Modal onClose={onCancel} system>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="storage-dialog-title">
     <div class="panel-header">
       <p id="storage-dialog-title" class="panel-title">{t("downloads.storageDialog.title")}</p>
     </div>
@@ -32,15 +25,9 @@
       <button class="btn-confirm" onclick={onConfirm}>{t("downloads.storageDialog.confirm")}</button>
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-system);
-    background: rgba(0, 0, 0, 0.5);
-    display: flex; align-items: center; justify-content: center;
-    animation: s-fade-in 0.15s ease both;
-  }
 
   .panel {
     background: var(--bg-surface);

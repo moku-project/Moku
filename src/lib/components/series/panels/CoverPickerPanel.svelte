@@ -1,15 +1,17 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
-  import { X, CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
+  import { CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
   import { seriesState }                               from "#lib/state/series.svelte.ts";
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast }                              from "#lib/state/notifications.svelte.ts";
   import Thumbnail                                 from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal                                     from "#lib/components/shared/ui/Modal.svelte";
   import type { Manga }                            from "#lib/types/index.ts";
   import { t }                                     from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     manga:          Manga;
@@ -111,22 +113,14 @@
     if (e.key === "ArrowLeft")  { e.preventDefault(); prev(); }
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     if (e.key === "Enter")      { e.preventDefault(); confirm(); }
-    if (e.key === "Escape")     onClose();
   }
 </script>
 
-<div
-  class="backdrop"
-  role="button"
-  tabindex="-1"
-  aria-label={t("series.coverPicker.closeLabel")}
-  onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-  onkeydown={(e) => e.key === "Escape" && onClose()}
->
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
     <div class="header">
       <span class="title">{t("series.header.coverImage")}</span>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     {#if !hashingDone}
@@ -175,17 +169,9 @@
       </button>
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    animation: fadeIn 0.1s ease both;
-  }
   .modal {
     width: min(380px, calc(100vw - 48px));
     display: flex; flex-direction: column;
@@ -206,13 +192,6 @@
     font-size: var(--text-sm); font-weight: var(--weight-medium);
     color: var(--text-secondary); flex: 1;
   }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; border-radius: var(--radius-sm);
-    color: var(--text-faint); background: none; border: none; cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
   .stage {
     display: flex; align-items: center; justify-content: center;
     gap: var(--sp-3);

@@ -5,6 +5,7 @@
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -261,10 +262,11 @@
     return allSources.find(s => s.id === draft!.sourceId)?.displayName ?? t('trackerImport.sourceFallback');
   }
 
+  // Escape stops a running match or import before it closes the dialog.
   function onKey(e: KeyboardEvent) {
-    if (e.key !== "Escape") return;
-    if (phase === "matching" || phase === "importing") stopWork();
-    else close();
+    if (e.key !== "Escape" || (phase !== "matching" && phase !== "importing")) return;
+    e.stopPropagation();
+    stopWork();
   }
 
   function stopWork() {
@@ -300,11 +302,9 @@
       .catch(console.error)
       .finally(() => { loadingSources = false; });
 
-    window.addEventListener("keydown", onKey);
     return () => {
       halt = true;
       cancelled = true;
-      window.removeEventListener("keydown", onKey);
     };
   });
 
@@ -689,8 +689,8 @@
   const helloName = $derived((username ?? "").trim());
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget && phase !== "importing") close(); }} onkeydown={(e) => { if (e.key === "Escape" && phase !== "importing") close(); }}>
-  <div class="modal" class:modal-wide={phase === "assign"} class:modal-fill={phase === "matching" || phase === "assign" || phase === "importing"}>
+<Modal onClose={close} dismissible={phase !== "importing"}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t('trackerImport.title', { tracker: trackerName })} tabindex="-1" onkeydown={onKey} class:modal-wide={phase === "assign"} class:modal-fill={phase === "matching" || phase === "assign" || phase === "importing"}>
 
     <div class="modal-header">
       <div class="header-left">
@@ -1117,10 +1117,9 @@
 
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .overlay { position: fixed; inset: 0; padding: 24px; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
   .modal-wide { width: min(860px, 100%); }
   .modal-fill { align-self: stretch; }
@@ -1287,6 +1286,4 @@
   .migrate-btn { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
   .migrate-btn:hover:not(:disabled) { background: var(--accent-muted); border-color: var(--accent-bright); }
   .migrate-btn:disabled { opacity: 0.4; cursor: default; }
-
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

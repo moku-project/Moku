@@ -2234,6 +2234,8 @@
     "grid": {
       "selectedCount": "{{count}} selected",
       "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "exitSelect": "Exit selection (Esc)",
       "moveToFolder": "Move to folder",
       "removeFromFolder": "Remove from folder",
       "emptyDownloaded": "Nothing downloaded yet",

@@ -66,6 +66,16 @@
     goto(seriesHref(m))
   }
 
+  function toggleSelectAll() {
+    const ids = libraryState.filteredItems.map(m => m.id)
+    if (ids.length > 0 && ids.every(id => libraryState.selected.has(id))) libraryState.clearSelection()
+    else libraryState.selectAll(ids)
+  }
+
+  function onWindowKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && libraryState.selectMode && !e.defaultPrevented) libraryState.exitSelect()
+  }
+
   function openCtx(e: MouseEvent, m: Manga) {
     // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
     e.preventDefault()
@@ -448,7 +458,7 @@
       viewMode={libraryState.viewMode}
       onCardClick={onCardClick}
       onCardContextMenu={openCtx}
-      onSelectAll={() => libraryState.selectAll(libraryState.filteredItems.map(m => m.id))}
+      onSelectAll={toggleSelectAll}
       onExitSelect={() => libraryState.exitSelect()}
       onBulkRemove={onBulkRemove}
       onBulkRemoveFromFolder={bulkRemoveFromFolder}
@@ -457,6 +467,8 @@
     />
   {/if}
 </div>
+
+<svelte:window onkeydown={onWindowKey} />
 
 {#if ctx}
   <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />

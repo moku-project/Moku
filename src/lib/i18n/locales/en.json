@@ -246,6 +246,8 @@
       "title": "Keyboard Shortcuts",
       "resetAll": "Reset all",
       "hint": "Click a binding to rebind, then press the new key combination.",
+      "groupReader": "Reader",
+      "groupLibrary": "Library and browse",
       "listening": "Press key…"
     },
     "library": {
@@ -949,7 +951,8 @@
     "toggleFullscreen": "Toggle fullscreen",
     "openSettings": "Open settings",
     "toggleBookmark": "Toggle bookmark",
-    "toggleAutoScroll": "Toggle auto scroll"
+    "toggleAutoScroll": "Toggle auto scroll",
+    "libraryMenu": "Open the focused title's menu"
   },
   "backup": {
     "missingFile": "Backup is missing {{name}}",

@@ -474,6 +474,7 @@
 		"exitReader": "退出阅读器",
 		"firstPage": "跳到第一页",
 		"lastPage": "跳到最后一页",
+		"libraryMenu": "打开所选标题的菜单",
 		"openSettings": "打开设置",
 		"pageDown": "向下滚动一屏 / 下一页",
 		"pageUp": "向上滚动一屏 / 上一页",
@@ -1585,6 +1586,8 @@
 			"windowTitle": "窗口"
 		},
 		"keybinds": {
+			"groupLibrary": "书库与浏览",
+			"groupReader": "阅读器",
 			"hint": "点击绑定项后按下新按键组合即可重新绑定。",
 			"listening": "按下按键…",
 			"resetAll": "全部重置",

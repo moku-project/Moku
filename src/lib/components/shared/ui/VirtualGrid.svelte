@@ -2,6 +2,9 @@
   import { tick, untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
   import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows } from '#lib/core/grid/layout.ts'
+  import { matchesItemKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:          T[]
@@ -28,6 +31,7 @@
   }: Props = $props()
 
   let root: HTMLDivElement | undefined = $state()
+  const menuBind = $derived(settingsState.settings.keybinds?.libraryMenu ?? DEFAULT_KEYBINDS.libraryMenu)
   let canvas: HTMLDivElement | undefined = $state()
   let width       = $state(0)
   let viewport    = $state(0)
@@ -107,9 +111,17 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (e.defaultPrevented) return
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-vg-index]')
     if (!cell) return
+    if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey) || matchesItemKeybind(e, menuBind)) {
+      // Opens the same menu a right-click would, placed on the item.
+      e.preventDefault()
+      const r = (e.target as Element).getBoundingClientRect()
+      e.target?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + Math.min(r.height / 2, 48) }))
+      return
+    }
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     const pageRows = Math.max(1, Math.floor(viewport / layout.stride))
     const to = moveIndex(Number(cell.dataset.vgIndex), e.key, cols, items.length, pageRows)
     if (to == null) return

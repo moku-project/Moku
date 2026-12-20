@@ -183,6 +183,8 @@ class SeriesStore {
     for (const c of this.#abortCtrls.values()) c.abort()
     this.#abortCtrls.clear()
     this.#rawChapters = new Map()
+    this.#loading = new Set()
+    this.#errors = new Map()
     this.#fetchedAt.clear()
     this.#resume = new Map()
     this.activeManga = null

@@ -661,6 +661,7 @@
     // In every style, so the chapter list learns it's read; a long strip can't scroll the last page of the last chapter past the read line.
     if (page === total && (settingsState.settings.autoMarkRead ?? true)) markChapterRead(chapterId, markedRead);
 
+    if (pendingProgress && pendingProgress.chapterId !== chapterId) void flushProgress();
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
     if (markedRead.has(chapterId)) { pendingProgress = null; return; }
     seriesState.setResume(manga.id, chapterId, page, offset);

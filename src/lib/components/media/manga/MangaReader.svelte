@@ -16,6 +16,7 @@
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
   import { loadChapter, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
+  import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
   import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
@@ -629,12 +630,12 @@
   let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function flushProgress() {
+  function flushProgress(): Promise<unknown> | undefined {
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
     const p = pendingProgress;
     pendingProgress = null;
     if (!p) return;
-    tsunagu.updateReadingProgress({
+    return tsunagu.updateReadingProgress({
       libraryEntryId: p.mediaId,
       chapterId:      p.chapterId,
       progress:       Math.min(1, (p.page - 1 + p.offset) / p.total),
@@ -708,6 +709,7 @@
     });
     if (containerEl) ro.observe(containerEl);
     containerEl?.addEventListener("scroll", onScrollSettle, { passive: true });
+    const offQuit = beforeQuit(flushProgress);
 
     return () => {
       historyState.closeSession();
@@ -719,6 +721,7 @@
       if (settleTimer) clearTimeout(settleTimer);
       containerEl?.removeEventListener("scroll", onScrollSettle);
       flushProgress();
+      offQuit();
       window.removeEventListener("keydown", onReaderKeyDown);
       window.removeEventListener("keyup", readerKeys.onKeyUp);
       window.removeEventListener("blur", readerKeys.onBlur);

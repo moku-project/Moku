@@ -18,6 +18,8 @@
 	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
+	import CloseDialog from '#lib/components/chrome/CloseDialog.svelte'
+	import { closePrompt, listenForQuit } from '#lib/state/quit.svelte.ts'
 	import { chromeState } from '#lib/state/chrome.svelte.ts'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
@@ -76,6 +78,8 @@
 		platformService.onFullscreenChange(v => { chromeState.fullscreen = v }).then(u => { if (gone) u(); else unlisten = u })
 		return () => { gone = true; unlisten?.() }
 	})
+
+	$effect(() => { if (isTauri) return listenForQuit() })
 
 	$effect(() => {
 		if (!isTauri) return
@@ -383,6 +387,9 @@
 	{/await}
 {/if}
 <AskDialog />
+{#if closePrompt.open}
+	<CloseDialog />
+{/if}
 
 <style>
 	.app-root {

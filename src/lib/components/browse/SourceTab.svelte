@@ -7,6 +7,8 @@
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
+  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";
   import ContextMenu            from "#lib/components/shared/ui/ContextMenu.svelte";
@@ -304,7 +306,7 @@
           {/each}
         </div>
       {:else if src_browseResults.length > 0}
-        {#snippet srcCard(m: Manga)}<MediaItem manga={m} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
+        {#snippet srcCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
         {#snippet srcFooter()}
           {#if src_browse.hasMore || src_browse.failed}
             <div class="showMoreCell">

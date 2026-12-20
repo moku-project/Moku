@@ -7,6 +7,8 @@
   import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
   import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
+  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import type { FilterNode }     from "#lib/server-adapters/types.ts";
@@ -251,7 +253,7 @@
           {/each}
         </div>
       {:else if tag_mergedResults.length > 0}
-        {#snippet tagCard(m: Manga)}<MediaItem manga={m} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
+        {#snippet tagCard(m: Manga)}<MediaItem manga={m} badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} coverWidth={220} />{/snippet}
         {#snippet tagFooter(cols: number)}
           {#if tag_loadingMore}
             <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">

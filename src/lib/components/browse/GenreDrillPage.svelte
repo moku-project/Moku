@@ -8,6 +8,7 @@
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById } from "#lib/core/titles.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
+  import { browseBadges } from "#lib/core/mediaBadges.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
   import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";
@@ -155,7 +156,7 @@
     <div class="empty">{t("browse.genre.empty", { label })}</div>
   {:else}
     {#snippet genreCard(m: Manga)}
-      <MediaItem manga={m} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+      <MediaItem manga={m} badges={browseBadges(isInLibrary(m))} coverWidth={280} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
     {/snippet}
     {#snippet genreFooter()}
       {#if hasMoreNetwork}

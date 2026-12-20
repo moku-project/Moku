@@ -6,6 +6,8 @@
   import { dedupeMangaByTitle } from "#lib/core/titles.ts";
   import { PagedCollection } from "#lib/core/paging/pagedCollection.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
+  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { isInLibrary } from "#lib/state/library.svelte.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
@@ -215,10 +217,10 @@
 </div>
 
 {#snippet popCard(m: Manga)}
-  <MediaItem manga={m} onclick={() => onPreview(m)} overlay subtitle={m.sourceName ?? m.source?.displayName} />
+  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} subtitle={m.sourceName ?? m.source?.displayName} />
 {/snippet}
 {#snippet hitCard(m: SearchManga)}
-  <MediaItem manga={m} onclick={() => onPreview(m)} overlay subtitle={m._sourceName} />
+  <MediaItem manga={m} layout="overlay" badges={browseBadges(isInLibrary(m))} onclick={() => onPreview(m)} subtitle={m._sourceName} />
 {/snippet}
 {#snippet skeletonRow(cols: number)}
   <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">

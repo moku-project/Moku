@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { ContentFilterRule, AddContentFilterRuleInput } from '#lib/server-adapters/types.ts'
 
 const RULE_FIELDS = `id category field keyword minWeight blockLevel isDefault`
@@ -7,8 +7,6 @@ export const contentFilter = {
 	async contentFilterRules(): Promise<ContentFilterRule[]> {
 		const data = await gql<{ contentFilterRules: ContentFilterRule[] }>(
 			`query ContentFilterRules { contentFilterRules { ${RULE_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.contentFilterRules
 	},
@@ -19,7 +17,6 @@ export const contentFilter = {
 				addContentFilterRule(category: $category, field: $field, keyword: $keyword, minWeight: $minWeight, blockLevel: $blockLevel) { ${RULE_FIELDS} }
 			}`,
 			{ minWeight: 0, ...input },
-			baseUrl(),
 		)
 		return data.addContentFilterRule
 	},
@@ -28,7 +25,6 @@ export const contentFilter = {
 		const data = await gql<{ removeContentFilterRule: boolean }>(
 			`mutation RemoveContentFilterRule($id: ID!) { removeContentFilterRule(id: $id) }`,
 			{ id },
-			baseUrl(),
 		)
 		return data.removeContentFilterRule
 	},
@@ -36,8 +32,6 @@ export const contentFilter = {
 	async resetContentFilterRules(): Promise<boolean> {
 		const data = await gql<{ resetContentFilterRules: boolean }>(
 			`mutation ResetContentFilterRules { resetContentFilterRules }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.resetContentFilterRules
 	},
@@ -45,8 +39,6 @@ export const contentFilter = {
 	async recomputeContentFilter(): Promise<boolean> {
 		const data = await gql<{ recomputeContentFilter: boolean }>(
 			`mutation RecomputeContentFilter { recomputeContentFilter }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.recomputeContentFilter
 	},

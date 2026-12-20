@@ -1,11 +1,10 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
+import { CHAPTER_FIELDS } from './fields'
 import type { Download, DownloaderStatus, DownloadStatus } from '#lib/server-adapters/types.ts'
 
 const DOWNLOAD_FIELDS = `
 	id mediaId chapterId status progress downloadedBytes bytesPerSec finalSizeBytes error createdAt completedAt
-	chapter {
-		id mediaId externalId title number scanlator sourceOrder uploadedAt pageCount pdfSource
-	}
+	chapter { ${CHAPTER_FIELDS} }
 `
 
 export const downloads = {
@@ -14,8 +13,7 @@ export const downloads = {
 			`mutation EnqueueDownload($mediaId: ID!, $chapterIds: [ID!]!) {
 				enqueueDownload(mediaId: $mediaId, chapterIds: $chapterIds) { ${DOWNLOAD_FIELDS} }
 			}`,
-			{ mediaId, chapterIds: [chapterId] },
-			baseUrl()
+			{ mediaId, chapterIds: [chapterId] }
 		)
 		return data.enqueueDownload[0]
 	},
@@ -25,8 +23,7 @@ export const downloads = {
 			`mutation EnqueueDownload($mediaId: ID!, $chapterIds: [ID!]!) {
 				enqueueDownload(mediaId: $mediaId, chapterIds: $chapterIds) { ${DOWNLOAD_FIELDS} }
 			}`,
-			{ mediaId, chapterIds },
-			baseUrl()
+			{ mediaId, chapterIds }
 		)
 		return data.enqueueDownload
 	},
@@ -34,8 +31,7 @@ export const downloads = {
 	async dequeueDownload(mediaId: string, chapterId: string): Promise<boolean> {
 		const data = await gql<{ dequeueDownload: boolean }>(
 			`mutation DequeueDownload($mediaId: ID!, $chapterId: ID!) { dequeueDownload(mediaId: $mediaId, chapterId: $chapterId) }`,
-			{ mediaId, chapterId },
-			baseUrl()
+			{ mediaId, chapterId }
 		)
 		return data.dequeueDownload
 	},
@@ -45,8 +41,7 @@ export const downloads = {
 			`mutation RetryDownload($mediaId: ID!, $chapterId: ID!) {
 				retryDownload(mediaId: $mediaId, chapterId: $chapterId) { ${DOWNLOAD_FIELDS} }
 			}`,
-			{ mediaId, chapterId },
-			baseUrl()
+			{ mediaId, chapterId }
 		)
 		return data.retryDownload
 	},
@@ -54,8 +49,7 @@ export const downloads = {
 	async deleteDownload(mediaId: string, chapterId: string): Promise<boolean> {
 		const data = await gql<{ deleteDownload: boolean }>(
 			`mutation DeleteDownload($mediaId: ID!, $chapterIds: [ID!]!) { deleteDownload(mediaId: $mediaId, chapterIds: $chapterIds) }`,
-			{ mediaId, chapterIds: [chapterId] },
-			baseUrl()
+			{ mediaId, chapterIds: [chapterId] }
 		)
 		return data.deleteDownload
 	},
@@ -63,8 +57,7 @@ export const downloads = {
 	async deleteDownloads(mediaId: string, chapterIds: string[]): Promise<boolean> {
 		const data = await gql<{ deleteDownload: boolean }>(
 			`mutation DeleteDownload($mediaId: ID!, $chapterIds: [ID!]!) { deleteDownload(mediaId: $mediaId, chapterIds: $chapterIds) }`,
-			{ mediaId, chapterIds },
-			baseUrl()
+			{ mediaId, chapterIds }
 		)
 		return data.deleteDownload
 	},
@@ -72,8 +65,7 @@ export const downloads = {
 	async reorderDownload(mediaId: string, chapterId: string, position: number): Promise<boolean> {
 		const data = await gql<{ reorderDownload: boolean }>(
 			`mutation ReorderDownload($mediaId: ID!, $chapterId: ID!, $position: Int!) { reorderDownload(mediaId: $mediaId, chapterId: $chapterId, position: $position) }`,
-			{ mediaId, chapterId, position },
-			baseUrl()
+			{ mediaId, chapterId, position }
 		)
 		return data.reorderDownload
 	},
@@ -81,26 +73,21 @@ export const downloads = {
 	async clearDownloads(status?: DownloadStatus[]): Promise<boolean> {
 		const data = await gql<{ clearDownloads: boolean }>(
 			`mutation ClearDownloads($status: [DownloadStatus!]) { clearDownloads(status: $status) }`,
-			{ status },
-			baseUrl()
+			{ status }
 		)
 		return data.clearDownloads
 	},
 
 	async startDownloader(): Promise<boolean> {
 		const data = await gql<{ startDownloader: boolean }>(
-			`mutation StartDownloader { startDownloader }`,
-			undefined,
-			baseUrl()
+			`mutation StartDownloader { startDownloader }`
 		)
 		return data.startDownloader
 	},
 
 	async stopDownloader(): Promise<boolean> {
 		const data = await gql<{ stopDownloader: boolean }>(
-			`mutation StopDownloader { stopDownloader }`,
-			undefined,
-			baseUrl()
+			`mutation StopDownloader { stopDownloader }`
 		)
 		return data.stopDownloader
 	},
@@ -108,17 +95,14 @@ export const downloads = {
 	async downloadQueue(doneLimit?: number): Promise<Download[]> {
 		const data = await gql<{ downloadQueue: Download[] }>(
 			`query DownloadQueue($doneLimit: Int) { downloadQueue(doneLimit: $doneLimit) { ${DOWNLOAD_FIELDS} } }`,
-			{ doneLimit },
-			baseUrl()
+			{ doneLimit }
 		)
 		return data.downloadQueue
 	},
 
 	async clearImageCache(): Promise<boolean> {
 		const data = await gql<{ clearImageCache: boolean }>(
-			`mutation ClearImageCache { clearImageCache }`,
-			undefined,
-			baseUrl()
+			`mutation ClearImageCache { clearImageCache }`
 		)
 		return data.clearImageCache
 	},
@@ -128,17 +112,14 @@ export const downloads = {
 			`query DownloadStatus($mediaId: ID!, $chapterId: ID!) {
 				downloadStatus(mediaId: $mediaId, chapterId: $chapterId) { ${DOWNLOAD_FIELDS} }
 			}`,
-			{ mediaId, chapterId },
-			baseUrl()
+			{ mediaId, chapterId }
 		)
 		return data.downloadStatus
 	},
 
 	async downloaderStatus(): Promise<DownloaderStatus> {
 		const data = await gql<{ downloaderStatus: DownloaderStatus }>(
-			`query DownloaderStatus { downloaderStatus { isRunning queuedCount downloadingCount failedCount } }`,
-			undefined,
-			baseUrl()
+			`query DownloaderStatus { downloaderStatus { isRunning queuedCount downloadingCount failedCount } }`
 		)
 		return data.downloaderStatus
 	},

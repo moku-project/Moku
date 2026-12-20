@@ -77,7 +77,6 @@ export const history = {
 		const data = await gql<{ readingSessions: SessionRow[] }>(
 			`query ReadingSessions($limit: Int, $mediaId: ID) { readingSessions(limit: $limit, mediaId: $mediaId) { ${SESSION_FIELDS} } }`,
 			{ limit, mediaId: mediaId ?? null },
-			baseUrl(),
 		)
 		return data.readingSessions.map(toSession)
 	},
@@ -93,7 +92,6 @@ export const history = {
 				currentStreakDays longestStreakDays lastStreakDate days { date chapters }
 			} }`,
 			{ timeZone },
-			baseUrl(),
 		)
 		const s = data.readingStats
 		const daily: Record<string, number> = {}
@@ -118,12 +116,11 @@ export const history = {
 		await gql(
 			`mutation RecordReadingSession($input: ReadingSessionInput!) { recordReadingSession(input: $input) { id } }`,
 			{ input: toInput(s) },
-			baseUrl(),
 		)
 	},
 
 	sendReadingSessionsOnExit(sessions: ReadSession[]): void {
-		const url = `${baseUrl().replace(/\/+$/, '')}/api/graphql`
+		const url = `${baseUrl()}/api/graphql`
 		for (const s of sessions) {
 			try {
 				void fetch(url, {
@@ -149,7 +146,6 @@ export const history = {
 				importReadingHistory(source: $source, sessions: $sessions, days: $days) { imported skipped }
 			}`,
 			{ source, sessions: sessions.map(toInput), days },
-			baseUrl(),
 		)
 		return data.importReadingHistory
 	},
@@ -158,20 +154,18 @@ export const history = {
 		const data = await gql<{ clearReadingHistory: number }>(
 			`mutation ClearReadingHistory($mediaId: ID) { clearReadingHistory(mediaId: $mediaId) }`,
 			{ mediaId: mediaId ?? null },
-			baseUrl(),
 		)
 		return data.clearReadingHistory
 	},
 
 	async resetReadingStats(): Promise<void> {
-		await gql(`mutation ResetReadingStats { resetReadingStats }`, undefined, baseUrl())
+		await gql(`mutation ResetReadingStats { resetReadingStats }`)
 	},
 
 	async resumePoint(mediaId: string): Promise<ResumePoint | null> {
 		const data = await gql<{ media: { resumePoint: ResumePoint | null } | null }>(
 			`query ResumePoint($id: ID!) { media(id: $id) { resumePoint { chapterId page progress completed updatedAt } } }`,
 			{ id: mediaId },
-			baseUrl(),
 		)
 		return data.media?.resumePoint ?? null
 	},

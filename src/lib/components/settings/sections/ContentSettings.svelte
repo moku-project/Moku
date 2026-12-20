@@ -7,6 +7,7 @@
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   let contentSources        = $state<Extension[]>([])
   let contentSourcesLoading = $state(false)
@@ -266,20 +267,7 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.content.overridesTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info">
-          <span class="s-label">{t('settings.content.perSourceOverrides')}</span>
-          <span class="s-desc">{t('settings.content.perSourceOverridesDesc')}</span>
-        </div>
-        <button
-          role="switch"
-          aria-checked={settingsState.settings.sourceOverridesEnabled}
-          aria-label={t('settings.content.enableOverrides')}
-          class="s-toggle"
-          class:on={settingsState.settings.sourceOverridesEnabled}
-          onclick={() => updateSettings({ sourceOverridesEnabled: !settingsState.settings.sourceOverridesEnabled })}
-        ><span class="s-toggle-thumb"></span></button>
-      </label>
+      <SettingToggle label={t('settings.content.perSourceOverrides')} desc={t('settings.content.perSourceOverridesDesc')} checked={settingsState.settings.sourceOverridesEnabled} aria={t('settings.content.enableOverrides')} onchange={(v) => updateSettings({ sourceOverridesEnabled: v })} />
 
       {#if settingsState.settings.sourceOverridesEnabled}
         <div class="s-search-wrap">

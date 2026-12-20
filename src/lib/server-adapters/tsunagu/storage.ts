@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { StorageInfo, DatabaseBackup, BackupImportResult } from '#lib/server-adapters/types.ts'
 
 const STORAGE_FIELDS = `
@@ -11,8 +11,6 @@ export const storage = {
 	async storageInfo(): Promise<StorageInfo> {
 		const data = await gql<{ storageInfo: StorageInfo }>(
 			`query StorageInfo { storageInfo { ${STORAGE_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.storageInfo
 	},
@@ -23,7 +21,6 @@ export const storage = {
 				clearStorageCategory(key: $key) { ${STORAGE_FIELDS} }
 			}`,
 			{ key },
-			baseUrl(),
 		)
 		return data.clearStorageCategory
 	},
@@ -34,7 +31,6 @@ export const storage = {
 				relocateDownloads(newPath: $newPath, migrate: $migrate) { newPath migrated movedFiles movedBytes }
 			}`,
 			{ newPath, migrate },
-			baseUrl(),
 		)
 		return data.relocateDownloads
 	},
@@ -45,7 +41,6 @@ export const storage = {
 				relocateLocalSource(newPath: $newPath, migrate: $migrate) { newPath migrated movedFiles movedBytes }
 			}`,
 			{ newPath, migrate },
-			baseUrl(),
 		)
 		return data.relocateLocalSource
 	},
@@ -60,7 +55,6 @@ export const storage = {
 				migrateMangaDownloadFormat(target: $target) { chaptersMigrated pagesMigrated chaptersFailed chaptersAlreadyTarget }
 			}`,
 			{ target },
-			baseUrl(),
 		)
 		return data.migrateMangaDownloadFormat
 	},
@@ -68,8 +62,6 @@ export const storage = {
 	async databaseBackups(): Promise<DatabaseBackup[]> {
 		const data = await gql<{ databaseBackups: DatabaseBackup[] }>(
 			`query DatabaseBackups { databaseBackups { ${BACKUP_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.databaseBackups
 	},
@@ -77,8 +69,6 @@ export const storage = {
 	async createDatabaseBackup(): Promise<DatabaseBackup> {
 		const data = await gql<{ createDatabaseBackup: DatabaseBackup }>(
 			`mutation CreateDatabaseBackup { createDatabaseBackup { ${BACKUP_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.createDatabaseBackup
 	},
@@ -87,7 +77,6 @@ export const storage = {
 		const data = await gql<{ restoreDatabaseBackup: boolean }>(
 			`mutation RestoreDatabaseBackup($name: String!) { restoreDatabaseBackup(name: $name) }`,
 			{ name },
-			baseUrl(),
 		)
 		return data.restoreDatabaseBackup
 	},
@@ -96,7 +85,6 @@ export const storage = {
 		const data = await gql<{ deleteDatabaseBackup: boolean }>(
 			`mutation DeleteDatabaseBackup($name: String!) { deleteDatabaseBackup(name: $name) }`,
 			{ name },
-			baseUrl(),
 		)
 		return data.deleteDatabaseBackup
 	},
@@ -104,8 +92,6 @@ export const storage = {
 	async exportMihonBackup(): Promise<DatabaseBackup> {
 		const data = await gql<{ exportMihonBackup: DatabaseBackup }>(
 			`mutation ExportMihonBackup { exportMihonBackup { ${BACKUP_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.exportMihonBackup
 	},
@@ -116,7 +102,6 @@ export const storage = {
 				importMihonBackup(name: $name) { mangaImported mangaSkipped categoriesImported trackingImported warnings }
 			}`,
 			{ name },
-			baseUrl(),
 		)
 		return data.importMihonBackup
 	},

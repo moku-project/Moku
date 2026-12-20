@@ -1,15 +1,8 @@
-import { gql, baseUrl, allLibraryPages } from './gql'
-import { GraphQLError } from '#lib/graphql/client.ts'
+import { gql, allLibraryPages, isValidationError, withFallback } from './gql'
+import { EXTENSION_FIELDS, CHAPTER_FIELDS, FOLDER_FIELDS, TRACK_LINK_FIELDS } from './fields'
 import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, DuplicateTitle } from '#lib/server-adapters/types.ts'
 
 const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
-
-// Servers before title sources reject the sources fields.
-const sourcesSupport = new Map<string, boolean>()
-
-function isValidationError(e: unknown): boolean {
-	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED'
-}
 
 export interface MigrationItemInput {
 	mediaId: string
@@ -53,17 +46,12 @@ const LIST_ITEM_FIELDS = `
 	latestChapter { number uploadedAt }
 	genres tags
 	metadata { coverUrl }
-	trackLinks {
-		id mediaId trackerKey remoteId title url
-		status statusName lastChapterRead totalChapters score
-	}
+	trackLinks { ${TRACK_LINK_FIELDS} }
 	folders { id }
 	source { id }
 `
 
-// Servers before these fields reject the whole query, so a refusal drops them for that server.
 const TIME_FIELDS = `lastReadAt latestChapterSeenAt`
-const timeFieldsSupport = new Map<string, boolean>()
 
 function queryLibraryPages(name: string, variables: Record<string, unknown>, withTimes: boolean): Promise<LibraryEntry[]> {
 	return allLibraryPages<LibraryEntry>(
@@ -74,18 +62,31 @@ function queryLibraryPages(name: string, variables: Record<string, unknown>, wit
 	)
 }
 
-async function libraryPages(name: string, variables: Record<string, unknown>): Promise<LibraryEntry[]> {
-	const server = baseUrl()
-	const withTimes = timeFieldsSupport.get(server) !== false
-	try {
-		const items = await queryLibraryPages(name, variables, withTimes)
-		if (withTimes) timeFieldsSupport.set(server, true)
-		return items
-	} catch (e) {
-		if (!withTimes || !isValidationError(e)) throw e
-		timeFieldsSupport.set(server, false)
-		return queryLibraryPages(name, variables, false)
-	}
+function libraryPages(name: string, variables: Record<string, unknown>): Promise<LibraryEntry[]> {
+	return withFallback('readTimes', () => queryLibraryPages(name, variables, true), () => queryLibraryPages(name, variables, false))
+}
+
+async function queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
+	const data = await gql<{ media: LibraryEntry | null }>(
+		`query Media($id: ID!) {
+			media(id: $id) {
+				id extensionId extensionName externalId contentType title inLibrary
+				thumbnailUrl hasCoverOverride description status author artist genres tags extensionRemovedAt addedAt sourceName
+				unreadCount downloadCount: downloadedCount downloadFolderPath
+				source { ${EXTENSION_FIELDS} }
+				chapters { ${CHAPTER_FIELDS} }
+				readingProgress {
+					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
+				}
+				folders { ${FOLDER_FIELDS} }
+				trackLinks { ${TRACK_LINK_FIELDS} }
+				metadata { ${METADATA_FIELDS} }
+				${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
+			}
+		}`,
+		{ id }
+	)
+	return data.media
 }
 
 export const library = {
@@ -103,9 +104,7 @@ export const library = {
 		const data = await gql<{ rescanLocalMedia: Array<{ id: string; title: string; contentType: ContentType; chapterCount: number }> }>(
 			`mutation RescanLocalMedia {
 				rescanLocalMedia { id title contentType inLibrary chapterCount thumbnailUrl }
-			}`,
-			undefined,
-			baseUrl()
+			}`
 		)
 		return data.rescanLocalMedia
 	},
@@ -115,8 +114,7 @@ export const library = {
 			`mutation RenameLocalSeries($mediaId: ID!, $newTitle: String!) {
 				renameLocalSeries(mediaId: $mediaId, newTitle: $newTitle) { id }
 			}`,
-			{ mediaId, newTitle },
-			baseUrl()
+			{ mediaId, newTitle }
 		)
 		return true
 	},
@@ -126,58 +124,13 @@ export const library = {
 			`mutation DeleteLocalSeries($mediaId: ID!) {
 				deleteLocalSeries(mediaId: $mediaId)
 			}`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return data.deleteLocalSeries
 	},
 
-	async libraryEntry(id: string): Promise<LibraryEntry | null> {
-		const server = baseUrl()
-		const withSources = sourcesSupport.get(server) !== false
-		try {
-			const entry = await this.queryLibraryEntry(id, withSources)
-			if (withSources) sourcesSupport.set(server, true)
-			return entry
-		} catch (e) {
-			if (!withSources || !isValidationError(e)) throw e
-			sourcesSupport.set(server, false)
-			return this.queryLibraryEntry(id, false)
-		}
-	},
-
-	supportsSources(): boolean {
-		return sourcesSupport.get(baseUrl()) === true
-	},
-
-	async queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
-		const data = await gql<{ media: LibraryEntry | null }>(
-			`query Media($id: ID!) {
-				media(id: $id) {
-					id extensionId extensionName externalId contentType title inLibrary
-					thumbnailUrl hasCoverOverride description status author artist genres tags extensionRemovedAt addedAt sourceName
-					unreadCount downloadCount: downloadedCount downloadFolderPath
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
-					chapters {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
-					}
-					readingProgress {
-						id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
-					}
-					folders { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload }
-					trackLinks {
-						id mediaId trackerKey remoteId title url
-						status statusName lastChapterRead totalChapters score
-						startedAt finishedAt private lastSyncedAt
-					}
-					metadata { ${METADATA_FIELDS} }
-					${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
-				}
-			}`,
-			{ id },
-			baseUrl()
-		)
-		return data.media
+	libraryEntry(id: string): Promise<LibraryEntry | null> {
+		return withFallback('titleSources', () => queryLibraryEntry(id, true), () => queryLibraryEntry(id, false))
 	},
 
 	async setInLibrary(mediaId: string, inLibrary: boolean): Promise<LibraryEntry> {
@@ -186,11 +139,10 @@ export const library = {
 				setInLibrary(mediaId: $mediaId, inLibrary: $inLibrary) {
 					id extensionId extensionName externalId contentType title thumbnailUrl description status addedAt
 					unreadCount downloadCount: downloadedCount
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
-			{ mediaId, inLibrary },
-			baseUrl()
+			{ mediaId, inLibrary }
 		)
 		return data.setInLibrary
 	},
@@ -204,27 +156,26 @@ export const library = {
 			const data = await gql<{ startMigration: MigrationJob }>(
 				`mutation StartMigration($items: [MigrationItemInput!]!) { startMigration(items: $items) { ${MIGRATION_JOB} } }`,
 				{ items },
-				baseUrl(),
 			)
 			return data.startMigration
 		} catch (e) {
-			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			if (isValidationError(e)) return null
 			throw e
 		}
 	},
 
 	async migrationJob(): Promise<MigrationJob | null> {
 		try {
-			const data = await gql<{ migrationJob: MigrationJob | null }>(`query MigrationJob { migrationJob { ${MIGRATION_JOB} } }`, undefined, baseUrl())
+			const data = await gql<{ migrationJob: MigrationJob | null }>(`query MigrationJob { migrationJob { ${MIGRATION_JOB} } }`)
 			return data.migrationJob
 		} catch (e) {
-			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			if (isValidationError(e)) return null
 			throw e
 		}
 	},
 
 	async cancelMigration(): Promise<void> {
-		await gql(`mutation CancelMigration { cancelMigration { id } }`, undefined, baseUrl())
+		await gql(`mutation CancelMigration { cancelMigration { id } }`)
 	},
 
 	async migrateMedia(fromMediaId: string, toExtensionId: string, toExternalId: string): Promise<LibraryEntry> {
@@ -234,11 +185,10 @@ export const library = {
 					id extensionId extensionName externalId contentType title thumbnailUrl description status addedAt
 					unreadCount downloadCount: downloadedCount
 					chapters { id number }
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
-			{ fromMediaId, toExtensionId, toExternalId },
-			baseUrl()
+			{ fromMediaId, toExtensionId, toExternalId }
 		)
 		return data.migrateMedia
 	},
@@ -249,32 +199,29 @@ export const library = {
 				addMediaSource(mediaId: $mediaId, extensionId: $extensionId, externalId: $externalId, makeActive: $makeActive, force: $force) { id }
 			}`,
 			{ mediaId, extensionId, externalId, makeActive, force },
-			baseUrl(),
 		)
 		return data.addMediaSource
 	},
 
 	async setActiveMediaSource(sourceId: string): Promise<void> {
-		await gql(`mutation SetActiveMediaSource($sourceId: ID!) { setActiveMediaSource(sourceId: $sourceId) { id } }`, { sourceId }, baseUrl())
+		await gql(`mutation SetActiveMediaSource($sourceId: ID!) { setActiveMediaSource(sourceId: $sourceId) { id } }`, { sourceId })
 	},
 
 	async reorderMediaSources(mediaId: string, sourceIds: string[]): Promise<void> {
 		await gql(
 			`mutation ReorderMediaSources($mediaId: ID!, $sourceIds: [ID!]!) { reorderMediaSources(mediaId: $mediaId, sourceIds: $sourceIds) { id } }`,
 			{ mediaId, sourceIds },
-			baseUrl(),
 		)
 	},
 
 	async removeMediaSource(sourceId: string): Promise<void> {
-		await gql(`mutation RemoveMediaSource($sourceId: ID!) { removeMediaSource(sourceId: $sourceId) { id } }`, { sourceId }, baseUrl())
+		await gql(`mutation RemoveMediaSource($sourceId: ID!) { removeMediaSource(sourceId: $sourceId) { id } }`, { sourceId })
 	},
 
 	async splitMediaSource(sourceId: string): Promise<string> {
 		const data = await gql<{ splitMediaSource: { id: string } }>(
 			`mutation SplitMediaSource($sourceId: ID!) { splitMediaSource(sourceId: $sourceId) { id } }`,
 			{ sourceId },
-			baseUrl(),
 		)
 		return data.splitMediaSource.id
 	},
@@ -283,7 +230,6 @@ export const library = {
 		await gql(
 			`mutation MergeMedia($intoMediaId: ID!, $fromMediaId: ID!, $force: Boolean) { mergeMedia(intoMediaId: $intoMediaId, fromMediaId: $fromMediaId, force: $force) { id } }`,
 			{ intoMediaId, fromMediaId, force },
-			baseUrl(),
 		)
 	},
 
@@ -291,7 +237,6 @@ export const library = {
 		const data = await gql<{ duplicateTitles: { media: { id: string; title: string }; certain: boolean; score: number }[] }>(
 			`query DuplicateTitles($mediaId: ID!, $limit: Int) { duplicateTitles(mediaId: $mediaId, limit: $limit) { media { id title } certain score } }`,
 			{ mediaId, limit },
-			baseUrl(),
 		)
 		return data.duplicateTitles.map(d => ({ mediaId: d.media.id, title: d.media.title, certain: d.certain, score: d.score }))
 	},
@@ -300,19 +245,15 @@ export const library = {
 		await gql(
 			`mutation DismissDuplicate($mediaId: ID!, $otherMediaId: ID!) { dismissDuplicate(mediaId: $mediaId, otherMediaId: $otherMediaId) }`,
 			{ mediaId, otherMediaId },
-			baseUrl(),
 		)
 	},
 
 	async syncChapters(libraryEntryId: string): Promise<Chapter[]> {
 		const data = await gql<{ syncChapters: Chapter[] }>(
 			`mutation SyncChapters($mediaId: ID!) {
-				syncChapters(mediaId: $mediaId) {
-					id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
-				}
+				syncChapters(mediaId: $mediaId) { ${CHAPTER_FIELDS} }
 			}`,
-			{ mediaId: libraryEntryId },
-			baseUrl()
+			{ mediaId: libraryEntryId }
 		)
 		return data.syncChapters
 	},
@@ -329,11 +270,10 @@ export const library = {
 					id extensionId extensionName externalId contentType title
 					thumbnailUrl description status author artist extensionRemovedAt addedAt
 					unreadCount downloadCount: downloadedCount
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
-			{ mediaId: libraryEntryId, syncChapters },
-			baseUrl()
+			{ mediaId: libraryEntryId, syncChapters }
 		)
 		return data.refreshMetadata
 	},
@@ -343,8 +283,7 @@ export const library = {
 			`mutation SetMediaCover($mediaId: ID!, $url: String) {
 				setMediaCover(mediaId: $mediaId, url: $url) { id thumbnailUrl }
 			}`,
-			{ mediaId, url },
-			baseUrl()
+			{ mediaId, url }
 		)
 		return data.setMediaCover
 	},
@@ -354,8 +293,7 @@ export const library = {
 			`mutation RefetchMediaCover($mediaId: ID!) {
 				refetchMediaCover(mediaId: $mediaId) { id thumbnailUrl }
 			}`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return data.refetchMediaCover
 	},
@@ -367,8 +305,7 @@ export const library = {
 					provider providerId title url coverUrl description status genres startYear
 				}
 			}`,
-			{ query, contentType: contentType ?? 'MANGA' },
-			baseUrl()
+			{ query, contentType: contentType ?? 'MANGA' }
 		)
 		return data.searchMetadata
 	},
@@ -380,8 +317,7 @@ export const library = {
 					id metadata { ${METADATA_FIELDS} }
 				}
 			}`,
-			{ mediaId, providerId, provider },
-			baseUrl()
+			{ mediaId, providerId, provider }
 		)
 		return data.applyMetadataMatch.metadata
 	},
@@ -393,8 +329,7 @@ export const library = {
 					id metadata { ${METADATA_FIELDS} }
 				}
 			}`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return data.refreshMetadataMatch.metadata
 	},
@@ -404,8 +339,7 @@ export const library = {
 			`mutation UnlinkMetadata($mediaId: ID!) {
 				unlinkMetadata(mediaId: $mediaId)
 			}`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return !!data.unlinkMetadata
 	},

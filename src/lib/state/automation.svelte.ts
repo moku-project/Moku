@@ -1,9 +1,7 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import type { MangaPrefs } from "#lib/types/settings.ts";
-import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
-import { seriesState } from "#lib/state/series.svelte.ts";
-import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
+import { followLibraryUpdate } from "#lib/state/library.svelte.ts";
 import { addToast } from "#lib/state/notifications.svelte.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 import type {
@@ -161,23 +159,7 @@ let appOpenUpdateDone = false;
 async function runAppOpenUpdate(): Promise<void> {
   if (appOpenUpdateDone) return;
   appOpenUpdateDone = true;
-  const started = await tsunagu.startLibraryUpdate(undefined, "APP_OPEN");
-  if (!started) return;
-  libraryState.refreshing = true;
-  try {
-    let status = await tsunagu.libraryUpdateStatus();
-    while (status.running) {
-      await new Promise(r => setTimeout(r, 3000));
-      status = await tsunagu.libraryUpdateStatus();
-    }
-    cache.clear(CACHE_KEYS.RECENT_UPDATES);
-    seriesState.invalidateAllChapters();
-    await loadLibrary(true);
-    const n = status.newChapterCount;
-    if (n > 0) addToast({ kind: "success", title: t("notices.automation.libraryUpdated"), body: t("notices.automation.newChapters", { count: n }) });
-  } finally {
-    libraryState.refreshing = false;
-  }
+  if (await tsunagu.startLibraryUpdate(undefined, "APP_OPEN")) await followLibraryUpdate(false);
 }
 
 export async function onServerConnected(): Promise<void> {

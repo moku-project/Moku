@@ -31,6 +31,7 @@
   import mokuIcon from "#lib/assets/moku-icon.svg?raw";
   import MediaChrome from "#lib/components/media/shared/MediaChrome.svelte";
   import MediaSlider from "#lib/components/media/shared/MediaSlider.svelte";
+  import { onOutside } from "#lib/core/ui/outside.ts";
 
   const nav        = chapterNav();
   const aps        = animePlayerState;
@@ -568,27 +569,18 @@
   $effect(() => {
     if (!nmMenuOpen) return;
     const shut = () => { nmMenuOpen = false; nmView = "root"; };
-    const off = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest(".nm-wrap")) shut(); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); nmView === "root" ? shut() : (nmView = "root"); } };
-    document.addEventListener("mousedown", off);
     document.addEventListener("keydown", esc, true);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc, true); };
+    return () => document.removeEventListener("keydown", esc, true);
   });
 
   $effect(() => {
     if (!subMenuOpen && !srcMenuOpen) return;
-    const off = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest(".cc-wrap")) { subMenuOpen = false; srcMenuOpen = false; }
-    };
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); subMenuOpen = false; srcMenuOpen = false; }
     };
-    document.addEventListener("mousedown", off);
     document.addEventListener("keydown", esc, true);
-    return () => {
-      document.removeEventListener("mousedown", off);
-      document.removeEventListener("keydown", esc, true);
-    };
+    return () => document.removeEventListener("keydown", esc, true);
   });
 </script>
 
@@ -696,7 +688,7 @@
   >
     {#snippet endControls()}
       {#if nethermind}
-        <div class="cc-wrap nm-wrap">
+        <div class="cc-wrap nm-wrap" {@attach nmMenuOpen && onOutside(() => { nmMenuOpen = false; nmView = "root"; })}>
           <button class="cc-btn" class:active={nmMenuOpen} data-tip={t("player.options")} aria-label={t("player.options")}
             onclick={() => { nmMenuOpen = !nmMenuOpen; nmView = "root"; }}>
             <CaretDown size={15} weight="bold" />
@@ -758,7 +750,7 @@
         </div>
       {:else}
       {#if aps.sources.length > 1}
-        <div class="cc-wrap">
+        <div class="cc-wrap" {@attach srcMenuOpen && onOutside(() => (srcMenuOpen = false))}>
           <button class="cc-btn" class:active={srcMenuOpen} data-tip={t("player.qualitySourceTip")} aria-label={t("player.quality")}
             onclick={() => { srcMenuOpen = !srcMenuOpen; subMenuOpen = false; }}>
             <Stack size={14} weight="regular" />
@@ -779,7 +771,7 @@
         </div>
       {/if}
       {#if subs.menu.length}
-        <div class="cc-wrap">
+        <div class="cc-wrap" {@attach subMenuOpen && onOutside(() => (subMenuOpen = false))}>
           <button class="cc-btn" class:active={subMenuOpen} data-tip={t("player.subtitles")} aria-label={t("player.subtitles")}
             onclick={() => { subMenuOpen = !subMenuOpen; srcMenuOpen = false; }}>
             <ClosedCaptioning size={14} weight={aps.activeSubtitle ? "fill" : "regular"} />

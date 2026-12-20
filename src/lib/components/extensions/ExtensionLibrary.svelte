@@ -15,6 +15,7 @@
 
   import { libraryByExtension, toLibraryManga, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import SourceMigrateModal  from "#lib/components/extensions/panels/SourceMigrateModal.svelte";
+  import { onOutside } from "#lib/core/ui/outside.ts";
 
   type SourceEntry = { id: string; displayName: string };
 
@@ -215,24 +216,6 @@
     };
   }
 
-  $effect(() => {
-    if (!filterOpen) return;
-    function onOutside(e: MouseEvent) {
-      if (!(e.target as HTMLElement).closest(".filter-wrap")) filterOpen = false;
-    }
-    setTimeout(() => document.addEventListener("mousedown", onOutside, true), 0);
-    return () => document.removeEventListener("mousedown", onOutside, true);
-  });
-
-  $effect(() => {
-    if (!addMenuOpen) return;
-    function onOutside(e: MouseEvent) {
-      if (!(e.target as HTMLElement).closest(".add-menu-wrap")) addMenuOpen = false;
-    }
-    setTimeout(() => document.addEventListener("mousedown", onOutside, true), 0);
-    return () => document.removeEventListener("mousedown", onOutside, true);
-  });
-
   const CONTENT_FILTERS: [ContentFilter, MessageKey][] = [
     ["unread",     "extensions.library.filterUnread"],
     ["downloaded", "extensions.library.filterDownloaded"],
@@ -267,7 +250,7 @@
       </div>
 
       {#if canImport}
-        <div class="filter-wrap add-menu-wrap">
+        <div class="filter-wrap add-menu-wrap" {@attach addMenuOpen && onOutside(() => (addMenuOpen = false))}>
           <button class="settings-btn" onclick={() => addMenuOpen = !addMenuOpen} title={t("extensions.library.addSeries")}>
             <Plus size={14} weight="bold" />
           </button>
@@ -285,7 +268,7 @@
       {/if}
 
       {#if !isLocal}
-        <div class="filter-wrap">
+        <div class="filter-wrap" {@attach filterOpen && onOutside(() => (filterOpen = false))}>
           <button
             class="filter-btn"
             class:filter-btn-active={hasActiveFilters}

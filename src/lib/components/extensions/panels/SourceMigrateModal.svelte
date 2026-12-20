@@ -2,8 +2,10 @@
   import { titleSimilarity } from "#lib/core/titles.ts";
   import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-  import { migrateMedia, hasBookmarks, carryOverPrefs, carryOverBookmarks } from "#lib/components/shared/manga/lib/migrateMedia.ts";
-  import type { MigrationJob, MigrationItem } from "#lib/server-adapters/tsunagu/library.ts";
+  import { untrack } from "svelte";
+  import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import { migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
+  import type { MigrationJob } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker  from "#lib/components/extensions/SourcePicker.svelte";
@@ -13,7 +15,7 @@
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { t }               from "#lib/i18n/index.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
-  import type { PreviewChapter, Chapter, ContentType } from "#lib/server-adapters/types.ts";
+  import type { PreviewChapter, ContentType } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
@@ -101,27 +103,23 @@
     entries[idx] = { ...entries[idx], status: "no-match", match: null };
   }
 
-  const oldChapters = new Map<string, Chapter[]>();
   let serverRun = $state(false);
-  const carried = new Set<string>();
   let destroyed = false;
-  let pollTimer: ReturnType<typeof setTimeout> | null = null;
-  $effect(() => () => { destroyed = true; if (pollTimer) clearTimeout(pollTimer); });
+  $effect(() => () => { destroyed = true; });
+
+  $effect(() => {
+    const job = migrationState.job;
+    if (serverRun && job) untrack(() => showJob(job));
+  });
 
   async function startMigration() {
     const toMigrate = entries.filter(e => e.status === "found" && e.match);
     migrateProgress = { done: 0, total: toMigrate.length, failed: 0 };
     phase = "migrating";
 
-    for (const e of toMigrate) {
-      if (!hasBookmarks(e.manga.id)) continue;
-      const src = await tsunagu.libraryEntry(e.manga.id).catch(() => null);
-      if (src) oldChapters.set(e.manga.id, src.chapters ?? []);
-    }
-
     let job: MigrationJob | null;
     try {
-      job = await tsunagu.startMigration(toMigrate.map(e => ({
+      job = await startMigrationJob(toMigrate.map(e => ({
         mediaId: e.manga.id, toExtensionId: targetSource!.id, toExternalId: e.match!.sourceEntryId!,
       })));
     } catch (e) {
@@ -130,11 +128,10 @@
       return;
     }
     if (!job) return migrateHere(toMigrate);
-    follow(job);
+    serverRun = true;
   }
 
-  function follow(job: MigrationJob) {
-    serverRun = true;
+  function showJob(job: MigrationJob) {
     const byId = new Map(job.items.map(it => [it.mediaId, it]));
     entries = entries.map(e => {
       const it = byId.get(e.manga.id);
@@ -144,34 +141,7 @@
       return { ...e, status, error: it.error ?? undefined };
     });
     migrateProgress = { done: job.done, total: job.total, failed: job.failed };
-    for (const it of job.items) {
-      if (it.state === "MIGRATED" && it.newMediaId && !carried.has(it.mediaId)) {
-        carried.add(it.mediaId);
-        void carryOver(it);
-      }
-    }
-    if (job.running) {
-      pollTimer = setTimeout(async () => {
-        if (destroyed) return;
-        const next = await tsunagu.migrationJob().catch(() => job);
-        if (!destroyed && next) follow(next);
-      }, 1000);
-      return;
-    }
-    phase = "done";
-    addToast({
-      kind: "success",
-      title: t("extensions.migrate.toastComplete"),
-      body: t("extensions.migrate.toastBody", { migrated: job.done - job.failed, failed: job.failed }),
-    });
-  }
-
-  async function carryOver(it: MigrationItem) {
-    carryOverPrefs(it.mediaId, it.newMediaId);
-    const chapters = oldChapters.get(it.mediaId);
-    if (!chapters || !it.newMediaId) return;
-    const entry = await tsunagu.libraryEntry(it.newMediaId).catch(() => null);
-    if (entry) carryOverBookmarks(it.mediaId, chapters, entry);
+    if (!job.running) phase = "done";
   }
 
   async function cancelMigration() {
@@ -211,7 +181,8 @@
         match: null, chapters: [], similarity: 0, status: "pending",
       }));
       phase = "migrating";
-      follow(job);
+      serverRun = true;
+      void followMigration(job);
     }).catch(() => {});
   });
 </script>

@@ -1,12 +1,16 @@
 import type { Manga }  from "#lib/types/index.ts";
-import type { Folder } from "#lib/server-adapters/types.ts";
+import type { ContentType, Folder, LibraryUpdateStatus } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
-import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
+import { runBulk, reportBulkFailures, errorMessage, type BulkResult } from "#lib/core/runBulk.ts";
+import { addToast } from "#lib/state/notifications.svelte.ts";
+import { askConfirm } from "#lib/state/ask.svelte.ts";
+import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+import { seriesState } from "#lib/state/series.svelte.ts";
 import { idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir } from "#lib/core/librarySort.ts";
 
@@ -68,8 +72,8 @@ class LibraryState {
   // Where a Shift-click range starts: the title last picked on its own.
   selectAnchor: string | null = null;
 
-  refreshProgress   = $state({ finished: 0, total: 0 });
-  refreshDone       = $state(false);
+  // The server runs one library update at a time; this is the last word on it.
+  updateStatus = $state<LibraryUpdateStatus | null>(null);
 
   refreshingMangaId  = $state<string | null>(null);
   refreshingFolderId = $state<string | null>(null);
@@ -382,12 +386,22 @@ class LibraryState {
 export const libraryState = new LibraryState();
 
 const LIBRARY_TTL_MS = 20_000;
+const UPDATE_POLL_MS = 1_500;
 let lastLibraryLoad = 0;
 let inFlight: Promise<void> | null = null;
 let loadSeq = 0;
+let updateGen = 0;
+let following: Promise<LibraryUpdateStatus | null> | null = null;
+// Whether anyone asked for this run; an app-open update only speaks up when it finds something.
+let asked = false;
 
 export function resetLibrary(): void {
   loadSeq++;
+  updateGen++;
+  following = null;
+  asked = false;
+  libraryState.updateStatus = null;
+  libraryState.refreshing = false;
   inFlight = null;
   lastLibraryLoad = 0;
   libraryState.items = [];
@@ -459,6 +473,77 @@ export async function loadLibrary(force = false) {
 
 
 
+function follow(byUser: boolean): Promise<LibraryUpdateStatus | null> {
+  asked ||= byUser;
+  if (!following) {
+    const run = trackUpdate().finally(() => { if (following === run) { following = null; asked = false; } });
+    following = run;
+  }
+  return following;
+}
+
+// One poll at a time, held by the app rather than a page, so it ends once whichever views are open.
+async function trackUpdate(): Promise<LibraryUpdateStatus | null> {
+  const gen = updateGen;
+  libraryState.refreshing = true;
+  try {
+    let status = await tsunagu.libraryUpdateStatus();
+    while (gen === updateGen) {
+      libraryState.updateStatus = status;
+      if (!status.running) break;
+      await new Promise(r => setTimeout(r, UPDATE_POLL_MS));
+      status = await tsunagu.libraryUpdateStatus();
+    }
+    if (gen !== updateGen) return null;
+    cache.clear(CACHE_KEYS.RECENT_UPDATES);
+    seriesState.invalidateAllChapters();
+    await loadLibrary(true);
+    announceUpdate(status);
+    return status;
+  } catch (e) {
+    if (asked) addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    else console.error("library update:", e);
+    return null;
+  } finally {
+    if (gen === updateGen) libraryState.refreshing = false;
+  }
+}
+
+function announceUpdate(status: LibraryUpdateStatus) {
+  const n = status.newChapterCount;
+  if (!asked && n === 0) return;
+  addToast({
+    kind:  n > 0 ? "success" : "info",
+    title: t("library.toast.updateComplete"),
+    body:  n > 0 ? t("library.toast.newChapters", { count: n }) : t("library.toast.noNewChapters"),
+  });
+  if (asked && status.failedTitles.length) {
+    addToast({ kind: "error", title: t("library.toast.seriesFailedToUpdate", { count: status.failedTitles.length }), body: status.failedTitles.slice(0, 3).join(", ") });
+  }
+}
+
+// Joins the update already running, here or started elsewhere, and resolves with how it ended.
+export async function followLibraryUpdate(byUser = true): Promise<LibraryUpdateStatus | null> {
+  if (following) return follow(byUser);
+  const status = await tsunagu.libraryUpdateStatus().catch(() => null);
+  if (status) libraryState.updateStatus = status;
+  return status?.running ? follow(byUser) : null;
+}
+
+export async function runLibraryUpdate(): Promise<LibraryUpdateStatus | null> {
+  if (following) return follow(true);
+  try {
+    if (!(await tsunagu.startLibraryUpdate()) && !(await tsunagu.libraryUpdateStatus()).running) {
+      addToast({ kind: "info", title: t("library.toast.nothingToUpdate"), body: t("library.toast.nothingToUpdateBody") });
+      return null;
+    }
+  } catch (e) {
+    addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    return null;
+  }
+  return follow(true);
+}
+
 export function isInLibrary(m: Pick<Manga, "id" | "inLibrary">): boolean {
   return libraryState.membership[m.id] ?? m.inLibrary;
 }
@@ -497,6 +582,76 @@ export async function createFolder(name: string): Promise<Folder> {
   return folder;
 }
 
+function folderWriteFailed(title: MessageKey, e: unknown) {
+  addToast({ kind: "error", title: t(title), body: errorMessage(e) });
+}
+
+function patchFolderById(id: string, patch: Partial<Folder>) {
+  libraryState.setFolders(libraryState.folders.map(f => f.id === id ? { ...f, ...patch } : f));
+}
+
+export async function renameFolder(folder: Folder, name: string): Promise<void> {
+  try {
+    patchFolderById(folder.id, await tsunagu.renameFolder(folder.id, name));
+  } catch (e) { folderWriteFailed("settings.folders.renameFailed", e); }
+}
+
+export async function deleteFolder(folder: Folder): Promise<void> {
+  const ok = await askConfirm({
+    title:  t("library.menu.deleteFolder"),
+    body:   t("library.confirm.deleteFolder", { name: folder.name }),
+    action: t("common.delete"),
+  });
+  if (!ok) return;
+  try {
+    await tsunagu.deleteFolder(folder.id);
+  } catch (e) { folderWriteFailed("settings.folders.deleteFailed", e); return; }
+  libraryState.setFolders(libraryState.folders.filter(f => f.id !== folder.id));
+  const { [folder.id]: _, ...membership } = libraryState.folderMembership;
+  libraryState.setFolderMembership(membership);
+  if (libraryState.tab === folder.id) libraryState.tab = "library";
+}
+
+export async function toggleFolderFlag(folder: Folder, flag: "includeInUpdate" | "includeInDownload"): Promise<void> {
+  const next = !folder[flag];
+  patchFolderById(folder.id, { [flag]: next });
+  try {
+    await tsunagu.updateFolderFlags(folder.id, { [flag]: next });
+  } catch (e) {
+    patchFolderById(folder.id, { [flag]: !next });
+    folderWriteFailed("settings.folders.updateFailed", e);
+  }
+}
+
+export async function setFolderContentTypes(folder: Folder, types: ContentType[]): Promise<void> {
+  const prev = folder.contentTypes ?? [];
+  patchFolderById(folder.id, { contentTypes: types });
+  try {
+    await tsunagu.setFolderContentTypes(folder.id, types);
+  } catch (e) {
+    patchFolderById(folder.id, { contentTypes: prev });
+    folderWriteFailed("settings.folders.updateFailed", e);
+  }
+}
+
+const BUILTIN_TABS = new Set(["library", "downloaded"]);
+
+// Folders take the tab order as their server order, so every client lists them the same; folders not among the tabs go last.
+export async function reorderTabs(tabs: string[]): Promise<void> {
+  libraryState.pinnedTabOrder = tabs;
+  updateSettings({ libraryPinnedTabOrder: tabs });
+  const listed = tabs.filter(id => !BUILTIN_TABS.has(id));
+  const rest   = libraryState.folders.filter(f => !listed.includes(f.id)).sort((a, b) => a.sortOrder - b.sortOrder).map(f => f.id);
+  const order  = new Map([...listed, ...rest].map((id, i) => [id, i]));
+  const moved  = libraryState.folders.filter(f => order.has(f.id) && f.sortOrder !== order.get(f.id));
+  if (!moved.length) return;
+  libraryState.setFolders(libraryState.folders
+    .map(f => order.has(f.id) ? { ...f, sortOrder: order.get(f.id)! } : f)
+    .sort((a, b) => a.sortOrder - b.sortOrder));
+  const result = await runBulk(moved, f => tsunagu.reorderFolder(f.id, order.get(f.id)!));
+  if (!reportBulkFailures(result, t("settings.folders.reorderFailed"))) void loadLibrary(true);
+}
+
 function markMembership(mediaIds: readonly string[], inLibrary: boolean) {
   if (!mediaIds.length) return;
   const next = { ...libraryState.membership };
@@ -518,12 +673,17 @@ function patchFolder(folderId: string, mediaIds: readonly string[], inFolder: bo
 
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 
-// The views update at once; the library reloads once after a run of writes, as in a bulk import.
+// Reloads once after a run of writes, as in a bulk import, instead of once per write.
+export function scheduleLibraryReload() {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
+}
+
+// The views update at once; the library catches up with the server after.
 function afterWrite(mediaIds: readonly string[]) {
   if (!mediaIds.length) return;
   for (const id of mediaIds) cache.clear(CACHE_KEYS.MANGA(id));
-  if (reloadTimer) clearTimeout(reloadTimer);
-  reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
+  scheduleLibraryReload();
 }
 
 function throwFirst(result: BulkResult<unknown>) {

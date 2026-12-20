@@ -5,7 +5,7 @@
   import { cache, CACHE_KEYS, CACHE_GROUPS } from '#lib/core/cache/queryCache.ts'
   import { clearHistory }             from '#lib/state/home.svelte.ts'
   import { historyState }            from '#lib/state/history.svelte.ts'
-  import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, runLibraryUpdate, followLibraryUpdate } from '#lib/state/library.svelte.ts'
   import { settingsState }             from '#lib/state/settings.svelte.ts'
   import { seriesState, loadSeries } from '#lib/state/series.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -36,27 +36,23 @@
 
   let ctrl: AbortController | null = null
 
-  let updateStatus = $state<LibraryUpdateStatus | null>(null)
-  let updatePollTimer: ReturnType<typeof setInterval> | null = null
   let destroyed = false
 
-  function startUpdatePoll() {
-    if (!destroyed && !updatePollTimer) updatePollTimer = setInterval(pollUpdateStatus, 1500)
-  }
-
-  const updaterRunning = $derived(updateStatus?.running ?? false)
+  const updateStatus   = $derived(libraryState.updateStatus)
+  const updaterRunning = $derived(libraryState.refreshing)
   const updaterProgressLabel = $derived(
     updateStatus?.running && updateStatus.total > 0 ? `${updateStatus.done}/${updateStatus.total}` : null,
   )
+
+  function afterUpdate(status: LibraryUpdateStatus | null) {
+    if (!destroyed && status?.newChapterCount) void loadUpdates(true)
+  }
 
   onMount(() => {
     void loadUpdates()
     historyState.refreshSoon()
     if (!libraryState.items.length) loadLibrary()
-    tsunagu.libraryUpdateStatus().then(s => {
-      updateStatus = s
-      if (s.running) startUpdatePoll()
-    }).catch(() => {})
+    void followLibraryUpdate().then(afterUpdate)
     const onFocus = () => historyState.refreshSoon()
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
@@ -65,44 +61,7 @@
   onDestroy(() => {
     destroyed = true
     ctrl?.abort()
-    if (updatePollTimer) clearInterval(updatePollTimer)
   })
-
-  async function pollUpdateStatus() {
-    try {
-      updateStatus = await tsunagu.libraryUpdateStatus()
-    } catch {
-      return
-    }
-    if (!updateStatus.running) {
-      if (updatePollTimer) { clearInterval(updatePollTimer); updatePollTimer = null }
-      const n = updateStatus.newChapterCount
-      addToast({
-        kind:  n > 0 ? 'success' : 'info',
-        title: t('library.toast.updateComplete'),
-        body:  n > 0 ? t('library.toast.newChapters', { count: n }) : t('library.toast.noNewChapters'),
-      })
-      if (updateStatus.failedTitles.length) {
-        addToast({ kind: 'error', title: t('library.toast.seriesFailedToUpdate', { count: updateStatus.failedTitles.length }), body: updateStatus.failedTitles.slice(0, 3).join(', ') })
-      }
-      if (n > 0) loadUpdates(true)
-    }
-  }
-
-  async function runLibraryUpdate() {
-    if (updaterRunning) return
-    try {
-      const started = await tsunagu.startLibraryUpdate()
-      updateStatus = await tsunagu.libraryUpdateStatus()
-      if (!started && !updateStatus.running) {
-        addToast({ kind: 'info', title: t('library.toast.nothingToUpdate'), body: t('library.toast.nothingToUpdateBody') })
-        return
-      }
-      if (updateStatus.running) startUpdatePoll()
-    } catch (e: any) {
-      addToast({ kind: 'error', title: t('library.toast.updateFailed'), body: e?.message ?? t('recent.toast.updateStartFailed') })
-    }
-  }
 
   const ctFilter = $derived(settingsState.settings.contentTypeFilter)
   const contentTypeOf = $derived(new Map(libraryState.items.map(m => [m.id, m.contentType])))
@@ -229,7 +188,7 @@
     onHistorySearchChange={(v) => historySearch = v}
     onUpdatesSearchChange={(v) => updatesSearch = v}
     onHistoryClear={handleHistoryClear}
-    onRefreshUpdates={runLibraryUpdate}
+    onRefreshUpdates={() => runLibraryUpdate().then(afterUpdate)}
   />
 
   <div class="content">

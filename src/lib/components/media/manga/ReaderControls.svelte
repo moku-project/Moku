@@ -19,6 +19,7 @@
   import BookmarkList          from "#lib/components/shared/manga/BookmarkList.svelte";
   import { seriesState }       from "#lib/state/series.svelte.ts";
   import { t }                 from "#lib/i18n/index.svelte.ts";
+  import { onOutside }         from "#lib/core/ui/outside.ts";
 
   interface Props {
     displayChapter:       Chapter | null;
@@ -119,15 +120,6 @@
     if (!readerState.pageInputFocused) pageDraft = String(readerState.pageNumber);
   });
 
-  $effect(() => {
-    if (!readerState.chapterPickerOpen) return;
-    const off = (e: MouseEvent) => {
-      if (!(e.target as HTMLElement).closest(".ch-pick-wrap")) readerState.chapterPickerOpen = false;
-    };
-    document.addEventListener("mousedown", off);
-    return () => document.removeEventListener("mousedown", off);
-  });
-
   function toggleChapterPicker() {
     if (readerState.chapterPickerOpen) {
       readerState.chapterPickerOpen = false;
@@ -216,7 +208,7 @@
 
     <div class="ch-hover-wrap">
       {#if isVertical}
-        <div class="ch-pick-wrap">
+        <div class="ch-pick-wrap" {@attach readerState.chapterPickerOpen && onOutside(() => (readerState.chapterPickerOpen = false))}>
           <button
             class="icon-btn ch-info-btn"
             class:active={readerState.chapterPickerOpen}
@@ -263,7 +255,7 @@
           {readerState.activeManga?.title}
         </button>
         <span class="ch-sep">/</span>
-        <div class="ch-pick-wrap">
+        <div class="ch-pick-wrap" {@attach readerState.chapterPickerOpen && onOutside(() => (readerState.chapterPickerOpen = false))}>
           <button
             class="ch-name-btn"
             class:active={readerState.chapterPickerOpen}

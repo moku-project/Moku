@@ -15,6 +15,7 @@
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
   import type { LibraryViewMode } from '#lib/state/library.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { onOutside } from '#lib/core/ui/outside.ts'
 
   interface Props {
     items:                  Manga[]
@@ -61,15 +62,6 @@
     if (selectMode && !(e.target as HTMLElement).closest('.card, .row')) onExitSelect()
   }
 
-  function onDocDown(e: MouseEvent) {
-    if (!(e.target as HTMLElement).closest('.move-wrap')) movePanelOpen = false
-  }
-
-  $effect(() => {
-    if (!movePanelOpen) return
-    document.addEventListener('mousedown', onDocDown, true)
-    return () => document.removeEventListener('mousedown', onDocDown, true)
-  })
 </script>
 
 {#if selectMode}
@@ -78,7 +70,7 @@
     <button class="sel-text-btn" onclick={onSelectAll}>{allSelected ? t('library.grid.deselectAll') : t('library.grid.selectAll')}</button>
     <div class="sel-right">
       {#if visibleFolders.length > 0}
-        <div class="move-wrap">
+        <div class="move-wrap" {@attach movePanelOpen && onOutside(() => (movePanelOpen = false))}>
           <button
             class="sel-icon-btn"
             title={t('library.grid.moveToFolder')}

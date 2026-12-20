@@ -2105,10 +2105,7 @@
     "automation": {
       "saveSettingsFailed": "Couldn't save automation settings",
       "saveRuleFailed": "Couldn't save series rule",
-      "resetRulesFailed": "Couldn't reset rules",
-      "libraryUpdated": "Library updated",
-      "newChapters_one": "{{count}} new chapter",
-      "newChapters_other": "{{count}} new chapters"
+      "resetRulesFailed": "Couldn't reset rules"
     },
     "downloads": {
       "unknownSeries": "Unknown series",
@@ -2284,7 +2281,6 @@
     "noResults": "No results for \"{{query}}\"",
     "updatesLoadFailed": "Failed to load updates",
     "toast": {
-      "updateStartFailed": "Could not start library update.",
       "openChapterFailed": "Couldn't open chapter",
       "openedSeriesInstead": "Opened the series instead.",
       "downloadQueued": "Download queued",

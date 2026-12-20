@@ -11,6 +11,7 @@
   import type { Chapter } from "#lib/types/index.ts";
   import ChapterPicker from "#lib/components/media/shared/ChapterPicker.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { onOutside } from "#lib/core/ui/outside.ts";
 
   interface Props {
     title:         string;
@@ -70,23 +71,14 @@
 
   $effect(() => {
     if (!menuOpen && !pickerOpen) return;
-    const off = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (menuOpen && !target.closest(".actions-wrap")) menuOpen = false;
-      if (pickerOpen && !target.closest(".ch-pick-wrap")) pickerOpen = false;
-    };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
       if (pickerOpen) { pickerOpen = false; return; }
       if (menuOpen) menuOpen = false;
     };
-    document.addEventListener("mousedown", off);
     document.addEventListener("keydown", esc, true);
-    return () => {
-      document.removeEventListener("mousedown", off);
-      document.removeEventListener("keydown", esc, true);
-    };
+    return () => document.removeEventListener("keydown", esc, true);
   });
 </script>
 
@@ -110,7 +102,7 @@
       {/if}
       <span class="ch-sep">/</span>
       {#if canPickChapter}
-        <div class="ch-pick-wrap">
+        <div class="ch-pick-wrap" {@attach pickerOpen && onOutside(() => (pickerOpen = false))}>
           <button
             class="ch-name-btn"
             class:active={pickerOpen}
@@ -152,7 +144,7 @@
 
     <div class="bar-divider"></div>
 
-    <div class="actions-wrap">
+    <div class="actions-wrap" {@attach menuOpen && onOutside(() => (menuOpen = false))}>
       <button class="icon-btn" class:active={menuOpen} data-tip={t("media.chrome.more")} aria-label={t("media.chrome.moreActions")}
         onclick={() => (menuOpen = !menuOpen)}>
         <DotsThree size={16} weight="bold" />

@@ -1,14 +1,12 @@
 <script lang="ts">
-  import { Trash, Folder, FolderPlus, FolderMinus, ImageSquare } from 'phosphor-svelte'
-  import MediaItem from '#lib/components/shared/manga/MediaItem.svelte'
-  import { libraryBadges } from '#lib/core/mediaBadges.ts'
+  import { Trash, Folder, FolderPlus, FolderMinus, ImageSquare, Play, ArrowCounterClockwise } from 'phosphor-svelte'
+  import MediaItem, { type MediaAction, type MediaFacts } from '#lib/components/shared/manga/MediaItem.svelte'
+  import { libraryBadges, progressOf, resumeKind, sortFact } from '#lib/core/mediaInfo.ts'
+  import { resumeLabel, sortFactText, trackerFacts } from '#lib/components/shared/manga/mediaText.ts'
+  import { continueReading } from '#lib/state/continueReading.ts'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
-  import TrackerLogo from '#lib/components/tracking/TrackerLogo.svelte'
-  import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
-  import { trackerState, statusLabel } from '#lib/state/trackers.svelte.ts'
-  import { trackingState } from '#lib/state/tracking.svelte.ts'
-  import { loadLibrary } from '#lib/state/library.svelte.ts'
+  import { libraryState } from '#lib/state/library.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
   import type { LibraryViewMode } from '#lib/state/library.svelte.ts'
@@ -43,11 +41,23 @@
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
 
   let movePanelOpen = $state(false)
-  let trackManga = $state<Manga | null>(null)
   // The focused card stays mounted when scrolled away, so focus isn't lost.
   let focusedId = $state<string | null>(null)
 
-  const trackIcon = (key: string) => trackerState.list.find(tr => tr.key === key)?.iconUrl ?? null
+  const sortMode = $derived(libraryState.tabSort[tab]?.mode)
+
+  function factsFor(m: Manga): MediaFacts {
+    const fact = sortFactText(sortFact(m, sortMode))
+    return { progress: progressOf(m), lines: fact ? [fact] : [], tracker: trackerFacts(m)[0] ?? null }
+  }
+
+  const hoverActions = $derived(settingsState.settings.mediaHoverActions ?? true)
+
+  function actionsFor(m: Manga): MediaAction[] {
+    if (!hoverActions) return []
+    const again = resumeKind(progressOf(m)) === 'reread'
+    return [{ id: 'read', primary: true, label: resumeLabel(m), icon: again ? ArrowCounterClockwise : Play, run: () => continueReading(m) }]
+  }
 
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false)
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers  ?? true)
@@ -126,39 +136,18 @@
   </div>
 {/if}
 
-{#snippet trackStrip(m: Manga)}
-  {@const link = m.trackLinks![0]}
-  {@const total = link.totalChapters || m.chapters?.totalCount || 0}
-  {@const statusText = statusLabel(link.status, trackerState.byKey(link.trackerKey), m.contentType)}
-  <button
-    class="track-strip"
-    title={m.trackLinks!.length > 1
-      ? t('library.grid.trackStatusMore', { status: statusText, read: link.lastChapterRead, total: total || '?', more: m.trackLinks!.length - 1 })
-      : t('library.grid.trackStatus', { status: statusText, read: link.lastChapterRead, total: total || '?' })}
-    onclick={(e) => { e.stopPropagation(); trackManga = m }}
-  >
-    <TrackerLogo trackerKey={link.trackerKey} iconUrl={trackIcon(link.trackerKey)} size={14} />
-    <span class="track-text">{statusText} · {link.lastChapterRead}/{total || '?'}</span>
-  </button>
-{/snippet}
-
-{#snippet trackButton(m: Manga)}
-  <button class="row-track" title={t('library.grid.manageTracking')} onclick={(e) => { e.stopPropagation(); trackManga = m }}>
-    <TrackerLogo trackerKey={m.trackLinks![0].trackerKey} iconUrl={trackIcon(m.trackLinks![0].trackerKey)} size={13} />
-  </button>
-{/snippet}
-
 {#snippet item(m: Manga)}
   {@const list = viewMode === 'list'}
   <MediaItem
     manga={m}
     layout={list ? 'row' : 'card'}
     badges={libraryBadges(m, { typeTag: showTypeTag && !list, statsAlways })}
+    facts={factsFor(m)}
+    actions={actionsFor(m)}
     fit={cropCovers ? 'cover' : 'contain'}
     {selectMode}
     selected={selected.has(m.id)}
     eager
-    accessory={m.trackLinks?.length ? (list ? trackButton : trackStrip) : undefined}
     onclick={(e) => onCardClick(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
   />
@@ -214,15 +203,6 @@
   />
 {/if}
 
-{#if trackManga}
-  <TrackerPanel
-    mediaId={trackManga.id}
-    manga={trackManga}
-    links={trackManga.trackLinks ?? []}
-    onClose={() => trackManga = null}
-    onChanged={() => { trackingState.loadAll(true); loadLibrary(true) }}
-  />
-{/if}
 
 <style>
   .content, :global(.library-scroll) {
@@ -292,22 +272,6 @@
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
     gap: var(--sp-4);
   }
-
-  .track-strip {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
-    display: flex; align-items: center; gap: 5px;
-    padding: 6px 7px 7px; border: none; cursor: pointer; text-align: left;
-    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 65%, transparent 100%);
-  }
-  .track-text {
-    flex: 1; min-width: 0;
-    font-family: var(--font-ui); font-size: 9.5px; font-weight: 600;
-    letter-spacing: 0.03em; color: #fff;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .track-strip:hover .track-text { text-decoration: underline; }
-
-  .row-track { display: inline-flex; padding: 0; border: none; background: none; cursor: pointer; }
 
   .card-skeleton { padding: 0; }
   .cover-skeleton { aspect-ratio: 2/3; border-radius: var(--radius-md); }

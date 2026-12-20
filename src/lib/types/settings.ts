@@ -200,6 +200,13 @@ export interface Settings {
 	serverLocalSourcePath: string
 	qolAnimations: boolean
 	libraryStatsAlways: boolean
+	// The preview panel opens after hovering an item this long; I on a focused item opens it either way.
+	mediaPeekOnHover: boolean
+	mediaPeekDelay: number
+	mediaHoverActions: boolean
+	// glass: dark see-through badges that read on any cover. themed: the accent colours.
+	mediaBadgeStyle: 'glass' | 'themed'
+	mediaPeekStyle: 'glass' | 'themed'
 	pinnedSourceIds: string[]
 	readerPresets: ReaderPreset[]
 	mangaReaderSettings: Record<string, ReaderSettings>
@@ -307,6 +314,11 @@ export const DEFAULT_SETTINGS: Settings = {
 	serverLocalSourcePath: '',
 	qolAnimations: true,
 	libraryStatsAlways: false,
+	mediaPeekOnHover: true,
+	mediaPeekDelay: 1500,
+	mediaHoverActions: true,
+	mediaBadgeStyle: 'glass',
+	mediaPeekStyle: 'themed',
 	pinnedSourceIds: [],
 	readerPresets: [],
 	mangaReaderSettings: {},

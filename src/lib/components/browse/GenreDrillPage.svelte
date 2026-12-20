@@ -8,7 +8,7 @@
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { dedupeMangaById } from "#lib/core/titles.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
-  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { browseBadges } from "#lib/core/mediaInfo.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
   import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";

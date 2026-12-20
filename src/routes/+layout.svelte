@@ -18,6 +18,7 @@
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
+	import MediaPeek from '#lib/components/shared/manga/MediaPeek.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
 	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
@@ -372,6 +373,7 @@
 <TourFinish />
 <ChangelogModal />
 <Toaster toasts={notifications.toasts} />
+<MediaPeek />
 {#if seriesState.previewManga}
 	{#await loadMediaPreview() then { default: MediaPreview }}
 		<MediaPreview />

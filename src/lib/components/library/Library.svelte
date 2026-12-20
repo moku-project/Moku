@@ -19,8 +19,12 @@
   import {
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
-    PencilSimple, Star, Eye, EyeSlash,
+    PencilSimple, Star, Eye, EyeSlash, Play, Link,
   } from 'phosphor-svelte'
+  import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
+  import { trackingState } from '#lib/state/tracking.svelte.ts'
+  import { continueReading } from '#lib/state/continueReading.ts'
+  import { resumeLabel } from '#lib/components/shared/manga/mediaText.ts'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
@@ -32,6 +36,7 @@
   let ctx:      { x: number; y: number; manga: Manga } | null = $state(null)
   let emptyCtx: { x: number; y: number } | null              = $state(null)
   let tabCtx:   { x: number; y: number; id: string } | null  = $state(null)
+  let trackManga = $state<Manga | null>(null)
 
   let bulkWorking:     boolean      = $state(false)
   let sortPanelOpen:   boolean      = $state(false)
@@ -67,7 +72,7 @@
   }
 
   function openCtx(e: MouseEvent, m: Manga) {
-    // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
+    // The empty-space handler on .root would also open its menu, so the item's menu stops here.
     e.preventDefault()
     e.stopPropagation()
     if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
@@ -221,6 +226,9 @@
     }
 
     return [
+      { label: resumeLabel(m), icon: Play, onClick: () => continueReading(m) },
+      { label: t('library.grid.manageTracking'), icon: Link, onClick: () => { trackManga = m } },
+      { separator: true },
       { label: m.inLibrary ? t('library.menu.removeFromLibrary') : t('library.menu.addToLibrary'), icon: Books,
         onClick: () => m.inLibrary
           ? doRemove(m)
@@ -466,6 +474,15 @@
 {/if}
 {#if tabCtx}
   <ContextMenu x={tabCtx.x} y={tabCtx.y} items={buildTabCtxItems(tabCtx.id)} onClose={() => tabCtx = null} />
+{/if}
+{#if trackManga}
+  <TrackerPanel
+    mediaId={trackManga.id}
+    manga={trackManga}
+    links={trackManga.trackLinks ?? []}
+    onClose={() => trackManga = null}
+    onChanged={() => { trackingState.loadAll(true); loadLibrary(true) }}
+  />
 {/if}
 
 <style>

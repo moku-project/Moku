@@ -7,7 +7,7 @@
   import { PagedCollection, type Feed } from "#lib/core/paging/pagedCollection.ts";
   import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
-  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { browseBadges } from "#lib/core/mediaInfo.ts";
   import { isInLibrary } from "#lib/state/library.svelte.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";

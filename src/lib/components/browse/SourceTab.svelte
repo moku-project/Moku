@@ -7,7 +7,7 @@
   import { shouldHideNsfw } from "#lib/core/util.ts";
   import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
   import MediaItem from "#lib/components/shared/manga/MediaItem.svelte";
-  import { browseBadges } from "#lib/core/mediaBadges.ts";
+  import { browseBadges } from "#lib/core/mediaInfo.ts";
   import { isInLibrary } from "#lib/state/library.svelte.ts";
   import VirtualGrid from "#lib/components/shared/ui/VirtualGrid.svelte";
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";

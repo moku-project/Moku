@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast } from '#lib/state/notifications.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
@@ -6,6 +7,7 @@
   import { setAuthToken, clearAuthToken } from '#lib/state/auth.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
+  import { errorMessage } from '#lib/core/util.ts'
 
   const isTauri = platformService.platform === 'tauri'
 
@@ -25,7 +27,7 @@
     }
   }
 
-  $effect(() => { loadAuth() })
+  onMount(() => { loadAuth() })
 
   async function enable() {
     if (authBusy || !password) return
@@ -39,7 +41,7 @@
       passwordSet = true
       password = ''
     } catch (e) {
-      authError = e instanceof Error ? e.message : String(e)
+      authError = errorMessage(e)
     } finally {
       authBusy = false
     }
@@ -55,7 +57,7 @@
       addToast({ kind: 'success', title: t('settings.auth.passwordDisabledTitle'), body: t('settings.auth.passwordDisabledBody') })
       passwordSet = false
     } catch (e) {
-      authError = e instanceof Error ? e.message : String(e)
+      authError = errorMessage(e)
     } finally {
       authBusy = false
     }

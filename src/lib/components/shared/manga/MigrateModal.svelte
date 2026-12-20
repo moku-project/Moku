@@ -16,6 +16,8 @@
   import { GraphQLError } from "#lib/graphql/client.ts";
   import { mapEntryToManga } from "#lib/core/manga.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+  import { errorMessage } from "#lib/core/util.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
 
   interface Props {
     manga:           Manga;
@@ -51,9 +53,14 @@
 
 
   let step: Step                      = $state("source");
-  let extensions: Extension[]         = $state([]);
-  let loadingSources                  = $state(true);
   let selectedExtension: Extension | null = $state(null);
+
+  extensionsState.load();
+  const extensions = $derived(extensionsState.installed.filter(e =>
+    e.id !== manga.sourceId &&
+    (mode !== "add" || !attachedExtensions.has(e.id)) &&
+    (!manga.contentType || e.contentType === manga.contentType)
+  ));
 
   const stepIdx        = $derived(STEPS.indexOf(step));
   const sources        = $derived(extensions.map(toSource));
@@ -72,19 +79,6 @@
   const totalCount  = $derived(currentChapters.length);
   const chapterDiff = $derived(selectedMatch ? selectedMatch.chapters.length - totalCount : 0);
 
-  $effect(() => {
-    tsunagu.installedExtensions()
-      .then((all) => {
-        extensions = all.filter(e =>
-          e.id !== manga.sourceId &&
-          (mode !== "add" || !attachedExtensions.has(e.id)) &&
-          (!manga.contentType || e.contentType === manga.contentType)
-        );
-      })
-      .catch(console.error)
-      .finally(() => { loadingSources = false; });
-  });
-
   async function searchSource(ext: Extension, q: string) {
     if (!ext || !q.trim()) return;
     searching = true; results = []; error = null;
@@ -99,8 +93,8 @@
           similarity:    titleSimilarity(manga.title, r.title),
         }))
         .sort((a, b) => b.similarity - a.similarity);
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
     } finally {
       searching = false;
     }
@@ -123,8 +117,8 @@
       }).length;
       selectedMatch = { hit, chapters, readCount: matchReadCount, similarity: hit.similarity };
       step = "confirm";
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
     } finally {
       loadingMatchId = null;
     }
@@ -138,12 +132,12 @@
       try {
         await tsunagu.addMediaSource(fromMediaId, selectedExtension.id, selectedMatch.hit.sourceEntryId, false, forceAdd);
         onMigrated(manga);
-      } catch (e: any) {
+      } catch (e) {
         if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") {
           forceAdd = true;
           error = t("shared.migrate.differentWorks");
         } else {
-          error = e.message;
+          error = errorMessage(e);
         }
         migrating = false;
       }
@@ -156,8 +150,8 @@
         selectedMatch.hit.sourceEntryId,
       );
       onMigrated(mapEntryToManga(entry));
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
       migrating = false;
     }
   }
@@ -198,7 +192,7 @@
     <div class="body">
 
       {#if step === "source"}
-        <SourcePicker {sources} loading={loadingSources} emptyText={t("shared.migrate.noSources")} activeId={selectedExtension?.id}
+        <SourcePicker {sources} loading={extensionsState.loading} emptyText={extensionsState.error ?? t("shared.migrate.noSources")} activeId={selectedExtension?.id}
           onPick={(s) => { const ext = extensions.find(e => e.id === s.id); if (ext) pickSource(ext); }} />
 
       {:else if step === "search"}

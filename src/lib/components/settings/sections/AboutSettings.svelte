@@ -6,7 +6,7 @@
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { ReleaseInfo } from '#lib/platform-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-  import { formatBytes, shortDate, dateTime } from '#lib/core/util.ts'
+  import { formatBytes, shortDate, dateTime, errorMessage } from '#lib/core/util.ts'
 
   type UpdatePhase = 'idle' | 'downloading' | 'launching' | 'ready' | 'error'
 
@@ -57,8 +57,8 @@
     try {
       const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error(t('settings.about.requestTimedOut'))), 10_000))
       releases = await Promise.race([platformService.listReleases(), timeout])
-    } catch (e: any) {
-      releasesError = e instanceof Error ? e.message : String(e)
+    } catch (e) {
+      releasesError = errorMessage(e)
     } finally { releasesLoading = false }
   }
 
@@ -108,8 +108,8 @@
         await platformService.openExternal(release.html_url)
         updatePhase = 'idle'; targetTag = null
       }
-    } catch (e: any) {
-      updateError = e instanceof Error ? e.message : String(e)
+    } catch (e) {
+      updateError = errorMessage(e)
       updatePhase = 'error'
     }
   }

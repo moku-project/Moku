@@ -4,7 +4,7 @@
   import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
   import { LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
-  import { addToast }                           from "#lib/state/notifications.svelte.ts";
+  import { errorToast }                         from "#lib/state/notifications.svelte.ts";
   import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga }                         from "#lib/types/index.ts";
@@ -49,7 +49,7 @@
       onClose();
     } catch (e) {
       if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") forceMerge = other.id;
-      else addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+      else errorToast(t("series.sources.failed"), e);
     } finally {
       merging = null;
       pendingMerge = null;
@@ -62,7 +62,7 @@
       await titleMerge.dismiss(other.id);
       serverSuggestions = serverSuggestions.filter(s => s.mediaId !== other.id);
     } catch (e) {
-      addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("series.sources.failed"), e);
     }
   }
 
@@ -121,7 +121,7 @@
 {/snippet}
 
 <Modal {onClose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
+  <div class="modal dialog-card" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
       <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
       <CloseButton onclick={onClose} />
@@ -223,11 +223,6 @@
     width: min(460px, calc(100vw - 48px));
     max-height: 70vh;
     display: flex; flex-direction: column;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-base); border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.14s ease both;
   }
   .header {
     display: flex; align-items: center; justify-content: space-between;
@@ -300,6 +295,4 @@
   .row:hover .row-icon { opacity: 1; }
   .row-linked .row-icon { color: var(--accent-fg); opacity: 1; }
 
-  @keyframes fadeIn  { from { opacity: 0 }                         to { opacity: 1 } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

@@ -1,31 +1,20 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
-  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import type { ContentLevel } from '#lib/types/settings.ts'
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
+  import { extensionsState } from '#lib/state/extensions.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
   import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
-  let contentSources        = $state<Extension[]>([])
-  let contentSourcesLoading = $state(false)
-  let sourceSearch          = $state('')
+  const contentSources = $derived(extensionsState.installed.filter(s => s.id !== '0'))
+  let sourceSearch     = $state('')
 
-  $effect(() => {
-    if (settingsState.settings.sourceOverridesEnabled && contentSources.length === 0 && !contentSourcesLoading)
-      loadContentSources()
-  })
-
-  async function loadContentSources() {
-    contentSourcesLoading = true
-    try {
-      const d = await tsunagu.installedExtensions()
-      contentSources = d.filter(s => s.id !== '0')
-    } catch (e) { console.error(e) }
-    finally { contentSourcesLoading = false }
-  }
+  $effect(() => { if (settingsState.settings.sourceOverridesEnabled) extensionsState.load() })
 
   function toggleSourceAllowed(ids: string[]) {
     const allowed = settingsState.settings.nsfwAllowedSourceIds ?? []
@@ -97,7 +86,7 @@
       serverLevel = r.setting.value
       loadLibrary(true)
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.levelToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.levelToast'), e)
     } finally {
       levelBusy = false
     }
@@ -124,7 +113,7 @@
     return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0]))
   })
 
-  $effect(() => { loadServerLevel(); loadRules() })
+  onMount(() => { loadServerLevel(); loadRules() })
 
   async function loadRules() {
     try { rules = await tsunagu.contentFilterRules() } catch { rules = [] }
@@ -148,7 +137,7 @@
       nf = { ...nf, keyword: '' }
       await afterRuleChange()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.addRuleToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.addRuleToast'), e)
     } finally {
       rulesBusy = false
     }
@@ -158,7 +147,7 @@
     if (rulesBusy) return
     rulesBusy = true
     try { await tsunagu.removeContentFilterRule(id); await afterRuleChange() }
-    catch (e) { addToast({ kind: 'error', title: t('settings.content.removeRule'), body: e instanceof Error ? e.message : String(e) }) }
+    catch (e) { errorToast(t('settings.content.removeRule'), e) }
     finally { rulesBusy = false }
   }
 
@@ -166,7 +155,7 @@
     confirmReset = false
     rulesBusy = true
     try { await tsunagu.resetContentFilterRules(); await afterRuleChange() }
-    catch (e) { addToast({ kind: 'error', title: t('settings.content.resetRulesToast'), body: e instanceof Error ? e.message : String(e) }) }
+    catch (e) { errorToast(t('settings.content.resetRulesToast'), e) }
     finally { rulesBusy = false }
   }
 
@@ -178,7 +167,7 @@
       addToast({ kind: 'info', title: t('settings.content.rescanningToast') })
       setTimeout(() => loadLibrary(true), 1500)
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.rescanToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.rescanToast'), e)
     } finally {
       rulesBusy = false
     }
@@ -273,10 +262,10 @@
         <div class="s-search-wrap">
           <input class="s-input full" placeholder={t('settings.content.filterSources')} bind:value={sourceSearch} />
         </div>
-        {#if contentSourcesLoading}
+        {#if extensionsState.loading}
           <p class="s-empty">{t('settings.content.loadingSources')}</p>
         {:else if contentSources.length === 0}
-          <p class="s-empty">{t('settings.content.noSources')}</p>
+          <p class="s-empty">{extensionsState.error ?? t('settings.content.noSources')}</p>
         {:else}
           <div class="s-source-list">
             {#each contentSourcesFiltered as group (group.name)}

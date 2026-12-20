@@ -5,6 +5,7 @@
   import { seriesState, resolveMediaId, loadSeries }  from "#lib/state/series.svelte.ts";
   import MediaViewer     from "#lib/components/media/MediaViewer.svelte";
   import { t }           from "#lib/i18n/index.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
 
   const mediaId   = $derived(page.params.mediaId);
   const chapterId = $derived(page.params.chapterId);
@@ -46,7 +47,7 @@
         readerState.activeChapter = chapter;
         booted = true;
       } catch (e) {
-        if (!cancelled) error = e instanceof Error ? e.message : String(e);
+        if (!cancelled) error = errorMessage(e);
       }
     })();
 

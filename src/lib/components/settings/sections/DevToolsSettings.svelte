@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ThreeDCard from '#lib/components/shared/manga/ThreeDCard.svelte'
 	import { appState } from '#lib/state/app.svelte.ts'
-	import { addToast as toast } from '#lib/state/notifications.svelte.ts'
+	import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
 	import { settingsState } from '#lib/state/settings.svelte.ts'
 	import { cache } from '#lib/core/cache/queryCache.ts'
 	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
@@ -9,7 +9,7 @@
 	import { getVersion } from '@tauri-apps/api/app'
 	import { devTestChangelog } from '#lib/state/app.svelte.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
-	import { timeAgo } from '#lib/core/util.ts'
+	import { timeAgo, errorMessage } from '#lib/core/util.ts'
 
 	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
 
@@ -66,8 +66,8 @@
 		try {
 			const entry = await devTestChangelog(appVersion)
 			if (!entry) changelogTestError = t('settings.devtools.noReleaseForTag', { tag: appVersion })
-		} catch (e: any) {
-			changelogTestError = String(e?.message ?? e)
+		} catch (e) {
+			changelogTestError = errorMessage(e)
 		}
 	}
 
@@ -76,8 +76,8 @@
 		try {
 			const entry = await devTestChangelog(changelogTestVersion.trim())
 			if (!entry) changelogTestError = t('settings.devtools.noReleaseForTag', { tag: changelogTestVersion.trim() })
-		} catch (e: any) {
-			changelogTestError = String(e?.message ?? e)
+		} catch (e) {
+			changelogTestError = errorMessage(e)
 		}
 	}
 
@@ -85,9 +85,9 @@
 		helloBusy = true
 		try {
 			await invoke('windows_hello_authenticate', { reason: t('settings.devtools.helloReason') })
-			toast({ kind: 'success', title: 'Windows Hello', body: t('settings.devtools.helloVerified') })
-		} catch (e: any) {
-			toast({ kind: 'error', title: 'Windows Hello', body: String(e) })
+			addToast({ kind: 'success', title: 'Windows Hello', body: t('settings.devtools.helloVerified') })
+		} catch (e) {
+			errorToast('Windows Hello', e)
 		} finally { helloBusy = false }
 	}
 </script>
@@ -104,7 +104,7 @@
 						{@const label = kind === 'success' ? 'S' : kind === 'error' ? 'E' : kind === 'info' ? 'I' : 'D'}
 						{@const title = kind === 'success' ? 'Library updated' : kind === 'error' ? 'Could not reach server' : kind === 'info' ? 'Already up to date' : 'Download complete'}
 						{@const body  = kind === 'success' ? '3 new chapters across 2 series' : kind === 'error' ? 'Connection refused' : kind === 'info' ? 'No new chapters found' : 'Berserk · Ch. 372 ready to read'}
-						<button class="s-dev-pill {kind}" onclick={() => toast({ kind, title, body })}>{label}</button>
+						<button class="s-dev-pill {kind}" onclick={() => addToast({ kind, title, body })}>{label}</button>
 					{/each}
 				</div>
 			</div>
@@ -204,11 +204,7 @@
 		<p class="s-section-title">{t('settings.devtools.runtimeTitle')}</p>
 		<div class="s-section-body">
 			<div class="s-dev-grid">
-				<span class="s-dev-key">{t('settings.devtools.filter')}</span>  <span class="s-dev-val">{appState.libraryFilter}</span>
-				<span class="s-dev-key">{t('settings.devtools.folders')}</span> <span class="s-dev-val">{appState.categories.filter(c => c.id !== 0).map(c => c.name).join(', ') || t('settings.devtools.none')}</span>
-				<span class="s-dev-key">{t('settings.devtools.history')}</span> <span class="s-dev-val">{t('settings.devtools.entries', { count: appState.history?.length ?? 0 })}</span>
 				<span class="s-dev-key">{t('settings.devtools.cache')}</span>   <span class="s-dev-val">{perfSnapshot ? t('settings.devtools.entries', { count: perfSnapshot.cacheEntries }) : t('settings.devtools.entriesUnknown')}</span>
-				<span class="s-dev-key">{t('settings.devtools.toasts')}</span> <span class="s-dev-val">{t('settings.devtools.queued', { count: appState.toasts.length })}</span>
 				<span class="s-dev-key">{t('settings.devtools.version')}</span> <span class="s-dev-val">{appVersion} · {import.meta.env.MODE}</span>
 			</div>
 			<div class="s-row">

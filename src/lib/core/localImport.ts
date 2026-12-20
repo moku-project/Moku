@@ -2,6 +2,7 @@ import { join, basename, dirname } from '@tauri-apps/api/path'
 import { readDir, mkdir, type DirEntry } from '@tauri-apps/plugin-fs'
 import { invoke } from '@tauri-apps/api/core'
 import { t } from '#lib/i18n/index.svelte.ts'
+import { errorMessage } from '#lib/core/util.ts'
 
 // Via Rust: the webview can't reach files nested in a dropped folder.
 const copyFile = (from: string, to: string) => invoke<void>('copy_into_library', { from, to })
@@ -151,8 +152,8 @@ export async function importLocalPaths(paths: string[], mediaDir: string, onProg
   for (const path of paths) {
     try {
       imported.push(await importOnePath(path, mediaDir, tick))
-    } catch (e: any) {
-      errors.push({ path, message: e?.message ?? String(e) })
+    } catch (e) {
+      errors.push({ path, message: errorMessage(e) })
     }
   }
   return { imported, errors }

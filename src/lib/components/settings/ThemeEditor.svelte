@@ -107,8 +107,8 @@
       const writable = await handle.createWritable();
       await writable.write(json);
       await writable.close();
-    } catch (e: any) {
-      if (e?.name === "AbortError") return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       const blob = new Blob([json], { type: "application/json" });
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement("a");
@@ -131,8 +131,8 @@
         if (typeof data.name === "string") themeName = data.name;
         tokens      = { ...DEFAULT_THEME_TOKENS, ...data.tokens };
         importError = null;
-      } catch (e: any) {
-        importError = e.message ?? t("settings.theme.parseFailed");
+      } catch (e) {
+        importError = e instanceof Error ? e.message : t("settings.theme.parseFailed");
         setTimeout(() => (importError = null), 3000);
       }
     };

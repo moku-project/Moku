@@ -15,6 +15,10 @@ export function seriesStatusLabel(status: string | null | undefined): string | n
   return STATUS_LABELS[status] ? t(STATUS_LABELS[status]) : status.charAt(0) + status.slice(1).toLowerCase();
 }
 
+export function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
 export function httpUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   try {

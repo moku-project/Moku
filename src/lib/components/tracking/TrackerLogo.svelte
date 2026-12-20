@@ -9,8 +9,7 @@
   }
   let { trackerKey, iconUrl = null, size = 20, class: cls = "" }: Props = $props();
 
-  let imgFailed = $state(false);
-  $effect(() => { iconUrl; imgFailed = false; });
+  let imgFailed = $derived.by(() => { iconUrl; return false; });
 </script>
 
 {#if iconUrl && !imgFailed}

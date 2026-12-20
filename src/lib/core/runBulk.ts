@@ -1,6 +1,9 @@
 import { addToast } from '#lib/state/notifications.svelte.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
 import { eachLimit } from '#lib/core/pool.ts'
+import { errorMessage } from '#lib/core/util.ts'
+
+export { errorMessage }
 
 export interface BulkResult<T> {
   ok: T[]
@@ -31,12 +34,8 @@ export function reportBulkFailures(result: BulkResult<unknown>, title: string): 
   addToast({
     kind: 'error',
     title,
-    body: t('notices.bulk.partialFailed', { failed: result.failed.length, total, reason: first instanceof Error ? first.message : String(first) }),
+    body: t('notices.bulk.partialFailed', { failed: result.failed.length, total, reason: errorMessage(first) }),
     duration: 6000,
   })
   return false
-}
-
-export function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
 }

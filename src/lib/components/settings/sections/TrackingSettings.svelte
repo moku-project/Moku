@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import { ArrowSquareOut, CheckCircle, CircleNotch, LinkBreak, ArrowClockwise, Copy, TrayArrowDown } from "phosphor-svelte";
   import { platformService } from "#lib/platform-service/index.ts";
-  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
   import { trackerState } from "#lib/state/trackers.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
@@ -44,8 +44,8 @@
       trackerState.patch(updated);
       setDraft(key, "");
       addToast({ kind: "success", title: t("settings.tracking.connected", { name: updated.name }), body: updated.username ?? "" });
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("settings.tracking.connectFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("settings.tracking.connectFailed"), e);
     } finally {
       setBusy(key, false);
     }
@@ -77,8 +77,8 @@
     try {
       await tsunagu.trackerLogout(key);
       await trackerState.load(true);
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("settings.tracking.disconnectFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("settings.tracking.disconnectFailed"), e);
     } finally {
       setBusy(key, false);
     }

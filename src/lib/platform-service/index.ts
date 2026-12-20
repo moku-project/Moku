@@ -20,8 +20,6 @@ export const platformService = {
   init:        ()                                          => get().init(),
   destroy:     ()                                          => get().destroy(),
 
-  getAppDir:   ()                                          => get().getAppDir(),
-
   loadStore:   (key: string)                               => get().loadStore(key),
   saveStore:   (key: string, value: unknown)               => get().saveStore(key, value),
 

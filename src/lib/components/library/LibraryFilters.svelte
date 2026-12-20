@@ -180,5 +180,4 @@
   }
   .check-on { background: var(--accent); border-color: var(--accent); }
 
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

@@ -1,6 +1,7 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import type { ContentType, Tracker } from "#lib/server-adapters/types.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
+import { errorMessage } from "#lib/core/util.ts";
 
 export const TRACK_STATUSES: { value: number; label: string }[] = [
   { value: 1, get label() { return t("notices.trackStatus.reading"); } },
@@ -65,7 +66,7 @@ class TrackerState {
         this.list = await tsunagu.trackers();
         this.loaded = true;
       } catch (e) {
-        this.error = e instanceof Error ? e.message : String(e);
+        this.error = errorMessage(e);
       } finally {
         this.loading = false;
         this.inFlight = null;

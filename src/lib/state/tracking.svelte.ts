@@ -1,6 +1,7 @@
 import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
 import type { TrackedMedia } from '#lib/server-adapters/tsunagu/trackers.ts'
 import { trackerState } from '#lib/state/trackers.svelte.ts'
+import { errorMessage } from '#lib/core/util.ts'
 
 class TrackingState {
 	media   = $state<TrackedMedia[]>([])
@@ -25,7 +26,7 @@ class TrackingState {
 			this.media = media
 			this.#loaded = true
 		} catch (e) {
-			this.error = e instanceof Error ? e.message : String(e)
+			this.error = errorMessage(e)
 		} finally {
 			this.loading = false
 		}

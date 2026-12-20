@@ -6,7 +6,7 @@
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
-  import { addToast }                              from "#lib/state/notifications.svelte.ts";
+  import { addToast, errorToast }                  from "#lib/state/notifications.svelte.ts";
   import Thumbnail                                 from "#lib/components/shared/manga/Thumbnail.svelte";
   import Modal                                     from "#lib/components/shared/ui/Modal.svelte";
   import type { Manga }                            from "#lib/types/index.ts";
@@ -78,8 +78,8 @@
     saving = true;
     try {
       await tsunagu.setMediaCover(manga.id, url);
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.coverPicker.setFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.coverPicker.setFailed"), e);
       return;
     } finally {
       saving = false;
@@ -102,8 +102,8 @@
       addToast({ kind: "success", title: t("series.coverPicker.refetched") });
       onApplied?.(res.thumbnailUrl ?? null);
       onClose();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.coverPicker.refetchFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.coverPicker.refetchFailed"), e);
     } finally {
       refetching = false;
     }
@@ -117,7 +117,7 @@
 </script>
 
 <Modal {onClose}>
-  <div class="modal" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
+  <div class="modal dialog-card" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
     <div class="header">
       <span class="title">{t("series.header.coverImage")}</span>
       <CloseButton onclick={onClose} />
@@ -175,11 +175,6 @@
   .modal {
     width: min(380px, calc(100vw - 48px));
     display: flex; flex-direction: column;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-base); border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.14s ease both;
     outline: none;
   }
   .header {
@@ -259,6 +254,4 @@
   .confirm-btn:hover:not(:disabled) { opacity: 0.88; }
   .confirm-btn:disabled { opacity: 0.5; cursor: default; }
   .loading { display: flex; align-items: center; justify-content: center; padding: var(--sp-10) 0; }
-  @keyframes fadeIn  { from { opacity: 0 }                         to { opacity: 1 } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

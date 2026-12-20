@@ -1,5 +1,6 @@
 import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
 import { historyUnsupported } from '#lib/server-adapters/tsunagu/history.ts'
+import { GraphQLError } from '#lib/graphql/client.ts'
 import { clearLegacyLibrary, loadLegacyLibrary } from '#lib/core/persistence/persist.ts'
 import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
 import { DEFAULT_READING_STATS } from '#lib/types/history.ts'
@@ -268,15 +269,19 @@ class HistoryStore {
       // After a server switch the rest belong to the old server, which keeps them for later.
       if (gen !== this.#generation) return
       this.#sending.add(s.id)
+      let settled = false
       try {
         await tsunagu.recordReadingSession(s)
-        if (gen === this.#generation) this.#unsent = this.#unsent.filter(u => u !== s)
+        settled = true
       } catch (e) {
         if (historyUnsupported(e)) { if (gen === this.#generation) this.supported = false; return }
-        console.warn('[moku] session not saved yet:', e)
+        // The server read it and refused it, as for a title it no longer has, so it would refuse it again.
+        settled = e instanceof GraphQLError
+        console.warn(settled ? '[moku] session refused:' : '[moku] session not saved yet:', e)
       } finally {
         this.#sending.delete(s.id)
       }
+      if (settled && gen === this.#generation) this.#unsent = this.#unsent.filter(u => u !== s)
     }
     this.#persistUnsent()
     if (batch.length) this.#refreshStatsSoon()

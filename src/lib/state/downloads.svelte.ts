@@ -123,6 +123,8 @@ class DownloadStore {
   }
   private wasActive = false;
   private lastFullFetch = 0;
+  private pollSeq = 0;
+  private appliedPoll = 0;
   private lastCounts = "";
   private historyLimit = HISTORY_PAGE;
 
@@ -144,6 +146,7 @@ class DownloadStore {
   resetForServer() {
     this.queue = [];
     this.completed = [];
+    this.outdatePolls();
     this.downloaderStatusVal = null;
     this.selected = new Set();
     this.prevQueue = [];
@@ -163,9 +166,22 @@ class DownloadStore {
     return this.drawerOpen || changed || Date.now() - this.lastFullFetch > FULL_FETCH_IDLE_MS;
   }
 
+  // Polls overlap; one older than what is already shown, or than a local change, is dropped.
+  private outdatePolls() {
+    this.appliedPoll = ++this.pollSeq;
+  }
+
+  private setQueue(queue: Download[]) {
+    this.queue = queue;
+    this.outdatePolls();
+  }
+
   async poll(known?: Awaited<ReturnType<typeof tsunagu.downloaderStatus>>) {
+    const seq = ++this.pollSeq;
     try {
       const [all, status] = await Promise.all([tsunagu.downloadQueue(this.historyLimit), known ?? tsunagu.downloaderStatus()]);
+      if (seq < this.appliedPoll) return;
+      this.appliedPoll = seq;
       this.lastFullFetch = Date.now();
       const active = all.filter(d => d.status !== "DONE");
       const done   = all.filter(d => d.status === "DONE")
@@ -261,7 +277,7 @@ class DownloadStore {
     if (this.clearing) return;
     this.clearing = true;
     this.selected = new Set();
-    this.queue    = [];
+    this.setQueue([]);
     try {
       await tsunagu.clearDownloads(["QUEUED", "DOWNLOADING", "FAILED"]);
       addToast({ kind: "info", title: t("notices.downloads.queueCleared"), duration: 2500 });
@@ -274,6 +290,7 @@ class DownloadStore {
     this.clearing = true;
     const prev = this.completed;
     this.completed = [];
+    this.outdatePolls();
     try {
       await tsunagu.clearDownloads(["DONE"]);
       addToast({ kind: "info", title: t("notices.downloads.historyCleared"), duration: 2500 });
@@ -285,7 +302,7 @@ class DownloadStore {
     if (this.dequeueing.has(chapterId)) return;
     const mediaId = this.mediaIdFor(chapterId);
     this.dequeueing = new Set(this.dequeueing).add(chapterId);
-    this.queue = this.queue.filter(i => i.chapterId !== chapterId);
+    this.setQueue(this.queue.filter(i => i.chapterId !== chapterId));
     const next = new Set(this.selected); next.delete(chapterId); this.selected = next;
     try { await tsunagu.dequeueDownload(mediaId, chapterId); await this.poll(); }
     catch { await this.poll(); }
@@ -299,7 +316,7 @@ class DownloadStore {
     const idSet = new Set(ids);
     const mids  = new Map(ids.map(id => [id, this.mediaIdFor(id)]));
     this.selected = new Set();
-    this.queue = this.queue.filter(i => !idSet.has(i.chapterId));
+    this.setQueue(this.queue.filter(i => !idSet.has(i.chapterId)));
     try {
       const result = await runBulk(ids, id => tsunagu.dequeueDownload(mids.get(id) ?? "", id));
       if (result.ok.length) addToast({ kind: "info", title: t("notices.downloads.removed", { count: result.ok.length }), duration: 2500 });
@@ -351,7 +368,7 @@ class DownloadStore {
     if (to < 0 || to >= this.queue.length) return;
     const newQueue = [...this.queue];
     [newQueue[idx], newQueue[to]] = [newQueue[to], newQueue[idx]];
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       await tsunagu.reorderDownload(this.mediaIdFor(chapterId), chapterId, to);
       await this.poll();
@@ -377,7 +394,7 @@ class DownloadStore {
       const to = direction === "up" ? Math.max(0, idx - step) : Math.min(newQueue.length - 1, idx + step);
       [newQueue[idx], newQueue[to]] = [newQueue[to], newQueue[idx]];
     }
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       for (const idx of selectedIndices) {
         const to = direction === "up" ? Math.max(0, idx - step) : Math.min(queue.length - 1, idx + step);
@@ -398,7 +415,7 @@ class DownloadStore {
     const newQueue = [...this.queue];
     newQueue.splice(idx, 1);
     newQueue.splice(to, 0, this.queue[idx]);
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       await tsunagu.reorderDownload(this.mediaIdFor(chapterId), chapterId, to);
       await this.poll();
@@ -414,7 +431,7 @@ class DownloadStore {
     const pinned   = moveable.filter(i => this.selected.has(i.chapterId));
     const rest     = moveable.filter(i => !this.selected.has(i.chapterId));
     const newQueue = edge === "top" ? [...active, ...pinned, ...rest] : [...active, ...rest, ...pinned];
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     const last = this.queue.length - 1;
     try {
       if (edge === "top") {
@@ -463,7 +480,7 @@ class DownloadStore {
       }
     }
     const newQueue = [...active, ...reorderedMoveable];
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       for (let i = 0; i < reorderedMoveable.length; i++) {
         await tsunagu.reorderDownload(reorderedMoveable[i].mediaId, reorderedMoveable[i].chapterId, first + i);
@@ -483,7 +500,7 @@ class DownloadStore {
     const seriesItems = moveable.filter(i => seriesIdSet.has(i.chapterId));
     const rest        = moveable.filter(i => !seriesIdSet.has(i.chapterId));
     const newQueue    = [...active, ...seriesItems, ...rest];
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       for (let i = 0; i < seriesItems.length; i++) {
         await tsunagu.reorderDownload(seriesItems[i].mediaId, seriesItems[i].chapterId, first + i);
@@ -503,7 +520,7 @@ class DownloadStore {
     const seriesItems = moveable.filter(i => seriesIdSet.has(i.chapterId));
     const rest        = moveable.filter(i => !seriesIdSet.has(i.chapterId));
     const newQueue    = [...active, ...rest, ...seriesItems];
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     const last = this.queue.length - 1;
     try {
       for (let i = 0; i < seriesItems.length; i++) {
@@ -528,7 +545,7 @@ class DownloadStore {
     for (let k = 0; k < seriesIndices.length; k++) {
       newQueue[seriesIndices[k]] = reversedItems[k];
     }
-    this.queue = newQueue;
+    this.setQueue(newQueue);
     try {
       for (let k = 0; k < seriesIndices.length; k++) {
         await tsunagu.reorderDownload(reversedItems[k].mediaId, reversedItems[k].chapterId, seriesIndices[k]);

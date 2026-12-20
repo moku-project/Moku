@@ -5,7 +5,7 @@
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { app, appState }                 from "#lib/state/app.svelte.ts";
   import { DEFAULT_KEYBINDS }              from "#lib/core/keybinds/defaultBinds.ts";
-  import { fetchPages, resolveUrl, preloadImage, measureAspect, measureNear, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
+  import { resolveUrl, preloadImage, measureAspect, measureNear, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
   import { getTapZoneAction }                                 from "#lib/components/media/manga/lib/tapZones.ts";
@@ -14,12 +14,11 @@
   import { goForward, goBack, jumpToPage }                   from "#lib/components/media/manga/lib/navigation.ts";
   import { clampZoom, captureZoomAnchor, restoreZoomAnchor } from "#lib/components/media/manga/lib/zoomHelpers.ts";
   import { clampInspectPan, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
-  import { loadChapter, teardownReader, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
+  import { loadChapter, teardownReader, getNextPrefetchUrls, getPagesForChapter } from "#lib/components/media/manga/lib/chapterLoader.ts";
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
-  import { baseUrl }                                         from "#lib/server-adapters/tsunagu/gql.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
   import type { ReaderSettings }                             from "#lib/types/settings.ts";
@@ -193,7 +192,8 @@
   let zoomAnchor = { el: null as HTMLElement | null, ratioX: 0.5, ratioY: 0.5, viewportX: 0, viewportY: 0 };
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
   let markedRead         = new Set<string>();
-  let appending          = false;
+  // Aborted when the strip reloads, so a slow fetch can't append to a different chapter's strip.
+  let appendCtrl: AbortController | null = null;
   let abortCtrl          = { current: null as AbortController | null };
   let hasNavigated       = false;
   let startPosRef        = { current: "first" as "first" | "last" | "boundaryForward" | "boundaryBack" | "exact", exactPage: 1 };
@@ -546,7 +546,8 @@
       const offset   = untrack(() => readerState.resumeOffset);
       readerState.resumeOffset = 0;
       visibleChapterId = ch.id;
-      appending        = false;
+      appendCtrl?.abort();
+      appendCtrl       = null;
       pageViewRef.loadStrip(ch.id, ch.name, urls, resumeTo, offset);
     }
   });
@@ -715,6 +716,7 @@
     return () => {
       historyState.closeSession();
       abortCtrl.current?.abort();
+      appendCtrl?.abort();
       if (hideTimer) clearTimeout(hideTimer);
       if (roTimer) clearTimeout(roTimer);
       tapZonePreview.dispose();
@@ -835,7 +837,7 @@
     onMarkRead={(id) => { if (settingsState.settings.autoMarkRead ?? true) markChapterRead(id, markedRead) }}
     onCrossBoundary={crossBoundary}
     onAppend={() => {
-      if (appending) return;
+      if (appendCtrl) return;
       const chunks    = pageViewRef?.getStripChunks() ?? [];
       if (!chunks.length) return;
       const lastChunk = chunks[chunks.length - 1];
@@ -844,25 +846,15 @@
       if (lastIdx < 0 || lastIdx >= list.length - 1) return;
       const next = list[lastIdx + 1];
       if (!next || chunks.some(c => c.chapterId === next.id)) return;
-      appending = true;
-      const nextMediaId = readerState.activeManga?.id ?? next.mangaId;
-      const nextContentUrls = (count: number) =>
-        Array.from({ length: count }, (_, i) =>
-          `${baseUrl()}/content/${nextMediaId}/${next.id}/pages/${i + 1}`);
-      const nextUrls =
-        next.downloaded && next.pageCount && next.pageCount > 0
-          ? Promise.resolve(nextContentUrls(next.pageCount))
-          : next.pages && next.pages.length > 0
-            ? Promise.resolve(next.pages)
-            : next.pageCount && next.pageCount > 0
-              ? Promise.resolve(nextContentUrls(next.pageCount))
-              : fetchPages(nextMediaId, next.id, useBlob);
-      nextUrls
+      const ctrl = appendCtrl = new AbortController();
+      getPagesForChapter(readerState.activeManga?.id ?? next.mangaId, next.id, useBlob, ctrl.signal)
         .then(urls => {
+          if (ctrl.signal.aborted) return;
           urls.slice(0, 6).forEach(url => preloadImage(url, useBlob));
           return pageViewRef.appendStripChunk(next.id, next.name, urls);
         })
-        .finally(() => { appending = false; });
+        .catch(e => { if (!ctrl.signal.aborted) console.error(e); })
+        .finally(() => { if (appendCtrl === ctrl) appendCtrl = null; });
     }}
   />
 

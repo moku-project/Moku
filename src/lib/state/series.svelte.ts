@@ -53,14 +53,15 @@ function mapChapter(
 	}
 }
 
-// Pages read come from the server, so an unfinished chapter shows where it stopped on any device.
+// Progress comes from the server, so an unfinished chapter or episode shows where it stopped on any device.
 function applyProgress(chapters: Chapter[], progress: ReadingProgress[] | undefined): Chapter[] {
 	if (!progress?.length) return chapters
 	const byChapter = new Map(progress.map(p => [p.chapterId, p]))
 	return chapters.map(c => {
 		const p = byChapter.get(c.id)
-		if (!p || p.completed || p.progress <= 0 || !c.pageCount) return c
-		return { ...c, lastPageRead: Math.max(1, Math.round(p.progress * c.pageCount)) }
+		if (!p || p.completed || p.progress <= 0) return c
+		const saved = { fraction: p.progress, positionSeconds: p.positionSeconds, durationSeconds: p.durationSeconds }
+		return c.pageCount ? { ...c, saved, lastPageRead: Math.max(1, Math.round(p.progress * c.pageCount)) } : { ...c, saved }
 	})
 }
 

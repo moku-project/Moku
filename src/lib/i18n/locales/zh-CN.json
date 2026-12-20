@@ -1097,8 +1097,7 @@
 			"usingGlobal": "使用全局默认规则"
 		},
 		"chapterList": {
-			"downloaded": "已下载",
-			"pageShort": "第 {{page}} 页"
+			"downloaded": "已下载"
 		},
 		"coverPicker": {
 			"closeLabel": "关闭封面选择器",

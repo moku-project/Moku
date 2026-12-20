@@ -1384,8 +1384,7 @@
       "refreshIntervalDesc": "How often to check for new chapters"
     },
     "chapterList": {
-      "downloaded": "Downloaded",
-      "pageShort": "p.{{page}}"
+      "downloaded": "Downloaded"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",

@@ -1,5 +1,6 @@
 import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
 import { LIBRARY_SORT_VERSION } from '#lib/core/librarySort.ts'
+import type { ChapterShowFilter } from '#lib/core/chapterList.ts'
 import type { LibrarySortOption, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
@@ -96,6 +97,8 @@ export interface MangaPrefs {
 	scanlatorFilter: string[]
 	scanlatorBlacklist: string[]
 	scanlatorForce: boolean
+	chapterShow: ChapterShowFilter
+	oneRowPerChapter: boolean
 	autoDownloadScanlators: string[]
 	coverUrl?: string
 	preferredVideoSource?: string
@@ -113,6 +116,8 @@ export const DEFAULT_MANGA_PREFS: MangaPrefs = {
 	scanlatorFilter: [],
 	scanlatorBlacklist: [],
 	scanlatorForce: false,
+	chapterShow: {},
+	oneRowPerChapter: false,
 	autoDownloadScanlators: [],
 }
 

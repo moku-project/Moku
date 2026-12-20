@@ -3,6 +3,36 @@ import type { Chapter } from '#lib/types/index.ts'
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ChapterSortDir  = 'asc' | 'desc'
 
+export type ChapterShowKey = 'unread' | 'downloaded' | 'bookmarked'
+export type ChapterShowFilter = Partial<Record<ChapterShowKey, 'only' | 'hide'>>
+
+const SHOW_KEYS: ChapterShowKey[] = ['unread', 'downloaded', 'bookmarked']
+
+// A chapter read in any copy isn't unread, as readProgress counts it.
+export function filterChapters(list: Chapter[], filter: ChapterShowFilter): Chapter[] {
+  const keys = SHOW_KEYS.filter(k => filter[k])
+  if (!keys.length) return list
+  const readNumbers = new Set(list.filter(c => c.read && c.chapterNumber > 0).map(c => c.chapterNumber))
+  const has: Record<ChapterShowKey, (c: Chapter) => boolean> = {
+    unread:     c => !c.read && !readNumbers.has(c.chapterNumber),
+    downloaded: c => c.downloaded,
+    bookmarked: c => c.bookmarked,
+  }
+  return list.filter(c => keys.every(k => has[k](c) === (filter[k] === 'only')))
+}
+
+// One entry per chapter number: the copy you've read or started stands for it, else the first listed.
+export function oneCopyPerChapter(list: Chapter[]): Chapter[] {
+  const started = (c: Chapter) => c.read || (c.lastPageRead ?? 0) > 0
+  const pick = new Map<number, Chapter>()
+  for (const c of list) {
+    if (c.chapterNumber <= 0) continue
+    const cur = pick.get(c.chapterNumber)
+    if (!cur || (!started(cur) && started(c))) pick.set(c.chapterNumber, c)
+  }
+  return list.filter(c => c.chapterNumber <= 0 || pick.get(c.chapterNumber) === c)
+}
+
 export interface ChapterDisplayPrefs {
   sortMode?:           ChapterSortMode
   sortDir?:            ChapterSortDir

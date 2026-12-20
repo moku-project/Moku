@@ -1,6 +1,6 @@
 import type { Settings }    from '#lib/types/settings.ts'
 import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
-import { loadSettings, saveSettings } from '#lib/core/persistence/persist.ts'
+import { loadSettings, saveSettings, type PersistedSettings } from '#lib/core/persistence/persist.ts'
 import { addToast }         from '#lib/state/notifications.svelte.ts'
 import { errorMessage }     from '#lib/core/runBulk.ts'
 import { t }                from '#lib/i18n/index.svelte.ts'
@@ -88,11 +88,20 @@ const SAVE_DELAY_MS = 400
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 // Off once the file couldn't be read or was replaced on disk, so this copy can't overwrite it.
 let saving = true
+// Saves run one at a time, so an older snapshot can never land after a newer one; this never rejects.
+let lastSave: Promise<void> = Promise.resolve()
 
-export function stopSavingSettings() {
+function stopSavingSettings() {
   saving = false
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = null
+}
+
+// For a restore or reset: the file then holds what the next launch loads, so nothing in memory may save over it.
+export async function replaceStoredSettings(data: PersistedSettings): Promise<void> {
+  stopSavingSettings()
+  await lastSave
+  await saveSettings(data)
 }
 
 export function updateSettings(patch: Partial<Settings>) {
@@ -102,11 +111,13 @@ export function updateSettings(patch: Partial<Settings>) {
   saveTimer = setTimeout(() => void flushSettings(), SAVE_DELAY_MS)
 }
 
-export async function flushSettings(): Promise<void> {
-  if (!saveTimer) return
+export function flushSettings(): Promise<void> {
+  if (!saveTimer) return lastSave
   clearTimeout(saveTimer)
   saveTimer = null
-  await saveSettings({ storeVersion: 2, settings: settingsState.settings })
+  const save = lastSave.then(() => saveSettings({ storeVersion: 2, settings: settingsState.settings }))
+  lastSave = save.catch(() => {})
+  return save
 }
 
 if (typeof document !== 'undefined') {

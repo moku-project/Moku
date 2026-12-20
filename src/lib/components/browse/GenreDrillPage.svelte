@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isInLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
   import { untrack }             from "svelte";
   import { SvelteMap }           from "svelte/reactivity";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
@@ -9,8 +8,7 @@
   import { dedupeMangaById } from "#lib/core/titles.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
-  import ContextMenu             from "#lib/components/shared/ui/ContextMenu.svelte";
-  import { ArrowLeftIcon, BookmarkSimpleIcon, CircleNotchIcon } from "phosphor-svelte";
+  import { ArrowLeftIcon, CircleNotchIcon } from "phosphor-svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import { toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -18,18 +16,6 @@
     INITIAL_PAGES, MAX_SOURCES,
     parseTags, tagsLabel, matchesAllTags, runConcurrent,
   } from "#lib/components/browse/lib/searchFilter.ts";
-
-  interface MenuItem {
-    label:      string;
-    icon?:      any;
-    onClick:    () => void;
-    danger?:    boolean;
-    disabled?:  boolean;
-    separator?: never;
-    children?:  MenuEntry[];
-  }
-  interface MenuSeparator { separator: true }
-  type MenuEntry = MenuItem | MenuSeparator;
 
   interface Props {
     genre:  string;
@@ -45,7 +31,6 @@
   let sourceManga:  Manga[]  = $state([]);
   let loadingInitial         = $state(true);
   let loadingMore            = $state(false);
-  let ctx: { x: number; y: number; manga: Manga } | null = $state(null);
 
   const nextPageMap = new SvelteMap<string, number>();
   let sources: Source[]                  = $state([]);
@@ -151,22 +136,6 @@
     }
   }
 
-  function openCtx(e: MouseEvent, m: Manga) {
-    e.preventDefault();
-    ctx = { x: e.clientX, y: e.clientY, manga: m };
-  }
-
-  function buildCtxItems(m: Manga): MenuEntry[] {
-    return [
-      {
-        label: isInLibrary(m) ? t("browse.common.inLibrary") : t("browse.common.addToLibrary"),
-        icon: BookmarkSimpleIcon,
-        disabled: isInLibrary(m),
-        onClick: () => setInLibrary(m.id, true).catch(console.error),
-      },
-    ];
-  }
-
   let innerWidth = $state(0);
 
   $effect(() => () => { abortCtrl?.abort(); moreCtrl?.abort(); });
@@ -206,7 +175,7 @@
       estimateHeight={(w) => w * 1.5 + 44}
     >
       {#snippet item(m, i, tabindex, width)}
-        <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => { seriesState.previewManga = m }} oncontextmenu={(e) => { e.stopPropagation(); openCtx(e, m); }} />
+        <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => { seriesState.previewManga = m }} />
       {/snippet}
       {#snippet footer()}
         {#if hasMoreNetwork}
@@ -223,9 +192,6 @@
 
 <svelte:window bind:innerWidth />
 
-{#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.manga)} onClose={() => ctx = null} />
-{/if}
 
 <style>
   .root { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }

@@ -152,7 +152,6 @@ export interface Settings {
 	autoMarkRead: boolean
 	autoNextChapter: boolean
 	libraryCropCovers: boolean
-	libraryPageSize: number
 	contentLevel: ContentLevel
 	sourceOverridesEnabled: boolean
 	nsfwAllowedSourceIds: string[]
@@ -178,7 +177,6 @@ export interface Settings {
 	readerDebounceMs: number
 	theme: Theme
 	libraryBranches: boolean
-	renderLimit: number
 	heroSlots: (number | null)[]
 	mangaLinks: Record<string, string[]>
 	mangaPrefs: Record<string, Partial<MangaPrefs>>
@@ -262,7 +260,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	autoMarkRead: true,
 	autoNextChapter: true,
 	libraryCropCovers: true,
-	libraryPageSize: 48,
 	contentLevel: 'moderate',
 	sourceOverridesEnabled: false,
 	nsfwAllowedSourceIds: [],
@@ -286,7 +283,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	readerDebounceMs: 120,
 	theme: 'dark',
 	libraryBranches: true,
-	renderLimit: 48,
 	heroSlots: [null, null, null, null],
 	mangaLinks: {},
 	mangaPrefs: {},

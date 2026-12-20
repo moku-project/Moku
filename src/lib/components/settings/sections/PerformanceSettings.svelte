@@ -48,32 +48,6 @@
 <div class="s-panel">
 
   <div class="s-section">
-    <p class="s-section-title">{t('settings.performance.renderLimitTitle')}</p>
-    <div class="s-section-body">
-      <div class="s-slider-row">
-        <div class="s-row-info">
-          <span class="s-label">{t('settings.performance.itemsPerPage')}</span>
-          <span class="s-desc">{t('settings.performance.itemsPerPageDesc')}</span>
-        </div>
-        <div class="s-stepper">
-          <button class="s-step-btn"
-            onclick={() => updateSettings({ renderLimit: Math.max(12, (settingsState.settings.renderLimit ?? 48) - 12) })}
-            disabled={(settingsState.settings.renderLimit ?? 48) <= 12}>−</button>
-          <span class="s-step-val">{settingsState.settings.renderLimit ?? 48}</span>
-          <button class="s-step-btn"
-            onclick={() => updateSettings({ renderLimit: Math.min(200, (settingsState.settings.renderLimit ?? 48) + 12) })}
-            disabled={(settingsState.settings.renderLimit ?? 48) >= 200}>+</button>
-        </div>
-      </div>
-      <div class="s-presets">
-        {#each [12, 24, 48, 96, 200] as v}
-          <button class="s-preset" class:active={(settingsState.settings.renderLimit ?? 48) === v} onclick={() => updateSettings({ renderLimit: v })}>{v}</button>
-        {/each}
-      </div>
-    </div>
-  </div>
-
-  <div class="s-section">
     <p class="s-section-title">{t('settings.performance.renderingTitle')}</p>
     <div class="s-section-body">
       <label class="s-row">

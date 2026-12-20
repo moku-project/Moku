@@ -11,6 +11,11 @@
 		"remove": "删除书签"
 	},
 	"browse": {
+		"menu": {
+			"details": "查看详情",
+			"openSeries": "打开作品页面",
+			"folders": "文件夹"
+		},
 		"common": {
 			"more": "更多",
 			"addToLibrary": "加入库",
@@ -531,6 +536,7 @@
 			"addToLibrary": "加入库",
 			"deleteAllDownloads": "删除全部下载",
 			"deleteFolder": "删除文件夹",
+			"deselect": "取消选择",
 			"excludeFromAutoDownload": "排除自动下载",
 			"excludeFromUpdates": "排除更新检查",
 			"hideTab": "从库中隐藏此标签页",
@@ -544,6 +550,7 @@
 			"removeDefaultFolder": "取消默认文件夹",
 			"removeFromFolder": "从 {{folder}} 移除",
 			"removeFromLibrary": "移出库",
+			"removeSelected": "将 {{count}} 部作品移出库",
 			"renameFolder": "重命名文件夹",
 			"select": "选择",
 			"setDefaultFolder": "设为默认文件夹",
@@ -1592,9 +1599,6 @@
 			"idleTitle": "待机 / 启动画面",
 			"imageCache": "图片缓存",
 			"imageCacheDesc": "WebView 页面图片缓存",
-			"itemsPerPage": "每页条目数",
-			"itemsPerPageDesc": "库很大时调低可更流畅",
-			"renderLimitTitle": "渲染数量上限",
 			"renderingTitle": "渲染",
 			"splashCards": "卡片背景动效",
 			"splashCardsDesc": "待机画面背景漂浮显示封面卡片",

@@ -11,7 +11,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
     label: 'Library',
     name: 'settings.bugReport.groups.library',
     keys: [
-      'libraryStatsAlways', 'libraryCropCovers', 'libraryPageSize',
+      'libraryStatsAlways', 'libraryCropCovers',
       'libraryBranches', 'libraryShowAllInSaved', 'libraryHideCompletedInSaved',
       'savedIsDefaultCategory', 'defaultLibraryCategoryId',
     ],
@@ -60,7 +60,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
   {
     label: 'Performance',
     name: 'settings.bugReport.groups.performance',
-    keys: ['renderLimit', 'pinchZoom'],
+    keys: ['pinchZoom'],
   },
 ]
 

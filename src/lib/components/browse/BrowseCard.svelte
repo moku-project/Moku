@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { isInLibrary } from "#lib/state/library.svelte.ts";
+  import { isInLibrary, loadLibrary } from "#lib/state/library.svelte.ts";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
+  import ContextMenu from "#lib/components/shared/ui/ContextMenu.svelte";
+  import { browseMenu } from "#lib/components/browse/lib/browseMenu.ts";
   import type { Manga } from "#lib/types/index.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
@@ -10,16 +12,25 @@
     index:          number;
     tabindex:       number;
     onclick:        () => void;
-    oncontextmenu?: (e: MouseEvent) => void;
     // Title over the cover, with the subtitle under it, for the denser search grid.
     overlay?:       boolean;
     subtitle?:      string | null;
     coverWidth:     number;
   }
-  let { manga, index, tabindex, onclick, oncontextmenu, overlay = false, subtitle = null, coverWidth }: Props = $props();
+  let { manga, index, tabindex, onclick, overlay = false, subtitle = null, coverWidth }: Props = $props();
+
+  let menuAt = $state<{ x: number; y: number } | null>(null);
+
+  function openMenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    menuAt = { x: e.clientX, y: e.clientY };
+    // Folders come with the library, which browse doesn't otherwise load.
+    void loadLibrary();
+  }
 </script>
 
-<button class="card" class:overlay {tabindex} {onclick} {oncontextmenu}>
+<button class="card" class:overlay {tabindex} {onclick} oncontextmenu={openMenu}>
   <div class="frame">
     <Thumbnail
       src={resolvedCover(manga.id, manga.thumbnailUrl)}
@@ -42,6 +53,10 @@
   </div>
   {#if !overlay}<p class="title">{manga.title}</p>{/if}
 </button>
+
+{#if menuAt}
+  <ContextMenu x={menuAt.x} y={menuAt.y} items={browseMenu(manga, onclick)} onClose={() => menuAt = null} />
+{/if}
 
 <style>
   .card    { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; background: none; border: none; padding: 0; cursor: pointer; text-align: left; contain: layout style; }

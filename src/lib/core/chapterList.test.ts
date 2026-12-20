@@ -58,6 +58,15 @@ test("resume goes past the last read chapter, not back to an older gap", () => {
   assert.equal(r?.chapter.id, "c3");
 });
 
+test("resume skips the other copies of an episode finished in one copy", () => {
+  const sub = (n: number, over: Partial<Chapter> = {}) => ch(n, { id: `s${n}`, sourceOrder: n * 2, scanlator: "Sub", ...over });
+  const dub = (n: number) => ch(n, { id: `d${n}`, sourceOrder: n * 2 + 1, scanlator: "Dub" });
+  const r = pickResume([sub(1, { read: true }), dub(1), sub(2, { read: true }), dub(2), sub(3), dub(3)], { chapterId: "s2", pageNumber: 1 });
+  assert.equal(r?.chapter.chapterNumber, 3);
+  const dubFirst = pickResume([dub(2), sub(2, { read: true }), dub(3), sub(3)], { chapterId: "s2", pageNumber: 1 });
+  assert.equal(dubFirst?.chapter.id, "s3");
+});
+
 test("resume offers a reread when everything is read", () => {
   const r = pickResume([ch(1, { read: true }), ch(2, { read: true })]);
   assert.equal(r?.chapter.id, "c1");

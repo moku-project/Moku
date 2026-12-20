@@ -626,7 +626,7 @@
     }
   });
 
-  let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number; completed: boolean } | null = null;
+  let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number } | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
   function flushProgress() {
@@ -637,8 +637,7 @@
     tsunagu.updateReadingProgress({
       libraryEntryId: p.mediaId,
       chapterId:      p.chapterId,
-      progress:       p.completed ? 1 : Math.min(1, (p.page - 1 + p.offset) / p.total),
-      completed:      p.completed,
+      progress:       Math.min(1, (p.page - 1 + p.offset) / p.total),
       page:           p.page,
     }).catch(console.error);
   }
@@ -658,13 +657,13 @@
     const { chapterId, page, total, offset } = pos;
     if (page > 1 || offset >= 0.05) hasNavigated = true;
     if (!hasNavigated) return;
-    const atLast = page === total;
-    if (style !== "longstrip" && (settingsState.settings.autoMarkRead ?? true) && atLast) markChapterRead(chapterId, markedRead);
+    // In every style, so the chapter list learns it's read; a long strip can't scroll the last page of the last chapter past the read line.
+    if (page === total && (settingsState.settings.autoMarkRead ?? true)) markChapterRead(chapterId, markedRead);
 
     if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
     if (markedRead.has(chapterId)) { pendingProgress = null; return; }
     seriesState.setResume(manga.id, chapterId, page, offset);
-    pendingProgress = { mediaId: manga.id, chapterId, page, offset, total, completed: atLast };
+    pendingProgress = { mediaId: manga.id, chapterId, page, offset, total };
     progressTimer = setTimeout(flushProgress, 2_000);
   }
 

@@ -273,9 +273,6 @@
       "historyDesc_other": "{{count}} entries · clearing keeps your reading stats"
     },
     "performance": {
-      "renderLimitTitle": "Render Limit",
-      "itemsPerPage": "Items per page",
-      "itemsPerPageDesc": "Lower = faster on large libraries",
       "renderingTitle": "Rendering",
       "gpu": "GPU acceleration",
       "gpuDesc": "Uses the GPU for rendering; disable if you see visual glitches",
@@ -1793,6 +1790,11 @@
     }
   },
   "browse": {
+    "menu": {
+      "details": "Show details",
+      "openSeries": "Open series page",
+      "folders": "Folders"
+    },
     "common": {
       "inLibrary": "In Library",
       "addToLibrary": "Add to library",
@@ -2181,6 +2183,8 @@
       "openInFileManager": "Open in file manager",
       "deleteAllDownloads": "Delete all downloads",
       "select": "Select",
+      "deselect": "Deselect",
+      "removeSelected": "Remove {{count}} from library",
       "moreFolders": "More folders ({{count}})",
       "newFolder": "New folder",
       "showTab": "Show tab in library",

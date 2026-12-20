@@ -162,7 +162,9 @@
     if (pulledMediaId === id || trackLinks.length === 0) return
     pulledMediaId = id
     try {
-      trackLinks = await tsunagu.pullTracker(id)
+      const links = await tsunagu.pullTracker(id)
+      if (mediaId !== id) return
+      trackLinks = links
       await seriesState.loadChapters(id, true)
     } catch (e) {
       console.error('pullTracker', e)

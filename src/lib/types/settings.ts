@@ -1,7 +1,8 @@
 import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
 import { LIBRARY_SORT_VERSION } from '#lib/core/librarySort.ts'
 import type { ChapterShowFilter } from '#lib/core/chapterList.ts'
-import type { LibrarySortOption, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
+import type { LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
+import type { LibrarySortOption } from '#lib/core/librarySort.ts'
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
 

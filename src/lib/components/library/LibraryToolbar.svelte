@@ -6,7 +6,8 @@
   import LibraryFilters from "./LibraryFilters.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import type { Folder as FolderType } from "#lib/server-adapters/types.ts";
-  import type { LibrarySortOption, LibrarySortDir, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
+  import type { LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter, LibraryViewMode } from "#lib/state/library.svelte.ts";
+  import type { LibrarySortOption, LibrarySortDir } from "#lib/core/librarySort.ts";
 
   interface Props {
     tab:              string;

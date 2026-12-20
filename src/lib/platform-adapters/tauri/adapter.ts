@@ -12,7 +12,7 @@ import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
-  UpdateProgress, MigrateProgress,
+  UpdateProgress,
 } from '#lib/platform-adapters/types.ts'
 
 const DISCORD_APP_ID = '1487894643613106298'
@@ -175,10 +175,6 @@ export class TauriAdapter implements PlatformAdapter {
     return invoke('get_storage_info', { downloadsPath })
   }
 
-  async migrateDownloads(src: string, dst: string): Promise<void> {
-    await invoke('migrate_downloads', { src, dst })
-  }
-
   async getAutoBackupDir(): Promise<string> {
     return invoke('get_auto_backup_dir')
   }
@@ -283,9 +279,5 @@ export class TauriAdapter implements PlatformAdapter {
 
   async onUpdateLaunching(cb: () => void): Promise<() => void> {
     return listen('update-launching', cb)
-  }
-
-  async onMigrateProgress(cb: (p: MigrateProgress) => void): Promise<() => void> {
-    return listen<MigrateProgress>('migrate_progress', e => cb(e.payload))
   }
 }

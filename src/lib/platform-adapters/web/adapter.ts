@@ -3,7 +3,7 @@ import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
-  UpdateProgress, MigrateProgress,
+  UpdateProgress,
 } from '#lib/platform-adapters/types.ts'
 
 declare const __APP_VERSION__: string
@@ -98,7 +98,6 @@ export class WebAdapter implements PlatformAdapter {
   async getStorageInfo(_downloadsPath: string): Promise<StorageInfo> {
     return { manga_bytes: 0, total_bytes: 0, free_bytes: 0, path: '' }
   }
-  async migrateDownloads(_src: string, _dst: string): Promise<void> {}
   async getAutoBackupDir(): Promise<string> { return '' }
   async listSystemFonts(): Promise<string[]> { return [] }
 
@@ -145,5 +144,4 @@ export class WebAdapter implements PlatformAdapter {
 
   async onUpdateProgress(_cb: (p: UpdateProgress) => void): Promise<() => void> { return () => {} }
   async onUpdateLaunching(_cb: () => void): Promise<() => void> { return () => {} }
-  async onMigrateProgress(_cb: (p: MigrateProgress) => void): Promise<() => void> { return () => {} }
 }

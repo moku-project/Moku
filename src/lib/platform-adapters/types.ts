@@ -44,12 +44,6 @@ export interface StorageInfo {
   path:        string
 }
 
-export interface MigrateProgress {
-  done:    number
-  total:   number
-  current: string
-}
-
 export interface UpdateProgress {
   downloaded: number
   total:      number | null
@@ -95,7 +89,6 @@ export interface PlatformAdapter {
   openPath(path: string):                  Promise<void>
   getDefaultDownloadsPath():               Promise<string>
   getStorageInfo(downloadsPath: string):   Promise<StorageInfo>
-  migrateDownloads(src: string, dst: string): Promise<void>
   getAutoBackupDir():                      Promise<string>
   listSystemFonts():                       Promise<string[]>
 
@@ -124,5 +117,4 @@ export interface PlatformAdapter {
 
   onUpdateProgress(cb: (p: UpdateProgress) => void):   Promise<() => void>
   onUpdateLaunching(cb: () => void):                   Promise<() => void>
-  onMigrateProgress(cb: (p: MigrateProgress) => void): Promise<() => void>
 }

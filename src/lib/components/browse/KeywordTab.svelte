@@ -54,6 +54,8 @@
     error:   string | null;
     page:    number;
     hasMore: boolean;
+    // Every id this source has returned, hidden ones included.
+    seen:    Set<string>;
   }
 
   let kw_loadingMore = $state(false);
@@ -116,7 +118,7 @@
     const ctrl = new AbortController();
     kw_abortCtrl = ctrl;
 
-    kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false }));
+    kw_results = visible.map((src) => ({ source: src, mangas: [], loading: true, error: null, page: 1, hasMore: false, seen: new Set<string>() }));
     const idxOf = new Map(visible.map((src, i) => [src.id, i]));
 
     await Promise.allSettled(visible.map(async (src) => {
@@ -125,10 +127,9 @@
         const pkgName = src.id;
         const result = await tsunagu.search(pkgName, trimmed, 1, undefined, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        const mangas = result.results
-          .map((r) => toBrowseManga(r, pkgName, src.id, src.contentType))
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
-        kw_results[idx] = { ...kw_results[idx], mangas, loading: false, page: 1, hasMore: !!result.hasNextPage };
+        const all = result.results.map((r) => toBrowseManga(r, pkgName, src.id, src.contentType));
+        const mangas = all.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+        kw_results[idx] = { ...kw_results[idx], mangas, loading: false, page: 1, hasMore: !!result.hasNextPage, seen: new Set(all.map((m) => m.id)) };
       } catch (e: any) {
         if (ctrl.signal.aborted || e?.name === "AbortError") return;
         const info = sourceErrorInfo(e);
@@ -157,14 +158,17 @@
       try {
         const result = await tsunagu.search(r.source.id, trimmed, next, undefined, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        const mangas = result.results
+        const seen = kw_results[i].seen;
+        const fresh = result.results
           .map((x) => toBrowseManga(x, r.source.id, r.source.id, r.source.contentType))
-          .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+          .filter((m) => !seen.has(m.id));
+        for (const m of fresh) seen.add(m.id);
         kw_results[i] = {
           ...kw_results[i],
-          mangas: [...kw_results[i].mangas, ...mangas],
+          mangas: [...kw_results[i].mangas, ...fresh.filter((m) => !shouldHideNsfw(m as any, settingsState.settings))],
           page: next,
-          hasMore: !!result.hasNextPage,
+          // A source repeating a page would otherwise be asked forever while the end is in view.
+          hasMore: !!result.hasNextPage && fresh.length > 0,
         };
       } catch {
         kw_results[i] = { ...kw_results[i], hasMore: false };

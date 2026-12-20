@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isInLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
   import { untrack }             from "svelte";
+  import { SvelteMap }           from "svelte/reactivity";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { seriesState }     from "#lib/state/series.svelte.ts";
@@ -46,9 +47,11 @@
   let loadingMore            = $state(false);
   let ctx: { x: number; y: number; manga: Manga } | null = $state(null);
 
-  const nextPageMap = new Map<string, number>();
+  const nextPageMap = new SvelteMap<string, number>();
   let sources: Source[]                  = $state([]);
   let abortCtrl: AbortController | null = null;
+  // Separate, so Show more doesn't cancel sources still on their first pages.
+  let moreCtrl:  AbortController | null = null;
 
   const filtered = $derived.by(() => {
     const libMatches = libraryManga.filter((m) => matchesAllTags(m, tags) && !shouldHideNsfw(m as any, settingsState.settings));
@@ -62,6 +65,8 @@
 
   async function load(filter: string) {
     abortCtrl?.abort();
+    moreCtrl?.abort();
+    loadingMore = false;
     const ctrl = new AbortController();
     abortCtrl  = ctrl;
     loadingInitial = true;
@@ -123,9 +128,8 @@
     const srcs = sources.filter((s) => (nextPageMap.get(s.id) ?? -1) > 0);
     if (!srcs.length) return;
     loadingMore = true;
-    abortCtrl?.abort();
     const ctrl = new AbortController();
-    abortCtrl  = ctrl;
+    moreCtrl   = ctrl;
     try {
       await runConcurrent(srcs, async (src) => {
         const page = nextPageMap.get(src.id)!;
@@ -133,11 +137,14 @@
         let result: Awaited<ReturnType<typeof tsunagu.search>> | null = null;
         try {
           result = await tsunagu.search(src.id, primaryTag, page, undefined, ctrl.signal);
-        } catch { nextPageMap.set(src.id, -1); return; }
+        } catch { if (!ctrl.signal.aborted) nextPageMap.set(src.id, -1); return; }
         if (!result || ctrl.signal.aborted) return;
-        nextPageMap.set(src.id, result.hasNextPage ? page + 1 : -1);
         const mapped = result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType));
-        if (mapped.length > 0) sourceManga = dedupeMangaById([...sourceManga, ...mapped]);
+        const known  = new Set(sourceManga.map((m) => m.id));
+        const fresh  = mapped.filter((m) => !known.has(m.id));
+        // Stops a source that keeps returning the same page.
+        nextPageMap.set(src.id, result.hasNextPage && fresh.length > 0 ? page + 1 : -1);
+        if (fresh.length > 0) sourceManga = [...sourceManga, ...fresh];
       }, ctrl.signal);
     } finally {
       if (!ctrl.signal.aborted) loadingMore = false;
@@ -162,7 +169,7 @@
 
   let innerWidth = $state(0);
 
-  $effect(() => () => { abortCtrl?.abort(); });
+  $effect(() => () => { abortCtrl?.abort(); moreCtrl?.abort(); });
 </script>
 
 <div class="root">

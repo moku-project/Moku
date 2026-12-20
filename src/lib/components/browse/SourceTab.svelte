@@ -37,6 +37,7 @@
   let src_hasNextPage                 = $state(false);
   let src_currentPage                 = $state(1);
   let src_browseError: string | null  = $state(null);
+  let src_moreFailed                  = $state(false);
   let src_abortCtrl: AbortController | null = null;
 
   let ctx_x      = $state(0);
@@ -100,7 +101,9 @@
     src_abortCtrl?.abort();
     const ctrl = new AbortController();
     src_abortCtrl = ctrl;
-    if (page === 1) { src_loadingBrowse = true; src_browseResults = []; src_browseError = null; }
+    src_loadingBrowse = true;
+    src_moreFailed = false;
+    if (page === 1) { src_browseResults = []; src_browseError = null; }
     try {
       const pkgName = src.id;
       const isLocal = !!localSource && src.id === localSource.id;
@@ -110,16 +113,18 @@
           ? await tsunagu.search(pkgName, q, page, undefined, ctrl.signal)
           : await tsunagu.popularManga(pkgName, page, ctrl.signal);
       if (ctrl.signal.aborted) return;
-      const incoming = result.results
-        .map((r) => toBrowseManga(r, pkgName, src.id, src.contentType))
-        .filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+      const mapped = result.results.map((r) => toBrowseManga(r, pkgName, src.id, src.contentType));
+      const known = new Set(src_browseResults.map((m) => m.id));
+      const incoming = mapped.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
       src_browseResults = coverFirst(page === 1 ? incoming : dedupeMangaById([...src_browseResults, ...incoming]));
-      src_hasNextPage   = result.hasNextPage;
+      // Stops a source that keeps returning the same page.
+      src_hasNextPage   = result.hasNextPage && mapped.some((m) => !known.has(m.id));
       src_currentPage   = page;
     } catch (e: any) {
       if (e?.name !== "AbortError") {
         console.error(e);
-        if (!ctrl.signal.aborted && page === 1) {
+        if (!ctrl.signal.aborted && page > 1) src_moreFailed = true;
+        else if (!ctrl.signal.aborted) {
           const info = sourceErrorInfo(e);
           if (info?.code === "SOURCE_NOT_FOUND") {
             src_browseError = null;
@@ -327,7 +332,7 @@
                   disabled={src_loadingBrowse}
                   onclick={() => src_activeSource && srcFetchBrowse(src_activeSource, src_submitted ? "SEARCH" : "POPULAR", src_submitted || undefined, src_currentPage + 1)}
                 >
-                  {src_loadingBrowse ? t("common.loading") : t("browse.common.loadMore")}
+                  {src_loadingBrowse ? t("common.loading") : src_moreFailed ? t("common.retry") : t("browse.common.loadMore")}
                 </button>
               </div>
             {/if}

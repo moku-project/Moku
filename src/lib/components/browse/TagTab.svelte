@@ -45,6 +45,8 @@
   let tag_page                 = $state(1);
   let tag_hasMore              = $state(false);
   let tag_abort: AbortController | null = null;
+  // Filtered-out ids too, to spot a source repeating a page.
+  let tag_fetched = new Set<string>();
 
   const filterNodeCache = new Map<string, FilterNode[]>();
 
@@ -74,7 +76,7 @@
     const ctrl = new AbortController();
     tag_abort = ctrl;
     if (append) tag_loadingMore = true;
-    else { tag_fanOut = []; tag_loading = true; tag_page = 1; }
+    else { tag_fanOut = []; tag_loading = true; tag_page = 1; tag_fetched = new Set(); }
 
     const srcs = allSources.filter((s) => !shouldHideNsfw(s as any, settingsState.settings));
     const seenIds    = new Set(tag_fanOut.map((m) => m.id));
@@ -90,6 +92,7 @@
       if (ctrl.signal.aborted) return;
       const built = nodes ? buildGenreFilterInputs(nodes, tags) : { inputs: [], matched: 0 };
 
+      let more = false;
       for (let p = startPage; p < startPage + PAGES_PER_PASS; p++) {
         if (ctrl.signal.aborted) return;
         let result;
@@ -105,8 +108,12 @@
         if (!result || ctrl.signal.aborted) return;
 
         const sourceFiltered = built.matched > 0;
-        const candidates = result.results
+        const fetched = tag_fetched;
+        const fresh = result.results
           .map((r) => toBrowseManga(r, src.id, undefined, src.contentType))
+          .filter((m) => !fetched.has(m.id));
+        for (const m of fresh) fetched.add(m.id);
+        const candidates = fresh
           .filter((m) => !shouldHideNsfw(m as any, settingsState.settings))
           .filter((m) => {
             if (!matchesStatus(m, statuses)) return false;
@@ -125,9 +132,10 @@
           toAdd.push(m);
         }
         if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);
-        if (result.hasNextPage) anySourceHasMore = true;
-        if (!result.hasNextPage) break;
+        more = result.hasNextPage && fresh.length > 0;
+        if (!more) break;
       }
+      if (more) anySourceHasMore = true;
     }, ctrl.signal);
 
     if (ctrl.signal.aborted) return;

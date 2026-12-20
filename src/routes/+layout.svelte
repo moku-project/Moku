@@ -14,6 +14,7 @@
 	import TourOverlay from '#lib/components/onboarding/TourOverlay.svelte'
 	import TourFinish from '#lib/components/onboarding/TourFinish.svelte'
 	import ChangelogModal from '#lib/components/chrome/ChangelogModal.svelte'
+	import AskDialog from '#lib/components/shared/ui/AskDialog.svelte'
 	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
@@ -384,6 +385,7 @@
 		<MediaPreview />
 	{/await}
 {/if}
+<AskDialog />
 
 <style>
 	.app-root {

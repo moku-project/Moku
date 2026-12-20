@@ -19,6 +19,7 @@
     "confirm": "Confirm",
     "edit": "Edit",
     "rename": "Rename",
+    "create": "Create",
     "add": "Add",
     "refresh": "Refresh",
     "reset": "Reset",
@@ -114,7 +115,6 @@
       "themeTitle": "Theme",
       "editTheme": "Edit theme",
       "deleteTheme": "Delete theme",
-      "deleteThemeConfirm": "Delete theme \"{{name}}\"?",
       "applyTheme": "Apply {{name}}",
       "custom": "Custom",
       "createTheme": "Create a custom theme",
@@ -1401,9 +1401,6 @@
     "detail": {
       "loadFailed": "Could not load series",
       "unknownError": "Unknown error",
-      "confirmRemoveInFolder": "This series is in the \"{{folder}}\" folder. Removing it from the library also removes it from that folder. Continue?",
-      "confirmRemoveInFolders_one": "This series is in {{count}} folder. Removing it from the library also removes it from that folder. Continue?",
-      "confirmRemoveInFolders_other": "This series is in {{count}} folders. Removing it from the library also removes it from those folders. Continue?",
       "addedToLibrary": "Added to library",
       "removedFromLibrary": "Removed from library",
       "addFailed": "Couldn't add to library",
@@ -1765,7 +1762,6 @@
       "renameSeries": "Rename series",
       "deleteSeries": "Delete series",
       "deleteConfirm": "Delete \"{{title}}\"? This permanently removes its files from disk and can't be undone.",
-      "deleting": "Deleting…",
       "importRemoteTitle": "Can't import to a remote server",
       "importRemoteBody": "Importing copies files into the server's media folder, and the server you're connected to runs on another machine. Copy the files into its local media folder on that machine, or import from Moku on the server's machine."
     },
@@ -2174,10 +2170,6 @@
       "bulkRemoveInFolders_one": "{{count}} of {{total}} selected series is in folders. Removing from the library also removes them from those folders. Continue?",
       "bulkRemoveInFolders_other": "{{count}} of {{total}} selected series are in folders. Removing from the library also removes them from those folders. Continue?",
       "deleteFolder": "Delete folder \"{{name}}\"? This cannot be undone."
-    },
-    "prompt": {
-      "folderName": "Folder name:",
-      "renameFolder": "Rename folder:"
     },
     "toast": {
       "removedFromLibrary": "Removed from library",

@@ -2,7 +2,7 @@
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
-  import Modal               from "#lib/components/shared/ui/Modal.svelte";
+  import { askConfirm, askText } from "#lib/state/ask.svelte.ts";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
   import type { ContentType } from "#lib/server-adapters/types.ts";
@@ -73,10 +73,6 @@
   let importProgress = $state<{ copied: number; total: number } | null>(null);
   let dragOver    = $state(false);
   let addMenuOpen = $state(false);
-  let renaming    = $state<{ id: string; title: string; contentType: string | null } | null>(null);
-  let renameInput = $state("");
-  let deleting    = $state<{ id: string; title: string } | null>(null);
-  let deleteBusy  = $state(false);
   let mediaDir    = $state("");
   let unlistenDrop: (() => void) | null = null;
 
@@ -169,41 +165,30 @@
   async function loadMoreLocal() {
   }
 
-  function startRename(m: LibraryManga) {
-    renaming = { id: m.id, title: m.title, contentType: m.contentType ?? null };
-    renameInput = m.title;
-  }
-
-  async function confirmRename() {
-    if (!renaming) return;
-    const newTitle = renameInput.trim();
-    const oldTitle = renaming.title;
-    if (!newTitle || newTitle === oldTitle) { renaming = null; return; }
+  async function rename(m: LibraryManga) {
+    const title = await askText({ title: t("extensions.library.renameSeries"), value: m.title, action: t("common.rename") });
+    if (!title || title === m.title) return;
     try {
-      await tsunagu.renameLocalSeries(renaming.id, newTitle);
-      renaming = null;
+      await tsunagu.renameLocalSeries(m.id, title);
       await load();
     } catch (e: any) {
       addToast({ kind: "error", title: t("extensions.library.renameFailed"), body: e?.message ?? String(e) });
     }
   }
 
-  function startDelete(m: LibraryManga) {
-    deleting = { id: m.id, title: m.title };
-  }
-
-  async function confirmDelete() {
-    if (!deleting) return;
-    deleteBusy = true;
+  async function remove(m: LibraryManga) {
+    const ok = await askConfirm({
+      title:  t("extensions.library.deleteSeries"),
+      body:   t("extensions.library.deleteConfirm", { title: m.title }),
+      action: t("common.delete"),
+    });
+    if (!ok) return;
     try {
-      await tsunagu.deleteLocalSeries(deleting.id);
-      addToast({ kind: "success", title: t("extensions.library.deleted"), body: deleting.title });
-      deleting = null;
+      await tsunagu.deleteLocalSeries(m.id);
+      addToast({ kind: "success", title: t("extensions.library.deleted"), body: m.title });
       await load();
     } catch (e: any) {
       addToast({ kind: "error", title: t("extensions.library.deleteFailed"), body: e?.message ?? String(e) });
-    } finally {
-      deleteBusy = false;
     }
   }
 
@@ -439,14 +424,14 @@
                   <button
                     class="rename-btn"
                     title={t("common.rename")}
-                    onclick={(e) => { e.stopPropagation(); startRename(m); }}
+                    onclick={(e) => { e.stopPropagation(); rename(m); }}
                   >
                     <PencilSimple size={11} weight="bold" />
                   </button>
                   <button
                     class="rename-btn delete-btn"
                     title={t("common.delete")}
-                    onclick={(e) => { e.stopPropagation(); startDelete(m); }}
+                    onclick={(e) => { e.stopPropagation(); remove(m); }}
                   >
                     <Trash size={11} weight="bold" />
                   </button>
@@ -473,38 +458,6 @@
     {/if}
   </div>
 </div>
-
-{#if renaming}
-  <Modal onClose={() => renaming = null}>
-    <div class="rename-modal" role="dialog" aria-modal="true" aria-label={t("extensions.library.renameSeries")}>
-      <span class="rename-label">{t("extensions.library.renameSeries")}</span>
-      <input
-        class="rename-input"
-        bind:value={renameInput}
-        {@attach (el) => el.focus()}
-        onkeydown={(e) => { if (e.key === 'Enter') confirmRename(); }}
-      />
-      <div class="rename-actions">
-        <button class="rename-btn-cancel" onclick={() => renaming = null}>{t("common.cancel")}</button>
-        <button class="rename-btn-confirm" onclick={confirmRename}>{t("common.rename")}</button>
-      </div>
-    </div>
-  </Modal>
-{/if}
-
-{#if deleting}
-  <Modal onClose={() => deleting = null} dismissible={!deleteBusy}>
-    <div class="rename-modal" role="dialog" aria-modal="true" aria-label={t("extensions.library.deleteSeries")}>
-      <span class="rename-label">{t("extensions.library.deleteConfirm", { title: deleting.title })}</span>
-      <div class="rename-actions">
-        <button class="rename-btn-cancel" onclick={() => deleting = null} disabled={deleteBusy}>{t("common.cancel")}</button>
-        <button class="rename-btn-confirm delete-confirm-btn" onclick={confirmDelete} disabled={deleteBusy}>
-          {deleteBusy ? t('extensions.library.deleting') : t('common.delete')}
-        </button>
-      </div>
-    </div>
-  </Modal>
-{/if}
 
 {#if migrateTarget}
   <SourceMigrateModal
@@ -651,32 +604,4 @@
   }
   .delete-btn:hover { background: var(--color-error); border-color: var(--color-error); color: #fff; }
 
-  .delete-confirm-btn { background: var(--color-error); border-color: var(--color-error); }
-  .delete-confirm-btn:disabled, .rename-btn-cancel:disabled { opacity: 0.5; cursor: default; }
-
-  .rename-modal {
-    width: min(320px, calc(100vw - 48px));
-    display: flex; flex-direction: column; gap: var(--sp-3);
-    background: var(--bg-surface);
-    border: 1px solid var(--border-base); border-radius: var(--radius-lg);
-    padding: var(--sp-5);
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-  }
-  .rename-label { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-secondary); }
-  .rename-input {
-    background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
-    padding: 7px 10px; color: var(--text-primary); font-size: var(--text-sm); outline: none;
-    transition: border-color var(--t-base);
-  }
-  .rename-input:focus { border-color: var(--border-strong); }
-  .rename-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
-  .rename-btn-cancel, .rename-btn-confirm {
-    padding: 6px 14px; border-radius: var(--radius-md);
-    font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    cursor: pointer; transition: opacity var(--t-base), background var(--t-base);
-  }
-  .rename-btn-cancel { background: var(--bg-raised); border: 1px solid var(--border-dim); color: var(--text-muted); }
-  .rename-btn-cancel:hover { color: var(--text-primary); }
-  .rename-btn-confirm { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-contrast, #fff); }
-  .rename-btn-confirm:hover { opacity: 0.88; }
 </style>

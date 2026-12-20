@@ -10,6 +10,7 @@
   import { trackingState } from "#lib/state/tracking.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import Modal from "#lib/components/shared/ui/Modal.svelte";
+  import { askConfirm } from "#lib/state/ask.svelte.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import type { Manga } from "#lib/types/index.ts";
   import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
@@ -44,7 +45,6 @@
   let editingId      = $state<string | null>(null);
   let chapterDraft   = $state(0);
 
-  let confirmUnlinkId = $state<string | null>(null);
 
   const connected = $derived(trackerState.list.filter((tr) => tr.isLoggedIn));
   const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
@@ -67,7 +67,6 @@
       searchSeq++;
       searchResults   = [];
       searching       = false;
-      confirmUnlinkId = null;
       if (tab === "records") return;
       if (!searchInited.has(tab)) {
         searchQuery  = manga?.title ?? "";
@@ -120,9 +119,18 @@
     }
   }
 
+  async function confirmUnbind(link: TrackLink) {
+    const name = connected.find((tr) => tr.key === link.trackerKey)?.name;
+    const ok = await askConfirm({
+      title:  name ? t("series.tracker.unlinkTitle", { name }) : t("series.tracker.unlinkTitleGeneric"),
+      body:   name ? t("series.tracker.unlinkBody", { name }) : t("series.tracker.unlinkBodyGeneric"),
+      action: t("series.metadataMatch.unlink"),
+    });
+    if (ok) await unbind(link);
+  }
+
   async function unbind(link: TrackLink) {
     busyLink = link.id;
-    confirmUnlinkId = null;
     dirty = true;
     try {
       await tsunagu.unbindTrack(link.id);
@@ -259,7 +267,7 @@
                         <ArrowsClockwise size={12} weight="light" class={syncing === link.id ? "anim-spin" : ""} />
                       </button>
                       <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} disabled={isBusy}
-                        onclick={() => (confirmUnlinkId = link.id)}>
+                        onclick={() => confirmUnbind(link)}>
                         <X size={11} weight="bold" />
                       </button>
                     </div>
@@ -364,7 +372,7 @@
           {:else}
             {#each searchResults as r (r.remoteId)}
               {@const isBound = bound?.remoteId === r.remoteId}
-              {@const pick = () => { if (binding) return; isBound && bound ? (confirmUnlinkId = bound.id) : bind(activeTab, r); }}
+              {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
               <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
                 role="button" tabindex={binding ? -1 : 0}
                 onclick={pick}
@@ -398,21 +406,6 @@
 
   </div>
 </Modal>
-
-{#if confirmUnlinkId !== null}
-  {@const rec = local.find((l) => l.id === confirmUnlinkId)}
-  {@const trk = rec ? connected.find((tr) => tr.key === rec.trackerKey) : null}
-  <Modal onClose={() => (confirmUnlinkId = null)}>
-    <div class="confirm-modal" role="dialog" aria-modal="true" tabindex="-1">
-      <p class="confirm-title">{trk?.name ? t("series.tracker.unlinkTitle", { name: trk.name }) : t("series.tracker.unlinkTitleGeneric")}</p>
-      <p class="confirm-body">{trk?.name ? t("series.tracker.unlinkBody", { name: trk.name }) : t("series.tracker.unlinkBodyGeneric")}</p>
-      <div class="confirm-row">
-        <button class="confirm-cancel" onclick={() => (confirmUnlinkId = null)}>{t("common.cancel")}</button>
-        <button class="confirm-ok" onclick={() => rec && unbind(rec)}>{t("series.metadataMatch.unlink")}</button>
-      </div>
-    </div>
-  </Modal>
-{/if}
 
 <style>
   .modal {
@@ -543,15 +536,6 @@
   .result-row:hover:not(:disabled) .result-action { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .result-action-on { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
 
-  .confirm-modal { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-xl); padding: var(--sp-5); width: 260px; display: flex; flex-direction: column; gap: var(--sp-3); box-shadow: 0 16px 48px rgba(0,0,0,0.5); animation: scaleIn 0.15s ease both; }
-  .confirm-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0; }
-  .confirm-body { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); line-height: 1.5; margin: 0; letter-spacing: var(--tracking-wide); }
-  .confirm-row { display: flex; gap: var(--sp-2); }
-  .confirm-cancel { flex: 1; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 0; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: none; color: var(--text-muted); cursor: pointer; transition: border-color var(--t-base), color var(--t-base); }
-  .confirm-cancel:hover { border-color: var(--border-strong); color: var(--text-primary); }
-  .confirm-ok { flex: 1; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 0; border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--color-error) 30%, transparent); background: color-mix(in srgb, var(--color-error) 8%, transparent); color: var(--color-error); cursor: pointer; transition: filter var(--t-base); }
-  .confirm-ok:hover { filter: brightness(1.2); }
 
-  @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
   @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

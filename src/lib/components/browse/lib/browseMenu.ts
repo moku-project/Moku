@@ -1,7 +1,7 @@
 import { goto } from "$app/navigation";
 import { Info, BookOpenText, Books, FolderSimple, Folder as FolderIcon, FolderSimplePlus } from "phosphor-svelte";
 import type { MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
-import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/confirmRemoval.ts";
+import { confirmLibraryRemoval, askFolderName } from "#lib/components/shared/manga/lib/libraryAsk.ts";
 import { libraryState, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
 import { seriesHref } from "#lib/state/series.svelte.ts";
 import { addToast } from "#lib/state/notifications.svelte.ts";
@@ -15,12 +15,12 @@ function failed(title: string) {
 
 async function toggleLibrary(m: Manga) {
   const inLibrary = isInLibrary(m);
-  if (inLibrary && !confirmLibraryRemoval(foldersOf(m.id))) return;
+  if (inLibrary && !(await confirmLibraryRemoval(m.title, foldersOf(m.id)))) return;
   await setInLibrary(m.id, !inLibrary).catch(failed(t("series.detail.addFailed")));
 }
 
 async function newFolderWith(m: Manga) {
-  const name = prompt(t("library.prompt.folderName"))?.trim();
+  const name = await askFolderName();
   if (!name) return;
   try { await setInFolder(m.id, (await createFolder(name)).id, true); }
   catch (e) { failed(t("series.detail.folderFailed"))(e); }

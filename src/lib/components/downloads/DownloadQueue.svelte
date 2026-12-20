@@ -3,11 +3,11 @@
   import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
   import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
   import ContextMenu, { type MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
-  import Modal        from "#lib/components/shared/ui/Modal.svelte";
+  import { askConfirm } from "#lib/state/ask.svelte.ts";
   import { downloadStore } from "#lib/state/downloads.svelte.ts";
   import { libraryState } from "#lib/state/library.svelte.ts";
   import type { Download } from "#lib/server-adapters/types.ts";
-  import { t, tSplit } from "#lib/i18n/index.svelte.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
     queue:      Download[];
@@ -27,7 +27,6 @@
   }: Props = $props();
 
   let expandedSeriesIds: Set<string> = $state(new Set());
-  let confirmDeleteSeries: { title: string; items: Download[] } | null = $state(null);
   let seriesCtx = $state<{ x: number; y: number; group: SeriesDownloadGroup } | null>(null);
 
   export interface SeriesDownloadGroup {
@@ -104,6 +103,15 @@
     seriesCtx = { x: e.clientX, y: e.clientY, group };
   }
 
+  async function confirmRemoveSeries(group: SeriesDownloadGroup) {
+    const ok = await askConfirm({
+      title:  t("downloads.removeSeriesConfirmTitle"),
+      body:   t("downloads.removeSeriesConfirmBody", { title: group.mangaTitle }),
+      action: t("common.remove"),
+    });
+    if (ok) group.items.forEach((i) => onRemove(i.chapterId));
+  }
+
   function buildSeriesCtxItems(group: SeriesDownloadGroup): MenuEntry[] {
     return [
       {
@@ -137,7 +145,7 @@
         label: t("downloads.removeSeriesDownloads"),
         icon: Trash,
         danger: true,
-        onClick: () => { confirmDeleteSeries = { title: group.mangaTitle, items: group.items }; },
+        onClick: () => confirmRemoveSeries(group),
       },
     ];
   }
@@ -221,7 +229,7 @@
             {/if}
             <button
               class="action-btn remove"
-              onclick={(e) => { e.stopPropagation(); confirmDeleteSeries = { title: group.mangaTitle, items: group.items }; }}
+              onclick={(e) => { e.stopPropagation(); confirmRemoveSeries(group); }}
               title={t("downloads.removeSeriesDownloads")}
             >
               <Trash size={13} weight="light" />
@@ -247,34 +255,6 @@
       </div>
     {/each}
   </div>
-{/if}
-
-{#if confirmDeleteSeries}
-  {@const confirmParts = tSplit("downloads.removeSeriesConfirmBody", "title")}
-  <Modal onClose={() => (confirmDeleteSeries = null)}>
-    <div class="modal-card" role="dialog" aria-modal="true">
-      <div class="modal-header">
-        <span class="modal-title">{t("downloads.removeSeriesConfirmTitle")}</span>
-      </div>
-      <div class="modal-body">
-        <p class="modal-msg">{confirmParts[0]}<strong>{confirmDeleteSeries.title}</strong>{confirmParts[1] ?? ""}</p>
-      </div>
-      <div class="modal-actions">
-        <button class="btn-cancel" onclick={() => confirmDeleteSeries = null}>{t("common.cancel")}</button>
-        <button
-          class="btn-danger"
-          onclick={() => {
-            if (confirmDeleteSeries) {
-              confirmDeleteSeries.items.forEach(i => onRemove(i.chapterId));
-            }
-            confirmDeleteSeries = null;
-          }}
-        >
-          {t("common.remove")}
-        </button>
-      </div>
-    </div>
-  </Modal>
 {/if}
 
 {#if seriesCtx}
@@ -352,34 +332,4 @@
   .sk-chapter      { height: 10px; width: clamp(80px, 35%, 200px); }
   .sk-progress-row { display: flex; align-items: center; gap: var(--sp-2); }
 
-  .modal-card {
-    background: var(--bg-surface); border: 1px solid var(--border-base);
-    border-radius: var(--radius-lg); width: 340px; max-width: 90vw;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); overflow: hidden;
-    display: flex; flex-direction: column;
-  }
-  .modal-header { padding: var(--sp-4) var(--sp-4) var(--sp-2); }
-  .modal-title  { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
-  .modal-body   { padding: 0 var(--sp-4) var(--sp-4); }
-  .modal-msg    { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); line-height: 1.4; margin: 0; }
-  .modal-actions {
-    display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2);
-    padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border-dim); background: var(--bg-raised);
-  }
-  .btn-cancel, .btn-danger {
-    font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    padding: 5px 12px; border-radius: var(--radius-sm); cursor: pointer;
-    transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
-  }
-  .btn-cancel { border: 1px solid var(--border-dim); background: none; color: var(--text-muted); }
-  .btn-cancel:hover { color: var(--text-primary); border-color: var(--border-strong); }
-  .btn-danger {
-    border: 1px solid color-mix(in srgb, var(--color-error) 40%, transparent);
-    background: var(--color-error-bg); color: var(--color-error);
-  }
-  .btn-danger:hover {
-    background: color-mix(in srgb, var(--color-error) 20%, transparent);
-    border-color: var(--color-error);
-  }
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

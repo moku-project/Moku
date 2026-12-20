@@ -5,6 +5,7 @@
   import { DEFAULT_THEME_TOKENS } from "#lib/types/settings.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import Modal from "#lib/components/shared/ui/Modal.svelte";
+  import { deleteCustomTheme } from "#lib/components/settings/lib/deleteTheme.ts";
 
   interface Props {
     editingId?: string | null;
@@ -75,10 +76,6 @@
     updateSettings({ customThemes: next });
   }
 
-  function deleteCustomTheme(id: string) {
-    updateSettings({ customThemes: settingsState.settings.customThemes.filter(th => th.id !== id) });
-  }
-
   function handleSave() {
     const name = themeName.trim() || t("settings.theme.untitled");
     const id   = editingId ?? `custom:${Math.random().toString(36).slice(2, 10)}`;
@@ -89,11 +86,9 @@
     setTimeout(() => (saveStatus = "idle"), 1800);
   }
 
-  function handleDelete() {
+  async function handleDelete() {
     if (!editingId) { onClose(); return; }
-    if (!confirm(t("settings.theme.deleteConfirm", { name: themeName }))) return;
-    deleteCustomTheme(editingId);
-    onClose();
+    if (await deleteCustomTheme(editingId, themeName)) onClose();
   }
 
   async function handleExport() {

@@ -23,6 +23,8 @@
   } from 'phosphor-svelte'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { askConfirm } from '#lib/state/ask.svelte.ts'
+  import { confirmLibraryRemoval, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
 
   const CTX_FOLDER_CAP = 4
@@ -90,12 +92,7 @@
   }
 
   async function doRemove(m: Manga) {
-    const inFolders = foldersOf(m.id).map(f => f.name)
-    if (inFolders.length && !confirm(
-      inFolders.length === 1
-        ? t('library.confirm.removeInFolder', { title: m.title, folder: inFolders[0] })
-        : t('library.confirm.removeInFolders', { title: m.title, count: inFolders.length })
-    )) return
+    if (!(await confirmLibraryRemoval(m.title, foldersOf(m.id)))) return
     try {
       await setInLibrary(m.id, false)
       addToast({ kind: 'success', title: t('library.toast.removedFromLibrary'), body: m.title })
@@ -140,7 +137,7 @@
   }
 
   async function createAndAssign(manga: Manga) {
-    const name = prompt(t('library.prompt.folderName'))?.trim()
+    const name = await askFolderName()
     if (!name) return
     try {
       const folder = await createFolder(name)
@@ -167,9 +164,11 @@
   async function onBulkRemove() {
     const ids = [...libraryState.selected]
     const foldered = ids.filter(id => foldersOf(id).length).length
-    if (foldered && !confirm(
-      t('library.confirm.bulkRemoveInFolders', { count: foldered, total: ids.length })
-    )) return
+    if (foldered && !(await askConfirm({
+      title:  t('library.menu.removeFromLibrary'),
+      body:   t('library.confirm.bulkRemoveInFolders', { count: foldered, total: ids.length }),
+      action: t('common.remove'),
+    }))) return
     bulkWorking = true
     try {
       reportBulkFailures(await setManyInLibrary(ids, false), t('library.toast.bulkRemoveFailed'))
@@ -273,7 +272,7 @@
     return [{
       label: t('library.menu.newFolder'), icon: FolderSimplePlus,
       onClick: async () => {
-        const name = prompt(t('library.prompt.folderName'))?.trim()
+        const name = await askFolderName()
         if (!name) return
         try { await createFolder(name) }
         catch (e) { folderFailed(e) }
@@ -306,16 +305,21 @@
   }
 
   async function renameFolderTab(folder: Folder) {
-    const name = prompt(t('library.prompt.renameFolder'), folder.name)
-    if (!name?.trim() || name.trim() === folder.name) return
+    const name = await askFolderName(folder.name)
+    if (!name || name === folder.name) return
     try {
-      await tsunagu.renameFolder(folder.id, name.trim())
+      await tsunagu.renameFolder(folder.id, name)
       await loadLibrary(true)
     } catch (e) { console.error(e) }
   }
 
   async function deleteFolderTab(folder: Folder) {
-    if (!confirm(t('library.confirm.deleteFolder', { name: folder.name }))) return
+    const ok = await askConfirm({
+      title:  t('library.menu.deleteFolder'),
+      body:   t('library.confirm.deleteFolder', { name: folder.name }),
+      action: t('common.delete'),
+    })
+    if (!ok) return
     try {
       await tsunagu.deleteFolder(folder.id)
       if (libraryState.tab === folder.id) libraryState.tab = 'library'

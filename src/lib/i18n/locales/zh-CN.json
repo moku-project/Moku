@@ -178,6 +178,7 @@
 		"continue": "继续",
 		"copied": "已复制",
 		"copy": "复制",
+		"create": "创建",
 		"default": "默认",
 		"delete": "删除",
 		"done": "完成",
@@ -290,7 +291,6 @@
 			"deleteFailed": "删除失败",
 			"deleteSeries": "删除作品",
 			"deleted": "已删除",
-			"deleting": "删除中…",
 			"dropHint": "将漫画、动画或小说文件夹（或 .cbz/.cbr/.cb7/.cbt/.pdf/.epub/.docx 文件）拖到本窗口任意位置即可导入",
 			"emptyExtension": "此扩展的内容尚未加入库。",
 			"emptyLocal": "还没有本地作品。",
@@ -556,10 +556,6 @@
 			"select": "选择",
 			"setDefaultFolder": "设为默认文件夹",
 			"showTab": "在库中显示此标签页"
-		},
-		"prompt": {
-			"folderName": "文件夹名称：",
-			"renameFolder": "重命名文件夹："
 		},
 		"toast": {
 			"folderRefreshed": "文件夹已刷新",
@@ -1124,9 +1120,6 @@
 			"chaptersAvailable_one": "{{count}} 章可用",
 			"chaptersAvailable_other": "{{count}} 章可用",
 			"chaptersRefreshed": "章节已刷新",
-			"confirmRemoveInFolder": "此作品位于“{{folder}}”文件夹中。将其移出书库的同时会将其移出该文件夹。是否继续？",
-			"confirmRemoveInFolders_one": "此作品位于 {{count}} 个文件夹中。将其移出书库的同时会将其移出这些文件夹。是否继续？",
-			"confirmRemoveInFolders_other": "此作品位于 {{count}} 个文件夹中。将其移出书库的同时会将其移出这些文件夹。是否继续？",
 			"downloadQueued": "已加入下载队列",
 			"folderFailed": "无法更新文件夹",
 			"loadFailed": "作品加载失败",
@@ -1299,7 +1292,6 @@
 			"createTheme": "创建自定义主题",
 			"custom": "自定义",
 			"deleteTheme": "删除主题",
-			"deleteThemeConfirm": "删除主题“{{name}}”？",
 			"editTheme": "编辑主题",
 			"newTheme": "新建主题",
 			"solidChrome": "阅读器与播放器实色界面",

@@ -28,7 +28,7 @@
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress, filterChapters } from '#lib/core/chapterList.ts'
   import { idsBetween }                from '#lib/core/selection.ts'
-  import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
+  import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
   import AutomationPanel  from '#lib/components/series/panels/AutomationPanel.svelte'
@@ -221,7 +221,7 @@
   async function toggleLibrary() {
     if (!manga || togglingLibrary) return
     const next = !inLibrary
-    if (!next && !confirmLibraryRemoval(mangaFolders)) return
+    if (!next && !(await confirmLibraryRemoval(manga.title, mangaFolders))) return
     togglingLibrary = true
     try {
       await setInLibrary(manga.id, next)

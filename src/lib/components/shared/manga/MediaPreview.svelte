@@ -22,7 +22,7 @@
   import { addToast }          from "#lib/state/notifications.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeries } from "#lib/state/series.svelte.ts";
-  import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/confirmRemoval.ts";
+  import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/libraryAsk.ts";
   import type { Manga } from "#lib/types/index.ts";
   import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
   import Modal from '#lib/components/shared/ui/Modal.svelte';
@@ -145,7 +145,7 @@
   async function toggleLibrary() {
     if (!manga || togglingLib) return;
     const next = !inLibrary;
-    if (!next && !confirmLibraryRemoval(mangaFolders)) return;
+    if (!next && !(await confirmLibraryRemoval(manga.title, mangaFolders))) return;
     togglingLib = true;
     try {
       await setInLibrary(manga.id, next);

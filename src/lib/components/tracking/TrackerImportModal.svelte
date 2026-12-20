@@ -14,6 +14,7 @@
   import { sourceErrorLabel } from "#lib/core/sourceErrors.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import { shortDate } from "#lib/core/util.ts";
   import {
     STATUS_KEYS, EMPTY_LEDGER, LEDGER_VER,
     SEARCH_GAP_MS, SEARCH_QUERY_GAP_MS, ANILIST_GAP_MS, SNAPSHOT_TTL_MS, MATCH_THRESHOLD, GOOD_ENOUGH,
@@ -821,7 +822,7 @@
                 {t('trackerImport.notInLibrary', { count: leftoverTotal })}
                 {#if newTotal > 0} · {t('trackerImport.newOnAniList', { count: newTotal })}{/if}
                 {#if ledger.lastFetchedAt}
-                  · {t('trackerImport.lastSync', { date: new Date(ledger.lastFetchedAt).toLocaleDateString() })}
+                  · {t('trackerImport.lastSync', { date: shortDate(ledger.lastFetchedAt) })}
                 {/if}
               </p>
             {/if}

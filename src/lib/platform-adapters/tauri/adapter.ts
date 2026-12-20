@@ -222,6 +222,18 @@ export class TauriAdapter implements PlatformAdapter {
     await win.setFullscreen(!await win.isFullscreen())
   }
 
+  // Tauri has no fullscreen event, but entering or leaving it resizes the window.
+  async onFullscreenChange(cb: (fullscreen: boolean) => void): Promise<() => void> {
+    const win = getCurrentWindow()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    cb(await win.isFullscreen())
+    const unlisten = await win.onResized(() => {
+      clearTimeout(timer)
+      timer = setTimeout(async () => cb(await win.isFullscreen()), 100)
+    })
+    return () => { clearTimeout(timer); unlisten() }
+  }
+
   async setDiscordPresence(presence: DiscordPresence): Promise<void> {
     await setActivity(presence).catch(() => {})
   }

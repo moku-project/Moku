@@ -6,6 +6,7 @@
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { ReleaseInfo } from '#lib/platform-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { formatBytes, shortDate, dateTime } from '#lib/core/util.ts'
 
   type UpdatePhase = 'idle' | 'downloading' | 'launching' | 'ready' | 'error'
 
@@ -82,31 +83,17 @@
     return compareSemver(appVersion, sorted[0].tag_name) <= 0
   })())
 
-  function fmtDate(iso: string) {
-    if (!iso) return ''
-    const ts = Date.parse(iso)
-    if (Number.isNaN(ts)) return iso
-    return new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-  }
-
   function fmtBuildTime(iso: string) {
     if (!iso || iso.toLowerCase() === 'unknown') return ''
     const ts = Date.parse(iso)
     if (Number.isNaN(ts)) return iso
-    return new Date(ts).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-  }
-
-  function fmtBytes(bytes: number) {
-    if (bytes === 0) return '0 B'
-    const units = ['B', 'KB', 'MB', 'GB']
-    const i = Math.floor(Math.log(bytes) / Math.log(1024))
-    return `${(bytes / Math.pow(1024, i)).toFixed(i >= 2 ? 1 : 0)} ${units[i]}`
+    return dateTime(ts)
   }
 
   function fmtProgress() {
     return dlTotal
-      ? `${fmtBytes(dlBytes)} / ${fmtBytes(dlTotal)} (${Math.round((dlBytes / dlTotal) * 100)}%)`
-      : fmtBytes(dlBytes)
+      ? `${formatBytes(dlBytes)} / ${formatBytes(dlTotal)} (${Math.round((dlBytes / dlTotal) * 100)}%)`
+      : formatBytes(dlBytes)
   }
 
   async function installUpdate(release: ReleaseInfo) {
@@ -242,7 +229,7 @@
                   <div class="s-release-meta">
                     <span class="s-release-tag">{release.tag_name}</span>
                     {#if isCurrent}<span class="s-release-badge">{t('settings.about.installedBadge')}</span>{/if}
-                    {#if release.published_at}<span class="s-release-date">{fmtDate(release.published_at)}</span>{/if}
+                    {#if release.published_at}<span class="s-release-date">{shortDate(release.published_at)}</span>{/if}
                   </div>
                   <div class="s-btn-row">
                     {#if release.body.trim()}

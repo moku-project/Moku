@@ -524,8 +524,6 @@
     },
     "devtools": {
       "secondsAgo": "{{n}}s ago",
-      "minutesAgo": "{{n}}m ago",
-      "hoursAgo": "{{n}}h ago",
       "noReleaseForTag": "No release found for tag v{{tag}}",
       "helloReason": "Moku devtools test",
       "helloVerified": "Verified successfully",
@@ -1526,10 +1524,6 @@
     },
     "tracker": {
       "never": "never",
-      "justNow": "just now",
-      "minutesAgo": "{{count}}m ago",
-      "hoursAgo": "{{count}}h ago",
-      "daysAgo": "{{count}}d ago",
       "searchFailed": "Search failed",
       "nowTracking": "Now tracking",
       "linkFailed": "Couldn't link",
@@ -2159,7 +2153,7 @@
     }
   },
   "time": {
-    "justNow": "Just now",
+    "justNow": "just now",
     "minutesAgo_one": "{{count}}m ago",
     "minutesAgo_other": "{{count}}m ago",
     "hoursAgo_one": "{{count}}h ago",

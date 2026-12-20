@@ -1,4 +1,6 @@
 import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+import { platformService } from "#lib/platform-service/index.ts";
+import { leaveFullscreen } from "#lib/state/chrome.svelte.ts";
 
 export interface MediaKeyActions {
   close:            () => void;
@@ -13,10 +15,10 @@ export function createMediaKeyHandler(actions: MediaKeyActions): (e: KeyboardEve
     if (t?.tagName === "INPUT" || t?.tagName === "TEXTAREA") return;
 
     switch (e.key) {
-      case "Escape":                          e.preventDefault(); actions.close(); break;
+      case "Escape":                          e.preventDefault(); if (!leaveFullscreen()) actions.close(); break;
       case "ArrowRight": case "PageDown": case "n": e.preventDefault(); actions.next(); break;
       case "ArrowLeft":  case "PageUp":   case "p": e.preventDefault(); actions.prev(); break;
-      case "f":                               e.preventDefault(); mediaViewState.toggleFullscreen(); break;
+      case "f":                               e.preventDefault(); platformService.toggleFullscreen(); break;
       case "h": case "Tab":                   e.preventDefault(); mediaViewState.toggleUi(); break;
       case "s":                               e.preventDefault(); actions.toggleAutoScroll?.(); break;
     }

@@ -14,6 +14,7 @@
   import type { Manga } from "#lib/types/index.ts";
   import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { timeAgo } from "#lib/core/util.ts";
 
   interface Props {
     mediaId:   string;
@@ -76,17 +77,6 @@
   });
 
   function autoFocus(node: HTMLElement) { setTimeout(() => node.focus(), 50); }
-
-  function relTime(iso: string | null): string {
-    if (!iso) return t("series.tracker.never");
-    const d = Date.now() - new Date(iso).getTime();
-    if (d < 60_000) return t("series.tracker.justNow");
-    const m = Math.floor(d / 60_000);
-    if (m < 60) return t("series.tracker.minutesAgo", { count: m });
-    const h = Math.floor(m / 60);
-    if (h < 24) return t("series.tracker.hoursAgo", { count: h });
-    return t("series.tracker.daysAgo", { count: Math.floor(h / 24) });
-  }
 
   function onSearchInput() {
     clearTimeout(searchTimer);
@@ -351,7 +341,7 @@
                       {/if}
                     {/if}
 
-                    <span class="record-synced">{t("series.tracker.syncedAt", { time: relTime(link.lastSyncedAt) })}</span>
+                    <span class="record-synced">{t("series.tracker.syncedAt", { time: link.lastSyncedAt ? timeAgo(Date.parse(link.lastSyncedAt)) : t("series.tracker.never") })}</span>
                   </div>
                 </div>
               {/if}

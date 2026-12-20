@@ -4,6 +4,7 @@
   import { automationState, loadAutomation, saveAutomation, resetMediaAutomation, hasOverrides } from '#lib/state/automation.svelte.ts'
   import type { AutomationSettingsInput, RefreshInterval } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { dateTime } from '#lib/core/util.ts'
 
   const DOWNLOAD_AHEAD_OPTIONS: { value: number; label?: MessageKey }[] = [{ value: 0, label: 'common.off' },{ value: 2 },{ value: 5 },{ value: 10 }]
   const MAX_KEEP_OPTIONS:       { value: number; label?: MessageKey }[] = [{ value: 0, label: 'common.off' },{ value: 5 },{ value: 10 },{ value: 25 }]
@@ -17,7 +18,7 @@
   const customCount = $derived(Object.keys(automationState.overrides).filter(hasOverrides).length)
 
   const lastUpdated = $derived(
-    s?.lastLibraryUpdateAt ? new Date(s.lastLibraryUpdateAt).toLocaleString() : t('common.never'),
+    s?.lastLibraryUpdateAt ? dateTime(s.lastLibraryUpdateAt) : t('common.never'),
   )
 
   let confirmReset = $state(false)

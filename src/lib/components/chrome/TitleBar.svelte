@@ -21,40 +21,25 @@
   const os    = platform()
   const isMac = os === 'macos'
 
-  let isFullscreen    = $state(false)
   let closeDialogOpen = $state(false)
   let closeRemember   = $state(false)
   let revealed        = $state(false)
   let hideTimer: ReturnType<typeof setTimeout> | null = null
 
+  const isFullscreen = $derived(chromeState.fullscreen)
   const overlay = $derived(forceOverlay || isFullscreen)
 
   onMount(() => {
-    let unlistenResize: (() => void) | undefined
     let unlistenClose:  (() => void) | undefined
     let unlistenTrayQuit: (() => void) | undefined
-
-    let resizeTimer: ReturnType<typeof setTimeout> | null = null
-
-    win.isFullscreen().then(v => { isFullscreen = v })
-
-    win.onResized(async () => {
-      if (resizeTimer) clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(async () => {
-        resizeTimer = null
-        isFullscreen = await win.isFullscreen()
-      }, 100)
-    }).then(u => { unlistenResize = u })
 
     win.listen('tauri://close-requested', handleCloseRequested)
       .then(u => { unlistenClose = u })
     listen('tray-quit', doQuit).then(u => { unlistenTrayQuit = u })
 
     return () => {
-      unlistenResize?.()
       unlistenClose?.()
       unlistenTrayQuit?.()
-      if (resizeTimer) clearTimeout(resizeTimer)
       if (hideTimer) clearTimeout(hideTimer)
       chromeState.titlebarRevealed = false
       document.documentElement.style.setProperty('--titlebar-slide', '0px')

@@ -17,6 +17,7 @@
 	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
+	import { chromeState } from '#lib/state/chrome.svelte.ts'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
@@ -69,6 +70,12 @@
 	let themeEditorOpen = $state(false)
 	let themeEditorId = $state<string | null>(null)
 	let backendLogOpen = $state(false)
+
+	$effect(() => {
+		let unlisten: (() => void) | undefined, gone = false
+		platformService.onFullscreenChange(v => { chromeState.fullscreen = v }).then(u => { if (gone) u(); else unlisten = u })
+		return () => { gone = true; unlisten?.() }
+	})
 
 	$effect(() => {
 		if (!isTauri) return

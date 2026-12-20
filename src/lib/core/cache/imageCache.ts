@@ -1,6 +1,6 @@
 import { platformService } from "#lib/platform-service/index.ts";
 import { authHeaders } from "#lib/state/auth.svelte.ts";
-import { appState } from "#lib/state/app.svelte.ts";
+import { isServerUrl } from "#lib/core/net/serverFetch.ts";
 import { isPdfPageUrl } from "#lib/core/cache/pdfPageUrl.ts";
 
 // Insertion order doubles as LRU order: reads move an entry to the end.
@@ -22,10 +22,6 @@ interface QueueEntry {
 }
 
 const queue: QueueEntry[] = [];
-
-function isServerUrl(url: string): boolean {
-  return !!appState.serverUrl && url.startsWith(appState.serverUrl);
-}
 
 export async function fetchPageBlob(url: string): Promise<Blob> {
   if (url.startsWith("blob:") || url.startsWith("data:")) return (await fetch(url)).blob();

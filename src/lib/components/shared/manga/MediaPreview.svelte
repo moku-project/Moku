@@ -108,10 +108,6 @@
     folderOpen = false; creatingFolder = false; newFolderName = ""; fetchError = null;
   }
 
-  function formatDate(d: Date) {
-    return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-  }
-
   $effect(() => {
     const focal = seriesState.previewManga;
     if (!focal) return;

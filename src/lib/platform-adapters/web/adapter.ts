@@ -125,6 +125,12 @@ export class WebAdapter implements PlatformAdapter {
       await document.exitFullscreen().catch(() => {})
     }
   }
+  async onFullscreenChange(cb: (fullscreen: boolean) => void): Promise<() => void> {
+    const report = () => cb(!!document.fullscreenElement)
+    report()
+    document.addEventListener('fullscreenchange', report)
+    return () => document.removeEventListener('fullscreenchange', report)
+  }
 
   async setDiscordPresence(_presence: DiscordPresence): Promise<void> {}
   async clearDiscordPresence(): Promise<void> {}

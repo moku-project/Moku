@@ -41,7 +41,6 @@ class ReaderState {
   visibleChapterId = $state<string | null>(null);
 
   uiVisible        = $state(true);
-  isFullscreen     = $state(false);
 
   dlOpen             = $state(false);
   bmOpen             = $state(false);

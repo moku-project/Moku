@@ -1,8 +1,8 @@
 <script lang="ts">
   import { Play, ArrowRight, ArrowLeft, BookOpen, Clock, ListBullets, PushPin, X as XIcon } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
-  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
-  import { timeAgo } from '#lib/core/util.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import { timeAgo, shortDate } from '#lib/core/util.ts'
   import { renderMarkdown, externalLinks } from '#lib/core/markdown.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import type { Manga } from '#lib/types/index.ts'
@@ -65,15 +65,6 @@
 
   const activeSlot  = $derived(resolvedSlots[activeIdx])
   const TOTAL_SLOTS = 4
-
-  function fmtChapterDate(v: string | number | null | undefined): string {
-    if (v == null || v === '') return ''
-    const isEpoch = /^\d+$/.test(String(v))
-    const d = isEpoch
-      ? new Date(Number(v) > 1e10 ? Number(v) : Number(v) * 1000)
-      : new Date(v as string)
-    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric' })
-  }
 
   let descClipped = $state(false)
 
@@ -238,8 +229,8 @@
               <span class="ch-meta">{t('home.hero.pageInProgress', { page: heroResume!.resumePage! })}</span>
             {:else if ch.read}
               <span class="ch-meta ch-read">{t('home.hero.read')}</span>
-            {:else if fmtChapterDate(ch.uploadDate)}
-              <span class="ch-meta">{fmtChapterDate(ch.uploadDate)}</span>
+            {:else if shortDate(ch.uploadDate)}
+              <span class="ch-meta">{shortDate(ch.uploadDate)}</span>
             {/if}
           </div>
           {#if isCurrent}<Play size={10} weight="fill" class="ch-play-icon" />{/if}

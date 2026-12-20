@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack }      from 'svelte'
-  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import { shortDate } from '#lib/core/util.ts'
   import { goto }         from '$app/navigation'
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
@@ -354,10 +355,7 @@
   }
 
   function versionLabel(v: Chapter): string {
-    const date = v.uploadDate ? new Date(v.uploadDate) : null
-    // The year only when it isn't this one, so the submenu stays on one line.
-    const when = date && !isNaN(date.getTime()) ? date.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) : ''
-    return [v.scanlator || t('series.chapterList.noScanlator'), when].filter(Boolean).join(' · ')
+    return [v.scanlator || t('series.chapterList.noScanlator'), shortDate(v.uploadDate)].filter(Boolean).join(' · ')
   }
 
   function buildCtxItems(ch: Chapter, versions: Chapter[] = [ch]): MenuEntry[] {

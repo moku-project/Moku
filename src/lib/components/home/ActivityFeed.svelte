@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Play, ArrowRight, BookOpen, Clock } from 'phosphor-svelte'
-  import { timeAgo } from '#lib/core/util.ts'
+  import { timeAgo, dateTime } from '#lib/core/util.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import { historyState } from '#lib/state/history.svelte.ts'
   import type { ReadSession } from '#lib/types/history.ts'
@@ -44,7 +44,7 @@
               {entry.endChapterName}{entry.endPage > 1 ? t('home.feed.pageSuffix', { page: entry.endPage }) : ''}
             </span>
           </div>
-          <span class="row-time" title={new Date(entry.endedAt).toLocaleString()}>{timeAgo(entry.endedAt)}</span>
+          <span class="row-time" title={dateTime(entry.endedAt)}>{timeAgo(entry.endedAt)}</span>
           <span class="row-play"><Play size={10} weight="fill" /></span>
         </button>
       {/each}

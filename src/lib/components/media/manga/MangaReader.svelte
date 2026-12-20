@@ -688,12 +688,6 @@
     });
   });
 
-  $effect(() => {
-    function onFsChange() { readerState.isFullscreen = !!document.fullscreenElement; }
-    document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
-  });
-
   onMount(() => {
     showUi();
     pageViewRef.focusViewer();
@@ -704,8 +698,6 @@
     window.addEventListener("mouseup",  pageViewRef.onInspectMouseUp);
     window.addEventListener("pointermove", pageViewRef.onPointerMove);
     window.addEventListener("pointerup",   pageViewRef.onPointerUp);
-
-    readerState.isFullscreen = !!document.fullscreenElement;
 
     let roTimer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(entries => {
@@ -764,7 +756,6 @@
   <ReaderControls
     {displayChapter} {adjacent} {visibleChunkLastPage}
     {zoom} {zoomPct} {zoomMin} {rtl}
-    isFullscreen={readerState.isFullscreen}
     {isBookmarked}
     uiVisible={readerState.uiVisible}
     {barPosition}

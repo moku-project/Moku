@@ -19,6 +19,7 @@
   import type { RecentUpdate }              from './lib/recentUpdates'
   import type { LibraryUpdateStatus }       from '#lib/server-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { dateTime } from '#lib/core/util.ts'
 
   const RECENT_UPDATES_TTL_MS = 60 * 1_000
 
@@ -242,7 +243,7 @@
         {openingId}
         {enqueueing}
         {updaterRunning}
-        lastUpdatedLabel={updateStatus?.finishedAt ? new Date(updateStatus.finishedAt).toLocaleString() : null}
+        lastUpdatedLabel={updateStatus?.finishedAt ? dateTime(updateStatus.finishedAt) : null}
         {updaterProgressLabel}
         onOpenUpdate={openUpdate}
         onOpenSeries={(item) => { seriesState.activeManga = mangaStub(item) }}

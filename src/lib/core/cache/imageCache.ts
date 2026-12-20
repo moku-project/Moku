@@ -52,12 +52,16 @@ export function onBlobEvicted(fn: (url: string) => void): void {
   evicted.push(fn);
 }
 
+function drop(url: string, blob: string) {
+  URL.revokeObjectURL(blob);
+  for (const fn of evicted) fn(url);
+}
+
 function trim() {
   while (cache.size > MAX_CACHED) {
     const [url, blob] = cache.entries().next().value!;
     cache.delete(url);
-    URL.revokeObjectURL(blob);
-    for (const fn of evicted) fn(url);
+    drop(url, blob);
   }
 }
 
@@ -156,6 +160,6 @@ export function clearBlobCache(): void {
   generation++;
   cancelQueuedFetches();
   inflight.clear();
-  cache.forEach(blob => URL.revokeObjectURL(blob));
+  cache.forEach((blob, url) => drop(url, blob));
   cache.clear();
 }

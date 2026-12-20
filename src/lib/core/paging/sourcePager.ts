@@ -6,7 +6,7 @@ export interface PagerState { loading: boolean; loadingMore: boolean; hasMore: b
 export interface PagerOptions<S, T> {
   fetch:        (source: S, page: number, signal: AbortSignal) => Promise<PageResult<T>>
   key:          (item: T) => string
-  // Gets only items this source hasn't returned before.
+  // Already deduped against this source's earlier pages.
   onItems:      (items: T[], source: S) => void
   onChange:     (state: PagerState) => void
   onError?:     (error: unknown, source: S, page: number) => void

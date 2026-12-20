@@ -22,7 +22,7 @@
   });
 
   let picked = $state<string | null>(null);
-  // Opens on the preferred language when there's a choice, and falls back the same way when the sources change under a pick.
+  // Falls back to the preferred language when the picked one is no longer offered.
   const lang = $derived(
     picked === LANG_ALL || (picked && langs.includes(picked)) ? picked
       : langs.length > 1 && langs.includes(preferred) ? preferred : LANG_ALL,

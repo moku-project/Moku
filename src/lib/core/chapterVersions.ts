@@ -14,7 +14,7 @@ export interface ChapterGroup {
 
 const groupKey = (c: Chapter) => (c.chapterNumber >= 0 ? `n:${c.chapterNumber}` : `id:${c.id}`);
 
-// Which copy stands for the group: the user's preferred scanlator, then the copy they're partway through, then one they've read, then the first in the list.
+// Preferred scanlator first, then a copy in progress, then a read one.
 function pickPrimary(versions: Chapter[], prefer: readonly string[]): Chapter {
   const rank = (c: Chapter) => {
     const p = prefer.indexOf(c.scanlator ?? "");

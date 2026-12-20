@@ -48,7 +48,7 @@
   const codeLeft = $derived(code ? Math.max(0, Math.round((code.expiresAt - now) / 1000)) : 0)
   const expired  = $derived(!!code && codeLeft === 0)
 
-  // A phone that scans this has everything it needs to pair: where to reach this device, which device it is, and the code.
+  // Carries everything a scanning phone needs to pair without discovery.
   const pairLink = $derived.by(() => {
     if (!code || !status?.name || !status.addresses.length) return ''
     const q = new URLSearchParams({ v: '1', node: status.node, name: status.name, code: code.code })

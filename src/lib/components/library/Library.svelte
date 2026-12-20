@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, foldersOf } from '#lib/state/library.svelte.ts'
+  import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
@@ -290,13 +291,6 @@
     updateSettings({ hiddenLibraryTabs: current.includes(id) ? current.filter(x => x !== id) : [...current, id] })
   }
 
-  async function toggleFolderFlag(folder: Folder, flag: 'includeInUpdate' | 'includeInDownload') {
-    try {
-      await tsunagu.updateFolderFlags(folder.id, { [flag]: !folder[flag] })
-      await loadLibrary(true)
-    } catch (e) { console.error(e) }
-  }
-
   function toggleDefaultFolder(folder: Folder) {
     const current = settingsState.settings.defaultLibraryCategoryId ?? null
     const next    = current === folder.id ? null : folder.id
@@ -306,25 +300,7 @@
 
   async function renameFolderTab(folder: Folder) {
     const name = await askFolderName(folder.name)
-    if (!name || name === folder.name) return
-    try {
-      await tsunagu.renameFolder(folder.id, name)
-      await loadLibrary(true)
-    } catch (e) { console.error(e) }
-  }
-
-  async function deleteFolderTab(folder: Folder) {
-    const ok = await askConfirm({
-      title:  t('library.menu.deleteFolder'),
-      body:   t('library.confirm.deleteFolder', { name: folder.name }),
-      action: t('common.delete'),
-    })
-    if (!ok) return
-    try {
-      await tsunagu.deleteFolder(folder.id)
-      if (libraryState.tab === folder.id) libraryState.tab = 'library'
-      await loadLibrary(true)
-    } catch (e) { console.error(e) }
+    if (name && name !== folder.name) await renameFolder(folder, name)
   }
 
   function buildTabCtxItems(id: string): MenuEntry[] {
@@ -355,12 +331,9 @@
       { label: folder.includeInDownload ? t('library.menu.excludeFromAutoDownload') : t('library.menu.includeInAutoDownload'), icon: ArrowsClockwise,
         onClick: () => toggleFolderFlag(folder, 'includeInDownload') },
       { separator: true },
-      { label: t('library.menu.deleteFolder'), icon: Trash, danger: true, onClick: () => deleteFolderTab(folder) },
+      { label: t('library.menu.deleteFolder'), icon: Trash, danger: true, onClick: () => deleteFolder(folder) },
     ]
   }
-
-  // Pointer-based, not HTML5 DnD: Tauri's native file-drop swallows HTML5 drags
-  const TAB_DRAG_THRESHOLD = 4
 
   async function commitTabDrop(dragStrId: string, insertAt: number) {
     const tabs    = [...libraryState.allTabIds]
@@ -373,14 +346,7 @@
     const adjusted = Math.max(0, Math.min(destIdx > fromIdx ? destIdx - 1 : destIdx, tabs.length))
     tabs.splice(adjusted, 0, dragStrId)
 
-    libraryState.pinnedTabOrder = tabs
-    updateSettings({ libraryPinnedTabOrder: tabs })
-
-    const folderTabs = tabs.filter(id => id !== 'library' && id !== 'downloaded')
-    try {
-      await Promise.all(folderTabs.map((id, idx) => tsunagu.reorderFolder(id, idx)))
-      await loadLibrary(true)
-    } catch (e) { console.error(e) }
+    await reorderTabs(tabs)
   }
 
   function onTabPointerDown(e: PointerEvent, id: string, idx: number) {
@@ -390,7 +356,7 @@
 
     function move(ev: PointerEvent) {
       if (!engaged) {
-        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < TAB_DRAG_THRESHOLD) return
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD_PX) return
         engaged = true
         activeDragKind = 'tab'; dragTabId = id
       }

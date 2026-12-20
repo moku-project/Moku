@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte'
   import type { Icon } from '#lib/types/index.ts'
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
-  import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState, createFolder } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, createFolder, renameFolder, deleteFolder, toggleFolderFlag, setFolderContentTypes, reorderTabs } from '#lib/state/library.svelte.ts'
+  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { errorMessage } from '#lib/core/runBulk.ts'
+  import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
@@ -13,9 +16,6 @@
     { id: 'ANIME', label: 'nav.contentAnime',  icon: FilmSlate    },
   ]
 
-  let folders       = $state<Folder[]>([])
-  let foldersLoading = $state(false)
-  let foldersError   = $state<string | null>(null)
   let newFolderName  = $state('')
   let editingId      = $state<string | null>(null)
   let editingName    = $state('')
@@ -24,6 +24,7 @@
   let dragOverId   = $state<string | null>(null)
   let dropPosition = $state<'above' | 'below' | null>(null)
 
+  const folders         = $derived(libraryState.folders)
   const customFolders   = $derived(folders.filter(f => f.kind === 'custom'))
   const sortedFolderIds = $derived(folders.map(f => f.id))
 
@@ -43,23 +44,13 @@
     updateSettings({ hiddenLibraryTabs: current.includes(id) ? current.filter(x => x !== id) : [...current, id] })
   }
 
-  async function loadFolders() {
-    foldersLoading = true; foldersError = null
-    try {
-      folders = await tsunagu.folders()
-    } catch (e: any) {
-      foldersError = e?.message ?? t('settings.folders.loadFailed')
-    } finally { foldersLoading = false }
-  }
-
   async function addFolder() {
     const name = newFolderName.trim()
     if (!name) return
     try {
-      const f = await createFolder(name)
-      folders = [...folders, f]
+      await createFolder(name)
       newFolderName = ''
-    } catch (e: any) { foldersError = e?.message ?? t('settings.folders.createFailed') }
+    } catch (e) { addToast({ kind: 'error', title: t('settings.folders.createFailed'), body: errorMessage(e) }) }
   }
 
   function startEdit(f: Folder) {
@@ -67,48 +58,16 @@
     editingId = f.id; editingName = f.name
   }
 
-  async function commitEdit() {
-    if (editingId !== null && editingName.trim()) {
-      try {
-        const updated = await tsunagu.renameFolder(editingId, editingName.trim())
-        folders = folders.map(f => f.id === editingId ? updated : f)
-      } catch (e: any) { foldersError = e?.message ?? t('settings.folders.renameFailed') }
-    }
+  function commitEdit() {
+    const folder = folders.find(f => f.id === editingId)
+    const name   = editingName.trim()
+    if (folder && name && name !== folder.name) void renameFolder(folder, name)
     editingId = null; editingName = ''
   }
 
-  async function deleteFolder(f: Folder) {
-    if (f.kind !== 'custom') return
-    try {
-      await tsunagu.deleteFolder(f.id)
-      folders = folders.filter(x => x.id !== f.id)
-    } catch (e: any) { foldersError = e?.message ?? t('settings.folders.deleteFailed') }
-  }
-
-  async function toggleFolderFlag(f: Folder, flag: 'includeInUpdate' | 'includeInDownload') {
-    const next = !f[flag]
-    folders = folders.map(x => x.id === f.id ? { ...x, [flag]: next } : x)
-    try {
-      await tsunagu.updateFolderFlags(f.id, { [flag]: next })
-    } catch (e: any) {
-      folders = folders.map(x => x.id === f.id ? { ...x, [flag]: !next } : x)
-      foldersError = e?.message ?? t('settings.folders.updateFailed')
-    }
-  }
-
-  async function toggleFolderType(f: Folder, type: ContentType) {
-    const prev = f.contentTypes ?? []
-    const next = prev.includes(type) ? prev.filter(ct => ct !== type) : [...prev, type]
-    const patch = (types: ContentType[]) => (x: Folder) => x.id === f.id ? { ...x, contentTypes: types } : x
-    folders = folders.map(patch(next))
-    libraryState.setFolders(libraryState.folders.map(patch(next)))
-    try {
-      await tsunagu.setFolderContentTypes(f.id, next)
-    } catch (e: any) {
-      folders = folders.map(patch(prev))
-      libraryState.setFolders(libraryState.folders.map(patch(prev)))
-      foldersError = e?.message ?? t('settings.folders.updateFailed')
-    }
+  function toggleFolderType(f: Folder, type: ContentType) {
+    const types = f.contentTypes ?? []
+    void setFolderContentTypes(f, types.includes(type) ? types.filter(ct => ct !== type) : [...types, type])
   }
 
   function folderTitleCount(f: Folder) {
@@ -125,30 +84,8 @@
     if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
     base.splice(fromIdx, 1)
     base.splice(toIdx, 0, fromId)
-    updateSettings({ libraryPinnedTabOrder: base })
-
-    if (fromId !== 'library' && fromId !== 'downloaded') {
-      const sortable = folders.filter(f => sortedFolderIds.includes(f.id)).sort((a, b) => a.sortOrder - b.sortOrder)
-      const sFromIdx = sortable.findIndex(f => f.id === fromId)
-      const sToIdx   = sortable.findIndex(f => f.id === toId)
-      if (sFromIdx >= 0 && sToIdx >= 0 && sFromIdx !== sToIdx) {
-        const reordered = [...sortable]
-        const [moved]   = reordered.splice(sFromIdx, 1)
-        reordered.splice(sToIdx, 0, moved)
-        const optimistic = reordered.map((f, i) => ({ ...f, sortOrder: i + 1 }))
-        folders = folders.map(f => optimistic.find(o => o.id === f.id) ?? f)
-        const serverPosition = sToIdx + 1
-        tsunagu.reorderFolder(fromId, serverPosition)
-          .catch(async (e: any) => {
-            foldersError = e?.message ?? t('settings.folders.reorderFailed')
-            await loadFolders()
-          })
-      }
-    }
+    void reorderTabs(base)
   }
-
-  // Pointer-based, not HTML5 DnD: Tauri's native file-drop swallows HTML5 drags
-  const DRAG_THRESHOLD = 4
 
   function onPointerDown(e: PointerEvent, id: string) {
     if (e.button !== 0) return
@@ -157,7 +94,7 @@
 
     function move(ev: PointerEvent) {
       if (!engaged) {
-        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return
+        if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD_PX) return
         engaged = true
         dragId = id
       }
@@ -184,9 +121,7 @@
 
   function focusInput(node: HTMLElement) { node.focus() }
 
-  $effect(() => {
-    if (!folders.length && !foldersLoading) loadFolders()
-  })
+  onMount(() => { void loadLibrary() })
 </script>
 
 {#snippet typeChips(f: Folder)}
@@ -211,11 +146,11 @@
         <span class="s-desc">{t('settings.folders.desc')}</span>
       </div>
 
-      {#if foldersError}
-        <div class="s-banner s-banner-error">{foldersError}</div>
+      {#if libraryState.error}
+        <div class="s-banner s-banner-error">{libraryState.error}</div>
       {/if}
 
-      {#if foldersLoading}
+      {#if libraryState.loading}
         <p class="s-empty">{t('settings.folders.loading')}</p>
       {:else}
         <div class="s-folder-list" class:is-dragging={dragId !== null}>

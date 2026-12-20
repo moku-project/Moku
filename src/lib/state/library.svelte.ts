@@ -1,12 +1,15 @@
 import type { Manga }  from "#lib/types/index.ts";
-import type { Folder } from "#lib/server-adapters/types.ts";
+import type { ContentType, Folder } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
-import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
+import { runBulk, reportBulkFailures, errorMessage, type BulkResult } from "#lib/core/runBulk.ts";
+import { addToast } from "#lib/state/notifications.svelte.ts";
+import { askConfirm } from "#lib/state/ask.svelte.ts";
+import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 import { idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir } from "#lib/core/librarySort.ts";
 
@@ -495,6 +498,76 @@ export async function createFolder(name: string): Promise<Folder> {
   const folder = await tsunagu.createFolder(name);
   libraryState.addFolder(folder);
   return folder;
+}
+
+function folderWriteFailed(title: MessageKey, e: unknown) {
+  addToast({ kind: "error", title: t(title), body: errorMessage(e) });
+}
+
+function patchFolderById(id: string, patch: Partial<Folder>) {
+  libraryState.setFolders(libraryState.folders.map(f => f.id === id ? { ...f, ...patch } : f));
+}
+
+export async function renameFolder(folder: Folder, name: string): Promise<void> {
+  try {
+    patchFolderById(folder.id, await tsunagu.renameFolder(folder.id, name));
+  } catch (e) { folderWriteFailed("settings.folders.renameFailed", e); }
+}
+
+export async function deleteFolder(folder: Folder): Promise<void> {
+  const ok = await askConfirm({
+    title:  t("library.menu.deleteFolder"),
+    body:   t("library.confirm.deleteFolder", { name: folder.name }),
+    action: t("common.delete"),
+  });
+  if (!ok) return;
+  try {
+    await tsunagu.deleteFolder(folder.id);
+  } catch (e) { folderWriteFailed("settings.folders.deleteFailed", e); return; }
+  libraryState.setFolders(libraryState.folders.filter(f => f.id !== folder.id));
+  const { [folder.id]: _, ...membership } = libraryState.folderMembership;
+  libraryState.setFolderMembership(membership);
+  if (libraryState.tab === folder.id) libraryState.tab = "library";
+}
+
+export async function toggleFolderFlag(folder: Folder, flag: "includeInUpdate" | "includeInDownload"): Promise<void> {
+  const next = !folder[flag];
+  patchFolderById(folder.id, { [flag]: next });
+  try {
+    await tsunagu.updateFolderFlags(folder.id, { [flag]: next });
+  } catch (e) {
+    patchFolderById(folder.id, { [flag]: !next });
+    folderWriteFailed("settings.folders.updateFailed", e);
+  }
+}
+
+export async function setFolderContentTypes(folder: Folder, types: ContentType[]): Promise<void> {
+  const prev = folder.contentTypes ?? [];
+  patchFolderById(folder.id, { contentTypes: types });
+  try {
+    await tsunagu.setFolderContentTypes(folder.id, types);
+  } catch (e) {
+    patchFolderById(folder.id, { contentTypes: prev });
+    folderWriteFailed("settings.folders.updateFailed", e);
+  }
+}
+
+const BUILTIN_TABS = new Set(["library", "downloaded"]);
+
+// Folders take the tab order as their server order, so every client lists them the same; folders not among the tabs go last.
+export async function reorderTabs(tabs: string[]): Promise<void> {
+  libraryState.pinnedTabOrder = tabs;
+  updateSettings({ libraryPinnedTabOrder: tabs });
+  const listed = tabs.filter(id => !BUILTIN_TABS.has(id));
+  const rest   = libraryState.folders.filter(f => !listed.includes(f.id)).sort((a, b) => a.sortOrder - b.sortOrder).map(f => f.id);
+  const order  = new Map([...listed, ...rest].map((id, i) => [id, i]));
+  const moved  = libraryState.folders.filter(f => order.has(f.id) && f.sortOrder !== order.get(f.id));
+  if (!moved.length) return;
+  libraryState.setFolders(libraryState.folders
+    .map(f => order.has(f.id) ? { ...f, sortOrder: order.get(f.id)! } : f)
+    .sort((a, b) => a.sortOrder - b.sortOrder));
+  const result = await runBulk(moved, f => tsunagu.reorderFolder(f.id, order.get(f.id)!));
+  if (!reportBulkFailures(result, t("settings.folders.reorderFailed"))) void loadLibrary(true);
 }
 
 function markMembership(mediaIds: readonly string[], inLibrary: boolean) {

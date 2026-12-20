@@ -12,7 +12,7 @@
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { t }               from "#lib/i18n/index.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
-  import type { PreviewChapter, Chapter } from "#lib/server-adapters/types.ts";
+  import type { PreviewChapter, Chapter, ContentType } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
 
@@ -20,7 +20,7 @@
     sourceId:      string;
     sourceName:    string;
     sourceIconUrl: string;
-    contentType?:  string | null;
+    contentType?:  ContentType | null;
     manga:         LibraryManga[];
     onClose:       () => void;
     onDone:        () => void;
@@ -209,7 +209,7 @@
       if (!job?.running || destroyed) return;
       const known = new Map(manga.map(m => [m.id, m]));
       entries = job.items.map(it => ({
-        manga: known.get(it.mediaId) ?? { id: it.mediaId, title: it.title, thumbnailUrl: "", unreadCount: 0, downloadCount: 0, source: null },
+        manga: known.get(it.mediaId) ?? { id: it.mediaId, title: it.title, thumbnailUrl: "", unreadCount: 0, downloadCount: 0, contentType: contentType ?? "MANGA", source: null },
         match: null, chapters: [], similarity: 0, status: "pending",
       }));
       phase = "migrating";

@@ -4,6 +4,7 @@
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
+  import type { ContentType } from "#lib/server-adapters/types.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
   import { isLocalServer }   from "#lib/core/filesystem.ts";
@@ -11,7 +12,7 @@
   import { settingsState }   from "#lib/state/settings.svelte.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-  import { libraryByExtension, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { libraryByExtension, toLibraryManga, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import SourceMigrateModal  from "#lib/components/extensions/panels/SourceMigrateModal.svelte";
 
   type SourceEntry = { id: string; displayName: string };
@@ -35,7 +36,7 @@
   let groups:  SourceLibrary[] = $state([]);
   let sourceNodes: SourceNode[] = $state([]);
 
-  let localItems:       any[]    = $state([]);
+  let localItems: LibraryManga[] = $state([]);
   let localPage:        number   = $state(1);
   let localHasNext:     boolean  = $state(false);
   let localLoadingMore: boolean  = $state(false);
@@ -50,18 +51,18 @@
 
   const hasActiveFilters = $derived(Object.values(activeFilters).some(Boolean));
 
-  let migrateTarget: { sourceId: string; sourceName: string; iconUrl: string; contentType: string | null; manga: LibraryManga[] } | null = $state(null);
+  let migrateTarget: { sourceId: string; sourceName: string; iconUrl: string; contentType: ContentType | null; manga: LibraryManga[] } | null = $state(null);
   const allManga = $derived(isLocal ? localItems : groups.flatMap(g => g.manga));
 
   const filtered = $derived((() => {
     let items = allManga;
     const ct = settingsState.settings.contentTypeFilter;
-    if (isLocal && ct && ct !== "all") items = items.filter((m: any) => m.contentType === ct);
+    if (isLocal && ct && ct !== "all") items = items.filter((m) => m.contentType === ct);
     const q = (isLocal ? searchInput : search).trim().toLowerCase();
-    if (q) items = items.filter((m: any) => m.title.toLowerCase().includes(q));
+    if (q) items = items.filter((m) => m.title.toLowerCase().includes(q));
     if (!isLocal) {
-      if (activeFilters.unread)     items = items.filter((m: any) => m.unreadCount > 0);
-      if (activeFilters.downloaded) items = items.filter((m: any) => m.downloadCount > 0);
+      if (activeFilters.unread)     items = items.filter((m) => m.unreadCount > 0);
+      if (activeFilters.downloaded) items = items.filter((m) => m.downloadCount > 0);
     }
     return items;
   })());
@@ -146,17 +147,7 @@
     try {
       if (isLocal) {
         const entries = await tsunagu.library();
-        localItems = entries
-          .filter((e) => !e.source)
-          .map((e) => ({
-            id:            e.id,
-            title:         e.title,
-            thumbnailUrl:  e.thumbnailUrl ?? "",
-            unreadCount:   e.unreadCount,
-            downloadCount: e.downloadCount,
-            contentType:   e.contentType,
-            source:        null,
-          }));
+        localItems = entries.filter((e) => !e.source).map(toLibraryManga);
         localPage    = 1;
         localHasNext = false;
       } else {
@@ -164,15 +155,7 @@
           tsunagu.library(),
           tsunagu.installedExtensions(),
         ]);
-        const libraryManga: LibraryManga[] = entries.map((e) => ({
-          id:            e.id,
-          title:         e.title,
-          thumbnailUrl:  e.thumbnailUrl ?? "",
-          unreadCount:   e.unreadCount,
-          downloadCount: e.downloadCount,
-          contentType:   e.contentType,
-          source:        e.source ? { id: e.source.id, displayName: e.source.displayName } : null,
-        }));
+        const libraryManga = entries.map(toLibraryManga);
         sourceNodes = exts.filter((e) => e.installed).map((e) => ({ id: e.id, displayName: e.displayName, iconUrl: e.iconUrl }));
         const pkgNameOf = (sourceId: string) => exts.find((e) => e.id === sourceId)?.packageName;
         groups = libraryByExtension(libraryManga, pkgNameOf, pkgName);
@@ -240,7 +223,7 @@
     migrateTarget = {
       sourceId:   group.sourceId,
       sourceName: group.displayName,
-      iconUrl:    (node as any)?.iconUrl ?? iconUrl,
+      iconUrl:    node?.iconUrl ?? iconUrl,
       contentType: group.manga[0]?.contentType ?? null,
       manga:      group.manga,
     };
@@ -427,7 +410,7 @@
       <div class="grid">
         {#each filtered as m (m.id)}
           {@const isCompleted = !m.unreadCount && m.downloadCount > 0}
-          <div class="card" class:anims role="button" tabindex="0" onclick={() => { seriesState.previewManga = m as any }} onkeydown={pressOnKey}>
+          <div class="card" class:anims role="button" tabindex="0" onclick={() => { seriesState.previewManga = { id: m.id, title: m.title, thumbnailUrl: m.thumbnailUrl, contentType: m.contentType, inLibrary: true } }} onkeydown={pressOnKey}>
             <div class="cover-wrap" class:completed={isCompleted}>
               <Thumbnail
                 src={resolvedCover(m.id, m.thumbnailUrl)}
@@ -455,14 +438,14 @@
                   <button
                     class="rename-btn"
                     title={t("common.rename")}
-                    onclick={(e) => { e.stopPropagation(); startRename(m as LibraryManga); }}
+                    onclick={(e) => { e.stopPropagation(); startRename(m); }}
                   >
                     <PencilSimple size={11} weight="bold" />
                   </button>
                   <button
                     class="rename-btn delete-btn"
                     title={t("common.delete")}
-                    onclick={(e) => { e.stopPropagation(); startDelete(m as LibraryManga); }}
+                    onclick={(e) => { e.stopPropagation(); startDelete(m); }}
                   >
                     <Trash size={11} weight="bold" />
                   </button>

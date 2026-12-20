@@ -1,11 +1,25 @@
+import type { ContentType, LibraryEntry } from "#lib/server-adapters/types.ts";
+
 export interface LibraryManga {
   id: string;
   title: string;
   thumbnailUrl: string;
   unreadCount: number;
   downloadCount: number;
-  contentType?: string | null;
+  contentType: ContentType;
   source: { id: string; displayName: string } | null;
+}
+
+export function toLibraryManga(e: LibraryEntry): LibraryManga {
+  return {
+    id:            e.id,
+    title:         e.title,
+    thumbnailUrl:  e.thumbnailUrl ?? "",
+    unreadCount:   e.unreadCount,
+    downloadCount: e.downloadCount,
+    contentType:   e.contentType,
+    source:        e.source ? { id: e.source.id, displayName: e.source.displayName } : null,
+  };
 }
 
 export interface SourceNode {

@@ -6,14 +6,13 @@
   import type { MigrationJob, MigrationItem } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import SourcePicker  from "#lib/components/extensions/SourcePicker.svelte";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
 
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { t }               from "#lib/i18n/index.svelte.ts";
-  import { settingsState }  from "#lib/state/settings.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import type { PreviewChapter, Chapter } from "#lib/server-adapters/types.ts";
-  import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
 
@@ -46,46 +45,10 @@
   let allSources: Source[]      = $state([]);
   let loadingSources            = $state(true);
   let targetSource: Source | null = $state(null);
-  let selectedLang              = $state(LANG_ALL);
-  let langStripEl: HTMLDivElement | undefined = $state();
-  let langStripOverflow = $state(false);
 
   let entries: EntryResult[]    = $state([]);
   let searchProgress            = $state({ done: 0, total: 0 });
   let migrateProgress           = $state({ done: 0, total: 0, failed: 0 });
-
-  const availableLangs = $derived.by(() => {
-    const langs = Array.from(new Set<string>(allSources.map(s => s.lang))).sort();
-    const en = langs.indexOf("en");
-    if (en > 0) { langs.splice(en, 1); langs.unshift("en"); }
-    return langs;
-  });
-  const hasMultipleLangs = $derived(availableLangs.length > 1);
-
-  $effect(() => {
-    const el = langStripEl;
-    void availableLangs.length;
-    if (!el) {
-      langStripOverflow = false;
-      return;
-    }
-    const measure = () => {
-      langStripOverflow = el.scrollWidth > el.clientWidth + 1;
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
-  const visibleSources   = $derived.by(() => {
-    if (selectedLang !== LANG_ALL) return allSources.filter(s => s.lang === selectedLang);
-    const map = new Map<string, Source>();
-    for (const s of allSources) {
-      const existing = map.get(s.name);
-      if (!existing || s.lang < existing.lang) map.set(s.name, s);
-    }
-    return Array.from(map.values());
-  });
 
   const foundCount   = $derived(entries.filter(e => e.status === "found").length);
   const noMatchCount = $derived(entries.filter(e => e.status === "no-match").length);
@@ -98,9 +61,6 @@
         allSources = exts
           .filter(e => e.installed && e.id !== sourceId && (!contentType || e.contentType === contentType))
           .map(toSource);
-        const prefLang = canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL);
-        const langs    = new Set(allSources.map(s => s.lang));
-        if (prefLang !== LANG_ALL && langs.has(prefLang) && langs.size > 1) selectedLang = prefLang;
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
@@ -108,19 +68,6 @@
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  function scrollLangStrip(dir: -1 | 1) {
-    if (!langStripEl) return;
-    const chips   = Array.from(langStripEl.children) as HTMLElement[];
-    const viewEnd = langStripEl.scrollLeft + langStripEl.clientWidth;
-    if (dir === 1) {
-      const next = chips.find(c => c.offsetLeft + c.offsetWidth > viewEnd + 2);
-      if (next) langStripEl.scrollTo({ left: next.offsetLeft, behavior: "smooth" });
-    } else {
-      const prev = [...chips].reverse().find(c => c.offsetLeft < langStripEl!.scrollLeft - 2);
-      if (prev) langStripEl.scrollTo({ left: prev.offsetLeft + prev.offsetWidth - langStripEl.clientWidth, behavior: "smooth" });
-    }
-  }
 
   async function startSearch(target: Source) {
     targetSource = target;
@@ -294,44 +241,7 @@
         <div class="phase-label-row">
           <span class="phase-label">{t("extensions.migrate.selectDestination")}</span>
         </div>
-        {#if loadingSources}
-          <div class="centered"><CircleNotch size={16} weight="light" class="anim-spin" style="color:var(--text-faint)" /></div>
-        {:else if allSources.length === 0}
-          <div class="centered"><span class="hint">{t("extensions.migrate.noOtherSources")}</span></div>
-        {:else}
-          {#if hasMultipleLangs}
-            <div class="src-lang-bar">
-              {#if langStripOverflow}
-                <button class="src-lang-nav" onclick={() => scrollLangStrip(-1)}>‹</button>
-              {/if}
-              <div class="src-lang-chips" bind:this={langStripEl}>
-                <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === LANG_ALL} onclick={() => selectedLang = LANG_ALL}>{t("common.all")}</button>
-                {#each availableLangs as lang}
-                  <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === lang} onclick={() => selectedLang = lang}>
-                    {langBadge(lang)}
-                  </button>
-                {/each}
-              </div>
-              {#if langStripOverflow}
-                <button class="src-lang-nav" onclick={() => scrollLangStrip(1)}>›</button>
-              {/if}
-            </div>
-          {/if}
-          <div class="source-list">
-            {#each visibleSources as src}
-              <button class="source-row" onclick={() => startSearch(src)}>
-                <div class="source-icon-wrap">
-                  <ExtensionIcon src={src.iconUrl} alt={src.name} class="source-icon" size={36} />
-                </div>
-                <div class="source-info">
-                  <span class="source-name">{src.displayName}</span>
-                  <span class="source-meta">{src.isNsfw ? t("extensions.migrate.sourceMetaNsfw", { lang: langBadge(src.lang) }) : langBadge(src.lang)}</span>
-                </div>
-                <ArrowRight size={13} weight="light" class="source-arrow" />
-              </button>
-            {/each}
-          </div>
-        {/if}
+        <SourcePicker sources={allSources} loading={loadingSources} emptyText={t("extensions.migrate.noOtherSources")} onPick={startSearch} />
 
       {:else if phase === "review" || phase === "migrating" || phase === "done"}
         <div class="review-header">
@@ -475,26 +385,7 @@
 
   .phase-label-row { padding: var(--sp-3) var(--sp-4) var(--sp-2); flex-shrink: 0; }
   .phase-label { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-widest); text-transform: uppercase; }
-  .centered { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--sp-8); }
   .hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-
-  .src-lang-bar { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
-  .src-lang-nav { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); font-size: 15px; line-height: 1; cursor: pointer; transition: color var(--t-base), background var(--t-base); }
-  .src-lang-nav:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chips { display: flex; align-items: center; gap: var(--sp-1); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .src-lang-chips::-webkit-scrollbar { display: none; }
-  .src-lang-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
-  .src-lang-chip:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chip-active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
-
-  .source-list { flex: 1; overflow-y: auto; padding: var(--sp-2); display: flex; flex-direction: column; gap: 1px; }
-  .source-row { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent; background: none; text-align: left; width: 100%; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
-  .source-row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
-  .source-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-  .source-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .source-meta { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  :where(.source-row) :global(.source-arrow) { color: var(--text-faint); opacity: 0; transition: opacity var(--t-base); flex-shrink: 0; }
-  .source-row:hover :global(.source-arrow) { opacity: 1; }
 
   .review-header { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
   .review-route { display: flex; align-items: center; gap: var(--sp-2); }

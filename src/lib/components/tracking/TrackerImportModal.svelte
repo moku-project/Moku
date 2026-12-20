@@ -4,6 +4,7 @@
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
+  import SourcePicker from "#lib/components/extensions/SourcePicker.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -12,7 +13,7 @@
   import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import { sourceErrorLabel } from "#lib/core/sourceErrors.ts";
-  import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
+  import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import { shortDate } from "#lib/core/util.ts";
   import {
@@ -41,9 +42,6 @@
   let installedSources: Source[] = $state([]);
   let loadingSources = $state(true);
   let targetSource: Source | null = $state(null);
-  let selectedLang = $state(LANG_ALL);
-  let langStripEl: HTMLDivElement | undefined = $state();
-  let langStripOverflow = $state(false);
   let selectedStatuses = $state<string[]>(["CURRENT"]);
   let dryRun = $state(false);
   let stubImport = $state(false);
@@ -76,38 +74,6 @@
       : "trackerImport.statusDropped") as MessageKey,
   })));
   const allSources = $derived(installedSources.filter(s => s.contentType === importKind));
-  const availableLangs = $derived.by(() => {
-    const langs = Array.from(new Set<string>(allSources.map(s => canonicalLang(s.lang)))).sort();
-    const en = langs.indexOf("en");
-    if (en > 0) { langs.splice(en, 1); langs.unshift("en"); }
-    return langs;
-  });
-  const hasMultipleLangs = $derived(availableLangs.length > 1);
-
-  $effect(() => {
-    const el = langStripEl;
-    void availableLangs.length;
-    if (!el) {
-      langStripOverflow = false;
-      return;
-    }
-    const measure = () => {
-      langStripOverflow = el.scrollWidth > el.clientWidth + 1;
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
-  const visibleSources = $derived.by(() => {
-    if (selectedLang !== LANG_ALL) return allSources.filter(s => canonicalLang(s.lang) === selectedLang);
-    const map = new Map<string, Source>();
-    for (const s of allSources) {
-      const existing = map.get(s.name);
-      if (!existing || s.lang < existing.lang) map.set(s.name, s);
-    }
-    return Array.from(map.values());
-  });
   const assignSources = $derived.by(() => {
     const pref = canonicalLang(settingsState.settings.preferredExtensionLang);
     return [...allSources].sort((a, b) => {
@@ -353,9 +319,6 @@
   }
 
   function applyKindChrome() {
-    const prefLang = canonicalLang(settingsState.settings.preferredExtensionLang);
-    const langs = new Set(installedSources.filter(s => s.contentType === importKind).map(s => canonicalLang(s.lang)));
-    selectedLang = prefLang !== LANG_ALL && langs.has(prefLang) && langs.size > 1 ? prefLang : LANG_ALL;
     targetSource = null;
     massSourceId = "";
     listSnapshot = [];
@@ -373,19 +336,6 @@
     importKind = kind;
     applyKindChrome();
     void refreshSnapshot();
-  }
-
-  function scrollLangStrip(dir: -1 | 1) {
-    if (!langStripEl) return;
-    const chips = Array.from(langStripEl.children) as HTMLElement[];
-    const viewEnd = langStripEl.scrollLeft + langStripEl.clientWidth;
-    if (dir === 1) {
-      const next = chips.find(c => c.offsetLeft + c.offsetWidth > viewEnd + 2);
-      if (next) langStripEl.scrollTo({ left: next.offsetLeft, behavior: "smooth" });
-    } else {
-      const prev = [...chips].reverse().find(c => c.offsetLeft < langStripEl!.scrollLeft - 2);
-      if (prev) langStripEl.scrollTo({ left: prev.offsetLeft + prev.offsetWidth - langStripEl.clientWidth, behavior: "smooth" });
-    }
   }
 
   function patchEntry(remoteId: string, patch: Partial<EntryResult>) {
@@ -830,7 +780,7 @@
             <div class="phase-label-row">
               <span class="phase-label">{t('trackerImport.importIntoLabel')}</span>
             </div>
-            <div class="source-list source-list-tight">
+            <div class="source-list">
               <button class="source-row source-row-library" onclick={() => void startMatchRun("stub")}>
                 <div class="source-icon-wrap logo">
                   {#if isAnime}
@@ -852,44 +802,9 @@
             <div class="phase-label-row">
               <span class="phase-label">{t('trackerImport.matchOnSourceLabel')}</span>
             </div>
-            {#if loadingSources}
-              <div class="centered"><CircleNotch size={16} weight="light" class="anim-spin" style="color:var(--text-faint)" /></div>
-            {:else if allSources.length === 0}
-              <div class="centered"><span class="hint">{isAnime ? t('trackerImport.installAnimeSource') : t('trackerImport.installMangaSource')}</span></div>
-            {:else}
-              {#if hasMultipleLangs}
-                <div class="src-lang-bar">
-                  {#if langStripOverflow}
-                    <button class="src-lang-nav" onclick={() => scrollLangStrip(-1)}>‹</button>
-                  {/if}
-                  <div class="src-lang-chips" bind:this={langStripEl}>
-                    <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === LANG_ALL} onclick={() => selectedLang = LANG_ALL}>{t('common.all')}</button>
-                    {#each availableLangs as lang}
-                      <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === lang} onclick={() => selectedLang = lang}>
-                        {langBadge(lang)}
-                      </button>
-                    {/each}
-                  </div>
-                  {#if langStripOverflow}
-                    <button class="src-lang-nav" onclick={() => scrollLangStrip(1)}>›</button>
-                  {/if}
-                </div>
-              {/if}
-              <div class="source-list">
-                {#each visibleSources as src}
-                  <button class="source-row" onclick={() => void startMatchRun("search", src)}>
-                    <div class="source-icon-wrap">
-                      <ExtensionIcon src={src.iconUrl} alt={src.name} class="source-icon" size={36} />
-                    </div>
-                    <div class="source-info">
-                      <span class="source-name">{src.displayName}</span>
-                      <span class="source-meta">{langBadge(src.lang)}{src.isNsfw ? " · NSFW" : ""}</span>
-                    </div>
-                    <ArrowRight size={13} weight="light" class="source-arrow" />
-                  </button>
-                {/each}
-              </div>
-            {/if}
+            <SourcePicker sources={allSources} loading={loadingSources}
+              emptyText={isAnime ? t('trackerImport.installAnimeSource') : t('trackerImport.installMangaSource')}
+              onPick={(src) => void startMatchRun("search", src)} />
           </div>
         </div>
 
@@ -1238,8 +1153,6 @@
 
   .phase-label-row { padding: var(--sp-3) var(--sp-4) var(--sp-2); flex-shrink: 0; }
   .phase-label { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-widest); text-transform: uppercase; }
-  .centered { flex: 1; min-height: calc(4 * var(--source-row-h)); display: flex; align-items: center; justify-content: center; padding: var(--sp-8); }
-  .hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
   .kind-seg { display: flex; margin: 0 var(--sp-4) var(--sp-2); border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; }
   .kind-seg-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px var(--sp-3); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: transparent; border: none; cursor: pointer; transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease; }
@@ -1257,17 +1170,7 @@
   .chip-badge-new { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .list-hint { margin: 0; padding: 0 var(--sp-4) var(--sp-2); font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
-  .src-lang-bar { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
-  .src-lang-nav { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); font-size: 15px; line-height: 1; cursor: pointer; transition: color var(--t-base), background var(--t-base); }
-  .src-lang-nav:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chips { display: flex; align-items: center; gap: var(--sp-1); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .src-lang-chips::-webkit-scrollbar { display: none; }
-  .src-lang-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
-  .src-lang-chip:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chip-active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
-
-  .source-list { flex: 1; min-height: calc(4 * var(--source-row-h)); overflow-y: auto; padding: var(--sp-2); display: flex; flex-direction: column; gap: 1px; }
-  .source-list-tight { flex: 0 0 auto; min-height: 0; padding-bottom: 0; }
+  .source-list { padding: var(--sp-2) var(--sp-2) 0; display: flex; flex-direction: column; gap: 1px; }
   .source-row { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent; background: none; text-align: left; width: 100%; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
   .source-row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
   .source-row-library { border-color: var(--border-dim); }

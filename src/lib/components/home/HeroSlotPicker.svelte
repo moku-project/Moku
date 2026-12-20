@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { MagnifyingGlass, X as XIcon } from 'phosphor-svelte'
+  import { MagnifyingGlass } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import Modal from '#lib/components/shared/ui/Modal.svelte'
   import { t } from '#lib/i18n/index.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   let {
     slotIndex,
@@ -34,7 +35,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-label={t('home.picker.title', { slot: slotIndex + 1 })}>
     <div class="modal-header">
       <span class="modal-title">{t('home.picker.title', { slot: slotIndex + 1 })}</span>
-      <button class="modal-close" onclick={onclose}><XIcon size={13} weight="light" /></button>
+      <CloseButton onclick={onclose} />
     </div>
     <div class="search-wrap">
       <MagnifyingGlass size={12} weight="light" style="color:var(--text-faint);flex-shrink:0" />
@@ -75,13 +76,6 @@
     border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
   }
   .modal-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); }
-  .modal-close {
-    display: flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px; border-radius: var(--radius-sm);
-    color: var(--text-faint); background: none; border: none; cursor: pointer;
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .modal-close:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .search-wrap {
     display: flex; align-items: center; gap: var(--sp-2);

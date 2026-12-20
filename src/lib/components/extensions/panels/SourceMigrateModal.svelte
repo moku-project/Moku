@@ -1,6 +1,6 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
-  import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
+  import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { migrateMedia, hasBookmarks, carryOverPrefs, carryOverBookmarks } from "#lib/components/shared/manga/lib/migrateMedia.ts";
   import type { MigrationJob, MigrationItem } from "#lib/server-adapters/tsunagu/library.ts";
@@ -16,6 +16,7 @@
   import type { PreviewChapter, Chapter, ContentType } from "#lib/server-adapters/types.ts";
   import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     sourceId:      string;
@@ -229,7 +230,7 @@
           <span class="modal-sub">{t("extensions.migrate.titlesInLibrary", { count: manga.length })}</span>
         </div>
       </div>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <div class="body">
@@ -374,8 +375,6 @@
   .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
   .modal-title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
   .modal-sub { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; margin-top: 2px; }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 

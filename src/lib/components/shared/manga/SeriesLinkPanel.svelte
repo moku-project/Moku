@@ -2,7 +2,7 @@
   import { titleSimilarity } from "#lib/core/titles.ts";
   import { onMount }                          from "svelte";
   import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
-  import { X, LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
+  import { LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
   import { addToast }                           from "#lib/state/notifications.svelte.ts";
   import { GraphQLError }                       from "#lib/graphql/client.ts";
@@ -11,6 +11,7 @@
   import Modal                                  from "#lib/components/shared/ui/Modal.svelte";
   import type { DuplicateTitle }                from "#lib/server-adapters/types.ts";
   import { t }                                  from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     manga:    Manga;
@@ -123,7 +124,7 @@
   <div class="modal" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
       <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <p class="hint">{mergeMode ? t("shared.seriesLink.mergeHint") : t("shared.seriesLink.hint")}</p>
@@ -238,13 +239,6 @@
     font-size: var(--text-sm); font-weight: var(--weight-medium);
     color: var(--text-secondary);
   }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; border-radius: var(--radius-sm);
-    color: var(--text-faint); background: none; border: none; cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
   .hint {
     font-family: var(--font-ui); font-size: var(--text-xs);
     color: var(--text-faint); letter-spacing: var(--tracking-wide);

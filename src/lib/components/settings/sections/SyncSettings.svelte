@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowsClockwise, X, QrCode } from 'phosphor-svelte'
+  import { ArrowsClockwise, QrCode } from 'phosphor-svelte'
   import { renderSVG } from 'uqr'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
@@ -10,6 +10,7 @@
   import { loadLibrary } from '#lib/state/library.svelte.ts'
   import { seriesState } from '#lib/state/series.svelte.ts'
   import Modal from '#lib/components/shared/ui/Modal.svelte'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   const NAME_MAX = 40
   const NIXOS_FIREWALL = 'programs.moku.openFirewall = true;'
@@ -489,7 +490,7 @@
     <div class="sy-dialog" role="dialog" aria-modal="true" aria-label={t('settings.sync.pairingCode')}>
       <header class="sy-dialog-head">
         <span class="sy-dialog-title">{t('settings.sync.pairWith', { name: status.name })}</span>
-        <button class="sy-close" aria-label={t('common.close')} onclick={closeCode}><X size={14} weight="bold" /></button>
+        <CloseButton onclick={closeCode} />
       </header>
       <div class="sy-dialog-body" class:dim={expired}>
         {#if qrSvg}
@@ -539,11 +540,6 @@
     padding: 12px var(--sp-4); border-bottom: 1px solid var(--border-dim);
   }
   .sy-dialog-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
-  .sy-close {
-    display: flex; align-items: center; justify-content: center; width: 28px; height: 28px;
-    border: none; background: none; border-radius: var(--radius-md); color: var(--text-faint); cursor: pointer;
-  }
-  .sy-close:hover { color: var(--text-muted); background: var(--bg-raised); }
   .sy-dialog-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5); }
   .sy-dialog-body.dim .sy-qr, .sy-dialog-body.dim .sy-code { opacity: 0.25; }
   .sy-dialog-foot { display: flex; justify-content: center; padding: 0 var(--sp-5) var(--sp-5); }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Bug, Lightbulb, X, ArrowSquareOut, ClipboardText, Check, CaretDown, CaretRight } from 'phosphor-svelte'
+  import { Bug, Lightbulb, ArrowSquareOut, ClipboardText, Check, CaretDown, CaretRight } from 'phosphor-svelte'
   import { platformService } from '#lib/platform-service/index.ts'
   import { tsunagu }  from '#lib/server-adapters/tsunagu/index.ts'
   import { settingsState }   from '#lib/state/settings.svelte.ts'
@@ -15,6 +15,7 @@
     type BugFields,
     type FeatureFields,
   } from './lib/bugReport'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   interface Props { onClose: () => void }
   let { onClose }: Props = $props()
@@ -146,7 +147,7 @@
           {step === 'type' ? t('settings.bugReport.title') : reportType === 'bug' ? t('settings.bugReport.bugReport') : t('settings.bugReport.featureRequest')}
         </span>
       </div>
-      <button class="br-close" onclick={onClose} aria-label={t('common.close')}><X size={14} weight="bold" /></button>
+      <CloseButton onclick={onClose} />
     </header>
 
     {#if step === 'type'}
@@ -339,14 +340,6 @@
   .br-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
   :global(.br-header-icon.bug)     { color: var(--color-error); }
   :global(.br-header-icon.feature) { color: var(--accent-fg); }
-  .br-close {
-    display: flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px;
-    border-radius: var(--radius-md); border: none; background: none;
-    color: var(--text-faint); cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .br-close:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .br-type-step {
     flex: 1; display: flex; flex-direction: column;

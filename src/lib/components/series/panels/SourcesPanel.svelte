@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { X, ArrowUp, ArrowDown, Plus, Warning, CircleNotch, DotsThree, ArrowsSplit, Trash } from "phosphor-svelte";
+  import { ArrowUp, ArrowDown, Plus, Warning, CircleNotch, DotsThree, ArrowsSplit, Trash } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -9,6 +9,7 @@
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   let { mediaId, title, sources, onChanged, onAddSource, onSplit, onClose }: {
     mediaId:     string;
@@ -73,9 +74,7 @@
         <span class="title">{t("series.sources.title")}</span>
         <span class="subtitle">{title}</span>
       </div>
-      <button class="close-btn" onclick={onClose} aria-label={t("common.close")}>
-        <X size={16} weight="light" />
-      </button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <div class="content-body">
@@ -153,8 +152,6 @@
   .title-block { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
   .title { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); }
   .subtitle { font-size: var(--text-xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .close-btn { background: none; border: none; color: var(--text-faint); cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: flex; }
-  .close-btn:hover { color: var(--text-primary); background: var(--bg-raised); }
 
   .content-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-4) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
   .hint { margin: 0; font-size: var(--text-xs); color: var(--text-faint); line-height: var(--leading-base); }

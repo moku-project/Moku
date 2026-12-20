@@ -1,6 +1,6 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
-  import { X, MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning } from "phosphor-svelte";
+  import { MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning } from "phosphor-svelte";
   import { untrack }        from "svelte";
   import { tsunagu }        from "#lib/server-adapters/tsunagu/index.ts";
   import { migrateMedia }   from "#lib/components/shared/manga/lib/migrateMedia.ts";
@@ -15,6 +15,7 @@
   import { t } from "#lib/i18n/index.svelte.ts";
   import { GraphQLError } from "#lib/graphql/client.ts";
   import { mapEntryToManga } from "#lib/core/manga.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     manga:           Manga;
@@ -178,7 +179,7 @@
           {/if}
         </div>
       </div>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     <div class="steps">
@@ -366,8 +367,6 @@
   .modal-eyebrow { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .modal-title  { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .modal-source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: none; cursor: pointer; transition: color var(--t-base), background var(--t-base); flex-shrink: 0; margin-top: 2px; }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .steps { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
   .step { display: flex; align-items: center; gap: var(--sp-2); opacity: 0.35; transition: opacity var(--t-base); }

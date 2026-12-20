@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
-  import { X, CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
+  import { CaretLeft, CaretRight, CircleNotch } from "phosphor-svelte";
   import { seriesState }                               from "#lib/state/series.svelte.ts";
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
@@ -11,6 +11,7 @@
   import Modal                                     from "#lib/components/shared/ui/Modal.svelte";
   import type { Manga }                            from "#lib/types/index.ts";
   import { t }                                     from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     manga:          Manga;
@@ -119,7 +120,7 @@
   <div class="modal" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
     <div class="header">
       <span class="title">{t("series.header.coverImage")}</span>
-      <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     {#if !hashingDone}
@@ -191,13 +192,6 @@
     font-size: var(--text-sm); font-weight: var(--weight-medium);
     color: var(--text-secondary); flex: 1;
   }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 26px; height: 26px; border-radius: var(--radius-sm);
-    color: var(--text-faint); background: none; border: none; cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
   .stage {
     display: flex; align-items: center; justify-content: center;
     gap: var(--sp-3);

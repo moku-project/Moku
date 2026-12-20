@@ -15,6 +15,7 @@
   import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { timeAgo } from "#lib/core/util.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     mediaId:   string;
@@ -194,7 +195,7 @@
         <span class="modal-title">{t("series.header.tracking")}</span>
         {#if manga?.title}<span class="modal-subtitle">{manga.title}</span>{/if}
       </div>
-      <button class="close-btn" onclick={onClose} aria-label={t("common.close")}><X size={14} weight="light" /></button>
+      <CloseButton onclick={onClose} />
     </div>
 
     {#if (trackerState.loading || refreshing) && trackerState.list.length === 0}
@@ -432,8 +433,6 @@
   .header-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .modal-title    { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
   .modal-subtitle { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .close-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-sm); color: var(--text-faint); background: none; border: none; cursor: pointer; flex-shrink: 0; transition: color var(--t-base), background var(--t-base); }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .state-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-5); flex: 1; }
   .state-text { font-size: var(--text-sm); color: var(--text-muted); }

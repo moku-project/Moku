@@ -1,12 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { X, CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
+  import { CircleNotch, CaretUpDown, Check, CaretLeft, CaretRight, ArrowCounterClockwise } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import Modal from "#lib/components/shared/ui/Modal.svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import type { SourcePreference } from "#lib/server-adapters/types.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   export type SourceEntry = { id: string; displayName: string };
 
@@ -146,9 +147,7 @@
           <span class="ext-name">{extensionName}</span>
         </div>
       </div>
-      <button class="close-btn" onclick={dismiss} aria-label={t("common.close")}>
-        <X size={13} weight="bold" />
-      </button>
+      <CloseButton onclick={dismiss} />
     </div>
 
     {#if sources.length > 1}
@@ -371,13 +370,6 @@
     font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 24px; height: 24px; flex-shrink: 0;
-    border-radius: var(--radius-md); color: var(--text-faint);
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
 
   .source-bar {
     display: flex; align-items: center; gap: var(--sp-1);

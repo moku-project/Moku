@@ -1,8 +1,8 @@
 <script lang="ts">
   import { httpUrl } from "#lib/core/util.ts";
-  import { onMount, onDestroy, untrack } from "svelte";
+  import { untrack } from "svelte";
   import {
-    X, BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
+    BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
     Books, CaretDown, FolderSimplePlus, Folder, LinkSimpleHorizontalBreak, Image,
   } from "phosphor-svelte";
   import Thumbnail        from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -27,6 +27,7 @@
   import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
   import Modal from '#lib/components/shared/ui/Modal.svelte';
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   const STATUS_LABELS: Record<string, MessageKey> = {
     ONGOING:             "series.status.ongoing",
@@ -347,7 +348,7 @@
             </p>
           {/if}
         </div>
-        <button class="close-btn" onclick={close}><X size={15} weight="light" /></button>
+        <CloseButton onclick={close} />
       </div>
 
       <div class="content-body">
@@ -648,14 +649,6 @@
   .title   { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); line-height: var(--leading-tight); }
   .byline  { font-size: var(--text-sm); color: var(--text-muted); line-height: var(--leading-snug); }
   .sk-byline { height: 14px; width: 55%; background: var(--bg-overlay); border-radius: var(--radius-sm); animation: pulse 1.4s ease infinite; }
-  .close-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 28px; height: 28px; flex-shrink: 0;
-    border-radius: var(--radius-sm); color: var(--text-faint);
-    background: none; border: none; cursor: pointer;
-    transition: color var(--t-base), background var(--t-base);
-  }
-  .close-btn:hover { color: var(--text-muted); background: var(--bg-raised); }
 
   .content-body {
     flex: 1; min-height: 0;

@@ -1,4 +1,19 @@
-import { t, currentLocale } from "#lib/i18n/index.svelte.ts";
+import { t, currentLocale, type MessageKey } from "#lib/i18n/index.svelte.ts";
+
+const STATUS_LABELS: Record<string, MessageKey> = {
+  ONGOING:             "series.status.ongoing",
+  COMPLETED:           "series.status.completed",
+  HIATUS:              "series.status.hiatus",
+  ON_HIATUS:           "series.status.onHiatus",
+  CANCELLED:           "series.status.cancelled",
+  PUBLISHING_FINISHED: "series.status.publishingFinished",
+  UNKNOWN:             "common.unknown",
+};
+
+export function seriesStatusLabel(status: string | null | undefined): string | null {
+  if (!status) return null;
+  return STATUS_LABELS[status] ? t(STATUS_LABELS[status]) : status.charAt(0) + status.slice(1).toLowerCase();
+}
 
 export function httpUrl(url: string | null | undefined): string | null {
   if (!url) return null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { httpUrl } from "#lib/core/util.ts";
+  import { httpUrl, seriesStatusLabel } from "#lib/core/util.ts";
   import { untrack } from "svelte";
   import {
     BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
@@ -28,16 +28,6 @@
   import Modal from '#lib/components/shared/ui/Modal.svelte';
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
-
-  const STATUS_LABELS: Record<string, MessageKey> = {
-    ONGOING:             "series.status.ongoing",
-    COMPLETED:           "series.status.completed",
-    HIATUS:              "series.status.hiatus",
-    ON_HIATUS:           "series.status.onHiatus",
-    CANCELLED:           "series.status.cancelled",
-    PUBLISHING_FINISHED: "series.status.publishingFinished",
-    UNKNOWN:             "common.unknown",
-  };
 
   let manga: Manga | null         = $state(null);
   let loadingDetail               = $state(false);
@@ -76,11 +66,7 @@
   );
   const firstUpload  = $derived(uploadDates.length ? new Date(Math.min(...uploadDates)) : null);
   const lastUpload   = $derived(uploadDates.length ? new Date(Math.max(...uploadDates)) : null);
-  const statusLabel  = $derived(
-    displayManga?.status
-      ? (STATUS_LABELS[displayManga.status] ? t(STATUS_LABELS[displayManga.status]) : displayManga.status.charAt(0) + displayManga.status.slice(1).toLowerCase())
-      : null,
-  );
+  const statusLabel  = $derived(seriesStatusLabel(displayManga?.status));
 
   const continueChapter = $derived.by(() => {
     const r = pickResume(chaptersAscending(chapters), mangaId ? seriesState.resumeFor(mangaId) : null);

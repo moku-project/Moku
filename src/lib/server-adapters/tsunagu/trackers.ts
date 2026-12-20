@@ -1,11 +1,8 @@
-import { gql, baseUrl, allLibraryPages } from './gql'
+import { gql, allLibraryPages } from './gql'
+import { TRACK_LINK_FIELDS } from './fields'
 import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
 
 const TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
-const LINK_FIELDS = `
-	id mediaId trackerKey remoteId title url
-	status statusName lastChapterRead totalChapters score
-	startedAt finishedAt private lastSyncedAt`
 
 export interface TrackedMedia {
 	id: string
@@ -28,10 +25,7 @@ export const trackers = {
 					items {
 						id extensionId externalId title thumbnailUrl contentType sourceName
 						unreadCount
-						trackLinks {
-							id trackerKey remoteId title url
-							status statusName lastChapterRead totalChapters score lastSyncedAt
-						}
+						trackLinks { ${TRACK_LINK_FIELDS} }
 					}
 				}
 			}`,
@@ -41,7 +35,7 @@ export const trackers = {
 
 	async pullTracker(mediaId: string): Promise<TrackLink[]> {
 		const data = await gql<{ pullTracker: TrackLink[] }>(
-			`mutation PullTracker($mediaId: ID!) { pullTracker(mediaId: $mediaId) { ${LINK_FIELDS} } }`,
+			`mutation PullTracker($mediaId: ID!) { pullTracker(mediaId: $mediaId) { ${TRACK_LINK_FIELDS} } }`,
 			{ mediaId },
 		)
 		return data.pullTracker
@@ -121,7 +115,7 @@ export const trackers = {
 	async bindTrack(mediaId: string, trackerKey: string, remoteId: string): Promise<TrackLink> {
 		const data = await gql<{ bindTrack: TrackLink }>(
 			`mutation BindTrack($mediaId: ID!, $trackerKey: String!, $remoteId: String!) {
-				bindTrack(mediaId: $mediaId, trackerKey: $trackerKey, remoteId: $remoteId) { ${LINK_FIELDS} }
+				bindTrack(mediaId: $mediaId, trackerKey: $trackerKey, remoteId: $remoteId) { ${TRACK_LINK_FIELDS} }
 			}`,
 			{ mediaId, trackerKey, remoteId },
 		)
@@ -134,7 +128,7 @@ export const trackers = {
 	): Promise<TrackLink> {
 		const data = await gql<{ updateTrack: TrackLink }>(
 			`mutation UpdateTrack($linkId: ID!, $status: Int, $score: Float, $lastChapterRead: Float) {
-				updateTrack(linkId: $linkId, status: $status, score: $score, lastChapterRead: $lastChapterRead) { ${LINK_FIELDS} }
+				updateTrack(linkId: $linkId, status: $status, score: $score, lastChapterRead: $lastChapterRead) { ${TRACK_LINK_FIELDS} }
 			}`,
 			{ linkId, ...patch },
 		)
@@ -143,7 +137,7 @@ export const trackers = {
 
 	async resyncTrack(linkId: string): Promise<TrackLink> {
 		const data = await gql<{ resyncTrack: TrackLink }>(
-			`mutation ResyncTrack($linkId: ID!) { resyncTrack(linkId: $linkId) { ${LINK_FIELDS} } }`,
+			`mutation ResyncTrack($linkId: ID!) { resyncTrack(linkId: $linkId) { ${TRACK_LINK_FIELDS} } }`,
 			{ linkId },
 		)
 		return data.resyncTrack

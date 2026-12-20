@@ -1,17 +1,18 @@
 import { gql } from './gql'
+import { FOLDER_FIELDS } from './fields'
 import type { ContentType, Folder, LibraryEntry } from '#lib/server-adapters/types.ts'
 
 export const folders = {
 	async folders(): Promise<Folder[]> {
 		const data = await gql<{ folders: Folder[] }>(
-			`query Folders { folders { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes } }`
+			`query Folders { folders { ${FOLDER_FIELDS} } }`
 		)
 		return data.folders
 	},
 
 	async folder(id: string): Promise<Folder | null> {
 		const data = await gql<{ folder: Folder | null }>(
-			`query Folder($id: ID!) { folder(id: $id) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes } }`,
+			`query Folder($id: ID!) { folder(id: $id) { ${FOLDER_FIELDS} } }`,
 			{ id }
 		)
 		return data.folder
@@ -32,7 +33,7 @@ export const folders = {
 	async createFolder(name: string, parentFolderId?: string): Promise<Folder> {
 		const data = await gql<{ createFolder: Folder }>(
 			`mutation CreateFolder($name: String!, $parentFolderId: ID) {
-				createFolder(name: $name, parentFolderId: $parentFolderId) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes }
+				createFolder(name: $name, parentFolderId: $parentFolderId) { ${FOLDER_FIELDS} }
 			}`,
 			{ name, parentFolderId }
 		)
@@ -42,7 +43,7 @@ export const folders = {
 	async renameFolder(folderId: string, name: string): Promise<Folder> {
 		const data = await gql<{ renameFolder: Folder }>(
 			`mutation RenameFolder($folderId: ID!, $name: String!) {
-				renameFolder(folderId: $folderId, name: $name) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes }
+				renameFolder(folderId: $folderId, name: $name) { ${FOLDER_FIELDS} }
 			}`,
 			{ folderId, name }
 		)
@@ -81,7 +82,7 @@ export const folders = {
 		const data = await gql<{ reorderFolder: Folder }>(
 			`mutation ReorderFolder($folderId: ID!, $sortOrder: Int!) {
 				reorderFolder(folderId: $folderId, sortOrder: $sortOrder) {
-					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
+					${FOLDER_FIELDS}
 				}
 			}`,
 			{ folderId, sortOrder }
@@ -109,7 +110,7 @@ export const folders = {
 		const data = await gql<{ updateFolderFlags: Folder }>(
 			`mutation UpdateFolderFlags($folderId: ID!, $includeInUpdate: Boolean, $includeInDownload: Boolean) {
 				updateFolderFlags(folderId: $folderId, includeInUpdate: $includeInUpdate, includeInDownload: $includeInDownload) {
-					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
+					${FOLDER_FIELDS}
 				}
 			}`,
 			{ folderId, ...flags }
@@ -121,7 +122,7 @@ export const folders = {
 		const data = await gql<{ setFolderContentTypes: Folder }>(
 			`mutation SetFolderContentTypes($folderId: ID!, $contentTypes: [ContentType!]!) {
 				setFolderContentTypes(folderId: $folderId, contentTypes: $contentTypes) {
-					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
+					${FOLDER_FIELDS}
 				}
 			}`,
 			{ folderId, contentTypes }

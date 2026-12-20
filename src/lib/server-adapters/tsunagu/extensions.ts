@@ -1,13 +1,8 @@
 import { gql } from './gql'
+import { EXTENSION_FIELDS } from './fields'
 import type { ContentType, Extension } from '#lib/server-adapters/types.ts'
 import { canonicalLang } from '#lib/core/lang.ts'
 import { serverFetch } from '#lib/core/net/serverFetch.ts'
-
-const EXT_FIELDS = `
-	id repositoryId packageName name displayName version contentType lang iconUrl
-	isNsfw supportsLatest
-	apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate
-`
 
 const normExt = (e: Extension): Extension => ({ ...e, lang: canonicalLang(e.lang) })
 const normExts = (list: Extension[] | null | undefined): Extension[] => (list ?? []).map(normExt)
@@ -33,7 +28,7 @@ export const extensions = {
 		const data = await gql<{ extensions: ExtensionPage }>(
 			`query Extensions($repositoryId: ID, $query: String, $contentType: ContentType, $lang: String, $installed: Boolean, $limit: Int, $offset: Int) {
 				extensions(repositoryId: $repositoryId, query: $query, contentType: $contentType, lang: $lang, installed: $installed, limit: $limit, offset: $offset) {
-					items { ${EXT_FIELDS} }
+					items { ${EXTENSION_FIELDS} }
 					total
 					languages
 				}
@@ -50,7 +45,7 @@ export const extensions = {
 	async availableExtensions(repositoryId: string): Promise<Extension[]> {
 		const data = await gql<{ availableExtensions: Extension[] }>(
 			`query AvailableExtensions($repositoryId: ID!) {
-				availableExtensions(repositoryId: $repositoryId) { ${EXT_FIELDS} }
+				availableExtensions(repositoryId: $repositoryId) { ${EXTENSION_FIELDS} }
 			}`,
 			{ repositoryId }
 		)
@@ -59,7 +54,7 @@ export const extensions = {
 
 	async installedExtensions(): Promise<Extension[]> {
 		const data = await gql<{ installedExtensions: Extension[] }>(
-			`query InstalledExtensions { installedExtensions { ${EXT_FIELDS} } }`
+			`query InstalledExtensions { installedExtensions { ${EXTENSION_FIELDS} } }`
 		)
 		return normExts(data.installedExtensions)
 	},
@@ -67,7 +62,7 @@ export const extensions = {
 	async installExtension(packageName: string): Promise<Extension> {
 		const data = await gql<{ installExtension: Extension }>(
 			`mutation InstallExtension($packageName: String!) {
-				installExtension(packageName: $packageName) { ${EXT_FIELDS} }
+				installExtension(packageName: $packageName) { ${EXTENSION_FIELDS} }
 			}`,
 			{ packageName }
 		)
@@ -77,7 +72,7 @@ export const extensions = {
 	async uninstallExtension(packageName: string): Promise<Extension> {
 		const data = await gql<{ uninstallExtension: Extension }>(
 			`mutation UninstallExtension($packageName: String!) {
-				uninstallExtension(packageName: $packageName) { ${EXT_FIELDS} }
+				uninstallExtension(packageName: $packageName) { ${EXTENSION_FIELDS} }
 			}`,
 			{ packageName }
 		)
@@ -87,7 +82,7 @@ export const extensions = {
 	async updateExtension(packageName: string): Promise<Extension> {
 		const data = await gql<{ updateExtension: Extension }>(
 			`mutation UpdateExtension($packageName: String!) {
-				updateExtension(packageName: $packageName) { ${EXT_FIELDS} }
+				updateExtension(packageName: $packageName) { ${EXTENSION_FIELDS} }
 			}`,
 			{ packageName }
 		)
@@ -97,7 +92,7 @@ export const extensions = {
 	async installExternalExtension(url: string): Promise<Extension> {
 		const data = await gql<{ installExternalExtension: Extension }>(
 			`mutation InstallExternalExtension($url: String!) {
-				installExternalExtension(url: $url) { ${EXT_FIELDS} }
+				installExternalExtension(url: $url) { ${EXTENSION_FIELDS} }
 			}`,
 			{ url }
 		)

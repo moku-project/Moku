@@ -1,11 +1,10 @@
 import { gql } from './gql'
+import { CHAPTER_FIELDS } from './fields'
 import type { Download, DownloaderStatus, DownloadStatus } from '#lib/server-adapters/types.ts'
 
 const DOWNLOAD_FIELDS = `
 	id mediaId chapterId status progress downloadedBytes bytesPerSec finalSizeBytes error createdAt completedAt
-	chapter {
-		id mediaId externalId title number scanlator sourceOrder uploadedAt pageCount pdfSource
-	}
+	chapter { ${CHAPTER_FIELDS} }
 `
 
 export const downloads = {

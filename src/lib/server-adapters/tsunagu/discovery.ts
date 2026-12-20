@@ -1,4 +1,5 @@
-import { gql } from './gql'
+import { gql, withFallback } from './gql'
+import { CHAPTER_FIELDS } from './fields'
 import type { SearchResponse, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
 
 const FILTER_NODE_FRAGMENT = `
@@ -28,7 +29,7 @@ export const discovery = {
 						status author artist genres tags inLibrary sourceName
 						source { id displayName iconUrl }
 						chapterCount unreadCount downloadCount: downloadedCount
-						chapters { id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource }
+						chapters { ${CHAPTER_FIELDS} }
 					}
 				}`
 				: `query ResolveMedia($extensionId: ID!, $externalId: String!) {
@@ -168,7 +169,7 @@ export const discovery = {
 			`query RecentChapters($since: Time, $limit: Int) {
 				recentChapters(since: $since, limit: $limit) {
 					chapter {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded
+						${CHAPTER_FIELDS}
 						readingProgress { progress completed }
 					}
 					media { id title thumbnailUrl contentType }
@@ -191,7 +192,7 @@ export const discovery = {
 			`query ChapterUpdates($since: Time, $limit: Int) {
 				chapterUpdates(since: $since, limit: $limit) {
 					chapter {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded
+						${CHAPTER_FIELDS}
 						readingProgress { progress completed }
 					}
 					media { id title thumbnailUrl contentType }
@@ -200,11 +201,7 @@ export const discovery = {
 			}`,
 			{ since, limit }
 		)
-		// Older servers reject foundAt with a 422.
-		const data = await query(true).catch((e: unknown) => {
-			if (/foundAt|HTTP 422/.test(String(e))) return query(false)
-			throw e
-		})
+		const data = await withFallback('foundAt', () => query(true), () => query(false))
 		return data.chapterUpdates.map(rc => ({
 			chapter:               rc.chapter,
 			mediaId:               rc.media.id,

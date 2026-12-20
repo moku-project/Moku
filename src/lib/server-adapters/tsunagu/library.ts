@@ -1,15 +1,8 @@
-import { gql, baseUrl, allLibraryPages } from './gql'
-import { GraphQLError } from '#lib/graphql/client.ts'
+import { gql, allLibraryPages, isValidationError, withFallback } from './gql'
+import { EXTENSION_FIELDS, CHAPTER_FIELDS, FOLDER_FIELDS, TRACK_LINK_FIELDS } from './fields'
 import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, DuplicateTitle } from '#lib/server-adapters/types.ts'
 
 const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
-
-// Servers before title sources reject the sources fields.
-const sourcesSupport = new Map<string, boolean>()
-
-function isValidationError(e: unknown): boolean {
-	return e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED'
-}
 
 export interface MigrationItemInput {
 	mediaId: string
@@ -53,17 +46,12 @@ const LIST_ITEM_FIELDS = `
 	latestChapter { number uploadedAt }
 	genres tags
 	metadata { coverUrl }
-	trackLinks {
-		id mediaId trackerKey remoteId title url
-		status statusName lastChapterRead totalChapters score
-	}
+	trackLinks { ${TRACK_LINK_FIELDS} }
 	folders { id }
 	source { id }
 `
 
-// Servers before these fields reject the whole query, so a refusal drops them for that server.
 const TIME_FIELDS = `lastReadAt latestChapterSeenAt`
-const timeFieldsSupport = new Map<string, boolean>()
 
 function queryLibraryPages(name: string, variables: Record<string, unknown>, withTimes: boolean): Promise<LibraryEntry[]> {
 	return allLibraryPages<LibraryEntry>(
@@ -74,18 +62,31 @@ function queryLibraryPages(name: string, variables: Record<string, unknown>, wit
 	)
 }
 
-async function libraryPages(name: string, variables: Record<string, unknown>): Promise<LibraryEntry[]> {
-	const server = baseUrl()
-	const withTimes = timeFieldsSupport.get(server) !== false
-	try {
-		const items = await queryLibraryPages(name, variables, withTimes)
-		if (withTimes) timeFieldsSupport.set(server, true)
-		return items
-	} catch (e) {
-		if (!withTimes || !isValidationError(e)) throw e
-		timeFieldsSupport.set(server, false)
-		return queryLibraryPages(name, variables, false)
-	}
+function libraryPages(name: string, variables: Record<string, unknown>): Promise<LibraryEntry[]> {
+	return withFallback('readTimes', () => queryLibraryPages(name, variables, true), () => queryLibraryPages(name, variables, false))
+}
+
+async function queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
+	const data = await gql<{ media: LibraryEntry | null }>(
+		`query Media($id: ID!) {
+			media(id: $id) {
+				id extensionId extensionName externalId contentType title inLibrary
+				thumbnailUrl hasCoverOverride description status author artist genres tags extensionRemovedAt addedAt sourceName
+				unreadCount downloadCount: downloadedCount downloadFolderPath
+				source { ${EXTENSION_FIELDS} }
+				chapters { ${CHAPTER_FIELDS} }
+				readingProgress {
+					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
+				}
+				folders { ${FOLDER_FIELDS} }
+				trackLinks { ${TRACK_LINK_FIELDS} }
+				metadata { ${METADATA_FIELDS} }
+				${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
+			}
+		}`,
+		{ id }
+	)
+	return data.media
 }
 
 export const library = {
@@ -128,51 +129,8 @@ export const library = {
 		return data.deleteLocalSeries
 	},
 
-	async libraryEntry(id: string): Promise<LibraryEntry | null> {
-		const server = baseUrl()
-		const withSources = sourcesSupport.get(server) !== false
-		try {
-			const entry = await this.queryLibraryEntry(id, withSources)
-			if (withSources) sourcesSupport.set(server, true)
-			return entry
-		} catch (e) {
-			if (!withSources || !isValidationError(e)) throw e
-			sourcesSupport.set(server, false)
-			return this.queryLibraryEntry(id, false)
-		}
-	},
-
-	supportsSources(): boolean {
-		return sourcesSupport.get(baseUrl()) === true
-	},
-
-	async queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
-		const data = await gql<{ media: LibraryEntry | null }>(
-			`query Media($id: ID!) {
-				media(id: $id) {
-					id extensionId extensionName externalId contentType title inLibrary
-					thumbnailUrl hasCoverOverride description status author artist genres tags extensionRemovedAt addedAt sourceName
-					unreadCount downloadCount: downloadedCount downloadFolderPath
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
-					chapters {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
-					}
-					readingProgress {
-						id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
-					}
-					folders { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload }
-					trackLinks {
-						id mediaId trackerKey remoteId title url
-						status statusName lastChapterRead totalChapters score
-						startedAt finishedAt private lastSyncedAt
-					}
-					metadata { ${METADATA_FIELDS} }
-					${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
-				}
-			}`,
-			{ id }
-		)
-		return data.media
+	libraryEntry(id: string): Promise<LibraryEntry | null> {
+		return withFallback('titleSources', () => queryLibraryEntry(id, true), () => queryLibraryEntry(id, false))
 	},
 
 	async setInLibrary(mediaId: string, inLibrary: boolean): Promise<LibraryEntry> {
@@ -181,7 +139,7 @@ export const library = {
 				setInLibrary(mediaId: $mediaId, inLibrary: $inLibrary) {
 					id extensionId extensionName externalId contentType title thumbnailUrl description status addedAt
 					unreadCount downloadCount: downloadedCount
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
 			{ mediaId, inLibrary }
@@ -201,7 +159,7 @@ export const library = {
 			)
 			return data.startMigration
 		} catch (e) {
-			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			if (isValidationError(e)) return null
 			throw e
 		}
 	},
@@ -211,7 +169,7 @@ export const library = {
 			const data = await gql<{ migrationJob: MigrationJob | null }>(`query MigrationJob { migrationJob { ${MIGRATION_JOB} } }`)
 			return data.migrationJob
 		} catch (e) {
-			if (e instanceof GraphQLError && e.code === 'GRAPHQL_VALIDATION_FAILED') return null
+			if (isValidationError(e)) return null
 			throw e
 		}
 	},
@@ -227,7 +185,7 @@ export const library = {
 					id extensionId extensionName externalId contentType title thumbnailUrl description status addedAt
 					unreadCount downloadCount: downloadedCount
 					chapters { id number }
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
 			{ fromMediaId, toExtensionId, toExternalId }
@@ -293,9 +251,7 @@ export const library = {
 	async syncChapters(libraryEntryId: string): Promise<Chapter[]> {
 		const data = await gql<{ syncChapters: Chapter[] }>(
 			`mutation SyncChapters($mediaId: ID!) {
-				syncChapters(mediaId: $mediaId) {
-					id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
-				}
+				syncChapters(mediaId: $mediaId) { ${CHAPTER_FIELDS} }
 			}`,
 			{ mediaId: libraryEntryId }
 		)
@@ -314,7 +270,7 @@ export const library = {
 					id extensionId extensionName externalId contentType title
 					thumbnailUrl description status author artist extensionRemovedAt addedAt
 					unreadCount downloadCount: downloadedCount
-					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
+					source { ${EXTENSION_FIELDS} }
 				}
 			}`,
 			{ mediaId: libraryEntryId, syncChapters }

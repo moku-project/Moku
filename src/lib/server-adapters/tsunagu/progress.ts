@@ -1,4 +1,4 @@
-import { gql } from './gql'
+import { gql, withFallback } from './gql'
 import type { ReadingProgress } from '#lib/server-adapters/types.ts'
 
 export const progress = {
@@ -32,12 +32,7 @@ export const progress = {
 			}`,
 			withPage ? { mediaId: libraryEntryId, ...rest, page: Math.round(page!) } : { mediaId: libraryEntryId, ...rest }
 		)
-		const withPage = page != null && page > 0
-		// Servers from before resume pages reject the argument; progress still matters there.
-		const data = await send(withPage).catch((e: unknown) => {
-			if (withPage && /page|Unknown argument|HTTP 422/i.test(String(e))) return send(false)
-			throw e
-		})
+		const data = page != null && page > 0 ? await withFallback('resumePage', () => send(true), () => send(false)) : await send(false)
 		return data.updateReadingProgress
 	},
 

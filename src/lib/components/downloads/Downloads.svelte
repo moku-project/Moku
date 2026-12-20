@@ -7,6 +7,7 @@
   import { downloadStore } from "#lib/state/downloads.svelte.ts";
   import { formatEta }  from "#lib/core/downloadQueue.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import type { SelectKeys } from "#lib/core/selection.ts";
 
   let tab: "queue" | "history" = $state("queue");
 
@@ -32,7 +33,7 @@
     downloadStore.queue.filter(i => downloadStore.selected.has(i.chapter.id) && i.status === "FAILED").length,
   );
 
-  function handleSelect(chapterId: string, e: MouseEvent | { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) {
+  function handleSelect(chapterId: string, e: SelectKeys) {
     const ctrl = e.ctrlKey || e.metaKey;
     if (e.shiftKey && selectAnchor !== null) {
       downloadStore.selectRange(selectAnchor, chapterId);

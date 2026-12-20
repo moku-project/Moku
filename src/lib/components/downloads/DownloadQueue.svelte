@@ -8,6 +8,7 @@
   import { libraryState } from "#lib/state/library.svelte.ts";
   import type { Download } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import type { SelectKeys } from "#lib/core/selection.ts";
 
   interface Props {
     queue:      Download[];
@@ -18,7 +19,7 @@
     limit?:     number;
     onRemove: (chapterId: string) => void;
     onRetry:  (chapterId: string) => void;
-    onSelect: (chapterId: string, e: MouseEvent) => void;
+    onSelect: (chapterId: string, keys: SelectKeys) => void;
   }
 
   const {

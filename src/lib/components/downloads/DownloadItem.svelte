@@ -3,6 +3,7 @@
   import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
   import { longPress } from "#lib/core/ui/touchscreen.ts";
   import type { Download } from "#lib/server-adapters/types.ts";
+  import type { SelectKeys } from "#lib/core/selection.ts";
   import { libraryState } from "#lib/state/library.svelte.ts";
   import { pageProgress } from "#lib/core/downloadQueue.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -14,7 +15,7 @@
     isSelected: boolean;
     onRemove:   (chapterId: string) => void;
     onRetry:    (chapterId: string) => void;
-    onSelect:   (chapterId: string, e: MouseEvent) => void;
+    onSelect:   (chapterId: string, keys: SelectKeys) => void;
   }
 
   const {
@@ -30,7 +31,7 @@
 
   function rowLongPress(node: HTMLElement) {
     return longPress(node, {
-      onLongPress() { onSelect(item.chapterId, { shiftKey: false, ctrlKey: true, metaKey: false } as MouseEvent); },
+      onLongPress() { onSelect(item.chapterId, { shiftKey: false, ctrlKey: true, metaKey: false }); },
     });
   }
 </script>
@@ -46,7 +47,7 @@
   tabindex="0"
   use:rowLongPress
   onclick={(e) => { e.stopPropagation(); onSelect(item.chapterId, e); }}
-  onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect(item.chapterId, e as unknown as MouseEvent); } }}
+  onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect(item.chapterId, e); } }}
 >
   {#if manga?.thumbnailUrl}
     <div class="thumb">

@@ -49,14 +49,6 @@ export function estimateQueueBytes(queue: Download[]): number {
   return total;
 }
 
-export function formatBytes(n: number | null | undefined): string {
-  if (!n || n <= 0) return "";
-  const units = ["B", "KB", "MB", "GB"];
-  let v = n, i = 0;
-  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toFixed(i > 0 && v < 10 ? 1 : 0)} ${units[i]}`;
-}
-
 export function formatEta(seconds: number): string {
   if (seconds < 60)   return t("downloads.etaSeconds", { value: Math.ceil(seconds) });
   if (seconds < 3600) return t("downloads.etaMinutes", { value: Math.ceil(seconds / 60) });

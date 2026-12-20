@@ -16,6 +16,7 @@
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
   import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import { formatBytes } from '#lib/core/util.ts'
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
 
   // The server names its storage categories in English; known ones are shown in the app's language.
@@ -215,7 +216,7 @@
           kind: 'success',
           title: migrate ? t('settings.storage.localMigratedToast') : t('settings.storage.localChangedToast'),
           body: migrate
-            ? t('settings.storage.movedFiles', { count: res.movedFiles, size: fmtBytes(res.movedBytes), path: res.newPath })
+            ? t('settings.storage.movedFiles', { count: res.movedFiles, size: formatBytes(res.movedBytes), path: res.newPath })
             : t('settings.storage.localChangedBody', { path: res.newPath }),
         })
         const { loadLibrary } = await import('#lib/state/library.svelte.ts')
@@ -231,7 +232,7 @@
           kind: 'success',
           title: migrate ? t('settings.storage.downloadsMigratedToast') : t('settings.storage.downloadsChangedToast'),
           body: migrate
-            ? t('settings.storage.movedFiles', { count: res.movedFiles, size: fmtBytes(res.movedBytes), path: res.newPath })
+            ? t('settings.storage.movedFiles', { count: res.movedFiles, size: formatBytes(res.movedBytes), path: res.newPath })
             : t('settings.storage.downloadsChangedBody', { path: res.newPath }),
         })
         await Promise.all([fetchStorage(), loadServerStorage()])
@@ -275,13 +276,6 @@
   function removeExtraScanDir(path: string) {
     extraScanDirs = extraScanDirs.filter(d => d !== path)
     updateSettings({ extraScanDirs }); fetchStorage()
-  }
-
-  function fmtBytes(bytes: number): string {
-    if (bytes === 0) return '0 B'
-    const units = ['B', 'KB', 'MB', 'GB', 'TB']
-    const i = Math.floor(Math.log(bytes) / Math.log(1024))
-    return `${(bytes / Math.pow(1024, i)).toFixed(i >= 2 ? 1 : 0)} ${units[i]}`
   }
 
   let backupLoading = $state(false)
@@ -585,20 +579,20 @@
         <div class="s-storage-wrap">
           <div class="s-storage-header">
             <span class="s-storage-label">{t('settings.storage.serverData')}</span>
-            <span class="s-storage-used">{t('settings.storage.usedOf', { used: fmtBytes(srvStorage.usedBytes), total: fmtBytes(cap) })}</span>
+            <span class="s-storage-used">{t('settings.storage.usedOf', { used: formatBytes(srvStorage.usedBytes), total: formatBytes(cap) })}</span>
           </div>
           <div class="s-storage-bar">
             <div class="s-storage-fill" class:critical={pct > 90} class:warn={pct > 75 && pct <= 90} style="transform:scaleX({(pct) / 100})"></div>
           </div>
           <div class="s-storage-footer">
             <span>{srvStorage.mediaDir ?? srvStorage.dataDir ?? ''}</span>
-            <span>{t('settings.storage.free', { size: fmtBytes(srvStorage.freeBytes) })}</span>
+            <span>{t('settings.storage.free', { size: formatBytes(srvStorage.freeBytes) })}</span>
           </div>
         </div>
         {#each srvStorage.categories ?? [] as c (c.key)}
           <div class="s-row">
             <div class="s-row-info"><span class="s-label">{categoryLabel(c)}</span></div>
-            <span class="s-desc" style="flex-shrink:0;white-space:nowrap">{t('settings.storage.sizeFiles', { size: fmtBytes(c.bytes), count: c.fileCount })}</span>
+            <span class="s-desc" style="flex-shrink:0;white-space:nowrap">{t('settings.storage.sizeFiles', { size: formatBytes(c.bytes), count: c.fileCount })}</span>
           </div>
         {/each}
       {:else if multiStorageInfos.length > 0}
@@ -611,14 +605,14 @@
           <div class="s-storage-wrap">
             <div class="s-storage-header">
               <span class="s-storage-label">{info.labelKey ? t(info.labelKey) : info.label}</span>
-              <span class="s-storage-used">{t('settings.storage.usedOf', { used: fmtBytes(info.manga_bytes), total: fmtBytes(cap) })}</span>
+              <span class="s-storage-used">{t('settings.storage.usedOf', { used: formatBytes(info.manga_bytes), total: formatBytes(cap) })}</span>
             </div>
             <div class="s-storage-bar">
               <div class="s-storage-fill" class:critical={pct > 90} class:warn={pct > 75 && pct <= 90} style="transform:scaleX({(pct) / 100})"></div>
             </div>
             <div class="s-storage-footer">
               <span>{info.path}</span>
-              <span>{t('settings.storage.free', { size: fmtBytes(info.free_bytes) })}</span>
+              <span>{t('settings.storage.free', { size: formatBytes(info.free_bytes) })}</span>
             </div>
           </div>
         {/each}
@@ -797,7 +791,7 @@
             <div class="s-row">
               <div class="s-row-info">
                 <span class="s-label">{categoryLabel(c)}</span>
-                <span class="s-desc">{t('settings.storage.sizeFiles', { size: fmtBytes(c.bytes), count: c.fileCount })}</span>
+                <span class="s-desc">{t('settings.storage.sizeFiles', { size: formatBytes(c.bytes), count: c.fileCount })}</span>
               </div>
               <button class="s-btn s-btn-danger" disabled={srvClearing === c.key || c.bytes === 0} onclick={() => clearCategory(c.key)}>
                 {srvClearing === c.key ? '…' : t('common.clear')}
@@ -874,7 +868,7 @@
           <div class="s-row">
             <div class="s-row-info">
               <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{fmtBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
+              <span class="s-desc">{formatBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
             </div>
             <div class="s-btn-row">
               {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
@@ -918,7 +912,7 @@
           <div class="s-row">
             <div class="s-row-info">
               <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{fmtBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
+              <span class="s-desc">{formatBytes(b.bytes)} · {new Date(b.createdAt).toLocaleString()}</span>
             </div>
             <div class="s-btn-row">
               {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}

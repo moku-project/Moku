@@ -94,3 +94,10 @@ export function shouldHideNsfw(
 
   return genreMatchesBlocklist(manga.genre ?? [], blockedTagsForSettings(settings));
 }
+
+export function formatBytes(n: number): string {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let v = Math.max(0, n), i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(i > 0 && v < 10 ? 1 : 0)} ${units[i]}`;
+}

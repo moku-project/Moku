@@ -87,16 +87,21 @@ export interface ResumeTarget { chapter: Chapter; type: 'start' | 'continue' | '
 
 export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNumber: number } | null): ResumeTarget | null {
   if (!asc.length) return null
-  const lastRead = asc.findLastIndex(c => c.read)
+  // A chapter read in one copy, such as the Sub of an episode, is done in every copy, as readProgress counts it.
+  const readNumbers = new Set(asc.filter(c => c.read && c.chapterNumber > 0).map(c => c.chapterNumber))
+  const done = (c: Chapter) => c.read || readNumbers.has(c.chapterNumber)
+  const lastRead = asc.findLastIndex(done)
   const type = lastRead >= 0 ? 'continue' : 'start'
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
-  if (at >= 0 && !asc[at].read) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
+  if (at >= 0 && !done(asc[at])) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
   // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
-  const after = at >= 0 ? asc.find((c, i) => i > at && !c.read) : undefined
+  const nextUnread = at >= 0 ? asc.find((c, i) => i > at && !done(c)) : undefined
+  // Stays with the copy you were on, such as Sub over Dub, when the next one has it.
+  const after = nextUnread && (asc.find(c => c.chapterNumber === nextUnread.chapterNumber && c.chapterNumber > 0 && c.scanlator === asc[at].scanlator) ?? nextUnread)
   if (after) return { chapter: after, type, resumePage: after.lastPageRead ?? null }
-  const inProgress = asc.find(c => !c.read && (c.lastPageRead ?? 0) > 0)
+  const inProgress = asc.find(c => !done(c) && (c.lastPageRead ?? 0) > 0)
   if (inProgress) return { chapter: inProgress, type, resumePage: inProgress.lastPageRead ?? null }
-  const next = asc.find((c, i) => i > lastRead && !c.read) ?? asc.find(c => !c.read)
+  const next = asc.find((c, i) => i > lastRead && !done(c)) ?? asc.find(c => !done(c))
   if (next) return { chapter: next, type, resumePage: null }
   return { chapter: asc[0], type: 'reread', resumePage: null }
 }

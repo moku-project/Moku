@@ -56,6 +56,7 @@ export const platformService = {
   maximize:         ()                                     => get().maximize(),
   close:            ()                                     => get().close(),
   toggleFullscreen: ()                                     => get().toggleFullscreen(),
+  onFullscreenChange: (cb: (fullscreen: boolean) => void)  => get().onFullscreenChange(cb),
 
   setDiscordPresence:   (p: DiscordPresence)               => get().setDiscordPresence(p),
   clearDiscordPresence: ()                                  => get().clearDiscordPresence(),

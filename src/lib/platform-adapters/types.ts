@@ -106,6 +106,8 @@ export interface PlatformAdapter {
   maximize():              Promise<void>
   close():                 Promise<void>
   toggleFullscreen():      Promise<void>
+  // Called with the current state at once, then on every change.
+  onFullscreenChange(cb: (fullscreen: boolean) => void): Promise<() => void>
 
   setDiscordPresence(presence: DiscordPresence): Promise<void>
   clearDiscordPresence():                        Promise<void>

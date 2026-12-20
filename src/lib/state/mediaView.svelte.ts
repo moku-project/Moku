@@ -11,7 +11,6 @@ class MediaViewState {
   }
 
   uiVisible    = $state(true);
-  isFullscreen = $state(false);
   loading      = $state(true);
   error        = $state<string | null>(null);
   holdUi       = $state(false);
@@ -24,11 +23,6 @@ class MediaViewState {
 
   toggleUi()  { this.uiVisible = !this.uiVisible; }
   showUi()    { this.uiVisible = true; }
-
-  async toggleFullscreen() {
-    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    else await document.documentElement.requestFullscreen().catch(() => {});
-  }
 }
 
 export const mediaViewState = new MediaViewState();

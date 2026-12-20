@@ -3,6 +3,8 @@
   import { fly } from "svelte/transition";
   import { cubicIn, cubicOut } from "svelte/easing";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+  import { chromeState } from "#lib/state/chrome.svelte.ts";
+  import { platformService } from "#lib/platform-service/index.ts";
   import { app } from "#lib/state/app.svelte.ts";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
@@ -163,8 +165,8 @@
           <button class="action-row" onclick={() => { closeMenu(); app.setSettingsOpen(true); }}>
             <GearSix size={13} weight="regular" /><span>{t("nav.settings")}</span>
           </button>
-          <button class="action-row" onclick={() => { closeMenu(); mediaViewState.toggleFullscreen(); }}>
-            {#if mediaViewState.isFullscreen}
+          <button class="action-row" onclick={() => { closeMenu(); platformService.toggleFullscreen(); }}>
+            {#if chromeState.fullscreen}
               <ArrowsIn size={13} weight="regular" /><span>{t("media.chrome.exitFullscreen")}</span>
             {:else}
               <ArrowsOut size={13} weight="regular" /><span>{t("media.chrome.fullscreen")}</span>

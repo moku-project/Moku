@@ -1,6 +1,8 @@
 import { matchesKeybind }   from "#lib/core/keybinds/keybindEngine.ts";
 import { DEFAULT_KEYBINDS } from "#lib/core/keybinds/defaultBinds.ts";
 import type { Keybinds }    from "#lib/core/keybinds/defaultBinds.ts";
+import { platformService } from "#lib/platform-service/index.ts";
+import { leaveFullscreen } from "#lib/state/chrome.svelte.ts";
 
 export interface ReaderKeyActions {
   goNext:           () => void;
@@ -26,11 +28,6 @@ export interface ReaderKeyActions {
 
 const ZOOM_STEP = 0.10;
 
-async function toggleFullscreen() {
-  if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-  else await document.exitFullscreen();
-}
-
 export interface ReaderKeyHandlers {
   onKeyDown: (e: KeyboardEvent) => void;
   onKeyUp: (e: KeyboardEvent) => void;
@@ -55,7 +52,7 @@ export function createReaderKeyHandlers(actions: ReaderKeyActions): ReaderKeyHan
 
     if (e.key === "Escape") {
       e.preventDefault();
-      if (actions.closePopovers()) return;
+      if (actions.closePopovers() || leaveFullscreen()) return;
       actions.closeReader();
       return;
     }
@@ -92,7 +89,7 @@ export function createReaderKeyHandlers(actions: ReaderKeyActions): ReaderKeyHan
     else if (matchesKeybind(e, kb.turnChapterLeft))        { e.preventDefault(); actions.chapterPrev(); }
     else if (matchesKeybind(e, kb.togglePageStyle))        { e.preventDefault(); actions.cycleStyle(); }
     else if (matchesKeybind(e, kb.toggleReadingDirection)) { e.preventDefault(); actions.toggleDirection(); }
-    else if (matchesKeybind(e, kb.toggleFullscreen))       { e.preventDefault(); toggleFullscreen().catch(console.error); }
+    else if (matchesKeybind(e, kb.toggleFullscreen))       { e.preventDefault(); platformService.toggleFullscreen().catch(console.error); }
     else if (matchesKeybind(e, kb.openSettings))           { e.preventDefault(); actions.openSettings(); }
     else if (matchesKeybind(e, kb.toggleBookmark))         { e.preventDefault(); actions.toggleBookmark(); }
     else if (matchesKeybind(e, kb.toggleAutoScroll))       { e.preventDefault(); actions.toggleAutoScroll(); }

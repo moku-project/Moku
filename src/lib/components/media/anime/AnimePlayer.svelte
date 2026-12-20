@@ -14,6 +14,8 @@
   import { withServerAuth } from "#lib/core/net/serverFetch.ts";
   import { animePlayerState } from "#lib/state/animePlayer.svelte.ts";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
+  import { platformService } from "#lib/platform-service/index.ts";
+  import { leaveFullscreen } from "#lib/state/chrome.svelte.ts";
   import { chapterNav } from "#lib/components/media/shared/useChapterNav.ts";
   import { throttledProgressReporter } from "#lib/components/media/shared/progress.ts";
   import { trackHistory } from "#lib/components/media/shared/historyTracking.svelte.ts";
@@ -230,7 +232,7 @@
       if (zone < 0.35) seekBy(-SKIP);
       else if (zone > 0.65) seekBy(SKIP);
       else if (manualChrome) mediaViewState.uiVisible = !mediaViewState.uiVisible;
-      else mediaViewState.toggleFullscreen();
+      else platformService.toggleFullscreen();
       return;
     }
     clickTimer = setTimeout(() => { clickTimer = null; togglePlay(); }, 230);
@@ -249,10 +251,10 @@
       case "ArrowUp":           setVolume(aps.volume + 0.1); break;
       case "ArrowDown":         setVolume(aps.volume - 0.1); break;
       case "m":                 toggleMute(); break;
-      case "f":                 mediaViewState.toggleFullscreen(); break;
+      case "f":                 platformService.toggleFullscreen(); break;
       case "p":                 nav.goPrev(); break;
       case "n":                 nav.goNext(); break;
-      case "Escape":            nav.close(); break;
+      case "Escape":            if (!leaveFullscreen()) nav.close(); break;
       default:                  handled = false;
     }
     if (handled) { e.preventDefault(); armIdleHide(); }

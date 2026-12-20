@@ -8,6 +8,7 @@
   import { readerState, ZOOM_STEP, ZOOM_MAX } from "#lib/state/mangaReader.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { platformService }   from "#lib/platform-service/index.ts";
+  import { chromeState }       from "#lib/state/chrome.svelte.ts";
   import { fly }               from "svelte/transition";
   import { cubicOut, cubicIn } from "svelte/easing";
   import { onDestroy }         from "svelte";
@@ -26,7 +27,6 @@
     zoom:                 number;
     zoomPct:              number;
     zoomMin:              number;
-    isFullscreen:         boolean;
     isBookmarked:         boolean;
     uiVisible:            boolean;
     rtl:                  boolean;
@@ -45,7 +45,7 @@
 
   const {
     displayChapter, adjacent, visibleChunkLastPage,
-    zoom, zoomPct, zoomMin, isFullscreen,
+    zoom, zoomPct, zoomMin,
     isBookmarked,
     uiVisible, rtl,
     barPosition, progressBar,
@@ -88,10 +88,6 @@
 
   function resetZoom() {
     onSetZoom(onClampZoom(1.0));
-  }
-
-  async function toggleFullscreen() {
-    await platformService.toggleFullscreen();
   }
 
   function closeAllPopovers() {
@@ -400,8 +396,8 @@
             <span>{t("nav.settings")}</span>
           </button>
           <div class="action-divider"></div>
-          <button class="action-row" onclick={async () => { readerState.actionsOpen = false; await toggleFullscreen(); }}>
-            {#if isFullscreen}
+          <button class="action-row" onclick={async () => { readerState.actionsOpen = false; await platformService.toggleFullscreen(); }}>
+            {#if chromeState.fullscreen}
               <ArrowsIn size={13} weight="regular" />
               <span>{t("media.chrome.exitFullscreen")}</span>
             {:else}

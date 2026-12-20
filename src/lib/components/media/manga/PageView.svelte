@@ -15,6 +15,7 @@
   import type { FitMode } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
   import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
+  import PanelSkeleton          from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
   import {
     type PeelGeometry,
     type FoldHalf,
@@ -858,7 +859,7 @@
 >
   {#if loading}
     <div class="center-overlay">
-      <div class="page-loader page-loader-single" aria-hidden="true">{@render skeleton()}</div>
+      <div class="page-loader page-loader-single" aria-hidden="true"><PanelSkeleton /></div>
     </div>
   {/if}
 
@@ -908,16 +909,6 @@
   {/if}
 </div>
 
-{#snippet skeleton()}
-  <svg class="panel-skeleton" viewBox="0 0 100 150" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-    <rect class="ps-r ps-r1" x="2"  y="2"  width="62" height="88" rx="1"/>
-    <rect class="ps-r ps-r2" x="68" y="2"  width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r3" x="68" y="48" width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r4" x="2"  y="94" width="44" height="54" rx="1"/>
-    <rect class="ps-r ps-r5" x="50" y="94" width="48" height="54" rx="1"/>
-  </svg>
-{/snippet}
-
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
@@ -950,19 +941,6 @@
     aspect-ratio: 2 / 3;
   }
 
-  .panel-skeleton { width: 100%; height: 100%; }
-  .panel-skeleton :global(.ps-r) {
-    stroke: var(--border-strong);
-    stroke-width: 0.8;
-    fill: none;
-  }
-
-  /* One opacity fade per placeholder runs on the GPU; animating stroke-dashoffset re-laid out the page every frame. */
-  .panel-skeleton { animation: ps-shimmer 2s ease-in-out infinite; }
-  @keyframes ps-shimmer {
-    0%, 100% { opacity: 0.25; }
-    50%      { opacity: 0.55; }
-  }
 
   :global(.img) { display: block; user-select: none; -webkit-user-drag: none; image-rendering: auto; }
   .viewer.strip :global(.img) { zoom: var(--reader-zoom, 1); }

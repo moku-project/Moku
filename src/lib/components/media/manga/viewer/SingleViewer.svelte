@@ -1,6 +1,7 @@
 <script lang="ts">
   import { readerState } from "#lib/state/mangaReader.svelte.ts";
   import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import PanelSkeleton from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
@@ -81,19 +82,9 @@
       {/if}
     </div>
   {:else}
-    <div class="page-loader page-loader-single" aria-hidden="true">{@render skeleton()}</div>
+    <div class="page-loader page-loader-single" aria-hidden="true"><PanelSkeleton /></div>
   {/if}
 </div>
-
-{#snippet skeleton()}
-  <svg class="panel-skeleton" viewBox="0 0 100 150" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
-    <rect class="ps-r ps-r1" x="2"  y="2"  width="62" height="88" rx="1"/>
-    <rect class="ps-r ps-r2" x="68" y="2"  width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r3" x="68" y="48" width="30" height="42" rx="1"/>
-    <rect class="ps-r ps-r4" x="2"  y="94" width="44" height="54" rx="1"/>
-    <rect class="ps-r ps-r5" x="50" y="94" width="48" height="54" rx="1"/>
-  </svg>
-{/snippet}
 
 <style>
   .inspect-wrap { display: flex; align-items: center; justify-content: center; transform-origin: center center; will-change: transform; }
@@ -154,17 +145,5 @@
     max-width: var(--effective-width, 100%);
     max-height: calc(var(--visual-vh, 100vh) - 80px);
     aspect-ratio: 2 / 3;
-  }
-
-  .panel-skeleton { width: 100%; height: 100%; }
-  .panel-skeleton :global(.ps-r) {
-    stroke: var(--border-strong); stroke-width: 0.8; fill: none;
-  }
-
-  /* One opacity fade per placeholder runs on the GPU; animating stroke-dashoffset re-laid out the page every frame. */
-  .panel-skeleton { animation: ps-shimmer 2s ease-in-out infinite; }
-  @keyframes ps-shimmer {
-    0%, 100% { opacity: 0.25; }
-    50%      { opacity: 0.55; }
   }
 </style>

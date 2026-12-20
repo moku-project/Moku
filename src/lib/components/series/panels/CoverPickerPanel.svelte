@@ -117,7 +117,7 @@
 </script>
 
 <Modal {onClose}>
-  <div class="modal" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
+  <div class="modal dialog-card" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
     <div class="header">
       <span class="title">{t("series.header.coverImage")}</span>
       <CloseButton onclick={onClose} />
@@ -175,11 +175,6 @@
   .modal {
     width: min(380px, calc(100vw - 48px));
     display: flex; flex-direction: column;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-base); border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.14s ease both;
     outline: none;
   }
   .header {
@@ -259,6 +254,4 @@
   .confirm-btn:hover:not(:disabled) { opacity: 0.88; }
   .confirm-btn:disabled { opacity: 0.5; cursor: default; }
   .loading { display: flex; align-items: center; justify-content: center; padding: var(--sp-10) 0; }
-  @keyframes fadeIn  { from { opacity: 0 }                         to { opacity: 1 } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

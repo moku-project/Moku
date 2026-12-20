@@ -32,7 +32,7 @@
 </script>
 
 <Modal onClose={onclose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={t('home.picker.title', { slot: slotIndex + 1 })}>
+  <div class="modal dialog-card" role="dialog" aria-modal="true" aria-label={t('home.picker.title', { slot: slotIndex + 1 })}>
     <div class="modal-header">
       <span class="modal-title">{t('home.picker.title', { slot: slotIndex + 1 })}</span>
       <CloseButton onclick={onclose} />
@@ -65,10 +65,6 @@
   .modal {
     width: min(460px, calc(100vw - 48px)); max-height: 68vh;
     display: flex; flex-direction: column;
-    background: var(--bg-surface); border: 1px solid var(--border-base);
-    border-radius: var(--radius-xl); overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.14s ease both;
   }
   .modal-header {
     display: flex; align-items: center; justify-content: space-between;
@@ -108,6 +104,4 @@
   .row-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row-source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
-  @keyframes fadeIn  { from { opacity: 0 } to { opacity: 1 } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

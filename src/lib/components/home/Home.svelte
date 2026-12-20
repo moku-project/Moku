@@ -223,7 +223,7 @@
   .root {
     display: flex; flex-direction: column;
     height: 100%; overflow: hidden;
-    animation: fadeIn 0.4s ease both;
+    animation: riseIn 0.4s ease both;
   }
   .hero-shrink-guard { flex-shrink: 0; }
   .scroll-body {
@@ -261,5 +261,5 @@
     color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase;
   }
 
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
 </style>

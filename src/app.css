@@ -235,6 +235,13 @@ body {
 .anim-pulse     { animation: pulse    1.6s  ease infinite; }
 .anim-spin      { animation: spin     0.7s  linear infinite; }
 
+.dialog-card {
+  background: var(--bg-surface); border: 1px solid var(--border-base);
+  border-radius: var(--radius-xl); overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  animation: scaleIn 0.14s ease both;
+}
+
 .skeleton {
   position: relative;
   overflow: hidden;

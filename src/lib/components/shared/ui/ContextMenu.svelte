@@ -233,5 +233,4 @@
   .sub-arrow { font-size: 14px; color: var(--text-faint); line-height: 1; margin-left: auto; padding-left: var(--sp-1); }
   .sep { height: 1px; background: var(--border-dim); margin: 3px var(--sp-1); }
 
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

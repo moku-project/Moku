@@ -121,7 +121,7 @@
 {/snippet}
 
 <Modal {onClose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
+  <div class="modal dialog-card" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
       <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
       <CloseButton onclick={onClose} />
@@ -223,11 +223,6 @@
     width: min(460px, calc(100vw - 48px));
     max-height: 70vh;
     display: flex; flex-direction: column;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-base); border-radius: var(--radius-xl);
-    overflow: hidden;
-    box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.14s ease both;
   }
   .header {
     display: flex; align-items: center; justify-content: space-between;
@@ -300,6 +295,4 @@
   .row:hover .row-icon { opacity: 1; }
   .row-linked .row-icon { color: var(--accent-fg); opacity: 1; }
 
-  @keyframes fadeIn  { from { opacity: 0 }                         to { opacity: 1 } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

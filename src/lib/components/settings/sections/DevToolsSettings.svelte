@@ -9,6 +9,7 @@
 	import { getVersion } from '@tauri-apps/api/app'
 	import { devTestChangelog } from '#lib/state/app.svelte.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
+	import { timeAgo } from '#lib/core/util.ts'
 
 	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
 
@@ -50,10 +51,7 @@
 	function fmtAge(ts: number | null) {
 		if (ts === null) return '-'
 		const secs = Math.floor((Date.now() - ts) / 1000)
-		if (secs < 60) return t('settings.devtools.secondsAgo', { n: secs })
-		const mins = Math.floor(secs / 60)
-		if (mins < 60) return t('settings.devtools.minutesAgo', { n: mins })
-		return t('settings.devtools.hoursAgo', { n: Math.floor(mins / 60) })
+		return secs < 60 ? t('settings.devtools.secondsAgo', { n: secs }) : timeAgo(ts)
 	}
 
 	function triggerSplash() {

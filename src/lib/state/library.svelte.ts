@@ -7,6 +7,7 @@ import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
 import { runBulk, type BulkResult } from "#lib/core/runBulk.ts";
+import { idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir } from "#lib/core/librarySort.ts";
 
 const titleCollator = new Intl.Collator();
@@ -64,6 +65,8 @@ class LibraryState {
 
   selected   = $state(new Set<string>());
   selectMode = $state(false);
+  // Where a Shift-click range starts: the title last picked on its own.
+  selectAnchor: string | null = null;
 
   refreshProgress   = $state({ finished: 0, total: 0 });
   refreshDone       = $state(false);
@@ -340,7 +343,7 @@ class LibraryState {
 
   enterSelect(id?: string) {
     this.selectMode = true;
-    if (id !== undefined) this.selected = new Set([id]);
+    if (id !== undefined) { this.selected = new Set([id]); this.selectAnchor = id; }
   }
 
   exitSelect() {
@@ -352,7 +355,13 @@ class LibraryState {
     const next = new Set(this.selected);
     if (next.has(id)) next.delete(id); else next.add(id);
     this.selected = next;
+    this.selectAnchor = id;
     if (next.size === 0) this.exitSelect();
+  }
+
+  selectRange(order: readonly string[], id: string) {
+    this.selected = new Set([...this.selected, ...idsBetween(order, this.selectAnchor, id)]);
+    this.selectAnchor = id;
   }
 
   selectAll(ids: string[]) {

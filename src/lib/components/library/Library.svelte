@@ -61,7 +61,11 @@
 
 
   function onCardClick(e: MouseEvent, m: Manga) {
-    if (libraryState.selectMode) { libraryState.toggleSelect(m.id); return }
+    if (libraryState.selectMode) {
+      if (e.shiftKey) libraryState.selectRange(libraryState.filteredItems.map(m => m.id), m.id)
+      else libraryState.toggleSelect(m.id)
+      return
+    }
     if (e.metaKey || e.ctrlKey || e.shiftKey) { e.preventDefault(); libraryState.enterSelect(m.id); return }
     goto(seriesHref(m))
   }

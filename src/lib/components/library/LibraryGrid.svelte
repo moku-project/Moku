@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate, X } from 'phosphor-svelte'
+  import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate, X } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
@@ -131,7 +131,7 @@
 
 {#snippet listRow(m: Manga, _: number, tabindex: number)}
   {@const isSelected  = selected.has(m.id)}
-  {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
+  {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
     class="row"
     class:row-selected={isSelected}
@@ -151,9 +151,8 @@
             <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} iconUrl={trackIcon(m.trackLinks[0].trackerKey)} size={13} />
           </button>
         {/if}
-        {#if isCompleted}
-          <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
-        {/if}
+        {#if m.status === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
+        {#if caughtUp}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
         {#if m.downloadCount}
           <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
         {/if}
@@ -175,7 +174,7 @@
 
 {#snippet gridCard(m: Manga, _: number, tabindex: number, width: number)}
   {@const isSelected  = selected.has(m.id)}
-  {@const isCompleted = m.status === 'COMPLETED' || (!m.unreadCount && (m.chapters?.totalCount ?? 0) > 0)}
+  {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
     class="card"
     class:card-selected={isSelected}
@@ -185,7 +184,7 @@
     onkeydown={pressOnKey}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
   >
-    <div class="cover-wrap" class:completed={isCompleted} class:cover-contain={!cropCovers}>
+    <div class="cover-wrap" class:cover-contain={!cropCovers}>
       <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" />
       {#if showTypeTag && m.contentType}
         <span class="type-tag" title={m.contentType}>
@@ -195,9 +194,8 @@
         </span>
       {/if}
       <div class="badges">
-        {#if isCompleted}
-          <span class="badge badge-done">{t('library.grid.badgeDone')}</span>
-        {/if}
+        {#if m.status === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
+        {#if caughtUp}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
         {#if m.downloadCount}
           <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
         {/if}
@@ -432,6 +430,7 @@
     box-shadow: 0 1px 6px rgba(0,0,0,0.5);
   }
   .badge-done   { background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.92); border: 1px solid rgba(255,255,255,0.22); }
+  .badge-icon   { display: inline-flex; padding: 3px 4px; }
   .badge-dl     { background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.82); border: 1px solid rgba(255,255,255,0.18); }
   .badge-dl-new { background: var(--color-success, #16a34a); color: #fff; border-color: transparent; }
 

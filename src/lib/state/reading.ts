@@ -34,3 +34,10 @@ function applyRead(mediaId: string, chapterIds: string[], read: boolean) {
     }, 1500)
   }
 }
+
+export async function setChaptersBookmarked(mediaId: string, chapterIds: string[], bookmarked: boolean): Promise<void> {
+  if (!chapterIds.length) return
+  await tsunagu.setChaptersBookmarked(mediaId, chapterIds, bookmarked)
+  const ids = new Set(chapterIds)
+  seriesState.patchChapters(mediaId, cs => cs.map(c => ids.has(c.id) ? { ...c, bookmarked } : c))
+}

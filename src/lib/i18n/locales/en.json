@@ -1413,13 +1413,16 @@
       "markUnreadFailed": "Couldn't mark as unread",
       "deleteFailed_one": "Couldn't delete {{count}} download",
       "deleteFailed_other": "Couldn't delete {{count}} downloads",
-      "folderFailed": "Couldn't update folders"
+      "folderFailed": "Couldn't update folders",
+      "bookmarkFailed": "Couldn't update bookmarks"
     },
     "menu": {
       "markRead": "Mark as read",
       "markUnread": "Mark as unread",
       "markWatched": "Mark as watched",
       "markUnwatched": "Mark as unwatched",
+      "bookmark": "Bookmark",
+      "removeBookmark": "Remove bookmark",
       "select": "Select",
       "markAboveRead": "Mark above as read",
       "markAboveUnread": "Mark above as unread",
@@ -1432,7 +1435,18 @@
       "deleteDownload": "Delete download",
       "download": "Download",
       "downloadNext5": "Download next 5 from here",
-      "downloadAllFromHere": "Download all from here"
+      "downloadAllFromHere": "Download all from here",
+      "markCountRead": "Mark {{count}} as read",
+      "markCountUnread": "Mark {{count}} as unread",
+      "markCountWatched": "Mark {{count}} as watched",
+      "markCountUnwatched": "Mark {{count}} as unwatched",
+      "bookmarkCount": "Bookmark {{count}}",
+      "unbookmarkCount_one": "Remove {{count}} bookmark",
+      "unbookmarkCount_other": "Remove {{count}} bookmarks",
+      "downloadCount": "Download {{count}}",
+      "deleteCount_one": "Delete {{count}} download",
+      "deleteCount_other": "Delete {{count}} downloads",
+      "deselect": "Deselect"
     },
     "status": {
       "ongoing": "Ongoing",

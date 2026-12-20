@@ -24,7 +24,7 @@
   let {
     items, key, item, footer, minItemWidth, columns, estimateHeight,
     overscan = 600, onEndReached, loading = false, resetKey,
-    class: className = '', ...rest
+    onscroll: onUserScroll, class: className = '', ...rest
   }: Props = $props()
 
   let root: HTMLDivElement | undefined = $state()
@@ -73,7 +73,8 @@
   let scrollTimer: ReturnType<typeof setTimeout> | undefined
   $effect(() => () => clearTimeout(scrollTimer))
 
-  function onScroll() {
+  function onScroll(e: UIEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    onUserScroll?.(e)
     if (!root) return
     scrolling = true
     clearTimeout(scrollTimer)
@@ -81,6 +82,16 @@
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
+  }
+
+  export function scrollToIndex(i: number) {
+    const top = itemTop(layout, i)
+    if (top == null || !root) return
+    root.scrollTop = Math.max(0, top + offsetTop() - (root.clientHeight - layout.rowHeight) / 2)
+  }
+
+  export function scrollTo(top: number) {
+    if (root) root.scrollTop = top
   }
 
   async function focusIndex(i: number) {

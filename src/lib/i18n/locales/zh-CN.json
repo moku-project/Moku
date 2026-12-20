@@ -1109,6 +1109,7 @@
 			"addFailed": "加入书库失败",
 			"addToLibraryFirst": "请先加入库",
 			"addedToLibrary": "已加入库",
+			"bookmarkFailed": "无法更新书签",
 			"chaptersAdded_one": "已添加 {{count}} 章",
 			"chaptersAdded_other": "已添加 {{count}} 章",
 			"chaptersAvailable_one": "{{count}} 章可用",
@@ -1160,9 +1161,15 @@
 			"watchAgain": "重新观看"
 		},
 		"menu": {
+			"bookmark": "添加书签",
+			"bookmarkCount": "为 {{count}} 章添加书签",
+			"deleteCount_one": "删除 {{count}} 个下载",
+			"deleteCount_other": "删除 {{count}} 个下载",
 			"deleteDownload": "删除下载",
+			"deselect": "取消选择此项",
 			"download": "下载",
 			"downloadAllFromHere": "从此处下载全部",
+			"downloadCount": "下载 {{count}} 章",
 			"downloadNext5": "从此处下载后 5 章",
 			"markAboveRead": "上方全部标为已读",
 			"markAboveUnread": "上方全部标为未读",
@@ -1172,11 +1179,18 @@
 			"markBelowUnread": "下方全部标为未读",
 			"markBelowUnwatched": "下方全部标为未看",
 			"markBelowWatched": "下方全部标为已看",
+			"markCountRead": "将 {{count}} 章标为已读",
+			"markCountUnread": "将 {{count}} 章标为未读",
+			"markCountUnwatched": "将 {{count}} 集标为未看",
+			"markCountWatched": "将 {{count}} 集标为已看",
 			"markRead": "标记为已读",
 			"markUnread": "标记为未读",
 			"markUnwatched": "标为未看",
 			"markWatched": "标为已看",
-			"select": "选择"
+			"removeBookmark": "移除书签",
+			"select": "选择",
+			"unbookmarkCount_one": "移除 {{count}} 个书签",
+			"unbookmarkCount_other": "移除 {{count}} 个书签"
 		},
 		"metadataMatch": {
 			"confidence": "{{percent}}% 匹配",

@@ -2,6 +2,7 @@
   import { Download, CheckSquare, Square, CircleNotch, Trash, BookmarkSimple } from 'phosphor-svelte'
   import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
+  import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
   import { longPress } from '#lib/core/ui/touchscreen.ts'
   import { saveScroll, getScroll } from '#lib/state/app.svelte.ts'
   import type { Chapter } from '#lib/types/index.ts'
@@ -20,7 +21,7 @@
     onToggleSelect:  (id: string, e: MouseEvent | KeyboardEvent) => void
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
     onDeleteDownload:(id: string) => void
-    buildCtxItems:   (ch: Chapter, idx: number) => MenuEntry[]
+    buildCtxItems:   (ch: Chapter) => MenuEntry[]
   }
 
   let {
@@ -30,8 +31,8 @@
     buildCtxItems,
   }: Props = $props()
 
-  let ctx: { x: number; y: number; chapter: Chapter; idx: number } | null = $state(null)
-  let listEl: HTMLDivElement | null = $state(null)
+  let ctx: { x: number; y: number; chapter: Chapter } | null = $state(null)
+  let grid: { scrollToIndex(i: number): void; scrollTo(top: number): void } | undefined = $state()
 
   const hasSelection = $derived(selectedIds.size > 0)
 
@@ -42,87 +43,51 @@
     return new Map(names.map((s, i) => [s, Math.round(i * 360 / names.length)]))
   })
 
-  const LIST_ROW_H = 49
-  const GRID_PAD   = 12
-  const GRID_GAP   = 4
-  const GRID_MIN   = 42
-  const OVERSCAN   = 6
-
-  let scrollTop = $state(0)
-  let viewH     = $state(0)
-  let listW     = $state(0)
-  let rafPending = false
-
-  function onScroll() {
-    if (rafPending) return
-    rafPending = true
-    requestAnimationFrame(() => {
-      rafPending = false
-      if (!listEl) return
-      scrollTop = listEl.scrollTop
-      if (scrollKey && restoredKey === scrollKey) saveScroll(scrollKey, scrollTop)
-    })
+  export function scrollToChapter(id: string) {
+    const i = sortedChapters.findIndex(c => c.id === id)
+    if (i >= 0) grid?.scrollToIndex(i)
   }
 
   let restoredKey: string | null = null
   $effect(() => {
     const key = scrollKey
-    if (!key || !listEl || sortedChapters.length === 0 || restoredKey === key) return
+    if (!key || !grid || sortedChapters.length === 0 || restoredKey === key) return
     restoredKey = key
-    listEl.scrollTop = getScroll(key)
-    scrollTop = listEl.scrollTop
+    grid.scrollTo(getScroll(key))
   })
 
-  $effect(() => {
-    if (!listEl) return
-    const ro = new ResizeObserver(() => {
-      if (!listEl) return
-      viewH = listEl.clientHeight
-      listW = listEl.clientWidth
+  let savePending = false
+  function onScroll(e: UIEvent & { currentTarget: EventTarget & HTMLDivElement }) {
+    const el = e.currentTarget
+    if (savePending) return
+    savePending = true
+    requestAnimationFrame(() => {
+      savePending = false
+      if (scrollKey && restoredKey === scrollKey) saveScroll(scrollKey, el.scrollTop)
     })
-    ro.observe(listEl)
-    viewH = listEl.clientHeight
-    listW = listEl.clientWidth
-    return () => ro.disconnect()
-  })
-
-  const gridCols = $derived(
-    viewMode === 'grid' && listW > 0
-      ? Math.max(1, Math.floor((listW - 2 * GRID_PAD + GRID_GAP) / (GRID_MIN + GRID_GAP)))
-      : 1
-  )
-  const gridRowH = $derived(
-    viewMode === 'grid' && gridCols > 0
-      ? (listW - 2 * GRID_PAD - (gridCols - 1) * GRID_GAP) / gridCols + GRID_GAP
-      : LIST_ROW_H
-  )
-
-  const perRow = $derived(viewMode === 'grid' ? gridCols : 1)
-  const rowH   = $derived(viewMode === 'grid' ? gridRowH : LIST_ROW_H)
-  const totalRows = $derived(Math.ceil(sortedChapters.length / perRow))
-
-  const firstRow = $derived(Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN))
-  const lastRow  = $derived(Math.min(totalRows, firstRow + Math.ceil((viewH || 800) / rowH) + OVERSCAN * 2))
-
-  const firstIdx = $derived(firstRow * perRow)
-  const lastIdx  = $derived(Math.min(sortedChapters.length, lastRow * perRow))
-  const windowItems = $derived(sortedChapters.slice(firstIdx, lastIdx))
-
-  const padTop    = $derived(firstRow * rowH)
-  const padBottom = $derived(Math.max(0, (totalRows - lastRow) * rowH))
-
-  export function scrollToChapter(id: string) {
-    const idx = sortedChapters.findIndex(c => c.id === id)
-    if (idx < 0 || !listEl) return
-    const row = Math.floor(idx / perRow)
-    listEl.scrollTop = Math.max(0, row * rowH - (viewH || listEl.clientHeight) / 2)
   }
 
-  function chapterLongPress(node: HTMLElement, param: [Chapter, number]) {
-    const [ch, idx] = param
-    return longPress(node, {
-      onLongPress(e) { ctx = { x: e.clientX, y: e.clientY, chapter: ch, idx } },
-    })
+  function activate(ch: Chapter, e: MouseEvent | KeyboardEvent) {
+    if (hasSelection || e.shiftKey || e.ctrlKey || e.metaKey) onToggleSelect(ch.id, e)
+    else onOpen(ch, !ch.read && (ch.lastPageRead ?? 0) > 0)
+  }
+
+  function onItemKey(e: KeyboardEvent, ch: Chapter) {
+    if (e.key === ' ') { e.preventDefault(); onToggleSelect(ch.id, e) }
+    else if (e.key === 'Enter') { e.preventDefault(); activate(ch, e) }
+  }
+
+  // While selecting, the menu acts on the whole selection, which the chapter joins.
+  function openCtx(e: MouseEvent, ch: Chapter) {
+    e.preventDefault()
+    if (hasSelection && !selectedIds.has(ch.id)) onToggleSelect(ch.id, e)
+    ctx = { x: e.clientX, y: e.clientY, chapter: ch }
+  }
+
+  function chapterLongPress(node: HTMLElement, ch: Chapter) {
+    let current = ch
+    const { destroy } = longPress(node, { onLongPress: (e) => openCtx(e, current) })
+    return { destroy, update(next: Chapter) { current = next } }
   }
 
   function formatDate(ts: string | null | undefined): string {
@@ -133,6 +98,74 @@
   }
 </script>
 
+{#snippet cell(ch: Chapter, _i: number, tabindex: number)}
+  <button
+    {tabindex}
+    class="grid-cell"
+    class:read={ch.read}
+    class:grid-selected={selectedIds.has(ch.id)}
+    use:chapterLongPress={ch}
+    onclick={(e) => activate(ch, e)}
+    onkeydown={(e) => onItemKey(e, ch)}
+    oncontextmenu={(e) => openCtx(e, ch)}
+    title={ch.scanlator ? `${ch.name} · ${ch.scanlator}` : ch.name}
+  >
+    {#if selectedIds.has(ch.id)}<span class="grid-cell-check">✓</span>{/if}
+    <span class="grid-cell-num">{ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1)}</span>
+    {#if ch.scanlator && scanHues.has(ch.scanlator)}<span class="grid-cell-scan scan-color" style:--scan-hue={scanHues.get(ch.scanlator)}></span>{/if}
+    {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
+    {#if ch.read}<span class="grid-cell-dot"></span>{/if}
+    {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
+  </button>
+{/snippet}
+
+{#snippet row(ch: Chapter, _i: number, tabindex: number)}
+  {@const isSelected = selectedIds.has(ch.id)}
+  <div
+    role="button"
+    {tabindex}
+    class="ch-row"
+    class:read={ch.read}
+    class:ch-selected={isSelected}
+    use:chapterLongPress={ch}
+    onclick={(e) => activate(ch, e)}
+    onkeydown={(e) => onItemKey(e, ch)}
+    oncontextmenu={(e) => openCtx(e, ch)}
+  >
+    <button class="ch-check" class:ch-check-visible={hasSelection} tabindex={-1} onclick={(e) => onToggleSelect(ch.id, e)} title={t('series.menu.select')}>
+      {#if isSelected}<CheckSquare size={15} weight="fill" />{:else}<Square size={15} weight="light" />{/if}
+    </button>
+    <div class="ch-left">
+      <span class="ch-name">{ch.name}</span>
+      <div class="ch-meta">
+        {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
+        {#if ch.scanlator}<span class="ch-meta-item ch-scan">{ch.scanlator}</span>{/if}
+        {#if ch.lastPageRead && ch.lastPageRead > 0 && !ch.read}<span class="ch-meta-item">{t('series.chapterList.pageShort', { page: ch.lastPageRead })}</span>{/if}
+      </div>
+    </div>
+    <div class="ch-right">
+      {#if ch.bookmarked}<BookmarkSimple size={13} weight="fill" class="bookmark-icon" />{/if}
+      {#if ch.read}<CheckSquare size={14} weight="light" class="read-icon" />{/if}
+      {#if isLocal}
+        {#if ch.downloaded}<Download size={13} weight="fill" class="ch-dl-icon" />{/if}
+      {:else if ch.downloaded}
+        <div class="ch-dl-wrap">
+          <Download size={13} weight="fill" class="ch-dl-icon" />
+          <button class="dl-btn dl-btn-delete" tabindex={-1} onclick={(e) => { e.stopPropagation(); onDeleteDownload(ch.id) }} title={t('series.menu.deleteDownload')}>
+            <Trash size={13} weight="light" />
+          </button>
+        </div>
+      {:else if enqueueing.has(ch.id)}
+        <CircleNotch size={14} weight="light" class="anim-spin enqueue-icon" />
+      {:else}
+        <button class="dl-btn" tabindex={-1} onclick={(e) => { e.stopPropagation(); onEnqueue(ch, e) }} title={t('series.menu.download')}>
+          <Download size={13} weight="light" />
+        </button>
+      {/if}
+    </div>
+  </div>
+{/snippet}
+
 {#if viewMode === 'grid' && scanHues.size}
   <div class="scan-legend">
     {#each scanHues as [name, hue] (name)}
@@ -141,10 +174,10 @@
   </div>
 {/if}
 
-<div class="ch-scroll" class:ch-scroll-grid={viewMode === 'grid'} bind:this={listEl} onscroll={onScroll}>
-  {#if loadingChapters && sortedChapters.length === 0}
+{#if loadingChapters && sortedChapters.length === 0}
+  <div class="ch-scroll" class:ch-scroll-grid={viewMode === 'grid'}>
     {#if viewMode === 'grid'}
-      <div class="ch-grid-inner">
+      <div class="ch-grid-skeleton">
         {#each Array(24) as _}<div class="grid-cell-skeleton skeleton"></div>{/each}
       </div>
     {:else}
@@ -155,107 +188,38 @@
         </div>
       {/each}
     {/if}
-
-  {:else}
-    <div style="height:{padTop}px" aria-hidden="true"></div>
-
-    {#if viewMode === 'grid'}
-      <div class="ch-grid-inner">
-        {#each windowItems as ch, li (ch.id)}
-          {@const i = firstIdx + li}
-          {@const isGridSelected = selectedIds.has(ch.id)}
-          <button
-            id={'ch-' + ch.id}
-            class="grid-cell"
-            class:read={ch.read}
-            class:grid-selected={isGridSelected}
-            use:chapterLongPress={[ch, i]}
-            onclick={(e) => hasSelection ? onToggleSelect(ch.id, e) : onOpen(ch, !ch.read && (ch.lastPageRead ?? 0) > 0)}
-            oncontextmenu={(e) => { e.preventDefault(); ctx = { x: e.clientX, y: e.clientY, chapter: ch, idx: i } }}
-            title={ch.scanlator ? `${ch.name} · ${ch.scanlator}` : ch.name}
-          >
-            {#if isGridSelected}<span class="grid-cell-check">✓</span>{/if}
-            <span class="grid-cell-num">{ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1)}</span>
-            {#if ch.scanlator && scanHues.has(ch.scanlator)}<span class="grid-cell-scan scan-color" style:--scan-hue={scanHues.get(ch.scanlator)}></span>{/if}
-            {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
-            {#if ch.read}<span class="grid-cell-dot"></span>{/if}
-            {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
-          </button>
-        {/each}
-      </div>
-
-    {:else}
-      {#each windowItems as ch, li (ch.id)}
-        {@const idxInSorted = firstIdx + li}
-        {@const isSelected   = selectedIds.has(ch.id)}
-        {@const chInProgress = !ch.read && (ch.lastPageRead ?? 0) > 0}
-        <div
-          id={'ch-' + ch.id}
-          role="button"
-          tabindex="0"
-          class="ch-row"
-          class:read={ch.read}
-          class:ch-selected={isSelected}
-          use:chapterLongPress={[ch, idxInSorted]}
-          onclick={(e) => hasSelection ? onToggleSelect(ch.id, e) : onOpen(ch, chInProgress)}
-          onkeydown={(e) => e.key === 'Enter' && (hasSelection ? onToggleSelect(ch.id, e) : onOpen(ch, chInProgress))}
-          oncontextmenu={(e) => { e.preventDefault(); ctx = { x: e.clientX, y: e.clientY, chapter: ch, idx: idxInSorted } }}
-        >
-          <button class="ch-check" class:ch-check-visible={hasSelection} onclick={(e) => onToggleSelect(ch.id, e)} title={t('series.menu.select')}>
-            {#if isSelected}<CheckSquare size={15} weight="fill" />{:else}<Square size={15} weight="light" />{/if}
-          </button>
-          <div class="ch-left">
-            <span class="ch-name">{ch.name}</span>
-            <div class="ch-meta">
-              {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
-              {#if ch.scanlator}<span class="ch-meta-item ch-scan">{ch.scanlator}</span>{/if}
-              {#if ch.lastPageRead && ch.lastPageRead > 0 && !ch.read}<span class="ch-meta-item">{t('series.chapterList.pageShort', { page: ch.lastPageRead })}</span>{/if}
-            </div>
-          </div>
-          <div class="ch-right">
-            {#if ch.bookmarked}<BookmarkSimple size={13} weight="fill" class="bookmark-icon" />{/if}
-            {#if ch.read}<CheckSquare size={14} weight="light" class="read-icon" />{/if}
-            {#if isLocal}
-              {#if ch.downloaded}<Download size={13} weight="fill" class="ch-dl-icon" />{/if}
-            {:else if ch.downloaded}
-              <div class="ch-dl-wrap">
-                <Download size={13} weight="fill" class="ch-dl-icon" />
-                <button class="dl-btn dl-btn-delete" onclick={(e) => { e.stopPropagation(); onDeleteDownload(ch.id) }} title={t('series.menu.deleteDownload')}>
-                  <Trash size={13} weight="light" />
-                </button>
-              </div>
-            {:else if enqueueing.has(ch.id)}
-              <CircleNotch size={14} weight="light" class="anim-spin enqueue-icon" />
-            {:else}
-              <button class="dl-btn" onclick={(e) => { e.stopPropagation(); onEnqueue(ch, e) }} title={t('series.menu.download')}>
-                <Download size={13} weight="light" />
-              </button>
-            {/if}
-          </div>
-        </div>
-      {/each}
-    {/if}
-
-    <div style="height:{padBottom}px" aria-hidden="true"></div>
-  {/if}
-</div>
+  </div>
+{:else}
+  <VirtualGrid
+    bind:this={grid}
+    class="ch-scroll {viewMode === 'grid' ? 'ch-scroll-grid' : ''}"
+    items={sortedChapters}
+    key={(c) => c.id}
+    columns={viewMode === 'list' ? 1 : undefined}
+    minItemWidth={42}
+    estimateHeight={(w) => viewMode === 'list' ? 49 : w}
+    onscroll={onScroll}
+    item={viewMode === 'list' ? row : cell}
+  />
+{/if}
 
 {#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.chapter, ctx.idx)} onClose={() => ctx = null} />
+  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.chapter)} onClose={() => ctx = null} />
 {/if}
 
 <style>
-  .ch-scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-  .ch-scroll-grid { padding-top: var(--sp-3); }
-  .ch-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-  .ch-scroll::-webkit-scrollbar-track { background: transparent; }
-  .ch-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
-  .ch-scroll::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+  :global(.ch-scroll) { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  :global(.ch-scroll.ch-scroll-grid) { padding: var(--sp-3) var(--sp-3) 0; --vg-gap: 4px; }
+  :global(.ch-scroll)::-webkit-scrollbar { width: 6px; height: 6px; }
+  :global(.ch-scroll)::-webkit-scrollbar-track { background: transparent; }
+  :global(.ch-scroll)::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  :global(.ch-scroll)::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
 
-  .ch-grid-inner { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; padding: 0 var(--sp-3); align-content: start; }
+  .ch-grid-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; align-content: start; }
 
   .ch-row { display: flex; align-items: center; padding: 8px var(--sp-4); border-bottom: 1px solid var(--border-dim); cursor: pointer; transition: background var(--t-fast); gap: var(--sp-3); }
   .ch-row:hover { background: var(--bg-raised); }
+  .ch-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ch-row.read { opacity: 0.5; }
   .ch-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -303,6 +267,7 @@
 
   .grid-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-raised); border: 1px solid var(--border-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; position: relative; transition: background var(--t-fast), border-color var(--t-fast); }
   .grid-cell:hover { background: var(--bg-overlay); border-color: var(--border-strong); }
+  .grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }
   .grid-cell-num { font-size: 10px; }
   .grid-cell-scan { position: absolute; bottom: 4px; left: 30%; right: 30%; height: 2px; border-radius: 99px; }

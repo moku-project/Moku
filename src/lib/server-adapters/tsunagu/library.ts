@@ -159,7 +159,7 @@ export const library = {
 					unreadCount downloadCount: downloadedCount downloadFolderPath
 					source { id repositoryId packageName name displayName version contentType lang iconUrl isNsfw supportsLatest apkUrl jarUrl jarPath installed enabled discoveredAt installedAt installedVersion needsUpdate }
 					chapters {
-						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+						id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
 					}
 					readingProgress {
 						id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
@@ -308,7 +308,7 @@ export const library = {
 		const data = await gql<{ syncChapters: Chapter[] }>(
 			`mutation SyncChapters($mediaId: ID!) {
 				syncChapters(mediaId: $mediaId) {
-					id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded pageCount pdfSource
+					id mediaId externalId title number scanlator sourceOrder uploadedAt completed downloaded bookmarked pageCount pdfSource
 				}
 			}`,
 			{ mediaId: libraryEntryId },

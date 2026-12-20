@@ -14,9 +14,9 @@
     // Title over the cover, with the subtitle under it, for the denser search grid.
     overlay?:       boolean;
     subtitle?:      string | null;
-    coverWidth?:    number;
+    coverWidth:     number;
   }
-  let { manga, index, tabindex, onclick, oncontextmenu, overlay = false, subtitle = null, coverWidth = 220 }: Props = $props();
+  let { manga, index, tabindex, onclick, oncontextmenu, overlay = false, subtitle = null, coverWidth }: Props = $props();
 </script>
 
 <button class="card" class:overlay {tabindex} {onclick} {oncontextmenu}>

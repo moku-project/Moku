@@ -6,8 +6,8 @@
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:          T[]
     key:            (item: T) => string
-    // The tabindex makes the grid one tab stop, moved through with the arrow keys.
-    item:           Snippet<[T, number, number]>
+    // Given the item, its index, its tabindex (the grid is one tab stop) and its width.
+    item:           Snippet<[T, number, number, number]>
     footer?:        Snippet<[number]>
     // A grid sets minItemWidth; a list sets columns: 1.
     minItemWidth?:  number
@@ -55,6 +55,8 @@
 
   const rendered = $derived.by(() => {
     const rows: number[] = []
+    // Until the width is known, items would be laid out, and their covers fetched, at the wrong size.
+    if (width === 0) return rows
     for (let r = range.first; r <= range.last; r++) rows.push(r)
     // The focused item's row stays mounted, in order, so scrolling away doesn't drop focus.
     if (focusWithin && activeIndex >= 0) {
@@ -212,7 +214,7 @@
       >
         {#each items.slice(r * cols, (r + 1) * cols) as it, j (key(it))}
           {@const i = r * cols + j}
-          <div class="vg-cell" data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1)}</div>
+          <div class="vg-cell" data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1, itemWidth)}</div>
         {/each}
       </div>
     {/each}

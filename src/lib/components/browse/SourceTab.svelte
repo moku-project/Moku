@@ -321,8 +321,8 @@
           estimateHeight={(w) => w * 1.5 + 44}
           resetKey={`${src_activeSource.id}|${src_submitted}`}
         >
-          {#snippet item(m, i, tabindex)}
-            <BrowseCard manga={m} index={i} {tabindex} onclick={() => onPreview(m)} />
+          {#snippet item(m, i, tabindex, width)}
+            <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => onPreview(m)} />
           {/snippet}
           {#snippet footer()}
             {#if src_hasNextPage}

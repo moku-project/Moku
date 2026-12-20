@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { Download, CheckSquare, Square, CircleNotch, Trash } from 'phosphor-svelte'
+  import { Download, CheckSquare, Square, CircleNotch, Trash, BookmarkSimple } from 'phosphor-svelte'
   import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import { longPress } from '#lib/core/ui/touchscreen.ts'
+  import { saveScroll, getScroll } from '#lib/state/app.svelte.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
 
@@ -13,6 +14,8 @@
     selectedIds:     Set<string>
     enqueueing:      Set<string>
     isLocal?:        boolean
+    // Names the saved scroll position, restored once this list's chapters are in.
+    scrollKey?:      string | null
     onOpen:          (ch: Chapter, inProgress: boolean) => void
     onToggleSelect:  (id: string, e: MouseEvent | KeyboardEvent) => void
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
@@ -22,7 +25,7 @@
 
   let {
     sortedChapters, viewMode, loadingChapters,
-    selectedIds, enqueueing, isLocal = false,
+    selectedIds, enqueueing, isLocal = false, scrollKey = null,
     onOpen, onToggleSelect, onEnqueue, onDeleteDownload,
     buildCtxItems,
   }: Props = $props()
@@ -55,9 +58,20 @@
     rafPending = true
     requestAnimationFrame(() => {
       rafPending = false
-      if (listEl) scrollTop = listEl.scrollTop
+      if (!listEl) return
+      scrollTop = listEl.scrollTop
+      if (scrollKey && restoredKey === scrollKey) saveScroll(scrollKey, scrollTop)
     })
   }
+
+  let restoredKey: string | null = null
+  $effect(() => {
+    const key = scrollKey
+    if (!key || !listEl || sortedChapters.length === 0 || restoredKey === key) return
+    restoredKey = key
+    listEl.scrollTop = getScroll(key)
+    scrollTop = listEl.scrollTop
+  })
 
   $effect(() => {
     if (!listEl) return
@@ -199,6 +213,7 @@
             </div>
           </div>
           <div class="ch-right">
+            {#if ch.bookmarked}<BookmarkSimple size={13} weight="fill" class="bookmark-icon" />{/if}
             {#if ch.read}<CheckSquare size={14} weight="light" class="read-icon" />{/if}
             {#if isLocal}
               {#if ch.downloaded}<Download size={13} weight="fill" class="ch-dl-icon" />{/if}
@@ -258,6 +273,7 @@
   .scan-legend-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-right { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
   :where(.ch-right) :global(.read-icon)    { color: var(--text-faint); }
+  :where(.ch-right) :global(.bookmark-icon) { color: var(--accent-fg); }
   :where(.ch-right) :global(.enqueue-icon) { color: var(--text-faint); }
 
   .dl-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-sm); color: var(--text-faint); transition: color var(--t-base), background var(--t-base); }

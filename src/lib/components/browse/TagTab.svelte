@@ -304,8 +304,8 @@
           estimateHeight={(w) => w * 1.5 + 44}
           resetKey={`${tag_activeTags.join()}|${tag_activeStatuses.join()}|${tag_tagMode}`}
         >
-          {#snippet item(m, i, tabindex)}
-            <BrowseCard manga={m} index={i} {tabindex} onclick={() => onPreview(m)} />
+          {#snippet item(m, i, tabindex, width)}
+            <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => onPreview(m)} />
           {/snippet}
           {#snippet footer(cols)}
             {#if tag_loadingMore}

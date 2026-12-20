@@ -43,7 +43,7 @@ function mapChapter(
 		sourceOrder: c.sourceOrder ?? fallbackOrder,
 		read: c.completed ?? false,
 		downloaded: c.downloaded ?? (c.download?.status === 'DONE'),
-		bookmarked: false,
+		bookmarked: c.bookmarked ?? false,
 		pageCount: c.pageCount ?? 0,
 		pdfSource: c.pdfSource ?? false,
 		pages: [],

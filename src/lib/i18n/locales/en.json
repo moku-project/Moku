@@ -2244,7 +2244,8 @@
       "emptyDownloadedHint": "Downloaded chapters and episodes show up here.",
       "emptyLibraryHint": "Browse sources and add series to get started.",
       "manageTracking": "Manage tracking",
-      "badgeDone": "✓ Done",
+      "badgeCompleted": "Completed",
+      "caughtUp": "Caught up",
       "trackStatus": "{{status}} · {{read}}/{{total}}",
       "trackStatusMore": "{{status}} · {{read}}/{{total}} · +{{more}} more"
     }

@@ -112,6 +112,7 @@ export interface Chapter {
 	uploadedAt: string | null
 	completed: boolean
 	downloaded: boolean
+	bookmarked?: boolean
 	readingProgress: ReadingProgress | null
 	download: Download | null
 	pages: string[] | null

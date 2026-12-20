@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -202,7 +203,7 @@
   });
 
   let innerWidth = $state(0);
-  const minCardWidth = $derived(Math.min(130, Math.max(90, innerWidth * 0.11)));
+  const minCardWidth = $derived(Math.min(130, Math.max(90, innerWidth * 0.11)) * cardScale(settingsState.settings.libraryCardSize));
 
   onDestroy(() => {
     kw_abortCtrl?.abort();

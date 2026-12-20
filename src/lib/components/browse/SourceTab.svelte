@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { toBrowseManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
@@ -317,7 +318,7 @@
           class="resultGrid"
           items={src_browseResults}
           key={(m) => m.id}
-          minItemWidth={110}
+          minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}
           estimateHeight={(w) => w * 1.5 + 44}
           resetKey={`${src_activeSource.id}|${src_submitted}`}
         >

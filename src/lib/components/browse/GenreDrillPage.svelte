@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { untrack }             from "svelte";
   import { SvelteMap }           from "svelte/reactivity";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
@@ -171,7 +172,7 @@
       class="genreGrid"
       items={filtered}
       key={(m) => m.id}
-      minItemWidth={Math.min(140, Math.max(100, innerWidth * 0.13))}
+      minItemWidth={Math.min(140, Math.max(100, innerWidth * 0.13)) * cardScale(settingsState.settings.libraryCardSize)}
       estimateHeight={(w) => w * 1.5 + 44}
     >
       {#snippet item(m, i, tabindex, width)}

@@ -11,7 +11,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
     label: 'Library',
     name: 'settings.bugReport.groups.library',
     keys: [
-      'libraryStatsAlways', 'libraryCropCovers',
+      'libraryStatsAlways', 'libraryCropCovers', 'libraryCardSize',
       'libraryBranches', 'libraryShowAllInSaved', 'libraryHideCompletedInSaved',
       'savedIsDefaultCategory', 'defaultLibraryCategoryId',
     ],

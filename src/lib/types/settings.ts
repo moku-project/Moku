@@ -14,6 +14,7 @@ export type TapZoneLayout = 'default' | 'kindle' | 'disabled'
 export type ChapterSortDir = 'desc' | 'asc'
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ContentLevel = 'strict' | 'moderate' | 'unrestricted'
+export type LibraryCardSize = 'small' | 'medium' | 'large' | 'huge'
 export type ContentTypeFilter = 'all' | 'MANGA' | 'NOVEL' | 'ANIME'
 
 
@@ -152,6 +153,7 @@ export interface Settings {
 	autoMarkRead: boolean
 	autoNextChapter: boolean
 	libraryCropCovers: boolean
+	libraryCardSize: LibraryCardSize
 	contentLevel: ContentLevel
 	sourceOverridesEnabled: boolean
 	nsfwAllowedSourceIds: string[]
@@ -260,6 +262,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	autoMarkRead: true,
 	autoNextChapter: true,
 	libraryCropCovers: true,
+	libraryCardSize: 'medium',
 	contentLevel: 'moderate',
 	sourceOverridesEnabled: false,
 	nsfwAllowedSourceIds: [],

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { onDestroy, untrack }  from "svelte";
   import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
@@ -300,7 +301,7 @@
           class="resultGrid"
           items={tag_mergedResults}
           key={(m) => m.id}
-          minItemWidth={110}
+          minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}
           estimateHeight={(w) => w * 1.5 + 44}
           resetKey={`${tag_activeTags.join()}|${tag_activeStatuses.join()}|${tag_tagMode}`}
         >

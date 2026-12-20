@@ -1,5 +1,6 @@
 import { addToast } from '#lib/state/notifications.svelte.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
+import { eachLimit } from '#lib/core/pool.ts'
 
 export interface BulkResult<T> {
   ok: T[]
@@ -12,19 +13,14 @@ export async function runBulk<T>(
   concurrency = 4,
 ): Promise<BulkResult<T>> {
   const result: BulkResult<T> = { ok: [], failed: [] }
-  let next = 0
-  const worker = async () => {
-    while (next < items.length) {
-      const item = items[next++]
-      try {
-        await fn(item)
-        result.ok.push(item)
-      } catch (error) {
-        result.failed.push({ item, error })
-      }
+  await eachLimit(items, concurrency, async (item) => {
+    try {
+      await fn(item)
+      result.ok.push(item)
+    } catch (error) {
+      result.failed.push({ item, error })
     }
-  }
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker))
+  })
   return result
 }
 

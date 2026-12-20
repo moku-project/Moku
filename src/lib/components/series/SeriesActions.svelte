@@ -9,7 +9,7 @@
   import { canOpenFolder }  from '#lib/core/filesystem.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { Folder } from '#lib/server-adapters/types.ts'
-  import type { ChapterSortMode, ChapterSortDir } from '#lib/core/chapterList.ts'
+  import type { ChapterSortMode, ChapterSortDir, ChapterShowFilter, ChapterShowKey } from '#lib/core/chapterList.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   const SORT_BUTTON_LABELS: Record<ChapterSortMode, MessageKey> = {
@@ -46,6 +46,9 @@
     scanlatorFilter:         string[]
     scanlatorBlacklist:      string[]
     scanlatorForce:          boolean
+    chapterShow:             ChapterShowFilter
+    oneRow:                  boolean
+    anime:                   boolean
     allFolders:              Folder[]
     mangaFolders:            Folder[]
     catsLoading:             boolean
@@ -64,6 +67,8 @@
     onSetScanlatorFilter:    (v: string[]) => void
     onSetScanlatorBlacklist: (v: string[]) => void
     onSetScanlatorForce:     (v: boolean) => void
+    onSetChapterShow:        (v: ChapterShowFilter) => void
+    onSetOneRow:             (v: boolean) => void
     onOpenFolder:            () => void
     onSortModeChange:        (v: ChapterSortMode) => void
     onSortDirChange:         (v: ChapterSortDir) => void
@@ -77,12 +82,12 @@
     chapters, sortedChapters, sortMode, sortDir, viewMode,
     downloadedCount, totalCount, deletingAll,
     hasSelection, selectedCount, continueChapter,
-    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce,
+    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce, chapterShow, oneRow, anime,
     allFolders, mangaFolders, catsLoading, refreshing,
     onViewModeToggle, onDownloadSelected, onDeleteSelected,
     onMarkSelectedRead, onClearSelection, onEnqueueNext, onEnqueueMultiple,
     onDeleteAll, onRefresh, onToggleFolder, onCreateFolder,
-    onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce,
+    onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce, onSetChapterShow, onSetOneRow,
     onOpenFolder, onSortModeChange, onSortDirChange, onJumpToChapter, mediaId, onOpenBookmark, isLocal = false,
   }: Props = $props()
 
@@ -103,6 +108,20 @@
   let folderPickerRef:  HTMLDivElement | undefined = $state()
 
   const hasFolders = $derived(mangaFolders.length > 0)
+  const showKeys = $derived<[ChapterShowKey, MessageKey][]>([
+    ['unread', anime ? 'series.actions.filterUnwatched' : 'series.actions.filterUnread'],
+    ...(isLocal ? [] : [['downloaded', 'series.actions.filterDownloaded'] as [ChapterShowKey, MessageKey]]),
+    ['bookmarked', 'series.actions.filterBookmarked'],
+  ])
+  const showActive = $derived(Object.values(chapterShow).some(Boolean))
+  const filterActive = $derived(showActive || oneRow || scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0)
+
+  function cycleShow(key: ChapterShowKey) {
+    const { [key]: cur, ...rest } = chapterShow
+    const next = cur === undefined ? 'only' : cur === 'only' ? 'hide' : undefined
+    onSetChapterShow(next ? { ...rest, [key]: next } : rest)
+  }
+
   const hasBookmarks = $derived(seriesState.bookmarks.some(b => b.mangaId === mediaId))
 
   $effect(() => {
@@ -249,18 +268,46 @@
       {/if}
     </div>
 
-    {#if availableScanlators.length > 1}
-      <div class="scan-filter-wrap">
-        <button
-          class="icon-btn"
-          class:active={scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0}
-          onclick={() => scanFilterOpen = !scanFilterOpen}
-          title={t('series.actions.filterByScanlator')}
-        >
-          <Funnel size={14} weight={scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0 ? 'fill' : 'light'} />
-        </button>
-        {#if scanFilterOpen}
-          <div class="scan-filter-panel" role="menu">
+    <div class="scan-filter-wrap">
+      <button
+        class="icon-btn"
+        class:active={filterActive}
+        onclick={() => scanFilterOpen = !scanFilterOpen}
+        title={t('series.actions.filter')}
+      >
+        <Funnel size={14} weight={filterActive ? 'fill' : 'light'} />
+      </button>
+      {#if scanFilterOpen}
+        <div class="scan-filter-panel" role="menu">
+          <div class="scan-filter-header">
+            <span class="scan-filter-title">{t('series.actions.show')}</span>
+            {#if showActive}
+              <button class="scan-filter-clear" onclick={() => onSetChapterShow({})}>{t('common.clear')}</button>
+            {/if}
+          </div>
+          {#each showKeys as [key, label] (key)}
+            <button
+              class="scan-filter-item"
+              class:scan-filter-item-active={chapterShow[key] === 'only'}
+              class:scan-filter-item-block={chapterShow[key] === 'hide'}
+              role="menuitem"
+              onclick={() => cycleShow(key)}
+            >
+              <span class="scan-filter-check" class:scan-filter-check-on={chapterShow[key] === 'only'} class:scan-filter-check-block={chapterShow[key] === 'hide'}>
+                {#if chapterShow[key] === 'only'}<Check size={9} weight="bold" />{:else if chapterShow[key] === 'hide'}<X size={9} weight="bold" />{/if}
+              </span>
+              {t(label)}
+            </button>
+          {/each}
+          {#if availableScanlators.length > 1}
+            <div class="scan-filter-divider scan-filter-section"></div>
+            <div class="scan-filter-force-row">
+              <span class="scan-filter-force-label" title={t('series.actions.oneRowHint')}>{t('series.actions.oneRow')}</span>
+              <button class="scan-force-toggle" class:scan-force-on={oneRow} onclick={() => onSetOneRow(!oneRow)}>
+                {oneRow ? t('common.on') : t('common.off')}
+              </button>
+            </div>
+            <div class="scan-filter-divider"></div>
             <div class="scan-filter-header">
               <div class="scan-filter-tabs">
                 <button class="scan-filter-tab" class:scan-filter-tab-active={scanTab === 'prefer'} onclick={() => scanTab = 'prefer'}>{t('series.actions.prefer')}</button>
@@ -310,10 +357,10 @@
                 </button>
               {/each}
             {/if}
-          </div>
-        {/if}
-      </div>
-    {/if}
+          {/if}
+        </div>
+      {/if}
+    </div>
 
     {#if !isLocal}
       <button class="icon-btn" onclick={onRefresh} disabled={refreshing} title={t('series.actions.refreshChapters')}>
@@ -648,6 +695,8 @@
   }
   .scan-filter-clear:hover { color: var(--color-error); }
   .scan-filter-divider { height: 1px; background: var(--border-dim); margin: 0 2px 4px; }
+  .scan-filter-section { margin-top: 4px; }
+  .scan-filter-title { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); padding-left: 2px; }
   .scan-filter-item {
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;
     padding: 7px 10px; border-radius: var(--radius-sm); border: none; background: transparent;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, deriveChapterNumber, pickResume, readProgress } from "#lib/core/chapterList.ts";
+import { buildChapterList, deriveChapterNumber, filterChapters, oneCopyPerChapter, pickResume, readProgress } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -115,4 +115,26 @@ test("copies of a chapter from other scanlators count once and read once any cop
     ch(-1, { id: "extra" }), ch(-1, { id: "extra2", read: true }),
   ];
   assert.deepEqual(readProgress(list), { read: 2, total: 4 });
+});
+
+test("show filters keep only, hide, or ignore each kind of chapter", () => {
+  const list = [ch(1, { read: true, downloaded: true }), ch(2, { bookmarked: true }), ch(3, { downloaded: true })];
+  assert.deepEqual(filterChapters(list, {}).map(c => c.id), ["c1", "c2", "c3"]);
+  assert.deepEqual(filterChapters(list, { unread: "only" }).map(c => c.id), ["c2", "c3"]);
+  assert.deepEqual(filterChapters(list, { unread: "only", downloaded: "hide" }).map(c => c.id), ["c2"]);
+  assert.deepEqual(filterChapters(list, { bookmarked: "only" }).map(c => c.id), ["c2"]);
+});
+
+test("a chapter read in one copy isn't unread in another", () => {
+  const list = [ch(1, { id: "a1", read: true }), ch(1, { id: "b1" }), ch(2)];
+  assert.deepEqual(filterChapters(list, { unread: "only" }).map(c => c.id), ["c2"]);
+});
+
+test("one copy per chapter keeps the copy you started, else the first", () => {
+  const list = [
+    ch(1, { id: "a1" }), ch(1, { id: "b1", lastPageRead: 3 }),
+    ch(2, { id: "a2" }), ch(2, { id: "b2" }),
+    ch(-1, { id: "x" }), ch(-1, { id: "y" }),
+  ];
+  assert.deepEqual(oneCopyPerChapter(list).map(c => c.id), ["b1", "a2", "x", "y"]);
 });

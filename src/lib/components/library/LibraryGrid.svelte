@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cardWidth } from '#lib/core/ui/cardSize.ts'
   import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate, X } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
@@ -233,7 +234,7 @@
 
 {#if loading}
   <div class="content">
-    <div class="grid">
+    <div class="grid" style:--card-min="{cardWidth(settingsState.settings.libraryCardSize)}px">
       {#each Array(12) as _}
         <div class="card-skeleton">
           <div class="cover-skeleton skeleton"></div>
@@ -271,7 +272,7 @@
     {items}
     key={(m) => m.id}
     columns={viewMode === 'list' ? 1 : undefined}
-    minItemWidth={145}
+    minItemWidth={cardWidth(settingsState.settings.libraryCardSize)}
     estimateHeight={(w) => viewMode === 'list' ? 80 : w * 1.5 + 48}
     resetKey={tab}
     item={viewMode === 'list' ? listRow : gridCard}
@@ -353,7 +354,7 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
     gap: var(--sp-4);
   }
 

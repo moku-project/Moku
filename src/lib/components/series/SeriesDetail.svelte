@@ -7,7 +7,7 @@
   import ChapterList      from '#lib/components/series/ChapterList.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
-    ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare,
+    ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare, BookmarkSimple, Square, X, Stack,
   } from 'phosphor-svelte'
 
   type MenuSeparator = { separator: true }
@@ -19,7 +19,7 @@
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
-  import { markChaptersRead }          from '#lib/state/reading.ts'
+  import { markChaptersRead, setChaptersBookmarked } from '#lib/state/reading.ts'
   import { linksOf }                   from '#lib/state/links.ts'
   import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
   import type { MangaPrefs }           from '#lib/types/settings.ts'
@@ -27,7 +27,8 @@
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
-  import { pickResume, readProgress }  from '#lib/core/chapterList.ts'
+  import { pickResume, readProgress, filterChapters, oneCopyPerChapter } from '#lib/core/chapterList.ts'
+  import { idsBetween }                from '#lib/core/selection.ts'
   import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -58,6 +59,7 @@
   let deletingAll:     boolean      = $state(false)
   let refreshing:      boolean      = $state(false)
   let selectedIds:     Set<string>  = $state(new Set())
+  let selectAnchor:    string | null = null
   let migrateOpen:     boolean      = $state(false)
   let sourcesOpen:     boolean      = $state(false)
   let addSourceOpen:   boolean      = $state(false)
@@ -78,6 +80,10 @@
   const loadingChapters = $derived(mediaId ? seriesState.isLoadingChapters(mediaId) : false)
 
   const sortedChapters  = $derived(seriesState.activeChapterList)
+  // Show filters narrow only what the list shows; counts and the continue button use every chapter.
+  const chapterShow     = $derived(get('chapterShow') ?? {})
+  const oneRow          = $derived(get('oneRowPerChapter') ?? false)
+  const shownChapters   = $derived.by(() => { const list = filterChapters(sortedChapters, chapterShow); return oneRow ? oneCopyPerChapter(list) : list })
   const hasSelection    = $derived(selectedIds.size > 0)
 
   const availableScanlators = $derived(
@@ -103,12 +109,13 @@
 
   const linkedIds = $derived(mediaId ? linksOf(mediaId) : [])
 
-  function clearSelection() { selectedIds = new Set() }
+  function clearSelection() { selectedIds = new Set(); selectAnchor = null }
 
   function toggleSelect(id: string, e: MouseEvent | KeyboardEvent) {
     e.stopPropagation()
     const next = new Set(selectedIds)
-    if (next.has(id)) next.delete(id); else next.add(id)
+    if (e.shiftKey && selectAnchor) for (const r of idsBetween(shownChapters.map(c => c.id), selectAnchor, id)) next.add(r)
+    else { if (next.has(id)) next.delete(id); else next.add(id); selectAnchor = id }
     selectedIds = next
   }
 
@@ -313,14 +320,59 @@
     }
   }
 
-  function buildCtxItems(ch: Chapter, idx: number): MenuEntry[] {
+  async function bookmark(ids: string[], on: boolean) {
+    if (!mediaId) return
+    try { await setChaptersBookmarked(mediaId, ids, on) }
+    catch (e) { addToast({ kind: 'error', title: t('series.detail.bookmarkFailed'), body: errorMessage(e) }) }
+  }
+
+  function buildSelectionCtx(ch: Chapter): MenuEntry[] {
+    const anime = manga?.contentType === 'ANIME'
+    const sel = chapters.filter(c => selectedIds.has(c.id))
+    const ids = (keep: (c: Chapter) => boolean) => sel.filter(keep).map(c => c.id)
+    const unread = ids(c => !c.read), read = ids(c => c.read)
+    const unmarked = ids(c => !c.bookmarked), marked = ids(c => c.bookmarked)
+    const missing = ids(c => !c.downloaded), have = ids(c => c.downloaded)
+    const then = (run: () => Promise<void>) => () => { void run().then(clearSelection) }
+    const items: MenuEntry[] = []
+    if (unread.length) items.push({ label: t(anime ? 'series.menu.markCountWatched' : 'series.menu.markCountRead', { count: unread.length }), icon: CheckCircle, onClick: then(() => markBulk(unread, true)) })
+    if (read.length) items.push({ label: t(anime ? 'series.menu.markCountUnwatched' : 'series.menu.markCountUnread', { count: read.length }), icon: Circle, onClick: then(() => markBulk(read, false)) })
+    if (unmarked.length) items.push({ label: t('series.menu.bookmarkCount', { count: unmarked.length }), icon: BookmarkSimple, onClick: then(() => bookmark(unmarked, true)) })
+    if (marked.length) items.push({ label: t('series.menu.unbookmarkCount', { count: marked.length }), icon: BookmarkSimple, onClick: then(() => bookmark(marked, false)) })
+    if (!isLocal) {
+      items.push({ separator: true })
+      if (missing.length) items.push({ label: t('series.menu.downloadCount', { count: missing.length }), icon: Download, onClick: then(() => enqueueMultiple(missing)) })
+      if (have.length) items.push({ label: t('series.menu.deleteCount', { count: have.length }), icon: Trash, danger: true, onClick: then(() => deleteChapterDownloads(have)) })
+    }
+    items.push(
+      { separator: true },
+      { label: t('series.menu.deselect'), icon: Square, onClick: () => { const next = new Set(selectedIds); next.delete(ch.id); selectedIds = next } },
+      { label: t('series.actions.clearSelection'), icon: X, onClick: clearSelection },
+    )
+    return items
+  }
+
+  // With one row per chapter, the other copies are opened from here.
+  function versionsEntry(ch: Chapter): MenuEntry[] {
+    const others = oneRow && ch.chapterNumber > 0 ? sortedChapters.filter(c => c.chapterNumber === ch.chapterNumber && c.id !== ch.id) : []
+    if (!others.length) return []
+    return [{ label: t('series.menu.otherVersions'), icon: Stack, onClick: () => {}, children: others.map((c): MenuEntry => ({
+      label: c.scanlator || c.name, icon: c.read ? CheckCircle : Circle, onClick: () => { if (manga) seriesState.openReaderForChapter(c, manga) },
+    })) }]
+  }
+
+  function buildCtxItems(ch: Chapter): MenuEntry[] {
+    if (hasSelection) return buildSelectionCtx(ch)
+    const idx   = sortedChapters.findIndex(c => c.id === ch.id)
     const above = sortedChapters.slice(0, idx + 1)
     const below = sortedChapters.slice(idx)
     const last  = sortedChapters.length - 1
     const anime  = manga?.contentType === 'ANIME'
     const items: MenuEntry[] = [
       { label: ch.read ? t(anime ? 'series.menu.markUnwatched' : 'series.menu.markUnread') : t(anime ? 'series.menu.markWatched' : 'series.menu.markRead'), icon: ch.read ? Circle : CheckCircle, onClick: () => markRead(ch.id, !ch.read) },
-      { label: t('series.menu.select'), icon: CheckSquare, onClick: () => { const next = new Set(selectedIds); next.add(ch.id); selectedIds = next } },
+      { label: t(ch.bookmarked ? 'series.menu.removeBookmark' : 'series.menu.bookmark'), icon: BookmarkSimple, onClick: () => bookmark([ch.id], !ch.bookmarked) },
+      { label: t('series.menu.select'), icon: CheckSquare, onClick: () => { selectedIds = new Set(selectedIds).add(ch.id); selectAnchor = ch.id } },
+      ...versionsEntry(ch),
       { separator: true },
       { label: t(anime ? 'series.menu.markAboveWatched' : 'series.menu.markAboveRead'),   icon: ArrowFatLinesUp,   onClick: () => markAboveRead(idx),   disabled: above.filter(c => !c.read).length === 0 },
       { label: t(anime ? 'series.menu.markAboveUnwatched' : 'series.menu.markAboveUnread'), icon: ArrowFatLineUp,    onClick: () => markAboveUnread(idx), disabled: above.filter(c => c.read).length === 0 },
@@ -330,12 +382,14 @@
     ]
     if (!isLocal && mediaId) {
       const id = mediaId
+      const ahead = shownChapters.slice(Math.max(0, shownChapters.findIndex(c => c.id === ch.id)))
+      const missing = (list: Chapter[]) => list.filter(c => !c.downloaded).map(c => c.id)
       items.push(
         { separator: true },
         { label: ch.downloaded ? t('series.menu.deleteDownload') : t('series.menu.download'), icon: ch.downloaded ? Trash : Download, danger: ch.downloaded, onClick: () => ch.downloaded ? deleteDownloaded(ch.id) : downloadStore.enqueue(ch.id, id) },
         { separator: true },
-        { label: t('series.menu.downloadNext5'), icon: DownloadSimple, onClick: () => enqueueMultiple(sortedChapters.slice(idx, idx + 5).filter(c => !c.downloaded).map(c => c.id)) },
-        { label: t('series.menu.downloadAllFromHere'),    icon: DownloadSimple, onClick: () => enqueueMultiple(sortedChapters.slice(idx).filter(c => !c.downloaded).map(c => c.id)) },
+        { label: t('series.menu.downloadNext5'), icon: DownloadSimple, onClick: () => enqueueMultiple(missing(ahead.slice(0, 5))) },
+        { label: t('series.menu.downloadAllFromHere'),    icon: DownloadSimple, onClick: () => enqueueMultiple(missing(ahead)) },
       )
     }
     return items
@@ -418,6 +472,9 @@
       {scanlatorFilter}
       {scanlatorBlacklist}
       {scanlatorForce}
+      {chapterShow}
+      {oneRow}
+      anime={manga?.contentType === 'ANIME'}
       allFolders={libraryState.folders}
       {mangaFolders}
       catsLoading={libraryState.loading}
@@ -436,6 +493,8 @@
       onSetScanlatorFilter={(v) => set('scanlatorFilter', v)}
       onSetScanlatorBlacklist={(v) => set('scanlatorBlacklist', v)}
       onSetScanlatorForce={(v) => set('scanlatorForce', v)}
+      onSetChapterShow={(v) => set('chapterShow', v)}
+      onSetOneRow={(v) => set('oneRowPerChapter', v)}
       onSortModeChange={(v) => updateSettings({ chapterSortMode: v })}
       onSortDirChange={(v) => updateSettings({ chapterSortDir: v })}
       onOpenFolder={openFolderFresh}
@@ -444,21 +503,28 @@
       onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
     />
 
-    <ChapterList
-      bind:this={chapterListRef}
-      scrollKey={mediaId ? `series:${mediaId}` : null}
-      {sortedChapters}
-      {viewMode}
-      {loadingChapters}
-      {selectedIds}
-      {enqueueing}
-      {isLocal}
-      onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
-      onToggleSelect={toggleSelect}
-      onEnqueue={enqueue}
-      onDeleteDownload={deleteDownloaded}
-      {buildCtxItems}
-    />
+    {#if shownChapters.length === 0 && sortedChapters.length > 0}
+      <div class="filter-empty">
+        <span>{t('series.actions.noFilterMatches')}</span>
+        <button class="filter-empty-clear" onclick={() => set('chapterShow', {})}>{t('series.actions.clearFilters')}</button>
+      </div>
+    {:else}
+      <ChapterList
+        bind:this={chapterListRef}
+        scrollKey={mediaId ? `series:${mediaId}` : null}
+        sortedChapters={shownChapters}
+        {viewMode}
+        {loadingChapters}
+        {selectedIds}
+        {enqueueing}
+        {isLocal}
+        onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
+        onToggleSelect={toggleSelect}
+        onEnqueue={enqueue}
+        onDeleteDownload={deleteDownloaded}
+        {buildCtxItems}
+      />
+    {/if}
   </div>
 </div>
 
@@ -536,5 +602,8 @@
 <style>
   .root { display: flex; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .list-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .filter-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); font-size: var(--text-sm); color: var(--text-faint); }
+  .filter-empty-clear { font-size: var(--text-xs); color: var(--text-muted); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); transition: color var(--t-base), border-color var(--t-base); }
+  .filter-empty-clear:hover { color: var(--text-primary); border-color: var(--border-strong); }
   @keyframes drawerIn { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: translateX(0) } }
 </style>

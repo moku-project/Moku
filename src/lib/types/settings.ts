@@ -1,5 +1,6 @@
 import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
 import { LIBRARY_SORT_VERSION } from '#lib/core/librarySort.ts'
+import type { ChapterShowFilter } from '#lib/core/chapterList.ts'
 import type { LibrarySortOption, LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 
 export type PageStyle = 'auto' | 'paged' | 'strip'
@@ -14,6 +15,7 @@ export type TapZoneLayout = 'default' | 'kindle' | 'disabled'
 export type ChapterSortDir = 'desc' | 'asc'
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ContentLevel = 'strict' | 'moderate' | 'unrestricted'
+export type LibraryCardSize = 'small' | 'medium' | 'large' | 'huge'
 export type ContentTypeFilter = 'all' | 'MANGA' | 'NOVEL' | 'ANIME'
 
 
@@ -95,6 +97,8 @@ export interface MangaPrefs {
 	scanlatorFilter: string[]
 	scanlatorBlacklist: string[]
 	scanlatorForce: boolean
+	chapterShow: ChapterShowFilter
+	oneRowPerChapter: boolean
 	autoDownloadScanlators: string[]
 	coverUrl?: string
 	preferredVideoSource?: string
@@ -112,6 +116,8 @@ export const DEFAULT_MANGA_PREFS: MangaPrefs = {
 	scanlatorFilter: [],
 	scanlatorBlacklist: [],
 	scanlatorForce: false,
+	chapterShow: {},
+	oneRowPerChapter: false,
 	autoDownloadScanlators: [],
 }
 
@@ -152,6 +158,7 @@ export interface Settings {
 	autoMarkRead: boolean
 	autoNextChapter: boolean
 	libraryCropCovers: boolean
+	libraryCardSize: LibraryCardSize
 	contentLevel: ContentLevel
 	sourceOverridesEnabled: boolean
 	nsfwAllowedSourceIds: string[]
@@ -260,6 +267,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	autoMarkRead: true,
 	autoNextChapter: true,
 	libraryCropCovers: true,
+	libraryCardSize: 'medium',
 	contentLevel: 'moderate',
 	sourceOverridesEnabled: false,
 	nsfwAllowedSourceIds: [],

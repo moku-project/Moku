@@ -3,6 +3,7 @@ import type { Extension } from '#lib/server-adapters/types.ts'
 import { sourceErrorCode, type SourceErrorCode } from '#lib/core/sourceErrors.ts'
 import { loadSourceChecks, saveSourceChecks } from '#lib/core/persistence/persist.ts'
 import { appState } from '#lib/state/app.svelte.ts'
+import { eachLimit } from '#lib/core/pool.ts'
 
 export type SourceProblem = SourceErrorCode | 'TIMEOUT' | 'EMPTY'
 
@@ -89,16 +90,11 @@ class SourceChecks {
 		if (!queue.length) return
 		this.#stop = false
 		this.progress = { done: 0, total: queue.length }
-		const worker = async () => {
-			while (!this.#stop) {
-				const ext = queue.shift()
-				if (!ext) return
+		try {
+			await eachLimit(queue, CONCURRENCY, async (ext) => {
 				await this.check(ext)
 				if (this.progress) this.progress = { ...this.progress, done: this.progress.done + 1 }
-			}
-		}
-		try {
-			await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker))
+			}, () => this.#stop)
 		} finally {
 			this.progress = null
 		}

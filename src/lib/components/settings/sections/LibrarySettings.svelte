@@ -2,7 +2,7 @@
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import { homeState } from '#lib/state/home.svelte.ts'
-  import type { Settings } from '#lib/types/settings.ts'
+  import type { Settings, LibraryCardSize } from '#lib/types/settings.ts'
   import type { Action } from 'svelte/action'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
@@ -17,7 +17,14 @@
   }
   let { selectOpen, closingSelect, toggleSelect, registerTrigger, getTrigger, selectPortal, anims }: Props = $props()
 
-  let triggerSortDir = $state<HTMLButtonElement>(null!)
+  let triggerSortDir  = $state<HTMLButtonElement>(null!)
+  let triggerCardSize = $state<HTMLButtonElement>(null!)
+
+  const CARD_SIZE_OPTIONS: [LibraryCardSize, MessageKey][] = [
+    ['small', 'settings.library.cardSmall'], ['medium', 'settings.library.cardMedium'],
+    ['large', 'settings.library.cardLarge'], ['huge', 'settings.library.cardHuge'],
+  ]
+  const cardSize = $derived(settingsState.settings.libraryCardSize ?? 'medium')
 
   const SORT_DIR_OPTIONS: [string, MessageKey][] = [['desc','settings.library.sortNewest'],['asc','settings.library.sortOldest']]
 
@@ -27,6 +34,7 @@
   }
 
   $effect(() => { if (triggerSortDir) registerTrigger('sort-dir', triggerSortDir) })
+  $effect(() => { if (triggerCardSize) registerTrigger('card-size', triggerCardSize) })
 
   function clearHistory() {
     historyState.clearHistory()
@@ -38,6 +46,22 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.library.displayTitle')}</p>
     <div class="s-section-body">
+      <div class="s-row">
+        <div class="s-row-info"><span class="s-label">{t('settings.library.cardSize')}</span><span class="s-desc">{t('settings.library.cardSizeDesc')}</span></div>
+        <div class="s-select">
+          <button bind:this={triggerCardSize} class="s-select-btn" onclick={() => toggleSelect('card-size')}>
+            <span>{t(CARD_SIZE_OPTIONS.find(([v]) => v === cardSize)?.[1] ?? 'settings.library.cardMedium')}</span>
+            <svg class="s-select-caret" class:open={selectOpen === 'card-size'} width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
+          </button>
+          {#if selectOpen === 'card-size' || closingSelect === 'card-size'}
+            <div use:selectPortal={getTrigger('card-size')} class="s-select-menu" class:anims class:closing={closingSelect === 'card-size'}>
+              {#each CARD_SIZE_OPTIONS as [v, l]}
+                <button class="s-select-option" class:active={cardSize === v} onclick={() => { updateSettings({ libraryCardSize: v }); toggleSelect('card-size') }}>{t(l)}</button>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </div>
       <label class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.library.statsAlways')}</span><span class="s-desc">{t('settings.library.statsAlwaysDesc')}</span></div>
         <button role="switch" aria-checked={settingsState.settings.libraryStatsAlways ?? false} aria-label={t('settings.library.statsAlways')} class="s-toggle" class:on={settingsState.settings.libraryStatsAlways ?? false} onclick={() => updateSettings({ libraryStatsAlways: !(settingsState.settings.libraryStatsAlways ?? false) })}><span class="s-toggle-thumb"></span></button>

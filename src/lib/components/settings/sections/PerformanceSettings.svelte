@@ -2,6 +2,7 @@
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { formatRequestStats, requestStats, requestStatsSince, resetRequestStats, type RequestStat } from '#lib/core/requestMetrics.ts'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   let clearing     = $state(false)
   let cleared      = $state(false)
@@ -50,28 +51,14 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.performance.renderingTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.performance.gpu')}</span><span class="s-desc">{t('settings.performance.gpuDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.gpuAcceleration} aria-label={t('settings.performance.gpu')}
-          class="s-toggle" class:on={settingsState.settings.gpuAcceleration}
-          onclick={() => updateSettings({ gpuAcceleration: !settingsState.settings.gpuAcceleration })}>
-          <span class="s-toggle-thumb"></span>
-        </button>
-      </label>
+      <SettingToggle label={t('settings.performance.gpu')} desc={t('settings.performance.gpuDesc')} checked={settingsState.settings.gpuAcceleration} onchange={(v) => updateSettings({ gpuAcceleration: v })} />
     </div>
   </div>
 
   <div class="s-section">
     <p class="s-section-title">{t('settings.performance.idleTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.performance.splashCards')}</span><span class="s-desc">{t('settings.performance.splashCardsDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.splashCards ?? true} aria-label={t('settings.performance.splashCards')}
-          class="s-toggle" class:on={settingsState.settings.splashCards ?? true}
-          onclick={() => updateSettings({ splashCards: !(settingsState.settings.splashCards ?? true) })}>
-          <span class="s-toggle-thumb"></span>
-        </button>
-      </label>
+      <SettingToggle label={t('settings.performance.splashCards')} desc={t('settings.performance.splashCardsDesc')} checked={settingsState.settings.splashCards ?? true} onchange={(v) => updateSettings({ splashCards: v })} />
     </div>
   </div>
 

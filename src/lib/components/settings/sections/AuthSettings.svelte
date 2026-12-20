@@ -5,6 +5,7 @@
   import { platformService } from '#lib/platform-service/index.ts'
   import { setAuthToken, clearAuthToken } from '#lib/state/auth.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   const isTauri = platformService.platform === 'tauri'
 
@@ -92,17 +93,7 @@
       {#if authLoading}
         <div class="s-row"><span class="s-desc">{t('common.loading')}</span></div>
       {:else}
-        <div class="s-row">
-          <div class="s-row-info">
-            <span class="s-label">{t('settings.auth.requirePassword')}</span>
-            <span class="s-desc">{t('settings.auth.requirePasswordDesc')}</span>
-          </div>
-          <button role="switch" aria-checked={passwordSet} aria-label={t('settings.auth.requirePassword')}
-            class="s-toggle" class:on={passwordSet} disabled={authBusy}
-            onclick={toggleServerAuth}>
-            <span class="s-toggle-thumb"></span>
-          </button>
-        </div>
+        <SettingToggle label={t('settings.auth.requirePassword')} desc={t('settings.auth.requirePasswordDesc')} checked={passwordSet} disabled={authBusy} onchange={toggleServerAuth} />
         {#if !passwordSet}
           <div class="s-row">
             <div class="s-row-info"><span class="s-label">{t('settings.auth.password')}</span></div>
@@ -136,17 +127,7 @@
           value={pin} oninput={(e) => savePin((e.currentTarget as HTMLInputElement).value)} />
       </div>
       {#if isTauri && helloAvailable}
-        <div class="s-row">
-          <div class="s-row-info">
-            <span class="s-label">Windows Hello</span>
-            <span class="s-desc">{t('settings.auth.windowsHelloDesc')}</span>
-          </div>
-          <button role="switch" aria-checked={settingsState.settings.appLockWindowsHello ?? false} aria-label="Windows Hello"
-            class="s-toggle" class:on={settingsState.settings.appLockWindowsHello ?? false} disabled={!pin}
-            onclick={() => updateSettings({ appLockWindowsHello: !(settingsState.settings.appLockWindowsHello ?? false) })}>
-            <span class="s-toggle-thumb"></span>
-          </button>
-        </div>
+        <SettingToggle label="Windows Hello" desc={t('settings.auth.windowsHelloDesc')} checked={settingsState.settings.appLockWindowsHello ?? false} disabled={!pin} onchange={(v) => updateSettings({ appLockWindowsHello: v })} />
       {/if}
     </div>
   </div>

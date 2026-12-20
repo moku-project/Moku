@@ -5,6 +5,7 @@
   import type { AutomationSettingsInput, RefreshInterval } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { dateTime } from '#lib/core/util.ts'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   const DOWNLOAD_AHEAD_OPTIONS: { value: number; label?: MessageKey }[] = [{ value: 0, label: 'common.off' },{ value: 2 },{ value: 5 },{ value: 10 }]
   const MAX_KEEP_OPTIONS:       { value: number; label?: MessageKey }[] = [{ value: 0, label: 'common.off' },{ value: 5 },{ value: 10 },{ value: 25 }]
@@ -42,10 +43,7 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.automation.libraryUpdatesTitle')}</p>
     <div class="s-section-body">
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.updateOnOpen')}</span><span class="s-desc">{t('settings.automation.updateOnOpenDesc', { date: lastUpdated })}</span></div>
-        <button role="switch" aria-checked={s.updateOnOpen} aria-label={t('settings.automation.updateOnOpen')} class="s-toggle" class:on={s.updateOnOpen} onclick={() => set({ updateOnOpen: !s.updateOnOpen })}><span class="s-toggle-thumb"></span></button>
-      </div>
+      <SettingToggle label={t('settings.automation.updateOnOpen')} desc={t('settings.automation.updateOnOpenDesc', { date: lastUpdated })} checked={s.updateOnOpen} onchange={(v) => set({ updateOnOpen: v })} />
       <div class="s-row chip-row">
         <div class="s-row-info"><span class="s-label">{t('settings.automation.refreshInterval')}</span><span class="s-desc">{t('settings.automation.refreshIntervalDesc')}</span></div>
         <div class="chip-group">
@@ -60,14 +58,8 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.automation.behaviourTitle')}</p>
     <div class="s-section-body">
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.enable')}</span><span class="s-desc">{t('settings.automation.enableDesc')}</span></div>
-        <button role="switch" aria-checked={s.enabled} aria-label={t('settings.automation.enable')} class="s-toggle" class:on={s.enabled} onclick={() => set({ enabled: !s.enabled })}><span class="s-toggle-thumb"></span></button>
-      </div>
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.enforceGlobal')}</span><span class="s-desc">{t('settings.automation.enforceGlobalDesc')}</span></div>
-        <button role="switch" aria-checked={s.enforceGlobal} aria-label={t('settings.automation.enforceGlobal')} class="s-toggle" class:on={s.enforceGlobal} onclick={() => set({ enforceGlobal: !s.enforceGlobal })}><span class="s-toggle-thumb"></span></button>
-      </div>
+      <SettingToggle label={t('settings.automation.enable')} desc={t('settings.automation.enableDesc')} checked={s.enabled} onchange={(v) => set({ enabled: v })} />
+      <SettingToggle label={t('settings.automation.enforceGlobal')} desc={t('settings.automation.enforceGlobalDesc')} checked={s.enforceGlobal} onchange={(v) => set({ enforceGlobal: v })} />
       {#if s.enforceGlobal}
         <div class="s-banner s-banner-info enforce-banner"><LockSimple size={12} weight="fill" /><span>{t('settings.automation.overridesPaused')}</span></div>
       {/if}
@@ -78,10 +70,7 @@
     <p class="s-section-title">{t('settings.automation.globalTitle')}</p>
     <div class="s-section-body">
       <p class="sub-head">{t('settings.automation.downloadsHead')}</p>
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.autoDownload')}</span><span class="s-desc">{t('settings.automation.autoDownloadDesc')}</span></div>
-        <button role="switch" aria-checked={s.autoDownload} aria-label={t('settings.automation.autoDownload')} class="s-toggle" class:on={s.autoDownload} onclick={() => set({ autoDownload: !s.autoDownload })}><span class="s-toggle-thumb"></span></button>
-      </div>
+      <SettingToggle label={t('settings.automation.autoDownload')} desc={t('settings.automation.autoDownloadDesc')} checked={s.autoDownload} onchange={(v) => set({ autoDownload: v })} />
       <div class="s-row chip-row">
         <div class="s-row-info"><span class="s-label">{t('settings.automation.downloadAhead')}</span><span class="s-desc">{t('settings.automation.downloadAheadDesc')}</span></div>
         <div class="chip-group">
@@ -99,10 +88,7 @@
         </div>
       </div>
       <p class="sub-head sub-head-rule">{t('settings.automation.onReadHead')}</p>
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.deleteOnRead')}</span><span class="s-desc">{t('settings.automation.deleteOnReadDesc')}</span></div>
-        <button role="switch" aria-checked={s.deleteOnRead} aria-label={t('settings.automation.deleteOnRead')} class="s-toggle" class:on={s.deleteOnRead} onclick={() => set({ deleteOnRead: !s.deleteOnRead })}><span class="s-toggle-thumb"></span></button>
-      </div>
+      <SettingToggle label={t('settings.automation.deleteOnRead')} desc={t('settings.automation.deleteOnReadDesc')} checked={s.deleteOnRead} onchange={(v) => set({ deleteOnRead: v })} />
       {#if s.deleteOnRead}
         <div class="s-row chip-row sub-row">
           <span class="s-label">{t('settings.automation.deleteDelay')}</span>

@@ -5,6 +5,7 @@
   import type { Settings, LibraryCardSize } from '#lib/types/settings.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   const CARD_SIZE_OPTIONS: [LibraryCardSize, MessageKey][] = [
     ['small', 'settings.library.cardSmall'], ['medium', 'settings.library.cardMedium'],
@@ -28,23 +29,11 @@
         <div class="s-row-info"><span class="s-label">{t('settings.library.cardSize')}</span><span class="s-desc">{t('settings.library.cardSizeDesc')}</span></div>
         <SettingSelect value={cardSize} options={translatedOptions(CARD_SIZE_OPTIONS)} onchange={(v) => updateSettings({ libraryCardSize: v })} />
       </div>
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.library.statsAlways')}</span><span class="s-desc">{t('settings.library.statsAlwaysDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.libraryStatsAlways ?? false} aria-label={t('settings.library.statsAlways')} class="s-toggle" class:on={settingsState.settings.libraryStatsAlways ?? false} onclick={() => updateSettings({ libraryStatsAlways: !(settingsState.settings.libraryStatsAlways ?? false) })}><span class="s-toggle-thumb"></span></button>
-      </label>
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.library.cropCovers')}</span><span class="s-desc">{t('settings.library.cropCoversDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.libraryCropCovers} aria-label={t('settings.library.cropCovers')} class="s-toggle" class:on={settingsState.settings.libraryCropCovers} onclick={() => updateSettings({ libraryCropCovers: !settingsState.settings.libraryCropCovers })}><span class="s-toggle-thumb"></span></button>
-      </label>
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.library.showAllSaved')}</span><span class="s-desc">{t('settings.library.showAllSavedDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.libraryShowAllInSaved ?? true} aria-label={t('settings.library.showAllSavedAria')} class="s-toggle" class:on={settingsState.settings.libraryShowAllInSaved ?? true} onclick={() => updateSettings({ libraryShowAllInSaved: !(settingsState.settings.libraryShowAllInSaved ?? true) })}><span class="s-toggle-thumb"></span></button>
-      </label>
+      <SettingToggle label={t('settings.library.statsAlways')} desc={t('settings.library.statsAlwaysDesc')} checked={settingsState.settings.libraryStatsAlways ?? false} onchange={(v) => updateSettings({ libraryStatsAlways: v })} />
+      <SettingToggle label={t('settings.library.cropCovers')} desc={t('settings.library.cropCoversDesc')} checked={settingsState.settings.libraryCropCovers} onchange={(v) => updateSettings({ libraryCropCovers: v })} />
+      <SettingToggle label={t('settings.library.showAllSaved')} desc={t('settings.library.showAllSavedDesc')} checked={settingsState.settings.libraryShowAllInSaved ?? true} aria={t('settings.library.showAllSavedAria')} onchange={(v) => updateSettings({ libraryShowAllInSaved: v })} />
       {#if settingsState.settings.libraryShowAllInSaved ?? true}
-        <label class="s-row">
-          <div class="s-row-info"><span class="s-label">{t('settings.library.hideCompleted')}</span><span class="s-desc">{t('settings.library.hideCompletedDesc')}</span></div>
-          <button role="switch" aria-checked={settingsState.settings.libraryHideCompletedInSaved ?? false} aria-label={t('settings.library.hideCompletedAria')} class="s-toggle" class:on={settingsState.settings.libraryHideCompletedInSaved ?? false} onclick={() => updateSettings({ libraryHideCompletedInSaved: !(settingsState.settings.libraryHideCompletedInSaved ?? false) })}><span class="s-toggle-thumb"></span></button>
-        </label>
+        <SettingToggle label={t('settings.library.hideCompleted')} desc={t('settings.library.hideCompletedDesc')} checked={settingsState.settings.libraryHideCompletedInSaved ?? false} aria={t('settings.library.hideCompletedAria')} onchange={(v) => updateSettings({ libraryHideCompletedInSaved: v })} />
       {/if}
     </div>
   </div>
@@ -62,10 +51,7 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.library.seriesTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.library.autoLink')}</span><span class="s-desc">{t('settings.library.autoLinkDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.autoLinkOnOpen ?? false} aria-label={t('settings.library.autoLink')} class="s-toggle" class:on={settingsState.settings.autoLinkOnOpen ?? false} onclick={() => updateSettings({ autoLinkOnOpen: !(settingsState.settings.autoLinkOnOpen ?? false) })}><span class="s-toggle-thumb"></span></button>
-      </label>
+      <SettingToggle label={t('settings.library.autoLink')} desc={t('settings.library.autoLinkDesc')} checked={settingsState.settings.autoLinkOnOpen ?? false} onchange={(v) => updateSettings({ autoLinkOnOpen: v })} />
     </div>
   </div>
 

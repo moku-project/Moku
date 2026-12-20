@@ -5,6 +5,7 @@
   import { deleteCustomTheme } from '#lib/components/settings/lib/deleteTheme.ts';
 
   import SettingSelect from '#lib/components/settings/SettingSelect.svelte'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   interface Props {
     onOpenThemeEditor?: (id?: string | null) => void
@@ -30,17 +31,7 @@
 <div class="s-panel">
 
   <div class="s-section">
-    <div class="s-row">
-      <div class="s-row-info">
-        <span class="s-label">{t('settings.appearance.systemSync')}</span>
-        <span class="s-desc">{t('settings.appearance.systemSyncDesc')}</span>
-      </div>
-      <button class="s-toggle" class:on={settingsState.settings.systemThemeSync}
-        onclick={() => updateSettings({ systemThemeSync: !settingsState.settings.systemThemeSync })}
-        role="switch" aria-label={t('settings.appearance.systemSync')} aria-checked={settingsState.settings.systemThemeSync}>
-        <span class="s-toggle-thumb"></span>
-      </button>
-    </div>
+    <SettingToggle label={t('settings.appearance.systemSync')} desc={t('settings.appearance.systemSyncDesc')} checked={settingsState.settings.systemThemeSync ?? false} onchange={(v) => updateSettings({ systemThemeSync: v })} />
 
     {#if settingsState.settings.systemThemeSync}
       <div class="s-sync-pair">
@@ -123,17 +114,7 @@
   </div>
 
   <div class="s-section">
-    <div class="s-row">
-      <div class="s-row-info">
-        <span class="s-label">{t('settings.appearance.solidChrome')}</span>
-        <span class="s-desc">{t('settings.appearance.solidChromeDesc')}</span>
-      </div>
-      <button class="s-toggle" class:on={settingsState.settings.readerSolidChrome}
-        onclick={() => updateSettings({ readerSolidChrome: !settingsState.settings.readerSolidChrome })}
-        role="switch" aria-label={t('settings.appearance.solidChromeAria')} aria-checked={settingsState.settings.readerSolidChrome}>
-        <span class="s-toggle-thumb"></span>
-      </button>
-    </div>
+    <SettingToggle label={t('settings.appearance.solidChrome')} desc={t('settings.appearance.solidChromeDesc')} checked={settingsState.settings.readerSolidChrome ?? false} aria={t('settings.appearance.solidChromeAria')} onchange={(v) => updateSettings({ readerSolidChrome: v })} />
   </div>
 
 </div>

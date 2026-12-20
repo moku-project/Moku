@@ -6,6 +6,7 @@
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '#lib/core/lang.ts'
   import { t, setLocale, resolveLocale, localeName, LOCALES, SYSTEM_LOCALE, type MessageKey } from '#lib/i18n/index.svelte.ts'
+  import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
   const DEFAULT_VIEW_OPTIONS: [NonNullable<Settings['defaultView']>, MessageKey][] = [
     ['home',       'nav.home'],
@@ -108,17 +109,7 @@
           placeholder="http://localhost:6007" spellcheck="false" />
       </div>
 
-      <label class="s-row">
-        <div class="s-row-info">
-          <span class="s-label">{t('settings.general.serverAutoStart')}</span>
-          <span class="s-desc">{t('settings.general.serverAutoStartDesc')}</span>
-        </div>
-        <button role="switch" aria-checked={settingsState.settings.serverAutoStart ?? true} aria-label={t('settings.general.serverAutoStart')}
-          class="s-toggle" class:on={settingsState.settings.serverAutoStart ?? true}
-          onclick={() => updateSettings({ serverAutoStart: !(settingsState.settings.serverAutoStart ?? true) })}>
-          <span class="s-toggle-thumb"></span>
-        </button>
-      </label>
+      <SettingToggle label={t('settings.general.serverAutoStart')} desc={t('settings.general.serverAutoStartDesc')} checked={settingsState.settings.serverAutoStart ?? true} onchange={(v) => updateSettings({ serverAutoStart: v })} />
 
     </div>
   </div>
@@ -145,14 +136,7 @@
         </div>
       </div>
 
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.general.windowControls')}</span><span class="s-desc">{t('settings.general.windowControlsDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.windowControls ?? true} aria-label={t('settings.general.windowControls')}
-          class="s-toggle" class:on={settingsState.settings.windowControls ?? true}
-          onclick={() => updateSettings({ windowControls: !(settingsState.settings.windowControls ?? true) })}>
-          <span class="s-toggle-thumb"></span>
-        </button>
-      </label>
+      <SettingToggle label={t('settings.general.windowControls')} desc={t('settings.general.windowControlsDesc')} checked={settingsState.settings.windowControls ?? true} onchange={(v) => updateSettings({ windowControls: v })} />
     </div>
   </div>
 
@@ -169,20 +153,14 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.general.integrationsTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.general.discordRpc')}</span><span class="s-desc">{t('settings.general.discordRpcDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.discordRpc} aria-label={t('settings.general.discordRpc')} class="s-toggle" class:on={settingsState.settings.discordRpc} onclick={() => updateSettings({ discordRpc: !settingsState.settings.discordRpc })}><span class="s-toggle-thumb"></span></button>
-      </label>
+      <SettingToggle label={t('settings.general.discordRpc')} desc={t('settings.general.discordRpcDesc')} checked={settingsState.settings.discordRpc} onchange={(v) => updateSettings({ discordRpc: v })} />
     </div>
   </div>
 
   <div class="s-section">
     <p class="s-section-title">{t('settings.general.animationsTitle')}</p>
     <div class="s-section-body">
-      <label class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.general.qolAnimations')}</span><span class="s-desc">{t('settings.general.qolAnimationsDesc')}</span></div>
-        <button role="switch" aria-checked={settingsState.settings.qolAnimations ?? true} aria-label={t('settings.general.qolAnimations')} class="s-toggle" class:on={settingsState.settings.qolAnimations ?? true} onclick={() => updateSettings({ qolAnimations: !(settingsState.settings.qolAnimations ?? true) })}><span class="s-toggle-thumb"></span></button>
-      </label>
+      <SettingToggle label={t('settings.general.qolAnimations')} desc={t('settings.general.qolAnimationsDesc')} checked={settingsState.settings.qolAnimations ?? true} onchange={(v) => updateSettings({ qolAnimations: v })} />
     </div>
   </div>
 

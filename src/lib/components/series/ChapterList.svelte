@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Download, CheckSquare, Square, CircleNotch, Trash, BookmarkSimple } from 'phosphor-svelte'
+  import { tick } from 'svelte'
+  import { Download, CheckSquare, Square, CircleNotch, Trash, BookmarkSimple, CaretDown } from 'phosphor-svelte'
   import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
@@ -8,6 +9,7 @@
   import type { Chapter } from '#lib/types/index.ts'
   import type { ContentType } from '#lib/server-adapters/types.ts'
   import { unitFraction } from '#lib/core/mediaUnits.ts'
+  import { chapterRows, groupVersions, type ChapterGroup, type ChapterRow } from '#lib/core/chapterVersions.ts'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
@@ -18,26 +20,38 @@
     enqueueing:      Set<string>
     isLocal?:        boolean
     contentType?:    ContentType | null
+    // Scanlators in order of preference, for which copy of a chapter its entry shows.
+    preferScanlators?: readonly string[]
     // Names the saved scroll position, restored once this list's chapters are in.
     scrollKey?:      string | null
     onOpen:          (ch: Chapter, inProgress: boolean) => void
-    onToggleSelect:  (id: string, e: MouseEvent | KeyboardEvent) => void
+    // order is the chapters on screen, for selecting a range.
+    onToggleSelect:  (id: string, e: MouseEvent | KeyboardEvent, order: string[]) => void
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
     onDeleteDownload:(id: string) => void
-    buildCtxItems:   (ch: Chapter) => MenuEntry[]
+    // versions are every copy of the chapter, for opening another.
+    buildCtxItems:   (ch: Chapter, versions: Chapter[]) => MenuEntry[]
   }
 
   let {
     sortedChapters, viewMode, loadingChapters,
-    selectedIds, enqueueing, isLocal = false, contentType = null, scrollKey = null,
+    selectedIds, enqueueing, isLocal = false, contentType = null, preferScanlators = [], scrollKey = null,
     onOpen, onToggleSelect, onEnqueue, onDeleteDownload,
     buildCtxItems,
   }: Props = $props()
 
-  let ctx: { x: number; y: number; chapter: Chapter } | null = $state(null)
-  let grid: { scrollToIndex(i: number): void; scrollTo(top: number): void } | undefined = $state()
+  let ctx: { x: number; y: number; chapter: Chapter; versions: Chapter[] } | null = $state(null)
+  let grid: { scrollToIndex(i: number): void; scrollTo(top: number): void; focusIndex(i: number): Promise<void> } | undefined = $state()
 
   const hasSelection = $derived(selectedIds.size > 0)
+  const isGrid = $derived(viewMode === 'grid')
+
+  // Copies of one chapter from several scanlators are one entry; in the list its other copies open beneath it.
+  const groups = $derived(groupVersions(sortedChapters, preferScanlators))
+  let expanded = $state<ReadonlySet<string>>(new Set())
+  const rows = $derived(chapterRows(groups, isGrid ? new Set() : expanded))
+  const order = $derived(rows.map(r => r.ch.id))
+  const rowIndex = $derived(new Map(rows.map((r, i) => [r.ch.id, i])))
 
   // Each scanlator turns the accent's hue so the colors follow the theme; a lone scanlator gets none.
   const scanHues = $derived.by(() => {
@@ -45,16 +59,33 @@
     if (names.length < 2) return new Map<string, number>()
     return new Map(names.map((s, i) => [s, Math.round(i * 360 / names.length)]))
   })
+  const versionScans = (g: ChapterGroup) =>
+    [...new Set(g.versions.map(v => v.scanlator ?? ''))].map(name => ({ name, hue: scanHues.get(name) }))
 
-  export function scrollToChapter(id: string) {
-    const i = sortedChapters.findIndex(c => c.id === id)
-    if (i >= 0) grid?.scrollToIndex(i)
+  async function setExpanded(row: ChapterRow, open: boolean) {
+    const next = new Set(expanded)
+    if (open) next.add(row.group.key)
+    else {
+      // Focus moves to the entry before its copies go, so it isn't lost with them.
+      if (row.depth === 1) await grid?.focusIndex(rowIndex.get(row.group.primary.id) ?? 0)
+      next.delete(row.group.key)
+    }
+    expanded = next
+  }
+
+  // A copy hidden under its entry is shown first.
+  export async function scrollToChapter(id: string) {
+    const g = groups.find(g => g.versions.some(v => v.id === id))
+    if (!g) return
+    if (!isGrid && g.primary.id !== id && !expanded.has(g.key)) expanded = new Set([...expanded, g.key])
+    await tick()
+    grid?.scrollToIndex(rowIndex.get(id) ?? rowIndex.get(g.primary.id) ?? 0)
   }
 
   let restoredKey: string | null = null
   $effect(() => {
     const key = scrollKey
-    if (!key || !grid || sortedChapters.length === 0 || restoredKey === key) return
+    if (!key || !grid || rows.length === 0 || restoredKey === key) return
     restoredKey = key
     grid.scrollTo(getScroll(key))
   })
@@ -71,26 +102,31 @@
   }
 
   function activate(ch: Chapter, e: MouseEvent | KeyboardEvent) {
-    if (hasSelection || e.shiftKey || e.ctrlKey || e.metaKey) onToggleSelect(ch.id, e)
+    if (hasSelection || e.shiftKey || e.ctrlKey || e.metaKey) onToggleSelect(ch.id, e, order)
     else onOpen(ch, !ch.read && (ch.lastPageRead ?? 0) > 0)
   }
 
-  function onItemKey(e: KeyboardEvent, ch: Chapter) {
-    if (e.key === ' ') { e.preventDefault(); onToggleSelect(ch.id, e) }
-    else if (e.key === 'Enter') { e.preventDefault(); activate(ch, e) }
+  const plain = (e: KeyboardEvent) => !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+
+  function onItemKey(e: KeyboardEvent, row: ChapterRow) {
+    if (e.key === ' ') { e.preventDefault(); onToggleSelect(row.ch.id, e, order) }
+    else if (e.key === 'Enter') { e.preventDefault(); activate(row.ch, e) }
+    // In the list, Right shows an entry's other copies and Left hides them again, from the entry or from a copy.
+    else if (!isGrid && plain(e) && e.key === 'ArrowRight' && row.depth === 0 && row.group.versions.length > 1 && !expanded.has(row.group.key)) { e.preventDefault(); void setExpanded(row, true) }
+    else if (!isGrid && plain(e) && e.key === 'ArrowLeft' && (expanded.has(row.group.key) || row.depth === 1)) { e.preventDefault(); void setExpanded(row, false) }
   }
 
   // While selecting, the menu acts on the whole selection, which the chapter joins.
-  function openCtx(e: MouseEvent, ch: Chapter) {
+  function openCtx(e: MouseEvent, row: ChapterRow) {
     e.preventDefault()
-    if (hasSelection && !selectedIds.has(ch.id)) onToggleSelect(ch.id, e)
-    ctx = { x: e.clientX, y: e.clientY, chapter: ch }
+    if (hasSelection && !selectedIds.has(row.ch.id)) onToggleSelect(row.ch.id, e, order)
+    ctx = { x: e.clientX, y: e.clientY, chapter: row.ch, versions: row.group.versions }
   }
 
-  function chapterLongPress(node: HTMLElement, ch: Chapter) {
-    let current = ch
+  function chapterLongPress(node: HTMLElement, row: ChapterRow) {
+    let current = row
     const { destroy } = longPress(node, { onLongPress: (e) => openCtx(e, current) })
-    return { destroy, update(next: Chapter) { current = next } }
+    return { destroy, update(next: ChapterRow) { current = next } }
   }
 
   function formatDate(ts: string | null | undefined): string {
@@ -101,44 +137,53 @@
   }
 </script>
 
-{#snippet cell(ch: Chapter, _i: number, tabindex: number)}
+{#snippet cell(r: ChapterRow, _i: number, tabindex: number)}
+  {@const ch = r.ch}
   {@const progress = unitFraction(ch, contentType)}
+  {@const scans = versionScans(r.group)}
   <button
     {tabindex}
     class="grid-cell"
-    class:read={ch.read}
+    class:read={r.group.read}
     class:grid-selected={selectedIds.has(ch.id)}
-    use:chapterLongPress={ch}
+    use:chapterLongPress={r}
     onclick={(e) => activate(ch, e)}
-    onkeydown={(e) => onItemKey(e, ch)}
-    oncontextmenu={(e) => openCtx(e, ch)}
-    title={ch.scanlator ? `${ch.name} · ${ch.scanlator}` : ch.name}
+    onkeydown={(e) => onItemKey(e, r)}
+    oncontextmenu={(e) => openCtx(e, r)}
+    title={[ch.name, scans.map(s => s.name).filter(Boolean).join(', ')].filter(Boolean).join(' · ')}
   >
     {#if selectedIds.has(ch.id)}<span class="grid-cell-check">✓</span>{/if}
     <span class="grid-cell-num">{ch.chapterNumber < 0 ? '–' : ch.chapterNumber % 1 === 0 ? ch.chapterNumber.toFixed(0) : ch.chapterNumber.toFixed(1)}</span>
-    {#if ch.scanlator && scanHues.has(ch.scanlator)}<span class="grid-cell-scan scan-color" style:--scan-hue={scanHues.get(ch.scanlator)}></span>{/if}
+    {#if scans.some(s => s.hue != null)}
+      <span class="grid-cell-scans">{#each scans as s (s.name)}<span class="grid-cell-scan scan-color" style:--scan-hue={s.hue}></span>{/each}</span>
+    {/if}
     {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
-    {#if ch.read}<span class="grid-cell-dot"></span>{/if}
+    {#if r.group.read}<span class="grid-cell-dot"></span>{/if}
     {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
     {#if progress != null}<span class="bar" style:--p={progress}></span>{/if}
   </button>
 {/snippet}
 
-{#snippet row(ch: Chapter, _i: number, tabindex: number)}
+{#snippet row(r: ChapterRow, _i: number, tabindex: number)}
+  {@const ch = r.ch}
   {@const isSelected = selectedIds.has(ch.id)}
   {@const progress = unitFraction(ch, contentType)}
+  {@const copies = r.depth === 0 ? r.group.versions.length : 0}
+  {@const open = expanded.has(r.group.key)}
+  {@const read = r.depth === 0 ? r.group.read : ch.read}
   <div
     role="button"
     {tabindex}
     class="ch-row"
-    class:read={ch.read}
+    class:read={read}
     class:ch-selected={isSelected}
-    use:chapterLongPress={ch}
+    class:ch-version={r.depth === 1}
+    use:chapterLongPress={r}
     onclick={(e) => activate(ch, e)}
-    onkeydown={(e) => onItemKey(e, ch)}
-    oncontextmenu={(e) => openCtx(e, ch)}
+    onkeydown={(e) => onItemKey(e, r)}
+    oncontextmenu={(e) => openCtx(e, r)}
   >
-    <button class="ch-check" class:ch-check-visible={hasSelection} tabindex={-1} onclick={(e) => onToggleSelect(ch.id, e)} title={t('series.menu.select')}>
+    <button class="ch-check" class:ch-check-visible={hasSelection} tabindex={-1} onclick={(e) => onToggleSelect(ch.id, e, order)} title={t('series.menu.select')}>
       {#if isSelected}<CheckSquare size={15} weight="fill" />{:else}<Square size={15} weight="light" />{/if}
     </button>
     <div class="ch-left">
@@ -149,8 +194,14 @@
       </div>
     </div>
     <div class="ch-right">
+      {#if copies > 1}
+        <button class="ch-versions" class:open tabindex={-1} aria-expanded={open} title={t('series.chapterList.versions', { count: copies })}
+          onclick={(e) => { e.stopPropagation(); void setExpanded(r, !open) }}>
+          {copies}<CaretDown size={10} weight="bold" />
+        </button>
+      {/if}
       {#if ch.bookmarked}<BookmarkSimple size={13} weight="fill" class="bookmark-icon" />{/if}
-      {#if ch.read}<CheckSquare size={14} weight="light" class="read-icon" />{/if}
+      {#if read}<CheckSquare size={14} weight="light" class="read-icon" />{/if}
       {#if isLocal}
         {#if ch.downloaded}<Download size={13} weight="fill" class="ch-dl-icon" />{/if}
       {:else if ch.downloaded}
@@ -199,8 +250,8 @@
   <VirtualGrid
     bind:this={grid}
     class="ch-scroll {viewMode === 'grid' ? 'ch-scroll-grid' : ''}"
-    items={sortedChapters}
-    key={(c) => c.id}
+    items={rows}
+    key={(r) => r.ch.id}
     columns={viewMode === 'list' ? 1 : undefined}
     minItemWidth={42}
     estimateHeight={(w) => viewMode === 'list' ? 49 : w}
@@ -210,7 +261,7 @@
 {/if}
 
 {#if ctx}
-  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.chapter)} onClose={() => ctx = null} />
+  <ContextMenu x={ctx.x} y={ctx.y} items={buildCtxItems(ctx.chapter, ctx.versions)} onClose={() => ctx = null} />
 {/if}
 
 <style>
@@ -227,6 +278,8 @@
   .ch-row:hover { background: var(--bg-raised); }
   .ch-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ch-row.read { opacity: 0.5; }
+  .ch-version { padding-left: calc(var(--sp-4) + 18px); background: color-mix(in srgb, var(--bg-raised) 50%, transparent); }
+  .ch-version::before { content: ''; position: absolute; left: calc(var(--sp-4) + 6px); top: 0; bottom: 0; width: 1px; background: var(--border-strong); }
   .ch-left  { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-meta  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
@@ -243,6 +296,10 @@
   .scan-legend { display: flex; flex-wrap: wrap; max-height: 52px; overflow-y: auto; scrollbar-width: none; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3) 0; }
   .scan-legend-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-right { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
+  .ch-versions { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 99px; border: 1px solid var(--border-strong); font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-muted); }
+  .ch-versions:hover { color: var(--text-secondary); background: var(--bg-overlay); }
+  .ch-versions :global(svg) { transition: transform var(--t-fast); }
+  .ch-versions.open :global(svg) { transform: rotate(180deg); }
   :where(.ch-right) :global(.read-icon)    { color: var(--text-faint); }
   :where(.ch-right) :global(.bookmark-icon) { color: var(--accent-fg); }
   :where(.ch-right) :global(.enqueue-icon) { color: var(--text-faint); }
@@ -277,8 +334,9 @@
   .grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }
   .grid-cell-num { font-size: 10px; }
-  .grid-cell-scan { position: absolute; bottom: 4px; left: 30%; right: 30%; height: 2px; border-radius: 99px; }
-  .grid-cell.read .grid-cell-scan { opacity: 0.5; }
+  .grid-cell-scans { position: absolute; bottom: 4px; left: 22%; right: 22%; display: flex; gap: 2px; }
+  .grid-cell-scan { flex: 1; height: 2px; border-radius: 99px; }
+  .grid-cell.read .grid-cell-scans { opacity: 0.5; }
   .grid-cell-dot { position: absolute; bottom: 3px; right: 3px; width: 4px; height: 4px; border-radius: var(--radius-sm); background: var(--text-faint); }
   .grid-cell-dl  { position: absolute; top: 3px; left: 3px; width: 4px; height: 4px; border-radius: var(--radius-sm); background: var(--accent-fg); }
   .grid-cell-spinner { position: absolute; top: 2px; right: 2px; }

@@ -1051,8 +1051,6 @@
 			"noFolders": "暂无文件夹",
 			"noMatch": "无匹配",
 			"notDownloadedCount": "{{count}} 章未下载",
-			"oneRow": "每章一行",
-			"oneRowHint": "每章只显示一个版本，优先显示已读或已开始的版本。右键章节可打开其他翻译组的版本。",
 			"openFolder": "打开漫画文件夹",
 			"prefer": "优先",
 			"rangeFrom": "从",
@@ -1097,7 +1095,10 @@
 			"usingGlobal": "使用全局默认规则"
 		},
 		"chapterList": {
-			"downloaded": "已下载"
+			"downloaded": "已下载",
+			"noScanlator": "未知翻译组",
+			"versions_one": "{{count}} 个版本",
+			"versions_other": "{{count}} 个版本"
 		},
 		"coverPicker": {
 			"closeLabel": "关闭封面选择器",
@@ -1196,11 +1197,13 @@
 			"markUnread": "标记为未读",
 			"markUnwatched": "标为未看",
 			"markWatched": "标为已看",
-			"otherVersions": "其他版本",
+			"preferScanlator": "优先 {{name}}",
 			"removeBookmark": "移除书签",
 			"select": "选择",
 			"unbookmarkCount_one": "移除 {{count}} 个书签",
-			"unbookmarkCount_other": "移除 {{count}} 个书签"
+			"unbookmarkCount_other": "移除 {{count}} 个书签",
+			"versions_one": "{{count}} 个版本",
+			"versions_other": "{{count}} 个版本"
 		},
 		"metadataMatch": {
 			"confidence": "{{percent}}% 匹配",

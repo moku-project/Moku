@@ -1325,8 +1325,6 @@
       "filterBookmarked": "Bookmarked",
       "noFilterMatches": "No chapters match these filters",
       "clearFilters": "Clear filters",
-      "oneRow": "One row per chapter",
-      "oneRowHint": "Show one copy of each chapter, the one you've read or started if any. Right-click a chapter to open another group's copy.",
       "prefer": "Prefer",
       "block": "Block",
       "enforce": "Enforce",
@@ -1384,7 +1382,10 @@
       "refreshIntervalDesc": "How often to check for new chapters"
     },
     "chapterList": {
-      "downloaded": "Downloaded"
+      "downloaded": "Downloaded",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "noScanlator": "Unknown group"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",
@@ -1457,7 +1458,9 @@
       "downloadCount": "Download {{count}}",
       "deleteCount_one": "Delete {{count}} download",
       "deleteCount_other": "Delete {{count}} downloads",
-      "otherVersions": "Other versions",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "preferScanlator": "Prefer {{name}}",
       "deselect": "Deselect"
     },
     "status": {

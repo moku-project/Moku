@@ -1,13 +1,13 @@
 <script lang="ts">
   import { untrack }      from 'svelte'
-  import { t } from '#lib/i18n/index.svelte.ts'
+  import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
   import { goto }         from '$app/navigation'
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
   import ChapterList      from '#lib/components/series/ChapterList.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
-    ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare, BookmarkSimple, Square, X, Stack,
+    ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare, BookmarkSimple, Square, X, Stack, Check, Star,
   } from 'phosphor-svelte'
 
   type MenuSeparator = { separator: true }
@@ -27,7 +27,7 @@
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
-  import { pickResume, readProgress, filterChapters, oneCopyPerChapter } from '#lib/core/chapterList.ts'
+  import { pickResume, readProgress, filterChapters } from '#lib/core/chapterList.ts'
   import { idsBetween }                from '#lib/core/selection.ts'
   import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/confirmRemoval.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
@@ -82,8 +82,7 @@
   const sortedChapters  = $derived(seriesState.activeChapterList)
   // Show filters narrow only what the list shows; counts and the continue button use every chapter.
   const chapterShow     = $derived(get('chapterShow') ?? {})
-  const oneRow          = $derived(get('oneRowPerChapter') ?? false)
-  const shownChapters   = $derived.by(() => { const list = filterChapters(sortedChapters, chapterShow); return oneRow ? oneCopyPerChapter(list) : list })
+  const shownChapters   = $derived(filterChapters(sortedChapters, chapterShow))
   const hasSelection    = $derived(selectedIds.size > 0)
 
   const availableScanlators = $derived(
@@ -94,6 +93,8 @@
   const scanlatorFilter    = $derived((get('scanlatorFilter')    ?? []) as string[])
   const scanlatorBlacklist = $derived((get('scanlatorBlacklist') ?? []) as string[])
   const scanlatorForce     = $derived((get('scanlatorForce')     ?? false) as boolean)
+  // The preferred scanlator from automation, then the Prefer order from the scanlator filter.
+  const preferScanlators   = $derived([...new Set([get('preferredScanlator') as string | undefined, ...scanlatorFilter].filter((s): s is string => !!s))])
 
   const progress        = $derived(readProgress(sortedChapters))
   const readCount       = $derived(progress.read)
@@ -111,10 +112,10 @@
 
   function clearSelection() { selectedIds = new Set(); selectAnchor = null }
 
-  function toggleSelect(id: string, e: MouseEvent | KeyboardEvent) {
+  function toggleSelect(id: string, e: MouseEvent | KeyboardEvent, order: string[]) {
     e.stopPropagation()
     const next = new Set(selectedIds)
-    if (e.shiftKey && selectAnchor) for (const r of idsBetween(shownChapters.map(c => c.id), selectAnchor, id)) next.add(r)
+    if (e.shiftKey && selectAnchor) for (const r of idsBetween(order, selectAnchor, id)) next.add(r)
     else { if (next.has(id)) next.delete(id); else next.add(id); selectAnchor = id }
     selectedIds = next
   }
@@ -352,16 +353,14 @@
     return items
   }
 
-  // With one row per chapter, the other copies are opened from here.
-  function versionsEntry(ch: Chapter): MenuEntry[] {
-    const others = oneRow && ch.chapterNumber > 0 ? sortedChapters.filter(c => c.chapterNumber === ch.chapterNumber && c.id !== ch.id) : []
-    if (!others.length) return []
-    return [{ label: t('series.menu.otherVersions'), icon: Stack, onClick: () => {}, children: others.map((c): MenuEntry => ({
-      label: c.scanlator || c.name, icon: c.read ? CheckCircle : Circle, onClick: () => { if (manga) seriesState.openReaderForChapter(c, manga) },
-    })) }]
+  function versionLabel(v: Chapter): string {
+    const date = v.uploadDate ? new Date(v.uploadDate) : null
+    // The year only when it isn't this one, so the submenu stays on one line.
+    const when = date && !isNaN(date.getTime()) ? date.toLocaleDateString(currentLocale(), { month: 'short', day: 'numeric', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) : ''
+    return [v.scanlator || t('series.chapterList.noScanlator'), when].filter(Boolean).join(' · ')
   }
 
-  function buildCtxItems(ch: Chapter): MenuEntry[] {
+  function buildCtxItems(ch: Chapter, versions: Chapter[] = [ch]): MenuEntry[] {
     if (hasSelection) return buildSelectionCtx(ch)
     const idx   = sortedChapters.findIndex(c => c.id === ch.id)
     const above = sortedChapters.slice(0, idx + 1)
@@ -372,7 +371,6 @@
       { label: ch.read ? t(anime ? 'series.menu.markUnwatched' : 'series.menu.markUnread') : t(anime ? 'series.menu.markWatched' : 'series.menu.markRead'), icon: ch.read ? Circle : CheckCircle, onClick: () => markRead(ch.id, !ch.read) },
       { label: t(ch.bookmarked ? 'series.menu.removeBookmark' : 'series.menu.bookmark'), icon: BookmarkSimple, onClick: () => bookmark([ch.id], !ch.bookmarked) },
       { label: t('series.menu.select'), icon: CheckSquare, onClick: () => { selectedIds = new Set(selectedIds).add(ch.id); selectAnchor = ch.id } },
-      ...versionsEntry(ch),
       { separator: true },
       { label: t(anime ? 'series.menu.markAboveWatched' : 'series.menu.markAboveRead'),   icon: ArrowFatLinesUp,   onClick: () => markAboveRead(idx),   disabled: above.filter(c => !c.read).length === 0 },
       { label: t(anime ? 'series.menu.markAboveUnwatched' : 'series.menu.markAboveUnread'), icon: ArrowFatLineUp,    onClick: () => markAboveUnread(idx), disabled: above.filter(c => c.read).length === 0 },
@@ -380,6 +378,20 @@
       { label: t(anime ? 'series.menu.markBelowWatched' : 'series.menu.markBelowRead'),   icon: ArrowFatLinesDown, onClick: () => markBelowRead(idx),   disabled: idx === last || below.filter(c => !c.read).length === 0 },
       { label: t(anime ? 'series.menu.markBelowUnwatched' : 'series.menu.markBelowUnread'), icon: ArrowFatLineDown,  onClick: () => markBelowUnread(idx), disabled: idx === last || below.filter(c => c.read).length === 0 },
     ]
+    // Copies of this chapter from other scanlators: open any of them, or prefer this one's scanlator from now on.
+    if (versions.length > 1) {
+      items.push(
+        { separator: true },
+        { label: t('series.menu.versions', { count: versions.length }), icon: Stack, onClick: () => {}, children: versions.map(v => ({
+          label: versionLabel(v), icon: v.id === ch.id ? Check : undefined,
+          onClick: () => { if (manga) seriesState.openReaderForChapter(v, manga) },
+        })) },
+      )
+      if (ch.scanlator && preferScanlators[0] !== ch.scanlator) {
+        const name = ch.scanlator
+        items.push({ label: t('series.menu.preferScanlator', { name }), icon: Star, onClick: () => set('scanlatorFilter', [name, ...scanlatorFilter.filter(s => s !== name)]) })
+      }
+    }
     if (!isLocal && mediaId) {
       const id = mediaId
       const ahead = shownChapters.slice(Math.max(0, shownChapters.findIndex(c => c.id === ch.id)))
@@ -473,7 +485,6 @@
       {scanlatorBlacklist}
       {scanlatorForce}
       {chapterShow}
-      {oneRow}
       anime={manga?.contentType === 'ANIME'}
       allFolders={libraryState.folders}
       {mangaFolders}
@@ -494,7 +505,6 @@
       onSetScanlatorBlacklist={(v) => set('scanlatorBlacklist', v)}
       onSetScanlatorForce={(v) => set('scanlatorForce', v)}
       onSetChapterShow={(v) => set('chapterShow', v)}
-      onSetOneRow={(v) => set('oneRowPerChapter', v)}
       onSortModeChange={(v) => updateSettings({ chapterSortMode: v })}
       onSortDirChange={(v) => updateSettings({ chapterSortDir: v })}
       onOpenFolder={openFolderFresh}
@@ -519,6 +529,7 @@
         {enqueueing}
         {isLocal}
         contentType={manga?.contentType}
+        {preferScanlators}
         onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
         onToggleSelect={toggleSelect}
         onEnqueue={enqueue}

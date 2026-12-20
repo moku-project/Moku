@@ -15,7 +15,6 @@
   type MenuEntry    = MenuItem | MenuSeparator
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
-  import { saveScroll, getScroll }     from '#lib/state/app.svelte.ts'
   import { seriesState, seriesHref, loadSeries, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
@@ -68,11 +67,9 @@
   let trackLinks:      TrackLink[]  = $state([])
   let trackerOpen:     boolean      = $state(false)
   let metadataOpen:    boolean      = $state(false)
-  let chapterListEl:   HTMLDivElement | null = $state(null)
   let chapterListRef:  ChapterList | undefined = $state(undefined)
 
   let openAbort:   AbortController | null = null
-  let prevMediaId: string | null = null
 
   const get = <K extends keyof MangaPrefs>(key: K) => mediaId ? seriesState.getPref(mediaId, key) : undefined
   const set = <K extends keyof MangaPrefs>(key: K, value: MangaPrefs[K]) => { if (mediaId) seriesState.setPref(mediaId, key, value) }
@@ -210,14 +207,6 @@
       untrack(() => seriesState.loadChapters(id, true))
     }
     hadChapterOpen = isOpen
-  })
-
-  $effect(() => {
-    const id = mediaId
-    if (!id || id === prevMediaId) return
-    if (chapterListEl && prevMediaId !== null) saveScroll(`series:${prevMediaId}`, chapterListEl.scrollTop)
-    prevMediaId = id
-    if (chapterListEl) chapterListEl.scrollTo({ top: getScroll(`series:${id}`) })
   })
 
   $effect(() => () => { openAbort?.abort() })
@@ -411,7 +400,7 @@
     onGenreClick={(genre) => goto(`/browse?genre=${encodeURIComponent(genre)}`)}
   />
 
-  <div class="list-wrap" bind:this={chapterListEl}>
+  <div class="list-wrap">
     <SeriesActions
       {isLocal}
       {chapters}
@@ -457,6 +446,7 @@
 
     <ChapterList
       bind:this={chapterListRef}
+      scrollKey={mediaId ? `series:${mediaId}` : null}
       {sortedChapters}
       {viewMode}
       {loadingChapters}

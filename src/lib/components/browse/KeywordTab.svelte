@@ -3,7 +3,7 @@
   import { onDestroy, untrack } from "svelte";
   import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
   import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
   import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
@@ -57,7 +57,7 @@
     },
     key: (m) => m.id,
     onItems: (items, src) => {
-      const shown = items.filter((m) => !shouldHideNsfw(m as any, settingsState.settings));
+      const shown = items.filter((m) => !shouldHideNsfw(m, settingsState.settings));
       kw_items = [...kw_items, ...shown.map((m) => ({ ...m, _sourceName: src.displayName }))];
     },
     onChange: (s) => { kw_paging = s; },

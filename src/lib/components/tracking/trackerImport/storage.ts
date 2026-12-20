@@ -3,23 +3,23 @@ import type { ContentType } from "#lib/server-adapters/types.ts";
 import { CACHE_VER, EMPTY_LEDGER, LEDGER_VER } from "./types";
 import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types";
 
-export function cacheKey(trackerKey: string, importKind: ContentType) {
+function cacheKey(trackerKey: string, importKind: ContentType) {
   return `moku:tracker-import:${trackerKey}:${importKind}`;
 }
 
-export function ledgerKey(trackerKey: string, importKind: ContentType) {
+function ledgerKey(trackerKey: string, importKind: ContentType) {
   return `moku:tracker-import-ledger:${trackerKey}:${importKind}`;
 }
 
-export function legacyCacheKey(trackerKey: string) {
+function legacyCacheKey(trackerKey: string) {
   return `moku:tracker-import:${trackerKey}`;
 }
 
-export function legacyLedgerKey(trackerKey: string) {
+function legacyLedgerKey(trackerKey: string) {
   return `moku:tracker-import-ledger:${trackerKey}`;
 }
 
-export function toCachedMatch(m: Manga | null): CachedMatch | null {
+function toCachedMatch(m: Manga | null): CachedMatch | null {
   if (!m?.sourceEntryId) return null;
   return {
     title: m.title,
@@ -77,7 +77,7 @@ export function hasResumableEntries(entries: EntryResult[]): boolean {
   );
 }
 
-export function isQuotaError(e: unknown): boolean {
+function isQuotaError(e: unknown): boolean {
   return e instanceof DOMException && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22);
 }
 

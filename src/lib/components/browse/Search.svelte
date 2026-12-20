@@ -7,7 +7,7 @@
   import { seriesState }    from "#lib/state/series.svelte.ts";
   import { toCachedManga, toBrowseManga, toSource, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
-  import { shouldHideNsfw } from "#lib/core/util.ts";
+  import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { normalizeTitle }     from "#lib/core/titles.ts";
@@ -124,7 +124,7 @@
     if (popular_raw.length >= POPULAR_CEILING) return;
     const toAdd: Manga[] = [];
     for (const m of incoming) {
-      if (shouldHideNsfw(m as any, settingsState.settings)) continue;
+      if (shouldHideNsfw(m, settingsState.settings)) continue;
       if (popular_seenIds.has(m.id)) continue;
       const key = normalizeTitle(m.title);
       if (key && popular_seenTitles.has(key)) continue;

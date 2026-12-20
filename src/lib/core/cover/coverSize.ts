@@ -1,5 +1,5 @@
 // The widths Tsunagu resizes covers to (image.ThumbWidths); asking for exactly these keeps one cached copy per size.
-export const COVER_WIDTHS = [128, 256, 384, 512, 768] as const
+const COVER_WIDTHS = [128, 256, 384, 512, 768] as const
 
 // Smallest cover width that fills cssWidth on screen at this scale, or null when only the full image is big enough.
 export function coverWidth(cssWidth: number, scale: number): number | null {

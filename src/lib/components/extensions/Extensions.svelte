@@ -8,7 +8,7 @@
   import { sourceChecks } from "#lib/state/sourceChecks.svelte.ts";
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
-  import { libraryCountByPkg, type LibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { libraryCountByPkg, toLibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import { LANG_ALL } from "#lib/core/lang.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import ExtensionFilters       from "#lib/components/extensions/ExtensionFilters.svelte";
@@ -151,15 +151,7 @@
     const pkgNameOf = (sourceId: string) => installedExts.find((e) => e.id === sourceId)?.packageName;
     try {
       const libraryEntries = await tsunagu.library();
-      const mapped: LibraryManga[] = libraryEntries.map((entry) => ({
-        id:            entry.id,
-        title:         entry.title,
-        thumbnailUrl:  entry.thumbnailUrl ?? "",
-        unreadCount:   entry.unreadCount,
-        downloadCount: entry.downloadCount,
-        source:        entry.source ? { id: entry.source.id, displayName: entry.source.displayName } : null,
-      }));
-      libCountByPkg = libraryCountByPkg(mapped, pkgNameOf);
+      libCountByPkg = libraryCountByPkg(libraryEntries.map(toLibraryManga), pkgNameOf);
     } catch (e) {
       console.error(e);
       libCountByPkg = {};

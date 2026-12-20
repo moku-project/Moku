@@ -234,7 +234,7 @@ class LibraryState {
     const prev   = this.tabSort[tab];
     const newDir = dir ?? (prev?.mode === mode ? prev.dir : defaultSortDir(mode));
     this.tabSort = { ...this.tabSort, [tab]: { mode, dir: newDir } };
-    updateSettings({ libraryTabSort: this.tabSort as any });
+    updateSettings({ libraryTabSort: this.tabSort });
   }
 
   toggleTabSortDir(tab: string) {
@@ -246,25 +246,25 @@ class LibraryState {
 
   setTabStatus(tab: string, status: LibraryStatusFilter) {
     this.tabStatus = { ...this.tabStatus, [tab]: status };
-    updateSettings({ libraryTabStatus: this.tabStatus as any });
+    updateSettings({ libraryTabStatus: this.tabStatus });
   }
 
   setTabTrackerStatus(tab: string, status: LibraryTrackerStatusFilter) {
     this.tabTrackerStatus = { ...this.tabTrackerStatus, [tab]: status };
-    updateSettings({ libraryTabTrackerStatus: this.tabTrackerStatus as any });
+    updateSettings({ libraryTabTrackerStatus: this.tabTrackerStatus });
   }
 
   toggleTabFilter(tab: string, filter: LibraryContentFilter) {
     const current = this.tabFilters[tab] ?? {};
     this.tabFilters = { ...this.tabFilters, [tab]: { ...current, [filter]: !current[filter] } };
-    updateSettings({ libraryTabFilters: this.tabFilters as any });
+    updateSettings({ libraryTabFilters: this.tabFilters });
   }
 
   clearTabFilters(tab: string) {
     this.tabStatus        = { ...this.tabStatus,        [tab]: "ALL" };
     this.tabTrackerStatus = { ...this.tabTrackerStatus, [tab]: "ALL" };
     this.tabFilters       = { ...this.tabFilters,       [tab]: {} };
-    updateSettings({ libraryTabStatus: this.tabStatus as any, libraryTabTrackerStatus: this.tabTrackerStatus as any, libraryTabFilters: this.tabFilters as any });
+    updateSettings({ libraryTabStatus: this.tabStatus, libraryTabTrackerStatus: this.tabTrackerStatus, libraryTabFilters: this.tabFilters });
   }
 
   syncFromSettings(s: {

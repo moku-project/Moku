@@ -2,7 +2,7 @@ import { platformService } from '#lib/platform-service/index.ts'
 import type { ReadSession, BookmarkEntry, StatsLedger } from '#lib/types/history.ts'
 import { ledgerFromHistory, normalizeLedger } from '#lib/core/readingStats.ts'
 
-export const STORE_VERSION = 2
+const STORE_VERSION = 2
 
 export interface PersistedSettings {
   storeVersion: number

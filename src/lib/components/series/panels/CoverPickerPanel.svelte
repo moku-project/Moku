@@ -83,7 +83,7 @@
       saving = false;
     }
 
-    seriesState.setPref(manga.id, "coverUrl", (reset ? undefined : url) as any);
+    seriesState.setPref(manga.id, "coverUrl", url ?? undefined);
     bustCover(manga.id);
     onApplied?.(url);
     onClose();

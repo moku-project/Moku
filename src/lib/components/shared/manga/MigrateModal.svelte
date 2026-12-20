@@ -6,8 +6,9 @@
   import { migrateMedia }   from "#lib/components/shared/manga/lib/migrateMedia.ts";
   import Thumbnail          from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
+  import SourcePicker       from "#lib/components/extensions/SourcePicker.svelte";
+  import { toSource }       from "#lib/components/browse/lib/searchFilter.ts";
   import { resolvedCover }  from "#lib/core/cover/coverResolver.ts";
-  import { libraryState }   from "#lib/state/library.svelte.ts";
   import type { Manga, Chapter } from "#lib/types/index.ts";
   import type { Extension, PreviewChapter } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -52,43 +53,9 @@
   let extensions: Extension[]         = $state([]);
   let loadingSources                  = $state(true);
   let selectedExtension: Extension | null = $state(null);
-  let selectedLang                    = $state("all");
-  let langStripEl: HTMLDivElement | undefined = $state();
-  let langStripOverflow = $state(false);
 
   const stepIdx        = $derived(STEPS.indexOf(step));
-  const availableLangs = $derived.by(() => {
-    const langs = Array.from(new Set<string>(extensions.map(e => e.lang))).sort();
-    const en = langs.indexOf("en");
-    if (en > 0) { langs.splice(en, 1); langs.unshift("en"); }
-    return langs;
-  });
-  const hasMultipleLangs = $derived(availableLangs.length > 1);
-
-  $effect(() => {
-    const el = langStripEl;
-    void availableLangs.length;
-    if (!el) {
-      langStripOverflow = false;
-      return;
-    }
-    const measure = () => {
-      langStripOverflow = el.scrollWidth > el.clientWidth + 1;
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
-  const visibleExtensions = $derived.by(() => {
-    if (selectedLang !== "all") return extensions.filter(e => e.lang === selectedLang);
-    const map = new Map<string, Extension>();
-    for (const e of extensions) {
-      const existing = map.get(e.name);
-      if (!existing || e.lang < existing.lang) map.set(e.name, e);
-    }
-    return Array.from(map.values());
-  });
+  const sources        = $derived(extensions.map(toSource));
 
   let query          = $state(untrack(() => manga.title));
   let results: SearchHit[] = $state([]);
@@ -104,31 +71,14 @@
   const totalCount  = $derived(currentChapters.length);
   const chapterDiff = $derived(selectedMatch ? selectedMatch.chapters.length - totalCount : 0);
 
-  function scrollLangStrip(dir: -1 | 1) {
-    if (!langStripEl) return;
-    const chips   = Array.from(langStripEl.children) as HTMLElement[];
-    const viewEnd = langStripEl.scrollLeft + langStripEl.clientWidth;
-    if (dir === 1) {
-      const next = chips.find(c => c.offsetLeft + c.offsetWidth > viewEnd + 2);
-      if (next) langStripEl.scrollTo({ left: next.offsetLeft, behavior: "smooth" });
-    } else {
-      const prev = [...chips].reverse().find(c => c.offsetLeft < langStripEl!.scrollLeft - 2);
-      if (prev) langStripEl.scrollTo({ left: prev.offsetLeft + prev.offsetWidth - langStripEl.clientWidth, behavior: "smooth" });
-    }
-  }
-
   $effect(() => {
     tsunagu.installedExtensions()
       .then((all) => {
-        const filtered = all.filter(e =>
+        extensions = all.filter(e =>
           e.id !== manga.sourceId &&
           (mode !== "add" || !attachedExtensions.has(e.id)) &&
           (!manga.contentType || e.contentType === manga.contentType)
         );
-        extensions = filtered;
-        const langs = new Set(filtered.map(e => e.lang));
-        const prefLang = (libraryState as any).preferredExtensionLang ?? "";
-        if (prefLang && langs.has(prefLang) && langs.size > 1) selectedLang = prefLang;
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
@@ -250,46 +200,8 @@
     <div class="body">
 
       {#if step === "source"}
-        {#if loadingSources}
-          <div class="centered">
-            <CircleNotch size={16} weight="light" class="anim-spin" style="color:var(--text-faint)" />
-          </div>
-        {:else if extensions.length === 0}
-          <div class="centered"><span class="hint">{t("shared.migrate.noSources")}</span></div>
-        {:else}
-          {#if hasMultipleLangs}
-            <div class="src-lang-bar">
-              {#if langStripOverflow}
-                <button class="src-lang-nav" onclick={() => scrollLangStrip(-1)}>‹</button>
-              {/if}
-              <div class="src-lang-chips" bind:this={langStripEl}>
-                <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === "all"} onclick={() => selectedLang = "all"}>{t("common.all")}</button>
-                {#each availableLangs as lang}
-                  <button class="src-lang-chip" class:src-lang-chip-active={selectedLang === lang} onclick={() => selectedLang = lang}>
-                    {lang.toUpperCase()}
-                  </button>
-                {/each}
-              </div>
-              {#if langStripOverflow}
-                <button class="src-lang-nav" onclick={() => scrollLangStrip(1)}>›</button>
-              {/if}
-            </div>
-          {/if}
-          <div class="source-list">
-            {#each visibleExtensions as ext}
-              <button class="source-row" class:source-row-active={selectedExtension?.id === ext.id} onclick={() => pickSource(ext)}>
-                <div class="source-icon-wrap">
-                  <ExtensionIcon src={ext.iconUrl} alt={ext.name} class="source-icon" size={28} />
-                </div>
-                <div class="source-info">
-                  <span class="source-name">{ext.name}</span>
-                  <span class="source-meta">{ext.lang.toUpperCase()}</span>
-                </div>
-                <ArrowRight size={13} weight="light" class="source-arrow" />
-              </button>
-            {/each}
-          </div>
-        {/if}
+        <SourcePicker {sources} loading={loadingSources} emptyText={t("shared.migrate.noSources")} activeId={selectedExtension?.id}
+          onPick={(s) => { const ext = extensions.find(e => e.id === s.id); if (ext) pickSource(ext); }} />
 
       {:else if step === "search"}
         <div class="search-step">
@@ -475,26 +387,7 @@
   .centered { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--sp-8); }
   .hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
-  .src-lang-bar { display: flex; align-items: center; gap: var(--sp-1); padding: var(--sp-2); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
-  .src-lang-nav { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); font-size: 15px; line-height: 1; cursor: pointer; transition: color var(--t-base), background var(--t-base); }
-  .src-lang-nav:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chips { display: flex; align-items: center; gap: var(--sp-1); flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .src-lang-chips::-webkit-scrollbar { display: none; }
-  .src-lang-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
-  .src-lang-chip:hover { color: var(--text-muted); background: var(--bg-raised); }
-  .src-lang-chip-active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
-
-  .source-list { flex: 1; overflow-y: auto; padding: var(--sp-2); display: flex; flex-direction: column; gap: 1px; }
-  .source-row { display: flex; align-items: center; gap: var(--sp-3); padding: 8px var(--sp-3); border-radius: var(--radius-md); border: 1px solid transparent; background: none; text-align: left; width: 100%; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
-  .source-row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
-  .source-row-active { background: var(--accent-muted); border-color: var(--accent-dim); }
   .source-icon-wrap { width: 28px; height: 28px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-raised); }
-  :where(.source-icon-wrap) :global(.source-icon) { width: 100%; height: 100%; object-fit: cover; }
-  .source-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-  .source-name { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .source-meta { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
-  :where(.source-row) :global(.source-arrow) { color: var(--text-faint); opacity: 0; transition: opacity var(--t-base); flex-shrink: 0; }
-  .source-row:hover :global(.source-arrow) { opacity: 1; }
 
   .search-step { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
   .search-context { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-3); background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); flex-shrink: 0; }

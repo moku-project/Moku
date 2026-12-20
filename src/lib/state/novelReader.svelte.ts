@@ -1,7 +1,7 @@
 export type NovelTheme = "paper" | "sepia" | "dark";
 export type NovelFont  = "serif" | "sans" | "mono";
 
-export const NOVEL_FONTS: Record<NovelFont, string> = {
+const NOVEL_FONTS: Record<NovelFont, string> = {
   serif: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
   sans:  'var(--font-ui), system-ui, -apple-system, sans-serif',
   mono:  '"JetBrains Mono", ui-monospace, "Courier New", monospace',

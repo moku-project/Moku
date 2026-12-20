@@ -2,12 +2,12 @@ import type { ReadSession, StatsLedger } from '#lib/types/history.ts'
 
 // Chapter IDs: sorted disjoint inclusive ranges, flattened [a0, b0, a1, b1, ...]
 
-export function emptyLedger(): StatsLedger {
+function emptyLedger(): StatsLedger {
   return { days: {}, series: [], chapters: [], otherChapters: [], firstReadAt: 0, lastReadAt: 0 }
 }
 
 
-export function addToRanges(r: number[], id: number): boolean {
+function addToRanges(r: number[], id: number): boolean {
   let lo = 0
   let hi = r.length / 2
   while (lo < hi) {

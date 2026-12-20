@@ -1360,7 +1360,16 @@
       "deleting": "Deleting…",
       "deleteAllDownloads": "Delete all downloads",
       "downloadedCount": "{{count}} downloaded",
-      "bookmarkSelected": "Bookmark selected (or remove bookmarks)"
+      "bookmarkSelected": "Bookmark selected (or remove bookmarks)",
+      "filterChapters": "Filter chapters",
+      "show": "Show",
+      "filterUnread": "Unread",
+      "filterUnwatched": "Unwatched",
+      "filterDownloaded": "Downloaded",
+      "filterBookmarked": "Bookmarked",
+      "filterOffHint": "Click to show only these",
+      "filterOnlyHint": "Showing only these; click to hide them instead",
+      "filterHideHint": "Hiding these; click to stop filtering"
     },
     "automation": {
       "delayNow": "Now",
@@ -1401,7 +1410,11 @@
       "versions_one": "{{count}} version",
       "versions_other": "{{count}} versions",
       "bookmarked": "Bookmarked",
-      "noScanlator": "Unknown group"
+      "noScanlator": "Unknown group",
+      "noneMatch": "Nothing matches these filters",
+      "noneMatchHint_one": "{{count}} hidden",
+      "noneMatchHint_other": "{{count}} hidden",
+      "clearFilters": "Clear filters"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",

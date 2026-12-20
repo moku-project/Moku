@@ -20,6 +20,9 @@
     contentType?:    ContentType | null
     // Scanlators in order of preference, for which copy of a chapter its entry shows.
     preferScanlators?: readonly string[]
+    // Chapters the filters leave out, for the message when none are left.
+    hiddenCount?:    number
+    onClearFilters?: () => void
     // The chapter Tab lands on first, such as the one to continue from.
     startId?:        string | null
     // Names the saved scroll position: it's kept as the list scrolls and restored when the key's chapters are in, such as on coming back from the reader.
@@ -37,7 +40,7 @@
 
   let {
     sortedChapters, viewMode, loadingChapters,
-    selectedIds, enqueueing, isLocal = false, contentType, preferScanlators = [], startId = null,
+    selectedIds, enqueueing, isLocal = false, contentType, preferScanlators = [], startId = null, hiddenCount = 0, onClearFilters,
     scrollKey = null,
     onOpen, onToggleSelect, onSelectRange, onClearSelection, onEnqueue, onDeleteDownload,
     buildCtxItems,
@@ -141,6 +144,12 @@
       {/each}
     {/if}
   </div>
+{:else if sortedChapters.length === 0 && hiddenCount > 0}
+  <div class="ch-empty">
+    <p class="ch-empty-title">{t('series.chapterList.noneMatch')}</p>
+    <p class="ch-empty-hint">{t('series.chapterList.noneMatchHint', { count: hiddenCount })}</p>
+    {#if onClearFilters}<button class="ch-empty-btn" onclick={onClearFilters}>{t('series.chapterList.clearFilters')}</button>{/if}
+  </div>
 {:else}
   <VirtualGrid
     bind:this={grid}
@@ -201,6 +210,11 @@
   :global(.ch-scroll)::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
 
   .ch-grid-inner { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; align-content: start; }
+  .ch-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-6); text-align: center; }
+  .ch-empty-title { font-size: var(--text-sm); color: var(--text-secondary); }
+  .ch-empty-hint { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); }
+  .ch-empty-btn { margin-top: var(--sp-2); padding: 5px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); }
+  .ch-empty-btn:hover { color: var(--text-primary); background: var(--bg-raised); }
   .row-skeleton { display: flex; flex-direction: column; gap: var(--sp-2); padding: 12px var(--sp-4); border-bottom: 1px solid var(--border-dim); }
   .grid-cell-skeleton { aspect-ratio: 1; border-radius: var(--radius-sm); }
 

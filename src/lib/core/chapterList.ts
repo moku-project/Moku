@@ -124,3 +124,30 @@ export function readProgress(chapters: Chapter[]): { read: number; total: number
   for (const r of slots.values()) if (r) read++
   return { read, total: slots.size }
 }
+
+// Show only the chapters with a property, or hide them. Left out means no filter.
+export type ChapterFilterMode = 'only' | 'hide'
+export interface ChapterFilter {
+  unread?:     ChapterFilterMode
+  downloaded?: ChapterFilterMode
+  bookmarked?: ChapterFilterMode
+}
+export const CHAPTER_FILTER_KEYS = ['unread', 'downloaded', 'bookmarked'] as const
+
+export function hasChapterFilter(f: ChapterFilter | undefined): boolean {
+  return !!f && CHAPTER_FILTER_KEYS.some(k => f[k])
+}
+
+// Off, then only, then hide, then off again.
+export function nextFilterMode(mode: ChapterFilterMode | undefined): ChapterFilterMode | undefined {
+  return mode === undefined ? 'only' : mode === 'only' ? 'hide' : undefined
+}
+
+// Unread counts by chapter number, as the progress does: a chapter read from any scanlator counts as read for all its copies.
+export function filterChapters(list: Chapter[], f: ChapterFilter | undefined): Chapter[] {
+  if (!hasChapterFilter(f)) return list
+  const readNumbers = new Set(list.filter(c => c.read && c.chapterNumber > 0).map(c => c.chapterNumber))
+  const isUnread = (c: Chapter) => !c.read && !(c.chapterNumber > 0 && readNumbers.has(c.chapterNumber))
+  const pass = (mode: ChapterFilterMode | undefined, has: boolean) => mode === undefined || (mode === 'only') === has
+  return list.filter(c => pass(f!.unread, isUnread(c)) && pass(f!.downloaded, c.downloaded) && pass(f!.bookmarked, c.bookmarked))
+}

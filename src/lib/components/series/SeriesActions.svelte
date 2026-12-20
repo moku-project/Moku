@@ -4,6 +4,7 @@
     CaretDown, ArrowsClockwise, List, SquaresFour, FolderSimplePlus,
     Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen, BookmarksSimple, BookmarkSimple,
   } from 'phosphor-svelte'
+  import { hasChapterFilter, nextFilterMode, type ChapterFilter } from '#lib/core/chapterList.ts'
   import BookmarkList from '#lib/components/shared/manga/BookmarkList.svelte'
   import { seriesState } from '#lib/state/series.svelte.ts'
   import { canOpenFolder }  from '#lib/core/filesystem.ts'
@@ -46,6 +47,8 @@
     scanlatorFilter:         string[]
     scanlatorBlacklist:      string[]
     scanlatorForce:          boolean
+    chapterFilter:           ChapterFilter
+    unreadFilterLabel:       string
     allFolders:              Folder[]
     mangaFolders:            Folder[]
     catsLoading:             boolean
@@ -63,6 +66,7 @@
     onToggleFolder:          (folder: Folder) => void
     onCreateFolder:          (name: string) => void
     onSetScanlatorFilter:    (v: string[]) => void
+    onSetChapterFilter:      (v: ChapterFilter) => void
     onSetScanlatorBlacklist: (v: string[]) => void
     onSetScanlatorForce:     (v: boolean) => void
     onOpenFolder:            () => void
@@ -78,7 +82,7 @@
     chapters, sortedChapters, sortMode, sortDir, viewMode,
     downloadedCount, totalCount, deletingAll,
     hasSelection, selectedCount, continueChapter,
-    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce,
+    availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce, chapterFilter, unreadFilterLabel, onSetChapterFilter,
     allFolders, mangaFolders, catsLoading, refreshing,
     onViewModeToggle, onDownloadSelected, onDeleteSelected,
     onMarkSelectedRead, onBookmarkSelected, onClearSelection, onEnqueueNext, onEnqueueMultiple,
@@ -173,6 +177,13 @@
       folderPickerOpen = false; folderCreating = false; folderNewName = ''
     }
   }
+  // The chapter filters, and whether any filter is narrowing the list, scanlator ones included.
+  const filtering = $derived(hasChapterFilter(chapterFilter) || scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0)
+  const filterRows = $derived([
+    ['unread', unreadFilterLabel],
+    ...(isLocal ? [] : [['downloaded', t('series.actions.filterDownloaded')]]),
+    ['bookmarked', t('series.actions.filterBookmarked')],
+  ] as [keyof ChapterFilter, string][])
 </script>
 
 <div class="list-header">
@@ -251,18 +262,43 @@
       {/if}
     </div>
 
-    {#if availableScanlators.length > 1}
+    {#if sortedChapters.length > 0 || filtering}
       <div class="scan-filter-wrap">
         <button
           class="icon-btn"
-          class:active={scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0}
+          class:active={filtering}
           onclick={() => scanFilterOpen = !scanFilterOpen}
-          title={t('series.actions.filterByScanlator')}
+          title={t('series.actions.filterChapters')}
+          aria-expanded={scanFilterOpen}
         >
-          <Funnel size={14} weight={scanlatorFilter.length > 0 || scanlatorBlacklist.length > 0 ? 'fill' : 'light'} />
+          <Funnel size={14} weight={filtering ? 'fill' : 'light'} />
         </button>
         {#if scanFilterOpen}
           <div class="scan-filter-panel" role="menu">
+            <div class="scan-filter-header">
+              <span class="scan-filter-heading">{t('series.actions.show')}</span>
+              {#if hasChapterFilter(chapterFilter)}
+                <button class="scan-filter-clear" onclick={() => onSetChapterFilter({})}>{t('common.clear')}</button>
+              {/if}
+            </div>
+            {#each filterRows as [k, label] (k)}
+              {@const mode = chapterFilter[k]}
+              <button
+                class="scan-filter-item"
+                class:scan-filter-item-active={mode === 'only'}
+                class:scan-filter-item-block={mode === 'hide'}
+                role="menuitem"
+                title={t(mode === 'only' ? 'series.actions.filterOnlyHint' : mode === 'hide' ? 'series.actions.filterHideHint' : 'series.actions.filterOffHint')}
+                onclick={() => onSetChapterFilter({ ...chapterFilter, [k]: nextFilterMode(mode) })}
+              >
+                <span class="scan-filter-check" class:scan-filter-check-on={mode === 'only'} class:scan-filter-check-block={mode === 'hide'}>
+                  {#if mode === 'only'}<Check size={9} weight="bold" />{:else if mode === 'hide'}<X size={9} weight="bold" />{/if}
+                </span>
+                {label}
+              </button>
+            {/each}
+            {#if availableScanlators.length > 1}
+            <div class="scan-filter-divider scan-filter-gap"></div>
             <div class="scan-filter-header">
               <div class="scan-filter-tabs">
                 <button class="scan-filter-tab" class:scan-filter-tab-active={scanTab === 'prefer'} onclick={() => scanTab = 'prefer'}>{t('series.actions.prefer')}</button>
@@ -311,6 +347,7 @@
                   {s}
                 </button>
               {/each}
+            {/if}
             {/if}
           </div>
         {/if}
@@ -650,6 +687,8 @@
   }
   .scan-filter-clear:hover { color: var(--color-error); }
   .scan-filter-divider { height: 1px; background: var(--border-dim); margin: 0 2px 4px; }
+  .scan-filter-gap { margin-top: 4px; }
+  .scan-filter-heading { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); text-transform: uppercase; }
   .scan-filter-item {
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;
     padding: 7px 10px; border-radius: var(--radius-sm); border: none; background: transparent;

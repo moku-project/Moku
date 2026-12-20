@@ -26,7 +26,7 @@
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
-  import { pickResume, readProgress }  from '#lib/core/chapterList.ts'
+  import { pickResume, readProgress, filterChapters, type ChapterFilter } from '#lib/core/chapterList.ts'
   import { unitTerms }               from '#lib/core/mediaUnits.ts'
   import { keybindLabel }            from '#lib/core/keybinds/keybindEngine.ts'
   import { NO_RANGE, selectRange, startRange, toggleId } from '#lib/core/selection.ts'
@@ -80,6 +80,9 @@
   const loadingChapters = $derived(mediaId ? seriesState.isLoadingChapters(mediaId) : false)
 
   const sortedChapters  = $derived(seriesState.activeChapterList)
+  // What the list shows. Counts, the continue button and the menu's above and below still go by every chapter.
+  const chapterFilter   = $derived((get('chapterFilter') ?? {}) as ChapterFilter)
+  const shownChapters   = $derived(filterChapters(sortedChapters, chapterFilter))
   const hasSelection    = $derived(selectedIds.size > 0)
 
   const availableScanlators = $derived(
@@ -348,7 +351,9 @@
     }
   }
 
-  function buildCtxItems(ch: Chapter, idx: number, versions: Chapter[] = [ch]): MenuEntry[] {
+  function buildCtxItems(ch: Chapter, _shownIdx: number, versions: Chapter[] = [ch]): MenuEntry[] {
+    // Above and below are in the whole list, so a filter doesn't change what they reach.
+    const idx = sortedChapters.findIndex(c => c.id === ch.id)
     const above = sortedChapters.slice(0, idx + 1)
     const below = sortedChapters.slice(idx)
     const last  = sortedChapters.length - 1
@@ -485,6 +490,9 @@
       onToggleFolder={toggleFolder}
       onCreateFolder={createNewFolder}
       onSetScanlatorFilter={(v) => set('scanlatorFilter', v)}
+      {chapterFilter}
+      unreadFilterLabel={t(unitTerms(manga?.contentType).unreadFilter)}
+      onSetChapterFilter={(v) => set('chapterFilter', v)}
       onSetScanlatorBlacklist={(v) => set('scanlatorBlacklist', v)}
       onSetScanlatorForce={(v) => set('scanlatorForce', v)}
       onSortModeChange={(v) => updateSettings({ chapterSortMode: v })}
@@ -497,7 +505,9 @@
 
     <ChapterList
       bind:this={chapterListRef}
-      {sortedChapters}
+      sortedChapters={shownChapters}
+      hiddenCount={sortedChapters.length - shownChapters.length}
+      onClearFilters={() => set('chapterFilter', {})}
       {viewMode}
       {loadingChapters}
       {selectedIds}

@@ -4,6 +4,7 @@ import type { ContentType } from "#lib/server-adapters/types.ts";
 import type { Chapter } from "#lib/types/index.ts";
 
 export interface UnitTerms {
+  unreadFilter:    MessageKey
   list:            MessageKey
   ref:             MessageKey
   fallback:        MessageKey
@@ -24,6 +25,7 @@ export interface UnitTerms {
 }
 
 const READ: UnitTerms = {
+  unreadFilter:     "series.actions.filterUnread",
   list:             "series.chapterList.labelChapters",
   ref:              "series.header.chapterRef",
   fallback:         "series.header.chapterFallback",
@@ -44,6 +46,7 @@ const READ: UnitTerms = {
 };
 
 const WATCH: UnitTerms = {
+  unreadFilter:     "series.actions.filterUnwatched",
   list:             "series.chapterList.labelEpisodes",
   ref:              "series.header.episodeRef",
   fallback:         "shared.preview.episodeFallback",

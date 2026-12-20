@@ -99,6 +99,8 @@ export interface MangaPrefs {
 	autoDownloadScanlators: string[]
 	coverUrl?: string
 	preferredVideoSource?: string
+	// Which chapters the series page lists; see filterChapters.
+	chapterFilter?: import('#lib/core/chapterList.ts').ChapterFilter
 }
 
 export const DEFAULT_MANGA_PREFS: MangaPrefs = {

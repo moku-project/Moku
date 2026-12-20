@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, deriveChapterNumber, pickResume, readProgress } from "#lib/core/chapterList.ts";
+import { buildChapterList, deriveChapterNumber, filterChapters, hasChapterFilter, nextFilterMode, pickResume, readProgress } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -106,4 +106,24 @@ test("copies of a chapter from other scanlators count once and read once any cop
     ch(-1, { id: "extra" }), ch(-1, { id: "extra2", read: true }),
   ];
   assert.deepEqual(readProgress(list), { read: 2, total: 4 });
+});
+
+test("chapter filters show only, or hide, chapters with a property, and combine", () => {
+  const list = [ch(1, { read: true }), ch(2, { downloaded: true }), ch(3, { bookmarked: true, downloaded: true }), ch(4)];
+  const ids = (f: Parameters<typeof filterChapters>[1]) => filterChapters(list, f).map(c => c.id).join(",");
+  assert.equal(ids({}), "c1,c2,c3,c4");
+  assert.equal(ids({ unread: "only" }), "c2,c3,c4");
+  assert.equal(ids({ unread: "hide" }), "c1");
+  assert.equal(ids({ downloaded: "only", bookmarked: "hide" }), "c2");
+});
+
+test("a chapter read from one scanlator isn't unread from another", () => {
+  const list = [ch(5, { id: "a", read: true }), ch(5, { id: "b", scanlator: "B" }), ch(6, { id: "c" })];
+  assert.deepEqual(filterChapters(list, { unread: "only" }).map(c => c.id), ["c"]);
+});
+
+test("filter modes cycle off, only, hide, off", () => {
+  assert.deepEqual([undefined, "only", "hide"].map(m => nextFilterMode(m as never)), ["only", "hide", undefined]);
+  assert.equal(hasChapterFilter({ unread: undefined }), false);
+  assert.equal(hasChapterFilter({ bookmarked: "hide" }), true);
 });

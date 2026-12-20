@@ -390,7 +390,7 @@
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .card:focus-visible { outline: none; }
   .card:focus-visible .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .card:not(.select-mode):hover .cover-wrap { border-color: var(--border-strong); }
+  .card:not(.select-mode):hover .cover-wrap { --ring: var(--border-strong); }
   .card:not(.select-mode):hover .cover-wrap :global(.cover) { filter: brightness(1.06); }
   .card:not(.select-mode):hover .title, .card:focus-visible .title { color: var(--text-primary); }
   .card.select-mode { cursor: default; }
@@ -400,8 +400,13 @@
   .cover-wrap {
     position: relative; aspect-ratio: 2/3; overflow: hidden;
     border-radius: var(--radius-md); background: var(--bg-raised);
-    border: 1px solid var(--border-dim);
-    transition: border-color var(--t-base);
+    --ring: var(--border-dim);
+  }
+  /* A ring over the cover rather than a border, which the tracker strip couldn't cover. */
+  .cover-wrap::after {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    border-radius: inherit; box-shadow: inset 0 0 0 1px var(--ring);
+    transition: box-shadow var(--t-base);
   }
 
   .type-tag {

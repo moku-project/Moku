@@ -368,7 +368,7 @@
     width: 100%; cursor: pointer; text-align: left;
     transition: border-color var(--t-fast), background var(--t-fast);
   }
-  .row:not(.select-mode):hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  :global(.vg:not(.vg-scrolling)) .row:not(.select-mode):hover { border-color: var(--border-strong); background: var(--bg-elevated); }
   .row.select-mode { cursor: default; }
   .row.row-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent-dim); }
   .row.row-selected .row-title { color: var(--accent-fg); }
@@ -392,12 +392,13 @@
   .row-select { flex-shrink: 0; display: flex; align-items: center; }
 
   .card { background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
-  .card:not(.select-mode):hover .cover-wrap {
+  /* Hover effects wait for scrolling to stop, so cards passing under the pointer don't each animate. */
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .cover-wrap {
     transform: translateY(-3px);
     border-color: var(--border-strong);
     box-shadow: 0 6px 20px rgba(0,0,0,0.35);
   }
-  .card:not(.select-mode):hover .title { color: var(--text-primary); }
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .title { color: var(--text-primary); }
   .card.select-mode { cursor: default; }
   .card.card-selected .cover-wrap { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-md); }
   .card.card-selected .title { color: var(--accent-fg); }
@@ -425,7 +426,7 @@
     display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
     opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
   }
-  .card:not(.select-mode):hover .badges { opacity: 1; }
+  :global(.vg:not(.vg-scrolling)) .card:not(.select-mode):hover .badges { opacity: 1; }
   .stats-always .badges { opacity: 1; }
 
   .badge {

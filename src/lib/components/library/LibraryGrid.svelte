@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
+  import { CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate, X } from 'phosphor-svelte'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
@@ -42,6 +42,7 @@
   }: Props = $props()
 
   const isFolderTab = $derived(tab !== 'library' && tab !== 'downloaded')
+  const allSelected = $derived(items.length > 0 && items.every(m => selected.has(m.id)))
 
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
@@ -73,7 +74,7 @@
 {#if selectMode}
   <div class="select-bar">
     <span class="sel-count">{t('library.grid.selectedCount', { count: selected.size })}</span>
-    <button class="sel-text-btn" onclick={onSelectAll}>{t('library.grid.selectAll')}</button>
+    <button class="sel-text-btn" onclick={onSelectAll}>{allSelected ? t('library.grid.deselectAll') : t('library.grid.selectAll')}</button>
     <div class="sel-right">
       {#if visibleFolders.length > 0}
         <div class="move-wrap">
@@ -120,6 +121,9 @@
         onclick={onBulkRemove}
       >
         <Trash size={14} weight="bold" />
+      </button>
+      <button class="sel-icon-btn" title={t('library.grid.exitSelect')} aria-label={t('library.grid.exitSelect')} onclick={onExitSelect}>
+        <X size={14} weight="bold" />
       </button>
     </div>
   </div>

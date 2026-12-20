@@ -509,6 +509,8 @@
 			"unread": "未读"
 		},
 		"grid": {
+			"deselectAll": "取消全选",
+			"exitSelect": "退出选择 (Esc)",
 			"badgeDone": "✓ 完成",
 			"emptyDownloaded": "还没有下载内容",
 			"emptyDownloadedHint": "已下载的章节和剧集会显示在这里。",

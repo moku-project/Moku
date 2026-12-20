@@ -359,6 +359,11 @@ class LibraryState {
     this.selected = new Set(ids);
   }
 
+  // Unlike exitSelect, stays in select mode.
+  clearSelection() {
+    this.selected = new Set();
+  }
+
   guardTab() {
     if (this.tab === "library" || this.tab === "downloaded") return;
     if (!this.folders.some(f => f.id === this.tab && this.folderMatchesType(f))) this.tab = "library";

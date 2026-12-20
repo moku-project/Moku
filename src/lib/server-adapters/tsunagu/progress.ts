@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { ReadingProgress } from '#lib/server-adapters/types.ts'
 
 export const progress = {
@@ -9,8 +9,7 @@ export const progress = {
 					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
 				}
 			}`,
-			{ mediaId: libraryEntryId },
-			baseUrl()
+			{ mediaId: libraryEntryId }
 		)
 		return data.readingProgress
 	},
@@ -31,8 +30,7 @@ export const progress = {
 					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
 				}
 			}`,
-			withPage ? { mediaId: libraryEntryId, ...rest, page: Math.round(page!) } : { mediaId: libraryEntryId, ...rest },
-			baseUrl()
+			withPage ? { mediaId: libraryEntryId, ...rest, page: Math.round(page!) } : { mediaId: libraryEntryId, ...rest }
 		)
 		const withPage = page != null && page > 0
 		// Servers from before resume pages reject the argument; progress still matters there.
@@ -50,8 +48,7 @@ export const progress = {
 					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
 				}
 			}`,
-			{ mediaId: libraryEntryId, chapterId },
-			baseUrl()
+			{ mediaId: libraryEntryId, chapterId }
 		)
 		return data.markChapterRead
 	},
@@ -61,8 +58,7 @@ export const progress = {
 			`mutation SetChaptersBookmarked($mediaId: ID!, $chapterIds: [ID!]!, $bookmarked: Boolean!) {
 				setChaptersBookmarked(mediaId: $mediaId, chapterIds: $chapterIds, bookmarked: $bookmarked) { id }
 			}`,
-			{ mediaId: libraryEntryId, chapterIds, bookmarked },
-			baseUrl()
+			{ mediaId: libraryEntryId, chapterIds, bookmarked }
 		)
 	},
 
@@ -77,8 +73,7 @@ export const progress = {
 					id mediaId chapterId progress completed positionSeconds durationSeconds updatedAt
 				}
 			}`,
-			{ mediaId: libraryEntryId, chapterIds, read },
-			baseUrl()
+			{ mediaId: libraryEntryId, chapterIds, read }
 		)
 		return data.markChaptersRead
 	},

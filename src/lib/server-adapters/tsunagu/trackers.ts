@@ -43,7 +43,6 @@ export const trackers = {
 		const data = await gql<{ pullTracker: TrackLink[] }>(
 			`mutation PullTracker($mediaId: ID!) { pullTracker(mediaId: $mediaId) { ${LINK_FIELDS} } }`,
 			{ mediaId },
-			baseUrl(),
 		)
 		return data.pullTracker
 	},
@@ -51,8 +50,6 @@ export const trackers = {
 	async trackers(): Promise<Tracker[]> {
 		const data = await gql<{ trackers: Tracker[] }>(
 			`query Trackers { trackers { ${TRACKER_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.trackers
 	},
@@ -65,7 +62,6 @@ export const trackers = {
 				}
 			}`,
 			{ trackerKey, query, contentType },
-			baseUrl(),
 		)
 		return data.trackSearch
 	},
@@ -82,7 +78,6 @@ export const trackers = {
 				}
 			}`,
 			{ trackerKey, contentType, statuses: statuses && statuses.length ? statuses : undefined },
-			baseUrl(),
 		)
 		return data.trackerLibrary
 	},
@@ -93,7 +88,6 @@ export const trackers = {
 				trackerLogin(trackerKey: $trackerKey, token: $token) { ${TRACKER_FIELDS} }
 			}`,
 			{ trackerKey, token },
-			baseUrl(),
 		)
 		return data.trackerLogin
 	},
@@ -102,7 +96,6 @@ export const trackers = {
 		const data = await gql<{ trackerLogout: boolean }>(
 			`mutation TrackerLogout($trackerKey: String!) { trackerLogout(trackerKey: $trackerKey) }`,
 			{ trackerKey },
-			baseUrl(),
 		)
 		return data.trackerLogout
 	},
@@ -121,7 +114,6 @@ export const trackers = {
 				}
 			}`,
 			{ trackerKey, remoteId, contentType, title, coverUrl: coverUrl || null },
-			baseUrl(),
 		)
 		return data.createTrackerStub
 	},
@@ -132,7 +124,6 @@ export const trackers = {
 				bindTrack(mediaId: $mediaId, trackerKey: $trackerKey, remoteId: $remoteId) { ${LINK_FIELDS} }
 			}`,
 			{ mediaId, trackerKey, remoteId },
-			baseUrl(),
 		)
 		return data.bindTrack
 	},
@@ -146,7 +137,6 @@ export const trackers = {
 				updateTrack(linkId: $linkId, status: $status, score: $score, lastChapterRead: $lastChapterRead) { ${LINK_FIELDS} }
 			}`,
 			{ linkId, ...patch },
-			baseUrl(),
 		)
 		return data.updateTrack
 	},
@@ -155,7 +145,6 @@ export const trackers = {
 		const data = await gql<{ resyncTrack: TrackLink }>(
 			`mutation ResyncTrack($linkId: ID!) { resyncTrack(linkId: $linkId) { ${LINK_FIELDS} } }`,
 			{ linkId },
-			baseUrl(),
 		)
 		return data.resyncTrack
 	},
@@ -164,7 +153,6 @@ export const trackers = {
 		const data = await gql<{ unbindTrack: boolean }>(
 			`mutation UnbindTrack($linkId: ID!) { unbindTrack(linkId: $linkId) }`,
 			{ linkId },
-			baseUrl(),
 		)
 		return data.unbindTrack
 	},

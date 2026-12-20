@@ -14,8 +14,6 @@ export const auth = {
 	async authStatus(): Promise<{ passwordSet: boolean }> {
 		const data = await gql<{ authStatus: { passwordSet: boolean } }>(
 			`query AuthStatus { authStatus { passwordSet } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.authStatus
 	},
@@ -26,7 +24,6 @@ export const auth = {
 				setPassword(newPassword: $newPassword)
 			}`,
 			{ newPassword },
-			baseUrl(),
 		)
 		return data.setPassword
 	},
@@ -34,8 +31,6 @@ export const auth = {
 	async disableServerAuth(): Promise<boolean> {
 		const data = await gql<{ disableServerAuth: boolean }>(
 			`mutation DisableServerAuth { disableServerAuth }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.disableServerAuth
 	},

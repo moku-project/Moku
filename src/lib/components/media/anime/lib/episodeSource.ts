@@ -1,4 +1,4 @@
-import { gql, baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
+import { gql } from "#lib/server-adapters/tsunagu/gql.ts";
 import { serverFetch } from "#lib/core/net/serverFetch.ts";
 import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
 
@@ -54,7 +54,6 @@ export async function resolveEpisodeSource(chapterId: string): Promise<EpisodeSo
          }
        }`,
       { id: chapterId },
-      baseUrl(),
     );
 
     const vs  = data.chapter?.videoStream;
@@ -92,7 +91,6 @@ export async function resolveSkipTimestamps(chapterId: string, episodeLengthMs: 
          skipTimestamps(chapterId: $id, episodeLengthMs: $len) { type name startMs endMs }
        }`,
       { id: chapterId, len },
-      baseUrl(),
     );
     return (data.skipTimestamps ?? []).filter((m) => m && m.endMs > m.startMs);
   } catch (e) {

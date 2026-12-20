@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { SearchResponse, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
 
 const FILTER_NODE_FRAGMENT = `
@@ -39,8 +39,7 @@ export const discovery = {
 						chapterCount unreadCount downloadCount: downloadedCount
 					}
 				}`,
-			{ extensionId, externalId: sourceEntryId },
-			baseUrl()
+			{ extensionId, externalId: sourceEntryId }
 		)
 		return data.resolveMedia
 	},
@@ -54,7 +53,6 @@ export const discovery = {
 				}
 			}`,
 			{ extensionId, query, page, filters },
-			baseUrl(),
 			signal
 		)
 		return data.search
@@ -69,7 +67,6 @@ export const discovery = {
 				}
 			}`,
 			{ extensionId, page },
-			baseUrl(),
 			signal
 		)
 		return data.popularManga
@@ -84,7 +81,6 @@ export const discovery = {
 				}
 			}`,
 			{ query, page },
-			baseUrl(),
 			signal
 		)
 		return data.localSourceSearch
@@ -99,7 +95,6 @@ export const discovery = {
 				}
 			}`,
 			{ extensionId, page },
-			baseUrl(),
 			signal
 		)
 		return data.latestUpdates
@@ -112,8 +107,7 @@ export const discovery = {
 					key title summary type entries entryValues currentValue defaultValue
 				}
 			}`,
-			{ extensionId },
-			baseUrl()
+			{ extensionId }
 		)
 		return data.sourcePreferences ?? []
 	},
@@ -125,8 +119,7 @@ export const discovery = {
 					key title summary type entries entryValues currentValue defaultValue
 				}
 			}`,
-			{ extensionId, key, value },
-			baseUrl()
+			{ extensionId, key, value }
 		)
 		return data.setSourcePreference ?? []
 	},
@@ -139,8 +132,7 @@ export const discovery = {
 					...FilterNodeFields
 				}
 			}`,
-			{ extensionId },
-			baseUrl()
+			{ extensionId }
 		)
 		return data.filterOptions
 	},
@@ -182,8 +174,7 @@ export const discovery = {
 					media { id title thumbnailUrl contentType }
 				}
 			}`,
-			{ since, limit },
-			baseUrl()
+			{ since, limit }
 		)
 		return data.recentChapters.map(rc => ({
 			chapter:               rc.chapter,
@@ -207,8 +198,7 @@ export const discovery = {
 					${withFoundAt ? 'foundAt' : ''}
 				}
 			}`,
-			{ since, limit },
-			baseUrl()
+			{ since, limit }
 		)
 		// Older servers reject foundAt with a 422.
 		const data = await query(true).catch((e: unknown) => {
@@ -230,8 +220,7 @@ export const discovery = {
 			`mutation StartLibraryUpdate($folderId: ID, $trigger: LibraryUpdateTrigger) {
 				startLibraryUpdate(folderId: $folderId, trigger: $trigger)
 			}`,
-			{ folderId, trigger },
-			baseUrl()
+			{ folderId, trigger }
 		)
 		return data.startLibraryUpdate
 	},
@@ -242,9 +231,7 @@ export const discovery = {
 				libraryUpdateStatus {
 					running total done currentTitle newChapterCount failedTitles startedAt finishedAt
 				}
-			}`,
-			undefined,
-			baseUrl()
+			}`
 		)
 		return data.libraryUpdateStatus
 	},

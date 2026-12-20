@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { ServerSetting, UpdateSettingResult, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
 
 const FIELDS = `key value default type kind scope source editable description`
@@ -9,8 +9,6 @@ export const serverSettings = {
 	async serverSettings(): Promise<ServerSetting[]> {
 		const data = await gql<{ serverSettings: ServerSetting[] }>(
 			`query ServerSettings { serverSettings { ${FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.serverSettings
 	},
@@ -24,7 +22,6 @@ export const serverSettings = {
 				}
 			}`,
 			{ key, value },
-			baseUrl(),
 		)
 		return data.updateServerSetting
 	},
@@ -32,8 +29,6 @@ export const serverSettings = {
 	async cloudflareSolver(): Promise<CloudflareSolver> {
 		const data = await gql<{ cloudflareSolver: CloudflareSolver }>(
 			`query CloudflareSolver { cloudflareSolver { ${CF_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.cloudflareSolver
 	},
@@ -41,8 +36,6 @@ export const serverSettings = {
 	async installCloudflareSolver(): Promise<CloudflareSolver> {
 		const data = await gql<{ installCloudflareSolver: CloudflareSolver }>(
 			`mutation InstallCloudflareSolver { installCloudflareSolver { ${CF_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.installCloudflareSolver
 	},
@@ -50,15 +43,13 @@ export const serverSettings = {
 	async uninstallCloudflareSolver(): Promise<CloudflareSolver> {
 		const data = await gql<{ uninstallCloudflareSolver: CloudflareSolver }>(
 			`mutation UninstallCloudflareSolver { uninstallCloudflareSolver { ${CF_FIELDS} } }`,
-			undefined,
-			baseUrl(),
 		)
 		return data.uninstallCloudflareSolver
 	},
 
 	async webUI(): Promise<WebUIStatus | null> {
 		try {
-			const data = await gql<{ webUI: WebUIStatus }>(`query WebUI { webUI { ${WEBUI_FIELDS} } }`, undefined, baseUrl())
+			const data = await gql<{ webUI: WebUIStatus }>(`query WebUI { webUI { ${WEBUI_FIELDS} } }`)
 			return data.webUI
 		} catch {
 			return null
@@ -66,7 +57,7 @@ export const serverSettings = {
 	},
 
 	async updateWebUI(): Promise<WebUIStatus> {
-		const data = await gql<{ updateWebUI: WebUIStatus }>(`mutation UpdateWebUI { updateWebUI { ${WEBUI_FIELDS} } }`, undefined, baseUrl())
+		const data = await gql<{ updateWebUI: WebUIStatus }>(`mutation UpdateWebUI { updateWebUI { ${WEBUI_FIELDS} } }`)
 		return data.updateWebUI
 	},
 }

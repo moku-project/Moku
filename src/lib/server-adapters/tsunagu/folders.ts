@@ -1,12 +1,10 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { ContentType, Folder, LibraryEntry } from '#lib/server-adapters/types.ts'
 
 export const folders = {
 	async folders(): Promise<Folder[]> {
 		const data = await gql<{ folders: Folder[] }>(
-			`query Folders { folders { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes } }`,
-			undefined,
-			baseUrl()
+			`query Folders { folders { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes } }`
 		)
 		return data.folders
 	},
@@ -14,8 +12,7 @@ export const folders = {
 	async folder(id: string): Promise<Folder | null> {
 		const data = await gql<{ folder: Folder | null }>(
 			`query Folder($id: ID!) { folder(id: $id) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes } }`,
-			{ id },
-			baseUrl()
+			{ id }
 		)
 		return data.folder
 	},
@@ -27,8 +24,7 @@ export const folders = {
 					id extensionId extensionName externalId contentType title thumbnailUrl description status addedAt
 				}
 			}`,
-			{ folderId },
-			baseUrl()
+			{ folderId }
 		)
 		return data.mediaInFolder
 	},
@@ -38,8 +34,7 @@ export const folders = {
 			`mutation CreateFolder($name: String!, $parentFolderId: ID) {
 				createFolder(name: $name, parentFolderId: $parentFolderId) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes }
 			}`,
-			{ name, parentFolderId },
-			baseUrl()
+			{ name, parentFolderId }
 		)
 		return data.createFolder
 	},
@@ -49,8 +44,7 @@ export const folders = {
 			`mutation RenameFolder($folderId: ID!, $name: String!) {
 				renameFolder(folderId: $folderId, name: $name) { id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes }
 			}`,
-			{ folderId, name },
-			baseUrl()
+			{ folderId, name }
 		)
 		return data.renameFolder
 	},
@@ -58,8 +52,7 @@ export const folders = {
 	async deleteFolder(folderId: string): Promise<boolean> {
 		const data = await gql<{ deleteFolder: boolean }>(
 			`mutation DeleteFolder($folderId: ID!) { deleteFolder(folderId: $folderId) }`,
-			{ folderId },
-			baseUrl()
+			{ folderId }
 		)
 		return data.deleteFolder
 	},
@@ -69,8 +62,7 @@ export const folders = {
 			`mutation AddMediaToFolder($mediaId: ID!, $folderId: ID!) {
 				addMediaToFolder(mediaId: $mediaId, folderId: $folderId)
 			}`,
-			{ mediaId: libraryEntryId, folderId },
-			baseUrl()
+			{ mediaId: libraryEntryId, folderId }
 		)
 		return data.addMediaToFolder
 	},
@@ -80,8 +72,7 @@ export const folders = {
 			`mutation RemoveMediaFromFolder($mediaId: ID!, $folderId: ID!) {
 				removeMediaFromFolder(mediaId: $mediaId, folderId: $folderId)
 			}`,
-			{ mediaId: libraryEntryId, folderId },
-			baseUrl()
+			{ mediaId: libraryEntryId, folderId }
 		)
 		return data.removeMediaFromFolder
 	},
@@ -93,8 +84,7 @@ export const folders = {
 					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
 				}
 			}`,
-			{ folderId, sortOrder },
-			baseUrl()
+			{ folderId, sortOrder }
 		)
 		return data.reorderFolder
 	},
@@ -107,8 +97,7 @@ export const folders = {
 					thumbnailUrl description status author artist extensionRemovedAt addedAt
 				}
 			}`,
-			{ folderId },
-			baseUrl()
+			{ folderId }
 		)
 		return data.refreshFolder
 	},
@@ -123,8 +112,7 @@ export const folders = {
 					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
 				}
 			}`,
-			{ folderId, ...flags },
-			baseUrl()
+			{ folderId, ...flags }
 		)
 		return data.updateFolderFlags
 	},
@@ -136,8 +124,7 @@ export const folders = {
 					id name kind systemKey parentFolderId sortOrder includeInUpdate includeInDownload contentTypes
 				}
 			}`,
-			{ folderId, contentTypes },
-			baseUrl()
+			{ folderId, contentTypes }
 		)
 		return data.setFolderContentTypes
 	},

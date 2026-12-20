@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { AutomationSettings, AutomationSettingsInput, MediaAutomation, MediaAutomationInput } from '#lib/server-adapters/types.ts'
 
 const SETTINGS_FIELDS = `enabled enforceGlobal autoDownload downloadAhead deleteOnRead deleteDelayHours
@@ -11,9 +11,7 @@ const MEDIA_FIELDS = `mediaId autoDownload downloadAhead deleteOnRead deleteDela
 export const automation = {
 	async automationSettings(): Promise<AutomationSettings> {
 		const data = await gql<{ automationSettings: AutomationSettings }>(
-			`query AutomationSettings { automationSettings { ${SETTINGS_FIELDS} } }`,
-			undefined,
-			baseUrl()
+			`query AutomationSettings { automationSettings { ${SETTINGS_FIELDS} } }`
 		)
 		return data.automationSettings
 	},
@@ -23,8 +21,7 @@ export const automation = {
 			`mutation UpdateAutomationSettings($input: AutomationSettingsInput!) {
 				updateAutomationSettings(input: $input) { ${SETTINGS_FIELDS} }
 			}`,
-			{ input },
-			baseUrl()
+			{ input }
 		)
 		return data.updateAutomationSettings
 	},
@@ -32,17 +29,14 @@ export const automation = {
 	async mediaAutomation(mediaId: string): Promise<MediaAutomation> {
 		const data = await gql<{ mediaAutomation: MediaAutomation }>(
 			`query MediaAutomation($mediaId: ID!) { mediaAutomation(mediaId: $mediaId) { ${MEDIA_FIELDS} } }`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return data.mediaAutomation
 	},
 
 	async mediaAutomationOverrides(): Promise<MediaAutomation[]> {
 		const data = await gql<{ mediaAutomationOverrides: MediaAutomation[] }>(
-			`query MediaAutomationOverrides { mediaAutomationOverrides { ${MEDIA_FIELDS} } }`,
-			undefined,
-			baseUrl()
+			`query MediaAutomationOverrides { mediaAutomationOverrides { ${MEDIA_FIELDS} } }`
 		)
 		return data.mediaAutomationOverrides
 	},
@@ -52,8 +46,7 @@ export const automation = {
 			`mutation SetMediaAutomation($mediaId: ID!, $input: MediaAutomationInput!) {
 				setMediaAutomation(mediaId: $mediaId, input: $input) { ${MEDIA_FIELDS} }
 			}`,
-			{ mediaId, input },
-			baseUrl()
+			{ mediaId, input }
 		)
 		return data.setMediaAutomation
 	},
@@ -61,8 +54,7 @@ export const automation = {
 	async resetMediaAutomation(mediaId?: string): Promise<boolean> {
 		const data = await gql<{ resetMediaAutomation: boolean }>(
 			`mutation ResetMediaAutomation($mediaId: ID) { resetMediaAutomation(mediaId: $mediaId) }`,
-			{ mediaId },
-			baseUrl()
+			{ mediaId }
 		)
 		return data.resetMediaAutomation
 	},

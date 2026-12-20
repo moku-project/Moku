@@ -1,4 +1,4 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
 import type { ContentType, Extension } from '#lib/server-adapters/types.ts'
 import { canonicalLang } from '#lib/core/lang.ts'
 import { serverFetch } from '#lib/core/net/serverFetch.ts'
@@ -38,8 +38,7 @@ export const extensions = {
 					languages
 				}
 			}`,
-			opts as Record<string, unknown>,
-			baseUrl()
+			opts as Record<string, unknown>
 		)
 		return {
 			...data.extensions,
@@ -53,17 +52,14 @@ export const extensions = {
 			`query AvailableExtensions($repositoryId: ID!) {
 				availableExtensions(repositoryId: $repositoryId) { ${EXT_FIELDS} }
 			}`,
-			{ repositoryId },
-			baseUrl()
+			{ repositoryId }
 		)
 		return normExts(data.availableExtensions)
 	},
 
 	async installedExtensions(): Promise<Extension[]> {
 		const data = await gql<{ installedExtensions: Extension[] }>(
-			`query InstalledExtensions { installedExtensions { ${EXT_FIELDS} } }`,
-			undefined,
-			baseUrl()
+			`query InstalledExtensions { installedExtensions { ${EXT_FIELDS} } }`
 		)
 		return normExts(data.installedExtensions)
 	},
@@ -73,8 +69,7 @@ export const extensions = {
 			`mutation InstallExtension($packageName: String!) {
 				installExtension(packageName: $packageName) { ${EXT_FIELDS} }
 			}`,
-			{ packageName },
-			baseUrl()
+			{ packageName }
 		)
 		return normExt(data.installExtension)
 	},
@@ -84,8 +79,7 @@ export const extensions = {
 			`mutation UninstallExtension($packageName: String!) {
 				uninstallExtension(packageName: $packageName) { ${EXT_FIELDS} }
 			}`,
-			{ packageName },
-			baseUrl()
+			{ packageName }
 		)
 		return normExt(data.uninstallExtension)
 	},
@@ -95,8 +89,7 @@ export const extensions = {
 			`mutation UpdateExtension($packageName: String!) {
 				updateExtension(packageName: $packageName) { ${EXT_FIELDS} }
 			}`,
-			{ packageName },
-			baseUrl()
+			{ packageName }
 		)
 		return normExt(data.updateExtension)
 	},
@@ -106,8 +99,7 @@ export const extensions = {
 			`mutation InstallExternalExtension($url: String!) {
 				installExternalExtension(url: $url) { ${EXT_FIELDS} }
 			}`,
-			{ url },
-			baseUrl()
+			{ url }
 		)
 		return normExt(data.installExternalExtension)
 	},

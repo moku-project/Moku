@@ -4,8 +4,7 @@
   "compilerOptions": {
     "sourceMap": true,
     "strict": true,
-    // Mirrors package.json "imports". svelte-check --tsgo only redirects `paths` to its generated
-    // component types, so without this every `#lib/....svelte` import types as a bare component.
+    // Mirrors package.json "imports", which svelte-check --tsgo ignores when typing .svelte components.
     "paths": {
       "#lib/*": ["./src/lib/*"]
     }

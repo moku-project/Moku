@@ -1,4 +1,13 @@
-import type { LibrarySortOption, LibrarySortDir } from "#lib/state/library.svelte.ts";
+export type LibrarySortOption =
+  | "az"
+  | "unreadCount"
+  | "lastRead"
+  | "dateAdded"
+  | "totalChapters"
+  | "latestFetched"
+  | "latestUploaded";
+
+export type LibrarySortDir = "asc" | "desc";
 
 export const LIBRARY_SORT_VERSION = 2;
 

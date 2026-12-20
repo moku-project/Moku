@@ -11,14 +11,14 @@
   interface Props {
     manga:     Manga;
     mediaId:   string;
-    metadata:  MediaMetadata | null;
-    onChanged: (m: MediaMetadata | null) => void;
+    metadata:  Partial<MediaMetadata> | null;
+    onChanged: (m: Partial<MediaMetadata> | null) => void;
     onClose:   () => void;
   }
 
   let { manga, mediaId, metadata, onChanged, onClose }: Props = $props();
 
-  let current  = $state<MediaMetadata | null>(untrack(() => metadata));
+  let current  = $state<Partial<MediaMetadata> | null>(untrack(() => metadata));
   let query    = $state(untrack(() => manga.title ?? ""));
   let results  = $state<MetadataCandidate[]>([]);
   let searching = $state(false);
@@ -101,7 +101,7 @@
     </div>
 
     <div class="body">
-      {#if current}
+      {#if current?.provider}
         <div class="current">
           <div class="current-info">
             <span class="current-provider">{providerLabel(current.provider)}</span>

@@ -3,6 +3,7 @@
   import { FILTERS, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import TabBar from "#lib/components/shared/ui/TabBar.svelte";
 
   interface Props {
     filter:         Filter;
@@ -13,9 +14,6 @@
     updatingAll:    boolean;
     availableLangs: string[];
     langFilter:     string | null;
-    anims:          boolean;
-    tabIndicator:   { left: number; width: number };
-    tabsEl:         HTMLDivElement | undefined;
     onFilter:       (f: Filter) => void;
     onSearch:       (q: string) => void;
     onLang:         (lang: string | null) => void;
@@ -33,8 +31,6 @@
   let {
     filter, search, panel, refreshing, updateCount, updatingAll,
     availableLangs, langFilter,
-    anims, tabIndicator,
-    tabsEl = $bindable(),
     onFilter, onSearch, onLang, onPanel, onRefresh, onUpdateAll,
     checkProgress, problemCount, onlyProblems, onCheckAll, onStopChecks, onToggleProblems,
   }: Props = $props();
@@ -43,25 +39,23 @@
 <div class="header">
   <h1 class="heading">{t("nav.extensions")}</h1>
 
-  <div class="tabs" class:tabs-anims={anims} bind:this={tabsEl}>
-    {#if anims && tabIndicator.width > 0}
-      <div class="tab-slide-indicator" style="transform:translateX({tabIndicator.left}px);width:{tabIndicator.width}px" aria-hidden="true"></div>
-    {/if}
-    {#each FILTERS as f}
-      <button class="tab" class:active={filter === f.id} onclick={() => onFilter(f.id)}>
-        {#if f.id === "installed"}
-          <CheckCircle size={11} weight="bold" />
-        {:else if f.id === "available"}
-          <Globe size={11} weight="bold" />
-        {:else if f.id === "updates"}
-          <ArrowCircleUp size={11} weight="bold" />
-        {:else if f.id === "all"}
-          <Rows size={11} weight="bold" />
-        {/if}
-        {f.id === "updates" && updateCount > 0 ? t("extensions.filters.updatesCount", { count: updateCount }) : t(f.label)}
-      </button>
-    {/each}
-  </div>
+  <TabBar tabs={FILTERS} active={filter} onselect={onFilter}>
+    {#snippet tab(id)}
+      {#if id === "installed"}
+        <CheckCircle size={11} weight="bold" />
+        {t("extensions.filters.installed")}
+      {:else if id === "available"}
+        <Globe size={11} weight="bold" />
+        {t("extensions.filters.available")}
+      {:else if id === "updates"}
+        <ArrowCircleUp size={11} weight="bold" />
+        {updateCount > 0 ? t("extensions.filters.updatesCount", { count: updateCount }) : t("extensions.filters.updates")}
+      {:else}
+        <Rows size={11} weight="bold" />
+        {t("common.all")}
+      {/if}
+    {/snippet}
+  </TabBar>
 
   <div class="header-right">
     <div class="search-wrap">
@@ -120,12 +114,6 @@
   .icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
   .icon-btn:disabled { opacity: 0.4; }
   .icon-btn.active { color: var(--accent-fg); background: var(--accent-muted); }
-  .tabs { display: flex; gap: 2px; background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 2px; position: relative; }
-  .tab-slide-indicator { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: var(--radius-sm); background: var(--accent-muted); border: 1px solid var(--accent-dim); pointer-events: none; z-index: 0; transition: transform 0.22s cubic-bezier(0.16,1,0.3,1), width 0.22s cubic-bezier(0.16,1,0.3,1); }
-  .tab { position: relative; z-index: 1; display: flex; align-items: center; gap: 5px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 4px 10px; border-radius: var(--radius-sm); color: var(--text-faint); white-space: nowrap; transition: background var(--t-base), color var(--t-base); }
-  .tab:hover { color: var(--text-muted); }
-  .tab.active { background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim); }
-  .tabs-anims .tab.active { background: transparent; border-color: transparent; }
   .search-wrap { position: relative; display: flex; align-items: center; }
   .search-wrap :global(.search-icon) { position: absolute; left: 9px; color: var(--text-faint); pointer-events: none; }
   .search { background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 5px 10px 5px 26px; color: var(--text-primary); font-size: var(--text-sm); width: 160px; outline: none; transition: border-color var(--t-base); }

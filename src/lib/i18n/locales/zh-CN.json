@@ -18,8 +18,6 @@
 		},
 		"common": {
 			"more": "更多",
-			"addToLibrary": "加入库",
-			"inLibrary": "在库中",
 			"loadMore": "加载更多",
 			"noResults": "没有结果",
 			"saved": "已保存"
@@ -75,12 +73,6 @@
 			"searchPlaceholder": "在 {{name}} 搜索…",
 			"unpin": "取消固定源",
 			"unreachable": "无法访问该源站点。站点可能已下线、屏蔽请求或触发限流。"
-		},
-		"status": {
-			"abandoned": "已断更",
-			"completed": "已完结",
-			"hiatus": "休刊",
-			"ongoing": "连载中"
 		},
 		"tag": {
 			"caching": " · 缓存中…",
@@ -184,7 +176,6 @@
 		"done": "完成",
 		"edit": "编辑",
 		"enable": "启用",
-		"error": "错误",
 		"install": "安装",
 		"loading": "加载中…",
 		"minutesShort": "{{count}} 分钟",
@@ -1214,6 +1205,7 @@
 			"goBack": "返回"
 		},
 		"status": {
+			"abandoned": "已断更",
 			"cancelled": "已取消",
 			"completed": "已完结",
 			"hiatus": "休刊",

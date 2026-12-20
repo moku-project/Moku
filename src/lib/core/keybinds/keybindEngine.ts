@@ -13,7 +13,7 @@ export function matchesKeybind(e: KeyboardEvent, bind: string): boolean {
   return eventToKeybind(e) === bind;
 }
 
-// For keys on a focused grid item: a bind of a single letter also matches with Caps Lock or Shift turning it upper case, but not when Shift extends a selection.
+// Caps Lock may upper-case a letter bind, but Shift is left free to extend a selection.
 export function matchesItemKeybind(e: KeyboardEvent, bind: string): boolean {
   return matchesKeybind(e, bind) || (bind.length === 1 && !e.shiftKey && e.key.toLowerCase() === bind && !e.ctrlKey && !e.altKey && !e.metaKey);
 }

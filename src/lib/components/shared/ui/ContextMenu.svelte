@@ -14,6 +14,7 @@
 </script>
 
 <script lang="ts">
+  import { uiZoom } from "#lib/core/util.ts";
   interface Props {
     x:       number;
     y:       number;
@@ -38,11 +39,6 @@
 
   $effect(() => { if (actionable.length && focused === -1) focused = actionable[0]; });
 
-  function getZoom(): number {
-    const raw = parseFloat(document.documentElement.style.zoom || "1") || 1;
-    return raw > 10 ? raw / 100 : raw;
-  }
-
   // Moved to the body, so a transformed or unzoomed ancestor can't shift or shrink it.
   function portal(node: HTMLElement) {
     document.body.appendChild(node);
@@ -51,7 +47,7 @@
 
   $effect(() => {
     if (!el) return;
-    const zoom  = getZoom();
+    const zoom  = uiZoom();
     const vw    = window.innerWidth  / zoom;
     const vh    = window.innerHeight / zoom;
     const sx    = x / zoom;
@@ -70,7 +66,7 @@
     const sub = subEls[subOpen];
     if (!sub) return;
     requestAnimationFrame(() => {
-      const zoom = getZoom();
+      const zoom = uiZoom();
       const vw   = window.innerWidth / zoom;
       const rect = sub.getBoundingClientRect();
       if (rect.right / zoom > vw) sub.classList.add("sub-flip");

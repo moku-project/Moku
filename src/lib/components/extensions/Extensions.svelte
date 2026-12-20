@@ -20,16 +20,6 @@
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers ?? true);
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false);
 
-  let tabsEl       = $state<HTMLDivElement | undefined>(undefined);
-  let tabIndicator = $state({ left: 0, width: 0 });
-
-  function updateIndicator() {
-    if (!tabsEl) return;
-    const active = tabsEl.querySelector<HTMLElement>(".tab.active");
-    if (!active) return;
-    tabIndicator = { left: active.offsetLeft, width: active.offsetWidth };
-  }
-
   const PAGE = 60;
   let installedExts: Extension[] = $state([]);
   let browse:        Extension[] = $state([]);
@@ -69,8 +59,6 @@
   let libraryTarget  = $state<LibraryTarget | null>(null);
   let sourcesByPkg   = $state<Record<string, SourceEntry[]>>({});
   let libCountByPkg  = $state<Record<string, number>>({});
-
-  $effect(() => { filter; extensions; if (anims) requestAnimationFrame(() => requestAnimationFrame(updateIndicator)); });
 
   let externalUrl    = $state("");
   let installing     = $state(false);
@@ -416,9 +404,7 @@
 {:else}
   <div class="root anim-screen-in">
     <ExtensionFilters
-      {filter} {search} {panel} {refreshing} {updateCount} {availableLangs} {langFilter}
-      {anims} {tabIndicator} {updatingAll}
-      bind:tabsEl
+      {filter} {search} {panel} {refreshing} {updateCount} {availableLangs} {langFilter} {updatingAll}
       onFilter={setFilter}
       onSearch={(q) => search = q}
       onLang={(l) => langFilter = l}

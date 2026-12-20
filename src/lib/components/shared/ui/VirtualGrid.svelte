@@ -115,7 +115,6 @@
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-vg-index]')
     if (!cell) return
     if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey) || matchesItemKeybind(e, menuBind)) {
-      // Opens the same menu a right-click would, placed on the item.
       e.preventDefault()
       const r = (e.target as Element).getBoundingClientRect()
       e.target?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + Math.min(r.height / 2, 48) }))

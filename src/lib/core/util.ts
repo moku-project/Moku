@@ -7,8 +7,11 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   ON_HIATUS:           "series.status.onHiatus",
   CANCELLED:           "series.status.cancelled",
   PUBLISHING_FINISHED: "series.status.publishingFinished",
+  ABANDONED:           "series.status.abandoned",
   UNKNOWN:             "common.unknown",
 };
+
+export const SERIES_STATUSES = Object.keys(STATUS_LABELS);
 
 export function seriesStatusLabel(status: string | null | undefined): string | null {
   if (!status) return null;
@@ -82,4 +85,9 @@ export function shortDate(v: string | number | Date | null | undefined): string 
 
 export function dateTime(v: string | number | Date): string {
   return toDate(v).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" });
+}
+
+// The UI scale +layout applies as CSS zoom, which getBoundingClientRect and window sizes don't include.
+export function uiZoom(): number {
+  return parseFloat(document.documentElement.style.zoom) || 1;
 }

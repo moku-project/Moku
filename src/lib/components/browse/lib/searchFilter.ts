@@ -3,7 +3,7 @@ import type { SearchResult, Extension, FilterNode, FilterInput } from "#lib/serv
 import type { Source } from "#lib/types/index.ts";
 import { shouldHideNsfw, type ContentFilterSettings } from "#lib/core/contentFilter.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
-import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 
 export const INITIAL_PAGES = 3;
 export const MAX_SOURCES   = 12;
@@ -43,14 +43,6 @@ export const COMMON_GENRES = [
   "Shounen", "Seinen", "Josei", "Shoujo", "Isekai", "Martial Arts",
   "Magic", "Music", "Cooking", "Medical", "Military", "Harem", "Ecchi",
 ] as const;
-
-export const MANGA_STATUSES: { value: string; label: MessageKey }[] = [
-  { value: "ONGOING",   label: "browse.status.ongoing"   },
-  { value: "COMPLETED", label: "browse.status.completed" },
-  { value: "HIATUS",    label: "browse.status.hiatus"    },
-  { value: "ABANDONED", label: "browse.status.abandoned" },
-  { value: "UNKNOWN",   label: "common.unknown"         },
-];
 
 export function matchesTagMode(m: { genre?: string[] }, tags: string[], mode: TagMode): boolean {
   if (tags.length === 0) return true;

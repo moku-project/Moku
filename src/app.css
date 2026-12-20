@@ -93,10 +93,7 @@
   --tracking-wide:    0.06em;
   --tracking-wider:   0.1em;
 
-  /* Stacking layers. Anything that overlays something outside its own component takes one of
-     these; small numbers only order a component's own parts. Pages render inside .main, its own
-     stacking context, so a page's layers only compete with each other. A dialog opened from
-     another shares its layer and comes after it in the DOM. */
+  /* Overlays that escape their component take a layer; pages only compete inside .main's stacking context. */
   --z-raised:   10;
   --z-header:   20;
   --z-dropdown: 30;

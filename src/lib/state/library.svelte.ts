@@ -12,20 +12,9 @@ import { askConfirm } from "#lib/state/ask.svelte.ts";
 import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
 import { idsBetween } from "#lib/core/selection.ts";
-import { defaultSortDir } from "#lib/core/librarySort.ts";
+import { defaultSortDir, type LibrarySortOption, type LibrarySortDir } from "#lib/core/librarySort.ts";
 
 const titleCollator = new Intl.Collator();
-
-export type LibrarySortOption =
-  | "az"
-  | "unreadCount"
-  | "lastRead"
-  | "dateAdded"
-  | "totalChapters"
-  | "latestFetched"
-  | "latestUploaded";
-
-export type LibrarySortDir = "asc" | "desc";
 
 export type LibraryContentFilter = "unread" | "started" | "downloaded" | "bookmarked" | "tracked";
 

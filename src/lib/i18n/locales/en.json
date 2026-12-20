@@ -273,9 +273,6 @@
       "historyDesc_other": "{{count}} entries · clearing keeps your reading stats"
     },
     "performance": {
-      "renderLimitTitle": "Render Limit",
-      "itemsPerPage": "Items per page",
-      "itemsPerPageDesc": "Lower = faster on large libraries",
       "renderingTitle": "Rendering",
       "gpu": "GPU acceleration",
       "gpuDesc": "Uses the GPU for rendering; disable if you see visual glitches",

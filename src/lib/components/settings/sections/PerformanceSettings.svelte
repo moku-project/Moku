@@ -1,48 +1,10 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { cache } from '#lib/core/cache/queryCache.ts'
   import { formatRequestStats, requestStats, requestStatsSince, resetRequestStats, type RequestStat } from '#lib/core/requestMetrics.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
 
-  interface PerfSnapshot {
-    cacheEntries:  number
-    cacheKeys:     string[]
-    oldestEntryMs: number | null
-    newestEntryMs: number | null
-  }
-
-  let perfSnapshot = $state<PerfSnapshot | null>(null)
   let clearing     = $state(false)
   let cleared      = $state(false)
-
-  function refreshPerfMetrics() {
-    let entries = 0, oldest: number | null = null, newest: number | null = null
-    const foundKeys: string[] = []
-    const checkKey = (k: string) => {
-      const age = cache.ageOf(k)
-      if (age !== undefined) {
-        entries++
-        foundKeys.push(k)
-        const ts = Date.now() - age
-        if (oldest === null || ts < oldest) oldest = ts
-        if (newest === null || ts > newest) newest = ts
-      }
-    }
-    ['library', 'sources', 'popular'].forEach(checkKey);
-    ['Action','Romance','Fantasy','Comedy','Drama','Horror','Sci-Fi','Adventure','Thriller',
-     'Isekai','Supernatural','Historical','Psychological','Sports','Mystery','Mecha',
-     'Slice of Life','School Life','Martial Arts','Magic','Military'].forEach(g => checkKey(`genre:${g}`))
-    perfSnapshot = { cacheEntries: entries, cacheKeys: foundKeys, oldestEntryMs: oldest, newestEntryMs: newest }
-  }
-
-  function fmtAge(ts: number | null): string {
-    if (ts === null) return '-'
-    const secs = Math.floor((Date.now() - ts) / 1000)
-    if (secs < 60) return t('settings.performance.ageSeconds', { count: secs })
-    const mins = Math.floor(secs / 60)
-    if (mins < 60) return t('settings.performance.ageMinutes', { count: mins })
-    return t('settings.performance.ageHours', { count: Math.floor(mins / 60) })
-  }
 
   function handleClearCache() {
     clearing = true
@@ -53,11 +15,8 @@
         clearing = false
         cleared = true
         setTimeout(() => cleared = false, 2500)
-        refreshPerfMetrics()
       })
   }
-
-  $effect(() => { refreshPerfMetrics() })
 
   let stats      = $state<RequestStat[]>(requestStats())
   let statsSince = $state(requestStatsSince())
@@ -173,38 +132,6 @@
               <span role="cell" class:req-failed={s.failures > 0}>{s.failures || ''}</span>
             </div>
           {/each}
-        </div>
-      {/if}
-    </div>
-  </div>
-
-  <div class="s-section">
-    <p class="s-section-title">{t('settings.performance.sessionCacheTitle')}</p>
-    <div class="s-section-body">
-      <div class="s-row">
-        <div class="s-row-info">
-          <span class="s-label">{t('settings.performance.cacheEntries')}</span>
-          <span class="s-desc">{t('settings.performance.cacheEntriesDesc')}</span>
-        </div>
-        <div class="s-btn-row">
-          <span class="s-step-val">{t('settings.performance.entryCount', { count: perfSnapshot?.cacheEntries ?? 0 })}</span>
-          <button class="s-btn-icon" onclick={refreshPerfMetrics} title={t('common.refresh')}>↺</button>
-        </div>
-      </div>
-      {#if perfSnapshot && perfSnapshot.cacheEntries > 0}
-        <div class="s-row">
-          <div class="s-row-info"><span class="s-label">{t('settings.performance.oldestEntry')}</span></div>
-          <span class="s-step-val">{fmtAge(perfSnapshot.oldestEntryMs)}</span>
-        </div>
-        <div class="s-row">
-          <div class="s-row-info"><span class="s-label">{t('settings.performance.newestEntry')}</span></div>
-          <span class="s-step-val">{fmtAge(perfSnapshot.newestEntryMs)}</span>
-        </div>
-        <div class="s-row">
-          <div class="s-row-info">
-            <span class="s-label">{t('settings.performance.cachedKeys')}</span>
-            <span class="s-desc">{perfSnapshot.cacheKeys.join(', ')}</span>
-          </div>
         </div>
       {/if}
     </div>

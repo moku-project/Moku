@@ -25,7 +25,7 @@
   import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/confirmRemoval.ts";
   import type { Manga } from "#lib/types/index.ts";
   import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
-  import ModalBlur from '#lib/components/shared/ui/ModalBlur.svelte';
+  import Modal from '#lib/components/shared/ui/Modal.svelte';
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   const STATUS_LABELS: Record<string, MessageKey> = {
@@ -214,23 +214,11 @@
   });
 
   function focusAction(node: HTMLElement) { node.focus(); }
-
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
-  onMount(() => window.addEventListener("keydown", onKey));
-  onDestroy(() => window.removeEventListener("keydown", onKey));
 </script>
 
 {#if seriesState.previewManga}
-<ModalBlur blur={4} dim={0.72} />
-<div
-  class="backdrop"
-  role="button"
-  tabindex="-1"
-  aria-label={t("shared.preview.closeLabel")}
-  onclick={(e) => { if (e.target === e.currentTarget) close(); }}
-  onkeydown={(e) => { if (e.key === "Escape") close(); }}
->
-  <div class="modal" role="dialog" aria-label={t("shared.preview.dialogLabel")}>
+<Modal onClose={close}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t("shared.preview.dialogLabel")}>
 
     <div class="cover-col">
       <div class="cover-wrap">
@@ -303,7 +291,7 @@
                     bind:value={newFolderName}
                     onkeydown={(e) => {
                       if (e.key === "Enter")  handleFolderCreate();
-                      if (e.key === "Escape") { creatingFolder = false; newFolderName = ""; }
+                      if (e.key === "Escape") { e.stopPropagation(); creatingFolder = false; newFolderName = ""; }
                     }}
                     use:focusAction
                   />
@@ -516,7 +504,7 @@
     </div>
 
   </div>
-</div>
+</Modal>
 {/if}
 
 {#if linkPickerOpen && seriesState.previewManga}
@@ -535,12 +523,6 @@
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal {
     width: min(800px, calc(100vw - 48px));
     height: min(560px, calc(100vh - 80px));

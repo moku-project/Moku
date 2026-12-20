@@ -2,6 +2,7 @@
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal               from "#lib/components/shared/ui/Modal.svelte";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
   import type { ContentType } from "#lib/server-adapters/types.ts";
@@ -474,26 +475,26 @@
 </div>
 
 {#if renaming}
-  <div class="backdrop" role="button" tabindex="-1" aria-label={t("common.close")} onclick={(e) => { if (e.target === e.currentTarget) renaming = null; }} onkeydown={(e) => e.key === 'Escape' && (renaming = null)}>
-    <div class="rename-modal" role="dialog" aria-label={t("extensions.library.renameSeries")}>
+  <Modal onClose={() => renaming = null}>
+    <div class="rename-modal" role="dialog" aria-modal="true" aria-label={t("extensions.library.renameSeries")}>
       <span class="rename-label">{t("extensions.library.renameSeries")}</span>
       <input
         class="rename-input"
         bind:value={renameInput}
         {@attach (el) => el.focus()}
-        onkeydown={(e) => { if (e.key === 'Enter') confirmRename(); if (e.key === 'Escape') renaming = null; }}
+        onkeydown={(e) => { if (e.key === 'Enter') confirmRename(); }}
       />
       <div class="rename-actions">
         <button class="rename-btn-cancel" onclick={() => renaming = null}>{t("common.cancel")}</button>
         <button class="rename-btn-confirm" onclick={confirmRename}>{t("common.rename")}</button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 {#if deleting}
-  <div class="backdrop" role="button" tabindex="-1" aria-label={t("common.close")} onclick={(e) => { if (e.target === e.currentTarget && !deleteBusy) deleting = null; }} onkeydown={(e) => e.key === 'Escape' && !deleteBusy && (deleting = null)}>
-    <div class="rename-modal" role="dialog" aria-label={t("extensions.library.deleteSeries")}>
+  <Modal onClose={() => deleting = null} dismissible={!deleteBusy}>
+    <div class="rename-modal" role="dialog" aria-modal="true" aria-label={t("extensions.library.deleteSeries")}>
       <span class="rename-label">{t("extensions.library.deleteConfirm", { title: deleting.title })}</span>
       <div class="rename-actions">
         <button class="rename-btn-cancel" onclick={() => deleting = null} disabled={deleteBusy}>{t("common.cancel")}</button>
@@ -502,7 +503,7 @@
         </button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 {#if migrateTarget}
@@ -653,14 +654,6 @@
   .delete-confirm-btn { background: var(--color-error); border-color: var(--color-error); }
   .delete-confirm-btn:disabled, .rename-btn-cancel:disabled { opacity: 0.5; cursor: default; }
 
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    animation: fadeIn 0.1s ease both;
-  }
   .rename-modal {
     width: min(320px, calc(100vw - 48px));
     display: flex; flex-direction: column; gap: var(--sp-3);

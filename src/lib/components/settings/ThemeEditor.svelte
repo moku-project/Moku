@@ -4,6 +4,7 @@
   import type { CustomTheme, ThemeTokens } from "#lib/types/settings.ts";
   import { DEFAULT_THEME_TOKENS } from "#lib/types/settings.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
 
   interface Props {
     editingId?: string | null;
@@ -144,14 +145,10 @@
   }
 
   function resetToDefaults() { tokens = { ...DEFAULT_THEME_TOKENS }; }
-
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 </script>
 
-<svelte:window onkeydown={onKey} />
-
-<div class="backdrop" role="button" tabindex="-1" aria-label={t("settings.theme.closeEditor")} onclick={onClose} onkeydown={(e) => e.key === "Escape" && onClose()}>
-  <div class="shell" role="dialog" aria-label={t("settings.theme.dialogLabel")} tabindex="0" style={toCssVars(tokens)} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
+<Modal {onClose}>
+  <div class="shell" role="dialog" aria-modal="true" aria-label={t("settings.theme.dialogLabel")} tabindex="-1" style={toCssVars(tokens)}>
 
     <header class="header">
       <div class="header-left">
@@ -270,17 +267,9 @@
     </div>
 
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: backdropIn 0.14s ease both;
-  }
-  @keyframes backdropIn { from { opacity: 0 } to { opacity: 1 } }
 
   .shell {
     width:  min(calc(100vw - var(--sp-10)), calc(100vh - var(--sp-10)), 820px);

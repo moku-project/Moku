@@ -7,6 +7,7 @@
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker  from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal         from "#lib/components/shared/ui/Modal.svelte";
   import { resolvedCover } from "#lib/core/cover/coverResolver.ts";
 
   import { addToast }        from "#lib/state/notifications.svelte.ts";
@@ -39,7 +40,6 @@
   }
 
 
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 
   let phase: Phase              = $state("pick-target");
   let allSources: Source[]      = $state([]);
@@ -64,9 +64,6 @@
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   });
 
   async function startSearch(target: Source) {
@@ -218,8 +215,8 @@
   });
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }} onkeydown={(e) => { if (e.key === "Escape") onClose(); }}>
-  <div class="modal">
+<Modal {onClose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={sourceName}>
 
     <div class="modal-header">
       <div class="source-context">
@@ -362,10 +359,9 @@
 
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
 
   .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
@@ -425,6 +421,4 @@
   .migrate-btn { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
   .migrate-btn:hover:not(:disabled) { background: var(--accent-muted); border-color: var(--accent-bright); }
   .migrate-btn:disabled { opacity: 0.4; cursor: default; }
-
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

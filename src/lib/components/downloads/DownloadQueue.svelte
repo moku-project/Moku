@@ -3,6 +3,7 @@
   import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
   import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
   import ContextMenu, { type MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
+  import Modal        from "#lib/components/shared/ui/Modal.svelte";
   import { downloadStore } from "#lib/state/downloads.svelte.ts";
   import { libraryState } from "#lib/state/library.svelte.ts";
   import type { Download } from "#lib/server-adapters/types.ts";
@@ -250,12 +251,7 @@
 
 {#if confirmDeleteSeries}
   {@const confirmParts = tSplit("downloads.removeSeriesConfirmBody", "title")}
-  <div
-    class="modal-backdrop"
-    role="presentation"
-    onclick={(e) => e.target === e.currentTarget && (confirmDeleteSeries = null)}
-    onkeydown={(e) => e.key === 'Escape' && (confirmDeleteSeries = null)}
-  >
+  <Modal onClose={() => (confirmDeleteSeries = null)}>
     <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <span class="modal-title">{t("downloads.removeSeriesConfirmTitle")}</span>
@@ -278,7 +274,7 @@
         </button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 {#if seriesCtx}
@@ -356,12 +352,6 @@
   .sk-chapter      { height: 10px; width: clamp(80px, 35%, 200px); }
   .sk-progress-row { display: flex; align-items: center; gap: var(--sp-2); }
 
-  .modal-backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    background: rgba(0, 0, 0, 0.5);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal-card {
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-lg); width: 340px; max-width: 90vw;

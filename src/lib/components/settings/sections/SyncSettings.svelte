@@ -9,9 +9,7 @@
   import { cache } from '#lib/core/cache/queryCache.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
   import { seriesState } from '#lib/state/series.svelte.ts'
-
-  interface Props { popupOpen?: boolean }
-  let { popupOpen = $bindable(false) }: Props = $props()
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
 
   const NAME_MAX = 40
   const NIXOS_FIREWALL = 'programs.moku.openFirewall = true;'
@@ -57,8 +55,6 @@
     return `moku://pair?${q}`
   })
   const qrSvg = $derived(pairLink ? renderSVG(pairLink, { ecc: 'M', border: 2, whiteColor: '#fff', blackColor: '#000' }) : '')
-
-  $effect(() => { popupOpen = codeOpen })
 
   function message(e: unknown) { return e instanceof Error ? e.message : String(e) }
 
@@ -488,10 +484,8 @@
   {/if}
 </div>
 
-<svelte:window onkeydown={(e) => { if (codeOpen && e.key === 'Escape') { e.stopPropagation(); closeCode() } }} />
-
 {#if codeOpen && code && status?.name}
-  <div class="sy-backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) closeCode() }}>
+  <Modal onClose={closeCode}>
     <div class="sy-dialog" role="dialog" aria-modal="true" aria-label={t('settings.sync.pairingCode')}>
       <header class="sy-dialog-head">
         <span class="sy-dialog-title">{t('settings.sync.pairWith', { name: status.name })}</span>
@@ -516,7 +510,7 @@
         <div class="sy-dialog-foot"><button class="s-btn s-btn-accent" disabled={codeBusy} onclick={showCode}>{t('settings.sync.newCode')}</button></div>
       {/if}
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
@@ -533,12 +527,6 @@
     font-family: monospace; font-size: var(--text-lg); letter-spacing: 0.18em;
     color: var(--accent-fg); background: var(--accent-muted); border: 1px solid var(--accent-dim);
     border-radius: var(--radius-md); padding: 6px 14px; user-select: all;
-  }
-  .sy-backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);
-    animation: sy-fade 0.14s ease both;
   }
   .sy-dialog {
     width: min(340px, calc(100vw - 32px));
@@ -562,9 +550,8 @@
   .sy-qr { width: 200px; height: 200px; padding: 6px; background: #fff; border-radius: var(--radius-lg); }
   .sy-qr :global(svg) { display: block; width: 100%; height: 100%; }
   .sy-center { text-align: center; }
-  @keyframes sy-fade { from { opacity: 0 } to { opacity: 1 } }
   @keyframes sy-pop { from { transform: scale(0.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-  @media (prefers-reduced-motion: reduce) { .sy-backdrop, .sy-dialog { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .sy-dialog { animation: none; } }
   .sy-code-input { width: 130px; letter-spacing: 0.12em; text-transform: uppercase; }
   .sy-preview {
     margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1em);

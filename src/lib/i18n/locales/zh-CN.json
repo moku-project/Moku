@@ -1101,7 +1101,6 @@
 			"versions_other": "{{count}} 个版本"
 		},
 		"coverPicker": {
-			"closeLabel": "关闭封面选择器",
 			"coverN": "封面 {{n}}",
 			"dialogLabel": "选择封面图片",
 			"previous": "上一个",
@@ -2037,7 +2036,6 @@
 			"upToDate": "已是最新。"
 		},
 		"theme": {
-			"closeEditor": "关闭主题编辑器",
 			"closeEditorTitle": "关闭编辑器",
 			"defaultName": "我的主题",
 			"deleteConfirm": "删除主题“{{name}}”？此操作无法撤销。",
@@ -2148,7 +2146,6 @@
 			"chapterCount_other": "{{count}} 章",
 			"chaptersQueued_one": "{{count}} 章已入队列",
 			"chaptersQueued_other": "{{count}} 章已入队列",
-			"closeLabel": "关闭预览",
 			"continueAtPage": "继续 · {{ref}} 第 {{page}} 页",
 			"detailsFailed": "完整详情加载失败——当前显示缓存数据",
 			"dialogLabel": "媒体预览",

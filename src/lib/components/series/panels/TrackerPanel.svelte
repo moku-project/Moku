@@ -9,7 +9,7 @@
   import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
   import { trackingState } from "#lib/state/tracking.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
-  import ModalBlur from "#lib/components/shared/ui/ModalBlur.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import type { Manga } from "#lib/types/index.ts";
   import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
@@ -186,15 +186,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => {
-  if (e.key !== "Escape") return;
-  if (confirmUnlinkId !== null) confirmUnlinkId = null;
-  else if (editingId !== null) editingId = null;
-  else onClose();
-}} />
-
-<ModalBlur blur={4} dim={0.68} />
-<div class="backdrop" role="presentation" onmousedown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.tracking")}>
 
     <div class="modal-header">
@@ -314,7 +306,7 @@
                             <input type="number" class="editor-input" min="0"
                               max={link.totalChapters > 0 ? link.totalChapters : undefined}
                               step="1" bind:value={chapterDraft}
-                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") cancelEditor(); }}
+                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") { e.stopPropagation(); cancelEditor(); } }}
                               use:autoFocus />
                             {#if link.totalChapters > 0}<span class="editor-total">/ {link.totalChapters}</span>{/if}
                           </div>
@@ -404,17 +396,13 @@
     {/if}
 
   </div>
-</div>
+</Modal>
 
 {#if confirmUnlinkId !== null}
   {@const rec = local.find((l) => l.id === confirmUnlinkId)}
   {@const trk = rec ? connected.find((tr) => tr.key === rec.trackerKey) : null}
-  <ModalBlur blur={2} dim={0.45} />
-  <div class="confirm-backdrop" role="button" tabindex="-1" aria-label={t("common.cancel")}
-    onclick={() => (confirmUnlinkId = null)}
-    onkeydown={(e) => { if (e.key === "Escape") confirmUnlinkId = null; }}>
-    <div class="confirm-modal" role="dialog" tabindex="-1"
-      onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
+  <Modal onClose={() => (confirmUnlinkId = null)}>
+    <div class="confirm-modal" role="dialog" aria-modal="true" tabindex="-1">
       <p class="confirm-title">{trk?.name ? t("series.tracker.unlinkTitle", { name: trk.name }) : t("series.tracker.unlinkTitleGeneric")}</p>
       <p class="confirm-body">{trk?.name ? t("series.tracker.unlinkBody", { name: trk.name }) : t("series.tracker.unlinkBodyGeneric")}</p>
       <div class="confirm-row">
@@ -422,15 +410,10 @@
         <button class="confirm-ok" onclick={() => rec && unbind(rec)}>{t("series.metadataMatch.unlink")}</button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal {
     width: min(540px, calc(100vw - 40px));
     max-height: min(660px, calc(100vh - 72px));
@@ -561,7 +544,6 @@
   .result-row:hover:not(:disabled) .result-action { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .result-action-on { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
 
-  .confirm-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; animation: fadeIn 0.1s ease both; }
   .confirm-modal { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-xl); padding: var(--sp-5); width: 260px; display: flex; flex-direction: column; gap: var(--sp-3); box-shadow: 0 16px 48px rgba(0,0,0,0.5); animation: scaleIn 0.15s ease both; }
   .confirm-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0; }
   .confirm-body { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); line-height: 1.5; margin: 0; letter-spacing: var(--tracking-wide); }

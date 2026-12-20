@@ -5,6 +5,7 @@
   import { libraryState }     from "#lib/state/library.svelte.ts";
   import { resolvedCover }    from "#lib/core/cover/coverResolver.ts";
   import Thumbnail            from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal                from "#lib/components/shared/ui/Modal.svelte";
   import type { AutomationRules, MediaAutomationInput, RefreshInterval } from "#lib/server-adapters/types.ts";
   import type { Manga }       from "#lib/types/index.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
@@ -56,13 +57,9 @@
 
   const manga    = $derived(libraryState.items.find(m => m.id === mediaId) ?? mangaProp);
   const coverSrc = $derived(manga ? resolvedCover(manga.id, manga.thumbnailUrl) : null);
-
-  function onBackdrop(e: MouseEvent) {
-    if (e.target === e.currentTarget) onClose();
-  }
 </script>
 
-<div class="backdrop" role="presentation" tabindex="-1" onmousedown={onBackdrop}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.automation")}>
 
     <div class="cover-col">
@@ -220,15 +217,9 @@
     </div>
 
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    background: rgba(0,0,0,0.6);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.1s ease both;
-  }
 
   .modal {
     display: flex; flex-direction: row;

@@ -8,6 +8,7 @@
   import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga }                         from "#lib/types/index.ts";
+  import Modal                                  from "#lib/components/shared/ui/Modal.svelte";
   import type { DuplicateTitle }                from "#lib/server-adapters/types.ts";
   import { t }                                  from "#lib/i18n/index.svelte.ts";
 
@@ -118,13 +119,8 @@
   </span>
 {/snippet}
 
-<div
-  class="backdrop"
-  role="presentation"
-  onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-  onkeydown={(e) => e.key === "Escape" && onClose()}
->
-  <div class="modal" role="dialog" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
+<Modal {onClose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}>
     <div class="header">
       <span class="title">{mergeMode ? t("shared.seriesLink.mergeTitle") : t("shared.seriesLink.title")}</span>
       <button class="close-btn" onclick={onClose}><X size={14} weight="light" /></button>
@@ -204,7 +200,7 @@
       {/if}
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
   .confirm-merge { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); white-space: nowrap; }
@@ -222,14 +218,6 @@
     border: 1px solid var(--border-dim); background: none; color: var(--text-faint); cursor: pointer;
   }
   .not-same:hover { color: var(--text-primary); border-color: var(--border-strong); }
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    animation: fadeIn 0.12s ease both;
-  }
   .modal {
     width: min(460px, calc(100vw - 48px));
     max-height: 70vh;

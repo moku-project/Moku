@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MagnifyingGlass, X as XIcon } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
   import { t } from '#lib/i18n/index.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
 
@@ -29,13 +30,8 @@
   )
 </script>
 
-<div
-  class="backdrop"
-  role="presentation"
-  onclick={(e) => { if (e.target === e.currentTarget) onclose() }}
-  onkeydown={(e) => { if (e.key === 'Escape') onclose() }}
->
-  <div class="modal">
+<Modal onClose={onclose}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t('home.picker.title', { slot: slotIndex + 1 })}>
     <div class="modal-header">
       <span class="modal-title">{t('home.picker.title', { slot: slotIndex + 1 })}</span>
       <button class="modal-close" onclick={onclose}><XIcon size={13} weight="light" /></button>
@@ -62,17 +58,9 @@
       {/if}
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.62);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.1s ease both;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  }
   .modal {
     width: min(460px, calc(100vw - 48px)); max-height: 68vh;
     display: flex; flex-direction: column;

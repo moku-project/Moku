@@ -8,6 +8,7 @@
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast }                              from "#lib/state/notifications.svelte.ts";
   import Thumbnail                                 from "#lib/components/shared/manga/Thumbnail.svelte";
+  import Modal                                     from "#lib/components/shared/ui/Modal.svelte";
   import type { Manga }                            from "#lib/types/index.ts";
   import { t }                                     from "#lib/i18n/index.svelte.ts";
 
@@ -111,18 +112,10 @@
     if (e.key === "ArrowLeft")  { e.preventDefault(); prev(); }
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     if (e.key === "Enter")      { e.preventDefault(); confirm(); }
-    if (e.key === "Escape")     onClose();
   }
 </script>
 
-<div
-  class="backdrop"
-  role="button"
-  tabindex="-1"
-  aria-label={t("series.coverPicker.closeLabel")}
-  onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-  onkeydown={(e) => e.key === "Escape" && onClose()}
->
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-label={t("series.coverPicker.dialogLabel")} tabindex="-1" onkeydown={onKeydown}>
     <div class="header">
       <span class="title">{t("series.header.coverImage")}</span>
@@ -175,17 +168,9 @@
       </button>
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: var(--z-modal);
-    display: flex; align-items: center; justify-content: center;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-    animation: fadeIn 0.1s ease both;
-  }
   .modal {
     width: min(380px, calc(100vw - 48px));
     display: flex; flex-direction: column;

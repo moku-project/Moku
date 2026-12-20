@@ -28,7 +28,7 @@
   import ServerSettings      from './sections/ServerSettings.svelte'
   import AuthSettings        from './sections/AuthSettings.svelte'
   import SyncSettings        from './sections/SyncSettings.svelte'
-  import ModalBlur           from '#lib/components/shared/ui/ModalBlur.svelte'
+  import Modal               from '#lib/components/shared/ui/Modal.svelte'
   import BugReporter         from './BugReporter.svelte'
   import TrackerImportModal  from '#lib/components/tracking/TrackerImportModal.svelte'
 
@@ -63,7 +63,6 @@
   let modalEl: HTMLDivElement
   let bugReporterOpen    = $state(false)
   let importKey          = $state<string | null>(null)
-  let syncPopupOpen      = $state(false)
   const activeTab        = $derived(TABS.find(x => x.id === tab))
 
   $effect(() => { tab; tick().then(() => contentBodyEl?.scrollTo({ top: 0 })) })
@@ -86,12 +85,6 @@
   function close() { onclose?.() }
 
   let listeningKey: keyof Keybinds | null = $state(null)
-
-  $effect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !listeningKey && !bugReporterOpen && !importKey && !syncPopupOpen) { e.stopPropagation(); close() } }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  })
 
   $effect(() => {
     if (!listeningKey) return
@@ -143,11 +136,8 @@
   })
 </script>
 
-<ModalBlur />
-<div class="s-backdrop" role="presentation" tabindex="-1"
-  onclick={(e) => { if (e.target === e.currentTarget) close() }}
-  onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
-  <div class="s-modal" role="dialog" aria-label={t('nav.settings')} bind:this={modalEl}>
+<Modal onClose={close}>
+  <div class="s-modal" role="dialog" aria-modal="true" aria-label={t('nav.settings')} bind:this={modalEl}>
 
     <div class="s-sidebar">
       <p class="s-sidebar-title">{t('nav.settings')}</p>
@@ -216,7 +206,7 @@
         {:else if tab === 'content'}
           <ContentSettings />
         {:else if tab === 'sync'}
-          <SyncSettings bind:popupOpen={syncPopupOpen} />
+          <SyncSettings />
         {:else if tab === 'server'}
           <ServerSettings {selectOpen} {closingSelect} {toggleSelect} {registerTrigger} {getTrigger} {selectPortal} {anims} />
         {:else if tab === 'auth'}
@@ -229,7 +219,7 @@
     </div>
 
   </div>
-</div>
+</Modal>
 
 {#if bugReporterOpen}
   <BugReporter onClose={() => (bugReporterOpen = false)} />

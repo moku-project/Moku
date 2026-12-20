@@ -7,6 +7,7 @@
   import Thumbnail          from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker       from "#lib/components/extensions/SourcePicker.svelte";
+  import Modal              from "#lib/components/shared/ui/Modal.svelte";
   import { toSource }       from "#lib/components/browse/lib/searchFilter.ts";
   import { resolvedCover }  from "#lib/core/cover/coverResolver.ts";
   import type { Manga, Chapter } from "#lib/types/index.ts";
@@ -47,7 +48,6 @@
   }
 
 
-  function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
 
   let step: Step                      = $state("source");
   let extensions: Extension[]         = $state([]);
@@ -82,9 +82,6 @@
       })
       .catch(console.error)
       .finally(() => { loadingSources = false; });
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   });
 
   async function searchSource(ext: Extension, q: string) {
@@ -165,7 +162,7 @@
   }
 </script>
 
-<div class="overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={manga.title}>
 
     <div class="modal-header">
@@ -356,10 +353,9 @@
 
     </div>
   </div>
-</div>
+</Modal>
 
 <style>
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal); animation: fadeIn 0.1s ease both; }
   .modal { background: var(--bg-base); border: 1px solid var(--border-base); border-radius: var(--radius-xl); width: 520px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
 
   .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
@@ -455,6 +451,4 @@
   .migrate-btn:disabled { opacity: 0.5; cursor: default; }
 
   .error { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-xs); color: var(--color-error); padding: var(--sp-2) var(--sp-3); background: rgba(180,60,60,0.08); border-radius: var(--radius-md); border: 1px solid rgba(180,60,60,0.2); flex-shrink: 0; }
-
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 </style>

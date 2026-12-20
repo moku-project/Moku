@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Books, ClockCounterClockwise, Clock, BookOpen, Fire, TrendUp, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import Modal from '#lib/components/shared/ui/Modal.svelte'
   import { timeAgo, formatReadTime } from '#lib/core/util.ts'
   import type { HistoryGroup, MangaHistoryEntry } from './lib/recentHistory'
   import { t, tSplit } from '#lib/i18n/index.svelte.ts'
@@ -206,12 +207,7 @@
 
 {#if confirmDelete}
   {@const confirmParts = tSplit('recent.history.clearConfirmBody', 'title')}
-  <div
-    class="modal-backdrop"
-    role="presentation"
-    onclick={(e) => e.target === e.currentTarget && (confirmDelete = null)}
-    onkeydown={(e) => e.key === 'Escape' && (confirmDelete = null)}
-  >
+  <Modal onClose={() => (confirmDelete = null)}>
     <div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <span class="modal-title">{t('recent.history.clearConfirmTitle')}</span>
@@ -232,7 +228,7 @@
         </button>
       </div>
     </div>
-  </div>
+  </Modal>
 {/if}
 
 <style>
@@ -364,12 +360,6 @@
   .empty-text { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-muted); }
   .empty-hint { font-size: var(--text-xs); color: var(--text-faint); }
 
-  .modal-backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    background: rgba(0, 0, 0, 0.5);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.12s ease both;
-  }
   .modal-card {
     background: var(--bg-surface); border: 1px solid var(--border-base);
     border-radius: var(--radius-lg); width: 340px; max-width: 90vw;

@@ -5,6 +5,7 @@
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ContextMenu from "#lib/components/shared/ui/ContextMenu.svelte";
+  import Modal from "#lib/components/shared/ui/Modal.svelte";
   import { addToast } from "#lib/state/notifications.svelte.ts";
   import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -28,10 +29,6 @@
     tsunagu.installedExtensions()
       .then((exts: Extension[]) => { icons = Object.fromEntries(exts.map(e => [e.packageName ?? e.id, e.iconUrl ?? null])); })
       .catch(() => {});
-    // An open menu takes Escape first, so one press doesn't close both.
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !menu) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
   });
 
   async function run(id: string, fn: () => Promise<unknown>) {
@@ -63,17 +60,13 @@
       .finally(() => { busy = null; confirm = null; });
   }
 
-  function onBackdrop(e: MouseEvent) {
-    if (e.target === e.currentTarget) onClose();
-  }
-
   function openMenu(e: MouseEvent, source: MediaSource) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     menu = { x: r.left, y: r.bottom + 4, source };
   }
 </script>
 
-<div class="backdrop" role="presentation" tabindex="-1" onmousedown={onBackdrop}>
+<Modal {onClose}>
   <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.sources.title")}>
     <div class="content-header">
       <div class="title-block">
@@ -136,7 +129,7 @@
       <button class="add-btn" disabled={!!busy} onclick={onAddSource}><Plus size={12} /> {t("series.sources.add")}</button>
     </div>
   </div>
-</div>
+</Modal>
 
 {#if menu}
   {@const s = menu.source}
@@ -147,12 +140,6 @@
 {/if}
 
 <style>
-  .backdrop {
-    position: fixed; inset: 0; z-index: var(--z-modal);
-    background: rgba(0,0,0,0.6);
-    display: flex; align-items: center; justify-content: center;
-    animation: fadeIn 0.1s ease both;
-  }
   .modal {
     display: flex; flex-direction: column;
     width: 520px; max-width: calc(100% - var(--sp-6));

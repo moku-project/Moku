@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { unitTerms } from '#lib/core/mediaUnits.ts'
   import { httpUrl } from "#lib/core/util.ts";
   import {
     ArrowLeft, BookmarkSimple, ArrowSquareOut, Play, CaretDown,
@@ -109,6 +110,7 @@
       if (page.url.pathname === currentUrl) goto('/library')
     }, 100)
   }
+  const terms = $derived(unitTerms(manga?.contentType ?? seriesState.activeManga?.contentType))
 </script>
 
 <div class="sidebar">
@@ -185,14 +187,13 @@
 
   <div class="cta-section">
     {#if continueChapter}
-      {@const isAnime = manga?.contentType === 'ANIME'}
       {@const ref     = continueChapter.chapter.chapterNumber >= 0
-        ? t(isAnime ? 'series.header.episodeRef' : 'series.header.chapterRef', { number: continueChapter.chapter.chapterNumber })
-        : (continueChapter.chapter.name || t('series.header.chapterFallback'))}
+        ? t(terms.ref, { number: continueChapter.chapter.chapterNumber })
+        : (continueChapter.chapter.name || t(terms.fallback))}
       <button class="read-btn" onclick={() => onRead(continueChapter!)}>
         <Play size={12} weight="fill" />
-        {continueChapter.type === 'reread' ? (isAnime ? t('series.header.watchAgain') : t('series.header.readAgain'))
-          : continueChapter.type === 'start' ? (isAnime ? t('series.header.startWatching') : t('series.header.startReading'))
+        {continueChapter.type === 'reread' ? t(terms.again)
+          : continueChapter.type === 'start' ? t(terms.start)
           : t('series.header.continueAt', { ref })}
       </button>
     {/if}
@@ -212,7 +213,7 @@
   {#if totalCount > 0}
     <div class="progress-section">
       <div class="progress-header">
-        <span class="progress-label">{t(manga?.contentType === 'ANIME' ? 'series.header.progressWatched' : 'series.header.progressRead', { read: readCount, total: totalCount })}</span>
+        <span class="progress-label">{t(terms.progress, { read: readCount, total: totalCount })}</span>
         <span class="progress-pct">{Math.round(progressPct)}%</span>
       </div>
       <div class="progress-track"><div class="progress-fill" style="transform:scaleX({(progressPct) / 100})"></div></div>

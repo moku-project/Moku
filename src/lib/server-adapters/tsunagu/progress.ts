@@ -72,4 +72,14 @@ export const progress = {
 		)
 		return data.markChaptersRead
 	},
+
+	async setChaptersBookmarked(libraryEntryId: string, chapterIds: string[], bookmarked: boolean): Promise<void> {
+		await gql<{ setChaptersBookmarked: { id: string }[] }>(
+			`mutation SetChaptersBookmarked($mediaId: ID!, $chapterIds: [ID!]!, $bookmarked: Boolean!) {
+				setChaptersBookmarked(mediaId: $mediaId, chapterIds: $chapterIds, bookmarked: $bookmarked) { id }
+			}`,
+			{ mediaId: libraryEntryId, chapterIds, bookmarked },
+			baseUrl()
+		)
+	},
 }

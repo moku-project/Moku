@@ -2,7 +2,7 @@
   import {
     Download, CheckCircle, Circle, SortAscending, SortDescending,
     CaretDown, ArrowsClockwise, List, SquaresFour, FolderSimplePlus,
-    Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen, BookmarksSimple,
+    Trash, DownloadSimple, X, MagnifyingGlass, Funnel, Check, FolderOpen, BookmarksSimple, BookmarkSimple,
   } from 'phosphor-svelte'
   import BookmarkList from '#lib/components/shared/manga/BookmarkList.svelte'
   import { seriesState } from '#lib/state/series.svelte.ts'
@@ -54,6 +54,7 @@
     onDownloadSelected:      () => void
     onDeleteSelected:        () => void
     onMarkSelectedRead:      (isRead: boolean) => void
+    onBookmarkSelected:      () => void
     onClearSelection:        () => void
     onEnqueueNext:           (n: number) => void
     onEnqueueMultiple:       (ids: string[]) => void
@@ -80,7 +81,7 @@
     availableScanlators, scanlatorFilter, scanlatorBlacklist, scanlatorForce,
     allFolders, mangaFolders, catsLoading, refreshing,
     onViewModeToggle, onDownloadSelected, onDeleteSelected,
-    onMarkSelectedRead, onClearSelection, onEnqueueNext, onEnqueueMultiple,
+    onMarkSelectedRead, onBookmarkSelected, onClearSelection, onEnqueueNext, onEnqueueMultiple,
     onDeleteAll, onRefresh, onToggleFolder, onCreateFolder,
     onSetScanlatorFilter, onSetScanlatorBlacklist, onSetScanlatorForce,
     onOpenFolder, onSortModeChange, onSortDirChange, onJumpToChapter, mediaId, onOpenBookmark, isLocal = false,
@@ -182,6 +183,7 @@
       <button class="sel-action-btn sel-action-danger" onclick={onDeleteSelected} title={t('series.actions.deleteSelected')}><Trash size={13} weight="light" /></button>
       <button class="sel-action-btn" onclick={() => onMarkSelectedRead(true)} title={t('series.actions.markSelectedRead')}><CheckCircle size={13} weight="light" /></button>
       <button class="sel-action-btn" onclick={() => onMarkSelectedRead(false)} title={t('series.actions.markSelectedUnread')}><Circle size={13} weight="light" /></button>
+      <button class="sel-action-btn" onclick={onBookmarkSelected} title={t('series.actions.bookmarkSelected')}><BookmarkSimple size={13} weight="light" /></button>
       <button class="sel-action-btn" onclick={onClearSelection} title={t('series.actions.clearSelection')}><X size={13} weight="light" /></button>
     {:else}
       <div class="sort-wrap">

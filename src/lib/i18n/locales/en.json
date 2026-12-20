@@ -1359,7 +1359,8 @@
       "notDownloadedCount": "{{count}} not downloaded",
       "deleting": "Deleting…",
       "deleteAllDownloads": "Delete all downloads",
-      "downloadedCount": "{{count}} downloaded"
+      "downloadedCount": "{{count}} downloaded",
+      "bookmarkSelected": "Bookmark selected (or remove bookmarks)"
     },
     "automation": {
       "delayNow": "Now",
@@ -1392,7 +1393,15 @@
     },
     "chapterList": {
       "downloaded": "Downloaded",
-      "pageShort": "p.{{page}}"
+      "pageShort": "p.{{page}}",
+      "labelChapters": "Chapters",
+      "labelEpisodes": "Episodes",
+      "timeLeft": "{{time}} left",
+      "percentRead": "{{percent}}%",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "bookmarked": "Bookmarked",
+      "noScanlator": "Unknown group"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",
@@ -1432,7 +1441,8 @@
       "markUnreadFailed": "Couldn't mark as unread",
       "deleteFailed_one": "Couldn't delete {{count}} download",
       "deleteFailed_other": "Couldn't delete {{count}} downloads",
-      "folderFailed": "Couldn't update folders"
+      "folderFailed": "Couldn't update folders",
+      "bookmarkFailed": "Couldn't change the bookmark"
     },
     "menu": {
       "markRead": "Mark as read",
@@ -1451,7 +1461,12 @@
       "deleteDownload": "Delete download",
       "download": "Download",
       "downloadNext5": "Download next 5 from here",
-      "downloadAllFromHere": "Download all from here"
+      "downloadAllFromHere": "Download all from here",
+      "bookmark": "Bookmark",
+      "removeBookmark": "Remove bookmark",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "preferScanlator": "Prefer {{name}}"
     },
     "status": {
       "ongoing": "Ongoing",

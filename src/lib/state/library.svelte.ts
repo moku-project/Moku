@@ -2,6 +2,7 @@ import type { Manga }  from "#lib/types/index.ts";
 import type { Folder } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
+import { NO_RANGE, selectRange, startRange, toggleId, type SelectionRange } from "#lib/core/selection.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
@@ -364,14 +365,12 @@ class LibraryState {
     this.patchItem(mediaId, m => ({ downloadCount: Math.max(0, (m.downloadCount ?? 0) + delta) }));
   }
 
-  // Where a shift range starts, and what was selected before it, so moving the range back shrinks it again.
-  private rangeAnchor: string | null = null;
-  private rangeBase = new Set<string>();
+  // Where a shift range starts, and what was selected before it.
+  private range: SelectionRange = NO_RANGE;
 
   private setAnchor(id: string | null) {
-    this.rangeAnchor = id;
     // exitSelect runs inside effects, so reading the selection here mustn't make them depend on it.
-    this.rangeBase   = untrack(() => new Set(this.selected));
+    this.range = untrack(() => startRange(this.selected, id));
   }
 
   enterSelect(id?: string) {
@@ -387,8 +386,7 @@ class LibraryState {
   }
 
   toggleSelect(id: string) {
-    const next = new Set(this.selected);
-    if (next.has(id)) next.delete(id); else next.add(id);
+    const next = toggleId(this.selected, id);
     this.selected = next;
     if (next.size === 0) this.exitSelect();
     else this.setAnchor(id);
@@ -396,15 +394,12 @@ class LibraryState {
 
   // Selects from the anchor to id in order, on top of what was selected before the range began. from is the anchor to use when there isn't one yet.
   selectRange(order: string[], id: string, from: string = id) {
-    if (!this.selectMode || this.rangeAnchor == null || !order.includes(this.rangeAnchor)) {
+    if (!this.selectMode || this.range.anchor == null || !order.includes(this.range.anchor)) {
       if (!this.selectMode) { this.selectMode = true; this.selected = new Set(); }
       this.setAnchor(from);
     }
-    const a = order.indexOf(this.rangeAnchor!), b = order.indexOf(id);
-    if (a < 0 || b < 0) return;
-    const next = new Set(this.rangeBase);
-    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) next.add(order[i]);
-    this.selected = next;
+    const next = selectRange(this.range, order, id);
+    if (next) this.selected = next;
   }
 
   selectAll(ids: string[]) {

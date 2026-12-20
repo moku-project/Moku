@@ -31,7 +31,7 @@
   import { progressText } from "#lib/components/shared/manga/mediaText.ts";
   import { peekState } from "#lib/state/peek.svelte.ts";
   import { cellTabIndex, getGridCell, openMenuOn } from "#lib/components/shared/ui/gridCell.ts";
-  import { matchesKeybind } from "#lib/core/keybinds/keybindEngine.ts";
+  import { matchesItemKeybind as bound } from "#lib/core/keybinds/keybindEngine.ts";
   import { DEFAULT_KEYBINDS } from "#lib/core/keybinds/defaultBinds.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -88,8 +88,6 @@
   function leave() { peekState.hoverEnd(root); }
   function press(e: MouseEvent) { peekState.hide(true); onclick(e); }
   const binds = $derived({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds });
-  // A bind of a single letter also matches with Caps Lock or Shift turning it upper case, but not when Shift extends a selection.
-  const bound = (e: KeyboardEvent, bind: string) => matchesKeybind(e, bind) || (bind.length === 1 && !e.shiftKey && e.key.toLowerCase() === bind && !e.ctrlKey && !e.altKey && !e.metaKey);
   function key(e: KeyboardEvent) {
     if (canPeek && bound(e, binds.libraryPreview)) { e.preventDefault(); peekState.toggle(manga, root); }
     else if (oncontinue && !selectMode && bound(e, binds.libraryContinue)) { e.preventDefault(); peekState.hide(true); oncontinue(); }

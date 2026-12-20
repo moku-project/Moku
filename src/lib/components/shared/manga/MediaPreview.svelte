@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { unitTerms } from "#lib/core/mediaUnits.ts";
   import { httpUrl } from "#lib/core/util.ts";
   import { onMount, onDestroy, untrack } from "svelte";
   import {
@@ -86,15 +87,15 @@
     return r && { ch: r.chapter, type: r.type, resumePage: r.resumePage };
   });
 
-  const isAnime  = $derived(displayManga?.contentType === "ANIME");
+  const terms    = $derived(unitTerms(displayManga?.contentType));
 
   const continueLabel = $derived.by(() => {
     if (!continueChapter) return "";
     const { ch, type, resumePage } = continueChapter;
     const ref     = ch.chapterNumber >= 0
-      ? t(isAnime ? "series.header.episodeRef" : "series.header.chapterRef", { number: ch.chapterNumber })
-      : (ch.name || t(isAnime ? "shared.preview.episodeFallback" : "series.header.chapterFallback"));
-    if (type === "reread") return isAnime ? t("series.header.watchAgain") : t("series.header.readAgain");
+      ? t(terms.ref, { number: ch.chapterNumber })
+      : (ch.name || t(terms.fallback));
+    if (type === "reread") return t(terms.again);
     if (type === "start")  return t("shared.preview.startAt", { ref });
     return resumePage ? t("shared.preview.continueAtPage", { ref, page: resumePage }) : t("series.header.continueAt", { ref });
   });
@@ -165,7 +166,7 @@
     if (!ids.length || !mangaId) return;
     queueingAll = true;
     try {
-      if (await downloadStore.enqueueMany(ids, mangaId)) addToast({ kind: "download", title: t("shared.preview.downloading"), body: t(isAnime ? "shared.preview.episodesQueued" : "shared.preview.chaptersQueued", { count: ids.length }) });
+      if (await downloadStore.enqueueMany(ids, mangaId)) addToast({ kind: "download", title: t("shared.preview.downloading"), body: t(terms.queued, { count: ids.length }) });
     } finally {
       queueingAll = false;
     }
@@ -405,13 +406,13 @@
           {#if loadingChapters}
             <div class="chapter-loading">
               <CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />
-              <span class="chapter-loading-label">{t(isAnime ? "shared.preview.loadingEpisodes" : "shared.preview.loadingChapters")}</span>
+              <span class="chapter-loading-label">{t(terms.loading)}</span>
             </div>
           {:else if totalCount > 0}
             <div class="chapter-meta">
               <span class="chapter-label">
-                {t(isAnime ? "shared.preview.episodeCount" : "shared.preview.chapterCount", { count: totalCount })}
-                {readCount > 0 ? ` · ${t(isAnime ? "shared.preview.watchedCount" : "shared.preview.readCount", { count: readCount })}` : ""}
+                {t(terms.count, { count: totalCount })}
+                {readCount > 0 ? ` · ${t(terms.doneCount, { count: readCount })}` : ""}
                 {unreadCount > 0 && readCount > 0 ? ` · ${t("shared.preview.leftCount", { count: unreadCount })}` : ""}
                 {downloadedCount > 0 ? ` · ${t("shared.preview.downloadedShort", { count: downloadedCount })}` : ""}
               </span>
@@ -433,7 +434,7 @@
               </button>
             {/if}
           {:else if !loadingDetail && !loadingChapters}
-            <span class="chapter-label" style="color:var(--text-faint)">{t(isAnime ? "shared.preview.noEpisodes" : "shared.preview.noChapters")}</span>
+            <span class="chapter-label" style="color:var(--text-faint)">{t(terms.none)}</span>
           {/if}
         </div>
 

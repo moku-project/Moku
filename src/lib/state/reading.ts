@@ -12,6 +12,16 @@ export async function markChaptersRead(mediaId: string, chapterIds: string[], re
   applyRead(mediaId, chapterIds, read)
 }
 
+export async function setChaptersBookmarked(mediaId: string, chapterIds: string[], bookmarked: boolean): Promise<void> {
+  const ids = new Set(chapterIds)
+  const changed = seriesState.chaptersFor(mediaId).filter(c => ids.has(c.id) && c.bookmarked !== bookmarked).length
+  if (!changed) return
+  await tsunagu.setChaptersBookmarked(mediaId, [...ids], bookmarked)
+  seriesState.patchChapters(mediaId, cs => cs.map(c => ids.has(c.id) ? { ...c, bookmarked } : c))
+  // The library's Bookmarked filter counts bookmarked chapters per title.
+  libraryState.patchItem(mediaId, m => ({ bookmarkCount: Math.max(0, (m.bookmarkCount ?? 0) + (bookmarked ? changed : -changed)) }))
+}
+
 // Finishing a chapter in a reader is recorded as reading, not only as a read flag.
 export async function finishChapter(mediaId: string, chapterId: string): Promise<void> {
   await tsunagu.markChapterRead(mediaId, chapterId)

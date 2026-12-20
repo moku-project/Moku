@@ -24,6 +24,8 @@
     overscan?:       number
     // This item's row stays mounted even off screen, so it can hold focus.
     keepMounted?:    string | null
+    // The item that holds the tab stop until the grid is focused or scrolled, such as the chapter to continue from. Tabbing in lands on it.
+    startKey?:       string | null
     // Changing this scrolls back to the top, for example on a tab change.
     resetKey?:       unknown    // Shown after the last row, given the column count, for a Load more button or placeholder cards.
     footer?:         Snippet<[number]>
@@ -42,7 +44,7 @@
 
   let {
     items, key, item, header, segments, minItemWidth, columns, estimateHeight,
-    headerHeight = 32, headerGap, overscan = 600, keepMounted = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
+    headerHeight = 32, headerGap, overscan = 600, keepMounted = null, startKey = null, resetKey, footer, onEndReached, endMargin = 600, endBusy = false,
     onToggleItem, onExtend, isSelected, onkeydown, onkeyup, onfocusin, onfocusout,
     class: className = '', ...rest
   }: Props = $props()
@@ -70,6 +72,8 @@
   // The grid is one tab stop: the active item. It's the last item focused, or, once focus has left and the grid scrolls, the first item in view, so tabbing back in lands where you're looking.
   let activeKey = $state<string | null>(null)
   let focusWithin = $state(false)
+  // Set once the grid is scrolled while it doesn't have focus; startKey gives way to what's in view from then on.
+  let scrolledAway = $state(false)
   // The segment whose header has focus, if one does. Headers are reached with the arrow keys and aren't tab stops.
   let focusedHeader = $state<number | null>(null)
   // The column focus was last in, so moving through a header lands back in it.
@@ -85,15 +89,18 @@
   })
   const active = $derived(
     activeKey != null && indexByKey.has(activeKey) ? activeKey
+      : !scrolledAway && startKey != null && indexByKey.has(startKey) ? startKey
       : items.length ? key(items[Math.min(firstVisible, items.length - 1)]) : null,
   )
+  // The tab stop has to be in the DOM for Tab to reach it, so a start item off screen stays mounted too.
+  const holdActive = $derived(focusWithin || (!scrolledAway && active != null && active === startKey))
 
   const rendered = $derived.by(() => {
     const { first, last } = visibleRows(layout, scrollTop, viewport, overscan)
     const out: number[] = []
     for (let r = first; r <= last; r++) out.push(r)
     // The focused item's row stays mounted while it's scrolled away, so focus isn't lost.
-    const keep = keepMounted ?? (focusWithin ? active : null)
+    const keep = keepMounted ?? (holdActive ? active : null)
     const kept = keep == null ? -1 : rowOfItem(layout, indexByKey.get(keep) ?? -1)
     if (kept >= 0 && (kept < first || kept > last)) out.push(kept)
     const head = focusWithin && focusedHeader != null ? layout.rows.findIndex(r => r.kind === 'header' && r.segment === focusedHeader) : -1
@@ -126,7 +133,7 @@
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
-    if (!focusWithin) activeKey = null
+    if (!focusWithin) { activeKey = null; scrolledAway = true }
   }
 
   function cellOf(target: EventTarget | null): HTMLElement | null {
@@ -239,6 +246,17 @@
     scrollTop = root.scrollTop - offsetTop()
   }
 
+  // The scroll position, for saving and restoring it when the page is left and opened again.
+  export function scrollPosition(): number {
+    return root?.scrollTop ?? 0
+  }
+
+  export function restoreScroll(top: number) {
+    if (!root) return
+    root.scrollTop = top
+    scrollTop = root.scrollTop - offsetTop()
+  }
+
   export function scrollToIndex(index: number, align: 'start' | 'nearest' = 'nearest') {
     const r = rowOfItem(layout, index)
     if (r >= 0) scrollToRow(r, align)
@@ -288,6 +306,7 @@
     resetKey
     untrack(() => {
       anchor = null
+      scrolledAway = false
       if (root) root.scrollTop = 0
       scrollTop = 0
     })

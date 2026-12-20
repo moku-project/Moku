@@ -1,4 +1,5 @@
 import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import { extensionsState } from '#lib/state/extensions.svelte.ts'
 import { seriesState } from '#lib/state/series.svelte.ts'
 import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
 import type { Chapter, LibraryEntry } from '#lib/server-adapters/types.ts'
@@ -7,9 +8,9 @@ const numKey = (n: number) => Math.round(n * 100)
 
 async function resolveExtensionId(idOrPkg: string): Promise<string> {
 	if (/^\d+$/.test(idOrPkg)) return idOrPkg
-	const exts = await tsunagu.installedExtensions()
-	const hit = exts.find((e) => e.packageName === idOrPkg || e.id === idOrPkg)
-	if (!hit) throw new Error(`Unknown migration target: ${idOrPkg}`)
+	await extensionsState.load(true)
+	const hit = extensionsState.installed.find((e) => e.packageName === idOrPkg || e.id === idOrPkg)
+	if (!hit) throw new Error(extensionsState.error ?? `Unknown migration target: ${idOrPkg}`)
 	return hit.id
 }
 

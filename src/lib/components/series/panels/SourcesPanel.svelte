@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from "svelte";
   import { ArrowUp, ArrowDown, Plus, Warning, CircleNotch, DotsThree, ArrowsSplit, Trash } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
@@ -7,9 +6,10 @@
   import ContextMenu from "#lib/components/shared/ui/ContextMenu.svelte";
   import Modal from "#lib/components/shared/ui/Modal.svelte";
   import { errorToast } from "#lib/state/notifications.svelte.ts";
-  import type { Extension, MediaSource } from "#lib/server-adapters/types.ts";
+  import type { MediaSource } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
 
   let { mediaId, title, sources, onChanged, onAddSource, onSplit, onClose }: {
     mediaId:     string;
@@ -21,16 +21,12 @@
     onClose:     () => void;
   } = $props();
 
-  let icons     = $state<Record<string, string | null>>({});
   let busy      = $state<string | null>(null);
   let confirm   = $state<{ id: string; action: "remove" | "split" } | null>(null);
   let menu      = $state<{ x: number; y: number; source: MediaSource } | null>(null);
 
-  onMount(() => {
-    tsunagu.installedExtensions()
-      .then((exts: Extension[]) => { icons = Object.fromEntries(exts.map(e => [e.packageName ?? e.id, e.iconUrl ?? null])); })
-      .catch(() => {});
-  });
+  extensionsState.load();
+  const icons = $derived(Object.fromEntries(extensionsState.installed.map(e => [e.packageName ?? e.id, e.iconUrl ?? null])));
 
   async function run(id: string, fn: () => Promise<unknown>) {
     busy = id;

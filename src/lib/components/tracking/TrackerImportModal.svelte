@@ -8,6 +8,7 @@
   import Modal from "#lib/components/shared/ui/Modal.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
   import { loadLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
@@ -40,8 +41,6 @@
 
   let phase: Phase = $state("pick-target");
   let importKind = $state<ContentType>("MANGA");
-  let installedSources: Source[] = $state([]);
-  let loadingSources = $state(true);
   let targetSource: Source | null = $state(null);
   let selectedStatuses = $state<string[]>(["CURRENT"]);
   let dryRun = $state(false);
@@ -74,7 +73,7 @@
       : key === "PAUSED" ? "trackerImport.statusPaused"
       : "trackerImport.statusDropped") as MessageKey,
   })));
-  const allSources = $derived(installedSources.filter(s => s.contentType === importKind));
+  const allSources = $derived(extensionsState.installed.filter(e => e.installed && e.contentType === importKind).map(toSource));
   const assignSources = $derived.by(() => {
     const pref = canonicalLang(settingsState.settings.preferredExtensionLang);
     return [...allSources].sort((a, b) => {
@@ -290,22 +289,14 @@
     onClose();
   }
 
-  $effect(() => {
-    tsunagu.installedExtensions()
-      .then(exts => {
-        installedSources = exts
-          .filter(e => e.installed && (e.contentType === "MANGA" || e.contentType === "ANIME"))
-          .map(toSource);
-        applyKindChrome();
-        void refreshSnapshot();
-      })
-      .catch(console.error)
-      .finally(() => { loadingSources = false; });
+  extensionsState.load().then(() => {
+    applyKindChrome();
+    void refreshSnapshot();
+  });
 
-    return () => {
-      halt = true;
-      cancelled = true;
-    };
+  onDestroy(() => {
+    halt = true;
+    cancelled = true;
   });
 
   function toggleStatus(key: string) {
@@ -802,8 +793,8 @@
             <div class="phase-label-row">
               <span class="phase-label">{t('trackerImport.matchOnSourceLabel')}</span>
             </div>
-            <SourcePicker sources={allSources} loading={loadingSources}
-              emptyText={isAnime ? t('trackerImport.installAnimeSource') : t('trackerImport.installMangaSource')}
+            <SourcePicker sources={allSources} loading={extensionsState.loading}
+              emptyText={extensionsState.error ?? (isAnime ? t('trackerImport.installAnimeSource') : t('trackerImport.installMangaSource'))}
               onPick={(src) => void startMatchRun("search", src)} />
           </div>
         </div>

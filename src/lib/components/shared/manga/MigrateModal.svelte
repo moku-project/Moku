@@ -17,6 +17,7 @@
   import { mapEntryToManga } from "#lib/core/manga.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
   import { errorMessage } from "#lib/core/util.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
 
   interface Props {
     manga:           Manga;
@@ -52,9 +53,14 @@
 
 
   let step: Step                      = $state("source");
-  let extensions: Extension[]         = $state([]);
-  let loadingSources                  = $state(true);
   let selectedExtension: Extension | null = $state(null);
+
+  extensionsState.load();
+  const extensions = $derived(extensionsState.installed.filter(e =>
+    e.id !== manga.sourceId &&
+    (mode !== "add" || !attachedExtensions.has(e.id)) &&
+    (!manga.contentType || e.contentType === manga.contentType)
+  ));
 
   const stepIdx        = $derived(STEPS.indexOf(step));
   const sources        = $derived(extensions.map(toSource));
@@ -72,19 +78,6 @@
   const readCount   = $derived(currentChapters.filter(c => c.read).length);
   const totalCount  = $derived(currentChapters.length);
   const chapterDiff = $derived(selectedMatch ? selectedMatch.chapters.length - totalCount : 0);
-
-  $effect(() => {
-    tsunagu.installedExtensions()
-      .then((all) => {
-        extensions = all.filter(e =>
-          e.id !== manga.sourceId &&
-          (mode !== "add" || !attachedExtensions.has(e.id)) &&
-          (!manga.contentType || e.contentType === manga.contentType)
-        );
-      })
-      .catch(console.error)
-      .finally(() => { loadingSources = false; });
-  });
 
   async function searchSource(ext: Extension, q: string) {
     if (!ext || !q.trim()) return;
@@ -199,7 +192,7 @@
     <div class="body">
 
       {#if step === "source"}
-        <SourcePicker {sources} loading={loadingSources} emptyText={t("shared.migrate.noSources")} activeId={selectedExtension?.id}
+        <SourcePicker {sources} loading={extensionsState.loading} emptyText={extensionsState.error ?? t("shared.migrate.noSources")} activeId={selectedExtension?.id}
           onPick={(s) => { const ext = extensions.find(e => e.id === s.id); if (ext) pickSource(ext); }} />
 
       {:else if step === "search"}

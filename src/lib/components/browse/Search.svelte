@@ -16,6 +16,7 @@
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
   import TagTab     from "#lib/components/browse/TagTab.svelte";
   import SourceTab  from "#lib/components/browse/SourceTab.svelte";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
 
   interface Props {
     initialTab?:          "keyword" | "tag" | "source";
@@ -60,9 +61,19 @@
   const SEARCH_PAGES        = 3;
   const POPULAR_CACHE_PAGES = 3;
 
-  let allSourcesRaw:  Source[] = $state([]);
-  let localSource:   Source | null = $state(null);
-  let loadingSources             = $state(false);
+  extensionsState.load();
+  const allSourcesRaw = $derived(extensionsState.installed.map(toSource));
+  const localSource: Source = $derived({
+    id:             "__local__",
+    name:           "Local source",
+    lang:           "local",
+    displayName:    t("browse.search.localSource"),
+    iconUrl:        "",
+    isNsfw:         false,
+    isConfigurable: false,
+    supportsLatest: false,
+    contentType:    "MANGA",
+  });
 
   const contentTypeFilter = $derived(settingsState.settings.contentTypeFilter ?? "all");
   const allSources = $derived(
@@ -74,34 +85,6 @@
   const preferredLang    = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL));
   const availableLangs   = $derived(Array.from(new Set<string>(allSources.map((s) => s.lang))).sort());
   const hasMultipleLangs = $derived(availableLangs.length > 1);
-
-  let sourcesAbort: AbortController | null = null;
-
-  $effect(() => {
-    sourcesAbort?.abort();
-    const ctrl = new AbortController();
-    sourcesAbort = ctrl;
-    loadingSources = true;
-    tsunagu.installedExtensions()
-      .then((exts) => {
-        if (ctrl.signal.aborted) return;
-        localSource = {
-          id:             "__local__",
-          name:           "Local source",
-          lang:           "local",
-          displayName:    t("browse.search.localSource"),
-          iconUrl:        "",
-          isNsfw:         false,
-          isConfigurable: false,
-          supportsLatest: false,
-          contentType:    "MANGA",
-        };
-        allSourcesRaw = exts.map(toSource);
-      })
-      .catch(console.error)
-      .finally(() => { if (!ctrl.signal.aborted) loadingSources = false; });
-    return () => { ctrl.abort(); };
-  });
 
   const POPULAR_CEILING = 3000;
   const idle: PagerState = { loading: false, loadingMore: false, hasMore: false };
@@ -202,7 +185,6 @@
   });
 
   onDestroy(() => {
-    sourcesAbort?.abort();
     popular_pager.cancel();
     sourceCachePager.cancel();
   });
@@ -242,7 +224,7 @@
       {allSources}
       {availableLangs}
       {hasMultipleLangs}
-      {loadingSources}
+      loadingSources={extensionsState.loading}
       {pendingPrefill}
       popularResults={popular_results}
       popularLoading={popular_loading}
@@ -265,7 +247,7 @@
     <SourceTab
       {allSources}
       {availableLangs}
-      {loadingSources}
+      loadingSources={extensionsState.loading}
       {localSource}
       {preselectedSourceId}
       onPreview={(m) => { seriesState.previewManga = m }}

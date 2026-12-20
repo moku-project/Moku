@@ -5,27 +5,15 @@
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import type { ContentLevel } from '#lib/types/settings.ts'
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
+  import { extensionsState } from '#lib/state/extensions.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { serverImageUrl } from '#lib/core/net/serverFetch.ts'
   import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
 
-  let contentSources        = $state<Extension[]>([])
-  let contentSourcesLoading = $state(false)
-  let sourceSearch          = $state('')
+  const contentSources = $derived(extensionsState.installed.filter(s => s.id !== '0'))
+  let sourceSearch     = $state('')
 
-  $effect(() => {
-    if (settingsState.settings.sourceOverridesEnabled && contentSources.length === 0 && !contentSourcesLoading)
-      loadContentSources()
-  })
-
-  async function loadContentSources() {
-    contentSourcesLoading = true
-    try {
-      const d = await tsunagu.installedExtensions()
-      contentSources = d.filter(s => s.id !== '0')
-    } catch (e) { console.error(e) }
-    finally { contentSourcesLoading = false }
-  }
+  $effect(() => { if (settingsState.settings.sourceOverridesEnabled) extensionsState.load() })
 
   function toggleSourceAllowed(ids: string[]) {
     const allowed = settingsState.settings.nsfwAllowedSourceIds ?? []
@@ -273,10 +261,10 @@
         <div class="s-search-wrap">
           <input class="s-input full" placeholder={t('settings.content.filterSources')} bind:value={sourceSearch} />
         </div>
-        {#if contentSourcesLoading}
+        {#if extensionsState.loading}
           <p class="s-empty">{t('settings.content.loadingSources')}</p>
         {:else if contentSources.length === 0}
-          <p class="s-empty">{t('settings.content.noSources')}</p>
+          <p class="s-empty">{extensionsState.error ?? t('settings.content.noSources')}</p>
         {:else}
           <div class="s-source-list">
             {#each contentSourcesFiltered as group (group.name)}

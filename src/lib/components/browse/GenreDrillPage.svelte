@@ -13,6 +13,7 @@
   import { t } from "#lib/i18n/index.svelte.ts";
   import { INITIAL_PAGES, MAX_SOURCES, parseTags, tagsLabel, matchesAllTags, toBrowseManga, toSource, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
 
   interface Props {
     genre:  string;
@@ -62,9 +63,9 @@
     }));
   }).catch(() => {});
 
-  tsunagu.installedExtensions()
-    .then((exts) => { sources = exts.filter((e) => e.installed).map(toSource).slice(0, MAX_SOURCES); })
-    .catch(() => { sources = []; });
+  extensionsState.load().then(() => {
+    sources = extensionsState.installed.filter((e) => e.installed).map(toSource).slice(0, MAX_SOURCES);
+  });
 
   $effect(() => {
     void genre;

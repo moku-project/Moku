@@ -1630,7 +1630,6 @@
       "newLinksFound_one": "{{count}} new link found",
       "newLinksFound_other": "{{count}} new links found",
       "detailsFailed": "Could not load full details — showing cached data",
-      "failed": "Failed",
       "downloading": "Downloading",
       "chaptersQueued_one": "{{count}} chapter queued",
       "chaptersQueued_other": "{{count}} chapters queued",
@@ -2174,8 +2173,6 @@
       "deleteFolder": "Delete folder \"{{name}}\"? This cannot be undone."
     },
     "toast": {
-      "removedFromLibrary": "Removed from library",
-      "removeFailed": "Remove failed",
       "refreshed": "Refreshed",
       "refreshFailed": "Refresh failed",
       "nothingToUpdate": "Nothing to update",

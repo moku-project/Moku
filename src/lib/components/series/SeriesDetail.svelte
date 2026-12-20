@@ -17,7 +17,7 @@
   import { seriesState, seriesHref, loadSeries, resolveMediaId } from '#lib/state/series.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
   import { markChaptersRead, setChaptersBookmarked } from '#lib/state/reading.ts'
   import { linksOf }                   from '#lib/state/links.ts'
   import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
@@ -28,7 +28,7 @@
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress, filterChapters } from '#lib/core/chapterList.ts'
   import { idsBetween }                from '#lib/core/selection.ts'
-  import { confirmLibraryRemoval }     from '#lib/components/shared/manga/lib/libraryAsk.ts'
+  import { toggleInLibrary }           from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
   import AutomationPanel  from '#lib/components/series/panels/AutomationPanel.svelte'
@@ -222,17 +222,9 @@
 
   async function toggleLibrary() {
     if (!manga || togglingLibrary) return
-    const next = !inLibrary
-    if (!next && !(await confirmLibraryRemoval(manga.title, mangaFolders))) return
     togglingLibrary = true
-    try {
-      await setInLibrary(manga.id, next)
-      addToast({ kind: 'success', title: next ? t('series.detail.addedToLibrary') : t('series.detail.removedFromLibrary') })
-    } catch (e) {
-      addToast({ kind: 'error', title: next ? t('series.detail.addFailed') : t('series.detail.removeFailed'), body: errorMessage(e) })
-    } finally {
-      togglingLibrary = false
-    }
+    try { await toggleInLibrary(manga) }
+    finally { togglingLibrary = false }
   }
 
   async function enqueue(ch: Chapter, e: MouseEvent) {

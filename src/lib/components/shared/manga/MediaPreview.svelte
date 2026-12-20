@@ -17,12 +17,12 @@
   import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
   import { errorMessage }      from "#lib/core/runBulk.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
-  import { libraryState, loadLibrary, isInLibrary, foldersOf, setInLibrary, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
+  import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
   import { linksOf }           from "#lib/state/links.ts";
   import { addToast }          from "#lib/state/notifications.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeries } from "#lib/state/series.svelte.ts";
-  import { confirmLibraryRemoval } from "#lib/components/shared/manga/lib/libraryAsk.ts";
+  import { toggleInLibrary } from "#lib/components/shared/manga/lib/libraryAsk.ts";
   import type { Manga } from "#lib/types/index.ts";
   import type { Folder as TsunaguFolder } from "#lib/server-adapters/types.ts";
   import Modal from '#lib/components/shared/ui/Modal.svelte';
@@ -130,17 +130,9 @@
 
   async function toggleLibrary() {
     if (!manga || togglingLib) return;
-    const next = !inLibrary;
-    if (!next && !(await confirmLibraryRemoval(manga.title, mangaFolders))) return;
     togglingLib = true;
-    try {
-      await setInLibrary(manga.id, next);
-      addToast({ kind: "success", title: next ? t("series.detail.addedToLibrary") : t("series.detail.removedFromLibrary") });
-    } catch (e) {
-      addToast({ kind: "error", title: t("shared.preview.failed"), body: errorMessage(e) });
-    } finally {
-      togglingLib = false;
-    }
+    try { await toggleInLibrary(manga); }
+    finally { togglingLib = false; }
   }
 
   async function downloadAll() {

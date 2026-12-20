@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, setInLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
@@ -24,7 +24,7 @@
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { askConfirm } from '#lib/state/ask.svelte.ts'
-  import { confirmLibraryRemoval, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
+  import { toggleInLibrary, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
 
   const CTX_FOLDER_CAP = 4
@@ -89,16 +89,6 @@
     // While selecting, the menu acts on the whole selection, which the clicked title joins.
     if (libraryState.selectMode && !libraryState.selected.has(m.id)) libraryState.toggleSelect(m.id)
     ctx = { x: e.clientX, y: e.clientY, manga: m }
-  }
-
-  async function doRemove(m: Manga) {
-    if (!(await confirmLibraryRemoval(m.title, foldersOf(m.id)))) return
-    try {
-      await setInLibrary(m.id, false)
-      addToast({ kind: 'success', title: t('library.toast.removedFromLibrary'), body: m.title })
-    } catch (e) {
-      addToast({ kind: 'error', title: t('library.toast.removeFailed'), body: String(e) })
-    }
   }
 
   async function doDeleteDownloads(m: Manga) {
@@ -203,9 +193,7 @@
 
     return [
       { label: m.inLibrary ? t('library.menu.removeFromLibrary') : t('library.menu.addToLibrary'), icon: Books,
-        onClick: () => m.inLibrary
-          ? doRemove(m)
-          : setInLibrary(m.id, true).catch(e => addToast({ kind: 'error', title: t('series.detail.addFailed'), body: String(e) })) },
+        onClick: () => toggleInLibrary(m) },
       { label: libraryState.refreshingMangaId === m.id ? t('library.menu.refreshing') : t('library.menu.refreshManga'), icon: ArrowsClockwise,
         disabled: libraryState.refreshingMangaId !== null, onClick: () => refreshSingleManga(m) },
       { label: t('library.menu.openInFileManager'), icon: ArrowSquareOut,

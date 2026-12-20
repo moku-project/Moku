@@ -518,12 +518,17 @@ function patchFolder(folderId: string, mediaIds: readonly string[], inFolder: bo
 
 let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 
-// The views update at once; the library reloads once after a run of writes, as in a bulk import.
+// Reloads once after a run of writes, as in a bulk import, instead of once per write.
+export function scheduleLibraryReload() {
+  if (reloadTimer) clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
+}
+
+// The views update at once; the library catches up with the server after.
 function afterWrite(mediaIds: readonly string[]) {
   if (!mediaIds.length) return;
   for (const id of mediaIds) cache.clear(CACHE_KEYS.MANGA(id));
-  if (reloadTimer) clearTimeout(reloadTimer);
-  reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
+  scheduleLibraryReload();
 }
 
 function throwFirst(result: BulkResult<unknown>) {

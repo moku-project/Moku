@@ -6,6 +6,8 @@
   import { longPress } from '#lib/core/ui/touchscreen.ts'
   import { saveScroll, getScroll } from '#lib/state/app.svelte.ts'
   import type { Chapter } from '#lib/types/index.ts'
+  import type { ContentType } from '#lib/server-adapters/types.ts'
+  import { unitFraction } from '#lib/core/mediaUnits.ts'
   import { t, currentLocale } from '#lib/i18n/index.svelte.ts'
 
   interface Props {
@@ -15,6 +17,7 @@
     selectedIds:     Set<string>
     enqueueing:      Set<string>
     isLocal?:        boolean
+    contentType?:    ContentType | null
     // Names the saved scroll position, restored once this list's chapters are in.
     scrollKey?:      string | null
     onOpen:          (ch: Chapter, inProgress: boolean) => void
@@ -26,7 +29,7 @@
 
   let {
     sortedChapters, viewMode, loadingChapters,
-    selectedIds, enqueueing, isLocal = false, scrollKey = null,
+    selectedIds, enqueueing, isLocal = false, contentType = null, scrollKey = null,
     onOpen, onToggleSelect, onEnqueue, onDeleteDownload,
     buildCtxItems,
   }: Props = $props()
@@ -99,6 +102,7 @@
 </script>
 
 {#snippet cell(ch: Chapter, _i: number, tabindex: number)}
+  {@const progress = unitFraction(ch, contentType)}
   <button
     {tabindex}
     class="grid-cell"
@@ -116,11 +120,13 @@
     {#if ch.downloaded}<span class="grid-cell-dl" title={t('series.chapterList.downloaded')}></span>{/if}
     {#if ch.read}<span class="grid-cell-dot"></span>{/if}
     {#if enqueueing.has(ch.id)}<span class="grid-cell-spinner"><CircleNotch size={10} weight="light" class="anim-spin" /></span>{/if}
+    {#if progress != null}<span class="bar" style:--p={progress}></span>{/if}
   </button>
 {/snippet}
 
 {#snippet row(ch: Chapter, _i: number, tabindex: number)}
   {@const isSelected = selectedIds.has(ch.id)}
+  {@const progress = unitFraction(ch, contentType)}
   <div
     role="button"
     {tabindex}
@@ -140,7 +146,6 @@
       <div class="ch-meta">
         {#if ch.uploadDate}<span class="ch-meta-item">{formatDate(ch.uploadDate)}</span>{/if}
         {#if ch.scanlator}<span class="ch-meta-item ch-scan">{ch.scanlator}</span>{/if}
-        {#if ch.lastPageRead && ch.lastPageRead > 0 && !ch.read}<span class="ch-meta-item">{t('series.chapterList.pageShort', { page: ch.lastPageRead })}</span>{/if}
       </div>
     </div>
     <div class="ch-right">
@@ -163,6 +168,7 @@
         </button>
       {/if}
     </div>
+    {#if progress != null}<span class="bar" style:--p={progress}></span>{/if}
   </div>
 {/snippet}
 
@@ -217,7 +223,7 @@
 
   .ch-grid-skeleton { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; align-content: start; }
 
-  .ch-row { display: flex; align-items: center; padding: 8px var(--sp-4); border-bottom: 1px solid var(--border-dim); cursor: pointer; transition: background var(--t-fast); gap: var(--sp-3); }
+  .ch-row { position: relative; display: flex; align-items: center; padding: 8px var(--sp-4); border-bottom: 1px solid var(--border-dim); cursor: pointer; transition: background var(--t-fast); gap: var(--sp-3); }
   .ch-row:hover { background: var(--bg-raised); }
   .ch-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .ch-row.read { opacity: 0.5; }
@@ -225,6 +231,7 @@
   .ch-name  { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-meta  { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
   .ch-meta-item { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; }
+  .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p) * 100%); background: var(--accent-fg); opacity: 0.7; pointer-events: none; }
   .ch-scan { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); }
   .scan-name { overflow: hidden; text-overflow: ellipsis; }
   .scan-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
@@ -265,7 +272,7 @@
 
   .row-skeleton { display: flex; flex-direction: column; gap: var(--sp-2); padding: 12px var(--sp-4); border-bottom: 1px solid var(--border-dim); }
 
-  .grid-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-raised); border: 1px solid var(--border-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; position: relative; transition: background var(--t-fast), border-color var(--t-fast); }
+  .grid-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-raised); border: 1px solid var(--border-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; position: relative; overflow: hidden; transition: background var(--t-fast), border-color var(--t-fast); }
   .grid-cell:hover { background: var(--bg-overlay); border-color: var(--border-strong); }
   .grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }

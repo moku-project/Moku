@@ -518,6 +518,7 @@
         {selectedIds}
         {enqueueing}
         {isLocal}
+        contentType={manga?.contentType}
         onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
         onToggleSelect={toggleSelect}
         onEnqueue={enqueue}

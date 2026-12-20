@@ -16,6 +16,8 @@ export interface Chapter {
   lastPageRead?: number
   lastReadAt?:   string
   scanlator?:    string | null
+  // The server's saved progress for an unfinished chapter or episode: how far through, and for video the position and length.
+  saved?:        { fraction: number; positionSeconds: number | null; durationSeconds: number | null }
   manga?: {
     id:           string
     title:        string

@@ -4,7 +4,7 @@
 	import { appState, app, type AppStatus, checkForChangelog } from '#lib/state/app.svelte.ts'
 	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
 	import { notifications } from '#lib/state/notifications.svelte.ts'
-	import { settingsState, loadSettingsIntoState, updateSettings } from '#lib/state/settings.svelte.ts'
+	import { settingsState, loadStoredSettings, updateSettings } from '#lib/state/settings.svelte.ts'
 	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
 	import { setLocale } from '#lib/i18n/index.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
@@ -18,12 +18,13 @@
 	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
+	import CloseDialog from '#lib/components/chrome/CloseDialog.svelte'
+	import { closePrompt, listenForQuit } from '#lib/state/quit.svelte.ts'
 	import { chromeState } from '#lib/state/chrome.svelte.ts'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
 	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
-	import { loadSettings } from '#lib/core/persistence/persist.ts'
 	import '../app.css'
 
 	let { children } = $props()
@@ -77,6 +78,8 @@
 		platformService.onFullscreenChange(v => { chromeState.fullscreen = v }).then(u => { if (gone) u(); else unlisten = u })
 		return () => { gone = true; unlisten?.() }
 	})
+
+	$effect(() => { if (isTauri) return listenForQuit() })
 
 	$effect(() => {
 		if (!isTauri) return
@@ -153,9 +156,7 @@
 
 				void subscribeBackend()
 
-				const persistedSettings = await loadSettings()
-				const raw = persistedSettings?.settings ?? persistedSettings ?? null
-				await loadSettingsIntoState(raw)
+				await loadStoredSettings()
 				await setLocale(settingsState.settings.uiLocale)
 				void seriesState.loadBookmarks()
 
@@ -386,6 +387,9 @@
 	{/await}
 {/if}
 <AskDialog />
+{#if closePrompt.open}
+	<CloseDialog />
+{/if}
 
 <style>
 	.app-root {

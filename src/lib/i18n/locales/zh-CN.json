@@ -714,6 +714,11 @@
 		"upscaler": {
 			"noCors": "此视频流无法读取以进行画质增强（无 CORS）。",
 			"readFailed": "画质增强读取视频帧失败。"
+		},
+		"storage": {
+			"settingsUnreadable": "无法加载设置",
+			"bookmarksUnreadable": "无法加载书签",
+			"notSaving": "{{error}} 在 Moku 重启之前，更改不会被保存。"
 		}
 	},
 	"novel": {

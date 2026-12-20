@@ -1,9 +1,9 @@
 import {
-  loadSettings, saveSettings,
+  loadSettings,
   saveLibrary, migrateLibrary, libraryVersion,
 } from "#lib/core/persistence/persist.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
-import { flushSettings } from "#lib/state/settings.svelte.ts";
+import { flushSettings, replaceStoredSettings } from "#lib/state/settings.svelte.ts";
 import { platformService } from "#lib/platform-service/index.ts";
 import { showExitCountdown } from "#lib/core/ui/exitCountdown.ts";
 
@@ -34,11 +34,8 @@ export async function importAppData(): Promise<boolean> {
   // Backups from before history moved to the server still carry it; it uploads on the next connect.
   const l = files.has("library.json") ? decode("library.json") : null;
 
-  // A save still waiting on its delay would otherwise land after, and overwrite, the restore.
-  await flushSettings();
-
   await Promise.all([
-    saveSettings({
+    replaceStoredSettings({
       storeVersion: s.storeVersion ?? 2,
       settings:     s.settings     ?? null,
     }),

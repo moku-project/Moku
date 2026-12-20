@@ -1,5 +1,5 @@
 import type {
-  PlatformAdapter, PlatformFeature, DiscordPresence, UpdateProgress, MigrateProgress,
+  PlatformAdapter, PlatformFeature, DiscordPresence, UpdateProgress,
 } from '#lib/platform-adapters/types.ts'
 
 let adapter: PlatformAdapter | null = null
@@ -45,7 +45,6 @@ export const platformService = {
   openPath:        (path: string)                          => get().openPath(path),
   getDefaultDownloadsPath: ()                              => get().getDefaultDownloadsPath(),
   getStorageInfo:  (downloadsPath: string)                 => get().getStorageInfo(downloadsPath),
-  migrateDownloads:(src: string, dst: string)              => get().migrateDownloads(src, dst),
   getAutoBackupDir:()                                      => get().getAutoBackupDir(),
   listSystemFonts: ()                                      => get().listSystemFonts(),
 
@@ -73,5 +72,4 @@ export const platformService = {
 
   onUpdateProgress:  (cb: (p: UpdateProgress) => void)     => get().onUpdateProgress(cb),
   onUpdateLaunching: (cb: () => void)                      => get().onUpdateLaunching(cb),
-  onMigrateProgress: (cb: (p: MigrateProgress) => void)    => get().onMigrateProgress(cb),
 }

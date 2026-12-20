@@ -14,6 +14,8 @@ import { sourceErrorInfo }                            from '#lib/core/sourceErro
 import { loadBookmarks, saveBookmarks }           from '#lib/core/persistence/persist.ts'
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
+import { addToast }                                   from '#lib/state/notifications.svelte.ts'
+import { errorMessage }                               from '#lib/core/runBulk.ts'
 
 const CHAPTER_TTL_MS = 2 * 60 * 1000
 const SERIES_TTL_MS  = 5 * 60 * 1000
@@ -79,6 +81,8 @@ class SeriesStore {
   #abortCtrls  = new Map<string, AbortController>()
   #loading     = $state<Set<string>>(new Set())
   #errors      = $state<Map<string, string>>(new Map())
+  // Off when the stored bookmarks couldn't be read, so an empty list can't replace them.
+  #bookmarksSaving = true
 
   readonly activeChapterList = $derived.by(() => {
     const id = this.activeManga?.id
@@ -250,12 +254,17 @@ class SeriesStore {
   }
 
   async loadBookmarks() {
-    this.bookmarks = await loadBookmarks()
+    try {
+      this.bookmarks = await loadBookmarks()
+    } catch (e) {
+      this.#bookmarksSaving = false
+      addToast({ kind: 'error', title: t('notices.storage.bookmarksUnreadable'), body: t('notices.storage.notSaving', { error: errorMessage(e) }), duration: 10000 })
+    }
   }
 
   setBookmarks(list: BookmarkEntry[]) {
     this.bookmarks = list
-    void saveBookmarks(list).catch(console.error)
+    if (this.#bookmarksSaving) void saveBookmarks(list).catch(console.error)
   }
 
   isBookmarked(mediaId: string, chapterId: string, pageNumber: number): boolean {

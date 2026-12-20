@@ -79,7 +79,6 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(backend::Backend::new())
-        .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_discord_rpc::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_os::init())
@@ -93,7 +92,6 @@ pub fn run() {
             commands::storage::check_path_exists,
             commands::storage::create_directory,
             commands::storage::copy_into_library,
-            commands::storage::migrate_downloads,
             commands::system::get_platform_ui_scale,
             commands::system::restart_app,
             commands::system::exit_app,

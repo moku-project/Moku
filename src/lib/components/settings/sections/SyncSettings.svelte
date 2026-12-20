@@ -3,8 +3,8 @@
   import { renderSVG } from 'uqr'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
-  import { addToast } from '#lib/state/notifications.svelte.ts'
-  import { timeAgo } from '#lib/core/util.ts'
+  import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
+  import { timeAgo, errorMessage } from '#lib/core/util.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { cache } from '#lib/core/cache/queryCache.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
@@ -57,14 +57,12 @@
   })
   const qrSvg = $derived(pairLink ? renderSVG(pairLink, { ecc: 'M', border: 2, whiteColor: '#fff', blackColor: '#000' }) : '')
 
-  function message(e: unknown) { return e instanceof Error ? e.message : String(e) }
-
   async function load() {
     try {
       status = await tsunagu.syncStatus()
       loadError = ''
     } catch (e) {
-      loadError = message(e)
+      loadError = errorMessage(e)
     }
   }
 
@@ -95,7 +93,7 @@
       status = await tsunagu.setSyncDeviceName(name)
       renaming = false
     } catch (e) {
-      nameError = message(e)
+      nameError = errorMessage(e)
     } finally {
       nameBusy = false
     }
@@ -108,7 +106,7 @@
     try {
       status = await tsunagu.allowSyncFirewall()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.sync.firewallErrorToast'), body: message(e) })
+      errorToast(t('settings.sync.firewallErrorToast'), e)
     } finally {
       allowing = false
     }
@@ -127,7 +125,7 @@
     try {
       nearby = await tsunagu.syncNearby()
     } catch (e) {
-      scanError = message(e)
+      scanError = errorMessage(e)
     } finally {
       scanning = false
     }
@@ -142,7 +140,7 @@
       code = { code: c.code, expiresAt: new Date(c.expiresAt).getTime() }
       codeOpen = true
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.sync.codeErrorToast'), body: message(e) })
+      errorToast(t('settings.sync.codeErrorToast'), e)
     } finally {
       codeBusy = false
     }
@@ -176,7 +174,7 @@
     try {
       preview = await tsunagu.previewSyncPeer(target.address, cleanCode(codeInput), target.addresses)
     } catch (e) {
-      pairError = message(e)
+      pairError = errorMessage(e)
     } finally {
       pairBusy = false
     }
@@ -197,7 +195,7 @@
       nearby = nearby.map(d => (d.node === peer.node ? { ...d, paired: true } : d))
       refetchSynced()
     } catch (e) {
-      pairError = message(e)
+      pairError = errorMessage(e)
     } finally {
       pairBusy = false
     }
@@ -208,7 +206,7 @@
       status = await tsunagu.removeSyncPeer(node)
       nearby = nearby.map(d => (d.node === node ? { ...d, paired: false } : d))
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.sync.removeErrorToast'), body: message(e) })
+      errorToast(t('settings.sync.removeErrorToast'), e)
     } finally {
       confirmRemove = null
     }
@@ -227,7 +225,7 @@
       status = await tsunagu.syncNow()
       refetchSynced()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.sync.syncErrorToast'), body: message(e) })
+      errorToast(t('settings.sync.syncErrorToast'), e)
       await load()
     } finally {
       syncing = false
@@ -241,7 +239,7 @@
       addToast({ kind: 'success', title: t('settings.sync.installedToast', { name }), body: t('settings.sync.installedToastBody') })
       await load()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.sync.installErrorToast', { name }), body: message(e) })
+      errorToast(t('settings.sync.installErrorToast', { name }), e)
     } finally {
       installing = { ...installing, [pkg]: false }
     }

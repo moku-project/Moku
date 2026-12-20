@@ -4,7 +4,7 @@
   import { libraryState, loadLibrary }        from "#lib/state/library.svelte.ts";
   import { LinkSimple, LinkBreak, Sparkle } from "phosphor-svelte";
   import { linksOf, linkTitles, unlinkTitles }  from "#lib/state/links.ts";
-  import { addToast }                           from "#lib/state/notifications.svelte.ts";
+  import { errorToast }                         from "#lib/state/notifications.svelte.ts";
   import { GraphQLError }                       from "#lib/graphql/client.ts";
   import Thumbnail                              from "#lib/components/shared/manga/Thumbnail.svelte";
   import type { Manga }                         from "#lib/types/index.ts";
@@ -49,7 +49,7 @@
       onClose();
     } catch (e) {
       if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") forceMerge = other.id;
-      else addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+      else errorToast(t("series.sources.failed"), e);
     } finally {
       merging = null;
       pendingMerge = null;
@@ -62,7 +62,7 @@
       await titleMerge.dismiss(other.id);
       serverSuggestions = serverSuggestions.filter(s => s.mediaId !== other.id);
     } catch (e) {
-      addToast({ kind: "error", title: t("series.sources.failed"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("series.sources.failed"), e);
     }
   }
 

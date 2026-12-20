@@ -5,7 +5,7 @@
   } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { app } from "#lib/state/app.svelte.ts";
-  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
   import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
   import { trackingState } from "#lib/state/tracking.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -94,8 +94,8 @@
     try {
       const results = await tsunagu.trackSearch(key, query.trim(), manga?.contentType);
       if (seq === searchSeq && activeTab === key) searchResults = results;
-    } catch (e: any) {
-      if (seq === searchSeq) addToast({ kind: "error", title: t("series.tracker.searchFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      if (seq === searchSeq) errorToast(t("series.tracker.searchFailed"), e);
     } finally {
       if (seq === searchSeq) searching = false;
     }
@@ -112,8 +112,8 @@
       onChanged();
       trackingState.loadAll(true).catch(() => {});
       addToast({ kind: "success", title: t("series.tracker.nowTracking"), body: link.title });
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.tracker.linkFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.tracker.linkFailed"), e);
     } finally {
       binding = false;
     }
@@ -138,8 +138,8 @@
       onChanged();
       trackingState.loadAll(true).catch(() => {});
       addToast({ kind: "info", title: t("series.tracker.unlinked") });
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.tracker.unlinkFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.tracker.unlinkFailed"), e);
     } finally {
       busyLink = null;
     }
@@ -153,8 +153,8 @@
       local = local.map((l) => (l.id === updated.id ? updated : l));
       onChanged();
       trackingState.loadAll(true).catch(() => {});
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.tracker.updateFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.tracker.updateFailed"), e);
     } finally {
       busyLink = null;
     }
@@ -169,8 +169,8 @@
       onChanged();
       trackingState.loadAll(true).catch(() => {});
       addToast({ kind: "success", title: t("series.tracker.synced"), body: `${updated.lastChapterRead}/${updated.totalChapters || "?"}` });
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.tracker.syncFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.tracker.syncFailed"), e);
     } finally {
       syncing = null;
     }

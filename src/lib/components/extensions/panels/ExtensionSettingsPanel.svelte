@@ -4,7 +4,7 @@
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import Modal from "#lib/components/shared/ui/Modal.svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-  import { addToast } from "#lib/state/notifications.svelte.ts";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import type { SourcePreference } from "#lib/server-adapters/types.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
@@ -46,8 +46,8 @@
     listOpen  = null;
     try {
       prefs = await tsunagu.sourcePreferences(extensionId);
-    } catch (e: any) {
-      loadError = e?.message ?? t("extensions.sourceSettings.loadFailed");
+    } catch (e) {
+      loadError = e instanceof Error ? e.message : t("extensions.sourceSettings.loadFailed");
     } finally {
       loading = false;
     }
@@ -59,8 +59,8 @@
     saving = key;
     try {
       prefs = await tsunagu.setSourcePreference(src.id, key, value);
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.sourceSettings.saveFailed"), body: e?.message ?? "" });
+    } catch (e) {
+      errorToast(t("extensions.sourceSettings.saveFailed"), e);
     } finally {
       saving = null;
     }

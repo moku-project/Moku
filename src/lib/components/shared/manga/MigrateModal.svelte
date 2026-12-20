@@ -16,6 +16,7 @@
   import { GraphQLError } from "#lib/graphql/client.ts";
   import { mapEntryToManga } from "#lib/core/manga.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+  import { errorMessage } from "#lib/core/util.ts";
 
   interface Props {
     manga:           Manga;
@@ -99,8 +100,8 @@
           similarity:    titleSimilarity(manga.title, r.title),
         }))
         .sort((a, b) => b.similarity - a.similarity);
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
     } finally {
       searching = false;
     }
@@ -123,8 +124,8 @@
       }).length;
       selectedMatch = { hit, chapters, readCount: matchReadCount, similarity: hit.similarity };
       step = "confirm";
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
     } finally {
       loadingMatchId = null;
     }
@@ -138,12 +139,12 @@
       try {
         await tsunagu.addMediaSource(fromMediaId, selectedExtension.id, selectedMatch.hit.sourceEntryId, false, forceAdd);
         onMigrated(manga);
-      } catch (e: any) {
+      } catch (e) {
         if (e instanceof GraphQLError && e.code === "DIFFERENT_WORKS") {
           forceAdd = true;
           error = t("shared.migrate.differentWorks");
         } else {
-          error = e.message;
+          error = errorMessage(e);
         }
         migrating = false;
       }
@@ -156,8 +157,8 @@
         selectedMatch.hit.sourceEntryId,
       );
       onMigrated(mapEntryToManga(entry));
-    } catch (e: any) {
-      error = e.message;
+    } catch (e) {
+      error = errorMessage(e);
       migrating = false;
     }
   }

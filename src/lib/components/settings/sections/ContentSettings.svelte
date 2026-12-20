@@ -2,7 +2,7 @@
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
-  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import type { ContentLevel } from '#lib/types/settings.ts'
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -97,7 +97,7 @@
       serverLevel = r.setting.value
       loadLibrary(true)
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.levelToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.levelToast'), e)
     } finally {
       levelBusy = false
     }
@@ -148,7 +148,7 @@
       nf = { ...nf, keyword: '' }
       await afterRuleChange()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.addRuleToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.addRuleToast'), e)
     } finally {
       rulesBusy = false
     }
@@ -158,7 +158,7 @@
     if (rulesBusy) return
     rulesBusy = true
     try { await tsunagu.removeContentFilterRule(id); await afterRuleChange() }
-    catch (e) { addToast({ kind: 'error', title: t('settings.content.removeRule'), body: e instanceof Error ? e.message : String(e) }) }
+    catch (e) { errorToast(t('settings.content.removeRule'), e) }
     finally { rulesBusy = false }
   }
 
@@ -166,7 +166,7 @@
     confirmReset = false
     rulesBusy = true
     try { await tsunagu.resetContentFilterRules(); await afterRuleChange() }
-    catch (e) { addToast({ kind: 'error', title: t('settings.content.resetRulesToast'), body: e instanceof Error ? e.message : String(e) }) }
+    catch (e) { errorToast(t('settings.content.resetRulesToast'), e) }
     finally { rulesBusy = false }
   }
 
@@ -178,7 +178,7 @@
       addToast({ kind: 'info', title: t('settings.content.rescanningToast') })
       setTimeout(() => loadLibrary(true), 1500)
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.content.rescanToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.content.rescanToast'), e)
     } finally {
       rulesBusy = false
     }

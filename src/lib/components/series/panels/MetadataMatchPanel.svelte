@@ -6,6 +6,7 @@
   import type { Manga } from "#lib/types/index.ts";
   import type { MediaMetadata, MetadataCandidate } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
 
   interface Props {
     manga:     Manga;
@@ -38,7 +39,7 @@
     try {
       results = await tsunagu.searchMetadata(q, manga.contentType);
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorMessage(e);
       results = [];
     } finally {
       searching = false;
@@ -54,7 +55,7 @@
       onChanged(current);
       addToast({ kind: "success", title: t("series.metadataMatch.linkedToast"), body: c.title });
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorMessage(e);
     } finally {
       busy = null;
     }
@@ -69,7 +70,7 @@
       onChanged(current);
       addToast({ kind: "success", title: t("series.metadataMatch.refreshedToast") });
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorMessage(e);
     } finally {
       busy = null;
     }
@@ -85,7 +86,7 @@
       onChanged(null);
       addToast({ kind: "info", title: t("series.metadataMatch.unlinkedToast") });
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
+      error = errorMessage(e);
     } finally {
       busy = null;
     }

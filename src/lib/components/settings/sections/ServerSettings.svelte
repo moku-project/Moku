@@ -1,10 +1,11 @@
 <script lang="ts">
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
-  import { addToast } from '#lib/state/notifications.svelte.ts'
+  import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import type { ServerSetting, CloudflareSolver, WebUIStatus } from '#lib/server-adapters/types.ts'
   import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
+  import { errorMessage } from '#lib/core/util.ts'
 
   const LABELS: Record<string, MessageKey> = {
     cloudflare_solver_mode:  'settings.server.labels.cloudflareSolverMode',
@@ -123,7 +124,7 @@
     try {
       cf = await fn()
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.server.solverToastTitle'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.server.solverToastTitle'), e)
     } finally {
       cfBusy = false
     }
@@ -153,7 +154,7 @@
       else if (webui.version && webui.version !== before) addToast({ kind: 'success', title: t('settings.server.webui.updated', { version: webui.version }) })
       else addToast({ kind: 'info', title: t('settings.server.webui.upToDate') })
     } catch (e) {
-      addToast({ kind: 'error', title: t('settings.server.webui.failedTitle'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.server.webui.failedTitle'), e)
     } finally {
       webuiBusy = false
     }
@@ -168,7 +169,7 @@
       if (settings.some(s => s.key === 'cloudflare_solver_mode')) loadCf()
       if (settings.some(s => s.key === 'webui_enabled')) loadWebUI()
     } catch (e) {
-      error = e instanceof Error ? e.message : String(e)
+      error = errorMessage(e)
     } finally {
       loading = false
     }
@@ -189,7 +190,7 @@
       if (s.key === 'cloudflare_solver_mode') loadCf()
       if (s.key.startsWith('webui_')) loadWebUI()
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e)
+      const msg = errorMessage(e)
       rowErrors = { ...rowErrors, [s.key]: msg }
       drafts = { ...drafts, [s.key]: s.value }
     } finally {

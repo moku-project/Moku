@@ -6,7 +6,7 @@
   import { coverCandidatesSync, dedupeByImage, resolvedCover } from "#lib/core/cover/coverResolver.ts";
   import { bustCover }                              from "#lib/core/cover/coverBust.svelte.ts";
   import { tsunagu }                               from "#lib/server-adapters/tsunagu/index.ts";
-  import { addToast }                              from "#lib/state/notifications.svelte.ts";
+  import { addToast, errorToast }                  from "#lib/state/notifications.svelte.ts";
   import Thumbnail                                 from "#lib/components/shared/manga/Thumbnail.svelte";
   import Modal                                     from "#lib/components/shared/ui/Modal.svelte";
   import type { Manga }                            from "#lib/types/index.ts";
@@ -78,8 +78,8 @@
     saving = true;
     try {
       await tsunagu.setMediaCover(manga.id, url);
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.coverPicker.setFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.coverPicker.setFailed"), e);
       return;
     } finally {
       saving = false;
@@ -102,8 +102,8 @@
       addToast({ kind: "success", title: t("series.coverPicker.refetched") });
       onApplied?.(res.thumbnailUrl ?? null);
       onClose();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("series.coverPicker.refetchFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("series.coverPicker.refetchFailed"), e);
     } finally {
       refetching = false;
     }

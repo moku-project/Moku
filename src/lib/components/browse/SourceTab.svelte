@@ -17,6 +17,7 @@
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { longPress } from "#lib/core/ui/touchscreen.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
 
   interface Props {
     allSources:           Source[];
@@ -120,13 +121,13 @@
     },
   });
 
-  function browseErrorText(e: any): string | null {
+  function browseErrorText(e: unknown): string | null {
     const info = sourceErrorInfo(e);
     if (info?.code === "SOURCE_NOT_FOUND") return null;
     if (info) return info.cloudflare ? t("browse.source.cloudflareError") : t("browse.source.errorDetail", { label: info.label, message: info.message });
-    return /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(String(e?.message ?? e))
+    return /connection reset|socket|timeout|timed out|ECONN|unreachable|handshake/i.test(errorMessage(e))
       ? t("browse.source.unreachable")
-      : (e?.message ?? t("browse.source.loadFailed"));
+      : (e instanceof Error ? e.message : t("browse.source.loadFailed"));
   }
 
   function srcFetchBrowse(src: Source, type: "POPULAR" | "SEARCH", q = "") {

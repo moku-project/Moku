@@ -359,6 +359,11 @@ class LibraryState {
     this.selected = new Set(ids);
   }
 
+  // Empties the selection but stays in select mode, so picking can start over.
+  clearSelection() {
+    this.selected = new Set();
+  }
+
   guardTab() {
     if (this.tab === "library" || this.tab === "downloaded") return;
     if (!this.folders.some(f => f.id === this.tab && this.folderMatchesType(f))) this.tab = "library";

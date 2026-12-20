@@ -26,7 +26,7 @@ function takeIfMatches(p: Prefetch | null, id: string): string[] | null {
   return p && p.chapterId === id && p.urls.length > 0 ? p.urls : null;
 }
 
-async function getPagesForChapter(
+export async function getPagesForChapter(
   mangaId: string,
   chapterId: string,
   useBlob: boolean,

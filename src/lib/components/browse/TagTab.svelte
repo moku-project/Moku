@@ -5,13 +5,14 @@
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { shouldHideNsfw, shouldHideSource } from "#lib/core/contentFilter.ts";
   import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
-  import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, MANGA_STATUSES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import type { FilterNode }     from "#lib/server-adapters/types.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { t }                   from "#lib/i18n/index.svelte.ts";
+  import { SERIES_STATUSES, seriesStatusLabel } from "#lib/core/util.ts";
 
   interface Props {
     allSources:           Source[];
@@ -144,11 +145,6 @@
       : [...tag_activeStatuses, status];
   }
 
-  function statusLabel(status: string): string {
-    const key = MANGA_STATUSES.find((s) => s.value === status)?.label;
-    return key ? t(key) : status;
-  }
-
   function modeLabel(mode: TagMode): string {
     return mode === "AND" ? t("browse.tag.modeAnd") : t("browse.tag.modeOr");
   }
@@ -172,9 +168,9 @@
     </div>
     <div class="splitList">
       <div class="splitSectionLabel">{t("browse.tag.status")}</div>
-      {#each MANGA_STATUSES as { value, label } (value)}
+      {#each SERIES_STATUSES as value (value)}
         <button class="splitItem" class:splitItemActive={tag_activeStatuses.includes(value)} onclick={() => tagToggleStatus(value)}>
-          <span class="splitItemLabel">{t(label)}</span>
+          <span class="splitItemLabel">{seriesStatusLabel(value)}</span>
           {#if tag_activeStatuses.includes(value)}<span class="tagCheckMark">✓</span>{/if}
         </button>
       {/each}
@@ -206,7 +202,7 @@
         <div class="tagPillRow">
           {#each tag_activeStatuses as status (status)}
             <span class="tagPill tagPillStatus">
-              {statusLabel(status)}
+              {seriesStatusLabel(status)}
               <button class="tagPillRemove" title={t("browse.tag.removeFilter", { name: status })} onclick={() => tagToggleStatus(status)}>×</button>
             </span>
           {/each}
@@ -231,11 +227,11 @@
       <div class="splitContentHeader">
         <span class="splitContentTitle">
           {#if tag_activeStatuses.length > 0 && tag_activeTags.length === 0}
-            {tag_activeStatuses.map(statusLabel).join(" · ")}
+            {tag_activeStatuses.map(seriesStatusLabel).join(" · ")}
           {:else if tag_activeTags.length === 1 && tag_activeStatuses.length === 0}
             {tag_activeTags[0]}
           {:else}
-            {[...tag_activeStatuses.map(statusLabel), ...tag_activeTags].join(` ${modeLabel(tag_tagMode)} `)}
+            {[...tag_activeStatuses.map(seriesStatusLabel), ...tag_activeTags].join(` ${modeLabel(tag_tagMode)} `)}
           {/if}
         </span>
         {#if tag_paging.loading}

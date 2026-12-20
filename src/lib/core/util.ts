@@ -7,8 +7,11 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   ON_HIATUS:           "series.status.onHiatus",
   CANCELLED:           "series.status.cancelled",
   PUBLISHING_FINISHED: "series.status.publishingFinished",
+  ABANDONED:           "series.status.abandoned",
   UNKNOWN:             "common.unknown",
 };
+
+export const SERIES_STATUSES = Object.keys(STATUS_LABELS);
 
 export function seriesStatusLabel(status: string | null | undefined): string | null {
   if (!status) return null;

@@ -1455,6 +1455,7 @@
       "hiatus": "Hiatus",
       "onHiatus": "On hiatus",
       "cancelled": "Cancelled",
+      "abandoned": "Abandoned",
       "publishingFinished": "Publishing finished"
     },
     "header": {
@@ -1815,12 +1816,6 @@
       "saved": "Saved",
       "loadMore": "Load more",
       "noResults": "No results"
-    },
-    "status": {
-      "ongoing": "Ongoing",
-      "completed": "Completed",
-      "hiatus": "Hiatus",
-      "abandoned": "Abandoned"
     },
     "search": {
       "localSource": "Local source",

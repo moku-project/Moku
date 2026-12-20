@@ -47,3 +47,22 @@ export function itemTop(l: Layout, index: number): number | null {
   if (index < 0 || index >= l.count) return null
   return Math.floor(index / l.columns) * l.stride
 }
+
+// Where an arrow, Page Up/Down, Home or End key moves focus from item i; null for any other key.
+export function moveIndex(i: number, key: string, columns: number, count: number, pageRows: number): number | null {
+  const last = count - 1
+  const row = Math.floor(i / columns)
+  const lastRow = Math.floor(last / columns)
+  const col = i % columns
+  switch (key) {
+    case 'ArrowLeft':  return Math.max(0, i - 1)
+    case 'ArrowRight': return Math.min(last, i + 1)
+    case 'ArrowUp':    return row > 0 ? i - columns : i
+    case 'ArrowDown':  return row < lastRow ? Math.min(last, i + columns) : i
+    case 'PageUp':     return Math.max(0, row - pageRows) * columns + col
+    case 'PageDown':   return Math.min(last, Math.min(lastRow, row + pageRows) * columns + col)
+    case 'Home':       return 0
+    case 'End':        return last
+    default:           return null
+  }
+}

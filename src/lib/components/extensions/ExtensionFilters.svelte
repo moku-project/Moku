@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MagnifyingGlass, ArrowsClockwise, Plus, GitBranch, ArrowCircleUp, CheckCircle, Rows, Globe } from "phosphor-svelte";
+  import { MagnifyingGlass, ArrowsClockwise, Plus, GitBranch, ArrowCircleUp, CheckCircle, Rows, Globe, Heartbeat, CircleNotch, WarningCircle } from "phosphor-svelte";
   import { FILTERS, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -22,6 +22,12 @@
     onPanel:        (p: Panel) => void;
     onRefresh:      () => void;
     onUpdateAll:    () => void;
+    checkProgress:  { done: number; total: number } | null;
+    problemCount:   number;
+    onlyProblems:   boolean;
+    onCheckAll:     () => void;
+    onStopChecks:   () => void;
+    onToggleProblems: () => void;
   }
 
   let {
@@ -30,6 +36,7 @@
     anims, tabIndicator,
     tabsEl = $bindable(),
     onFilter, onSearch, onLang, onPanel, onRefresh, onUpdateAll,
+    checkProgress, problemCount, onlyProblems, onCheckAll, onStopChecks, onToggleProblems,
   }: Props = $props();
 </script>
 
@@ -67,6 +74,22 @@
     <button class="icon-btn" class:active={panel === "apk"} onclick={() => onPanel("apk")} title={t("extensions.filters.installExtension")}>
       <GitBranch size={14} weight="light" />
     </button>
+    {#if problemCount > 0}
+      <button class="problems-btn" class:active={onlyProblems} onclick={onToggleProblems} title={t("extensions.check.showProblems")}>
+        <WarningCircle size={12} weight="fill" />
+        {t("extensions.check.notWorking", { count: problemCount })}
+      </button>
+    {/if}
+    {#if checkProgress}
+      <button class="check-progress" onclick={onStopChecks} title={t("extensions.check.stop")}>
+        <CircleNotch size={12} weight="bold" class="anim-spin" />
+        {checkProgress.done}/{checkProgress.total}
+      </button>
+    {:else}
+      <button class="icon-btn" onclick={onCheckAll} title={t("extensions.check.checkAll")}>
+        <Heartbeat size={14} weight="light" />
+      </button>
+    {/if}
     <button class="icon-btn" onclick={onRefresh} disabled={refreshing} title={t("extensions.filters.refreshRepo")}>
       <ArrowsClockwise size={14} weight="light" class={refreshing ? "anim-spin" : ""} />
     </button>
@@ -108,6 +131,10 @@
   .search { background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 5px 10px 5px 26px; color: var(--text-primary); font-size: var(--text-sm); width: 160px; outline: none; transition: border-color var(--t-base); }
   .search::placeholder { color: var(--text-faint); }
   .search:focus { border-color: var(--border-strong); }
+  .problems-btn, .check-progress { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; flex-shrink: 0; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .problems-btn { color: var(--color-error); }
+  .problems-btn:hover, .check-progress:hover { border-color: var(--border-strong); }
+  .problems-btn.active { background: color-mix(in srgb, var(--color-error) 10%, var(--bg-raised)); border-color: color-mix(in srgb, var(--color-error) 40%, var(--border-dim)); }
   .icon-btn.update-badge { color: var(--accent-fg); }
   .icon-btn.update-badge:hover:not(:disabled) { background: var(--accent-muted); }
   .lang-bar { display: flex; align-items: center; gap: 4px; padding: var(--sp-2) var(--sp-6); flex-shrink: 0; flex-wrap: wrap; border-bottom: 1px solid var(--border-dim); }

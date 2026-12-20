@@ -166,3 +166,13 @@ export async function loadBackups(): Promise<{ url: string; name: string }[]> {
 export async function saveBackups(list: { url: string; name: string }[]): Promise<void> {
   await platformService.saveStore('backups', { backupList: list })
 }
+
+export async function loadSourceChecks(): Promise<{ server: string; checks: Record<string, unknown> }> {
+  const raw = (await platformService.loadStore('sourceChecks')) as { server?: unknown; checks?: unknown } | null
+  const checks = raw?.checks && typeof raw.checks === 'object' ? raw.checks as Record<string, unknown> : {}
+  return { server: typeof raw?.server === 'string' ? raw.server : '', checks }
+}
+
+export async function saveSourceChecks(server: string, checks: Record<string, unknown>): Promise<void> {
+  await platformService.saveStore('sourceChecks', { server, checks })
+}

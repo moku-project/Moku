@@ -116,7 +116,7 @@
 
   const POPULAR_CEILING = 3000;
 
-  const popular_results = $derived(coverFirst(popular_raw).map((m, i) => ({ ...m, _priority: Math.max(0, 50 - i) })));
+  const popular_results = $derived(coverFirst(popular_raw));
 
   function popular_push(incoming: Manga[]) {
     if (popular_raw.length >= POPULAR_CEILING) return;

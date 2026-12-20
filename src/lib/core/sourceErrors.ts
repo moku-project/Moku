@@ -82,3 +82,7 @@ export function sourceErrorInfo(e: unknown): SourceErrorInfo | null {
 export function sourceErrorLabel(e: unknown): string {
 	return sourceErrorInfo(e)?.label ?? (errorText(e) || t('notices.sourceError.internal'))
 }
+
+export function sourceErrorCodeLabel(code: SourceErrorCode): string {
+	return t(LABELS[code].label)
+}

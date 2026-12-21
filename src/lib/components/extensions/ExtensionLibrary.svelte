@@ -1,10 +1,12 @@
 <script lang="ts">
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { askConfirm, askText } from "#lib/state/ask.svelte.ts";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import type { ContentType } from "#lib/server-adapters/types.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
@@ -125,8 +127,8 @@
       for (const err of errors) {
         addToast({ kind: "error", title: t("extensions.library.importFailed"), body: `${err.path}: ${err.message}` });
       }
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.importFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.importFailed"), e);
     } finally {
       importing = false;
       importProgress = null;
@@ -149,10 +151,8 @@
         localPage    = 1;
         localHasNext = false;
       } else {
-        const [entries, exts] = await Promise.all([
-          tsunagu.library(),
-          tsunagu.installedExtensions(),
-        ]);
+        const [entries] = await Promise.all([tsunagu.library(), extensionsState.load()]);
+        const exts = extensionsState.installed;
         const libraryManga = entries.map(toLibraryManga);
         sourceNodes = exts.filter((e) => e.installed).map((e) => ({ id: e.id, displayName: e.displayName, iconUrl: e.iconUrl }));
         const pkgNameOf = (sourceId: string) => exts.find((e) => e.id === sourceId)?.packageName;
@@ -172,8 +172,8 @@
     try {
       await tsunagu.renameLocalSeries(m.id, title);
       await load();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.renameFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.renameFailed"), e);
     }
   }
 
@@ -188,8 +188,8 @@
       await tsunagu.deleteLocalSeries(m.id);
       addToast({ kind: "success", title: t("extensions.library.deleted"), body: m.title });
       await load();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.deleteFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.deleteFailed"), e);
     }
   }
 
@@ -545,7 +545,6 @@
   .load-more-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
   .load-more-btn:disabled { opacity: 0.5; cursor: default; }
 
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
   .drop-banner {
     display: flex; align-items: center; justify-content: center; gap: var(--sp-2);

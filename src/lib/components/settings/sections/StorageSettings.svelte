@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { Trash, ClockCounterClockwise, ArrowsClockwise } from 'phosphor-svelte'
+  import { ArrowsClockwise } from 'phosphor-svelte'
   import { untrack } from 'svelte'
   import { platformService } from '#lib/platform-service/index.ts'
-  import { addToast as toast } from '#lib/state/notifications.svelte.ts'
+  import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import { settingsState, updateSettings, flushSettings, replaceStoredSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
   import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
@@ -16,7 +16,7 @@
   import { canOpenFolder, openCustomFolder, revealFile, isLocalServer } from '#lib/core/filesystem.ts'
   import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit, type MessageKey } from '#lib/i18n/index.svelte.ts'
-  import { formatBytes, dateTime } from '#lib/core/util.ts'
+  import { formatBytes, dateTime, errorMessage } from '#lib/core/util.ts'
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
 
   // The server names its storage categories in English; known ones are shown in the app's language.
@@ -84,8 +84,8 @@
       }
       patchReset(key, { state: 'done' })
       setTimeout(() => patchReset(key, { state: 'idle' }), 3000)
-    } catch (e: any) {
-      patchReset(key, { state: 'error', error: e?.message ?? String(e) })
+    } catch (e) {
+      patchReset(key, { state: 'error', error: errorMessage(e) })
     }
   }
 
@@ -108,9 +108,9 @@
       const found = await tsunagu.rescanLocalMedia()
       const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
-      toast({ kind: 'success', title: t('settings.storage.rescannedToast'), body: t('settings.storage.localTitleCount', { count: found.length }) })
+      addToast({ kind: 'success', title: t('settings.storage.rescannedToast'), body: t('settings.storage.localTitleCount', { count: found.length }) })
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.rescanFailedToast'), body: String(e) })
+      errorToast(t('settings.storage.rescanFailedToast'), e)
     } finally { rescanning = false }
   }
   let pathsSaving          = $state(false)
@@ -157,8 +157,8 @@
         .filter((r): r is PromiseFulfilledResult<StorageInfo & { label: string; labelKey: MessageKey | undefined }> => r.status === 'fulfilled')
         .map(r => r.value)
       storageInfo = multiStorageInfos[0] ?? null
-    } catch (e: any) {
-      storageError = e instanceof Error ? e.message : String(e)
+    } catch (e) {
+      storageError = errorMessage(e)
     } finally { storageLoading = false }
   }
 
@@ -211,7 +211,7 @@
         localSourcePathInput = migrateTo
         migrateFrom = null; migrateTo = null; migrateProgress = null
         pathsSaved = true; setTimeout(() => pathsSaved = false, 2000)
-        toast({
+        addToast({
           kind: 'success',
           title: migrate ? t('settings.storage.localMigratedToast') : t('settings.storage.localChangedToast'),
           body: migrate
@@ -227,7 +227,7 @@
         downloadsPathInput = migrateTo
         migrateFrom = null; migrateTo = null; migrateProgress = null
         pathsSaved = true; setTimeout(() => pathsSaved = false, 2000)
-        toast({
+        addToast({
           kind: 'success',
           title: migrate ? t('settings.storage.downloadsMigratedToast') : t('settings.storage.downloadsChangedToast'),
           body: migrate
@@ -236,8 +236,8 @@
         })
         await Promise.all([fetchStorage(), loadServerStorage()])
       }
-    } catch (e: any) {
-      migrateError = e?.message ?? (migrateKind === 'local' ? t('settings.storage.changeLocalFailed') : t('settings.storage.changeDownloadsFailed'))
+    } catch (e) {
+      migrateError = errorMessage(e)
     } finally { migrating = false }
   }
 
@@ -317,14 +317,14 @@
       else autoBackupRetention = Number(r.setting.value)
       if (r.restartRequired) autoBackupRestartNote = true
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.autoBackupToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.autoBackupToast'), e)
     } finally { autoBackupBusy = false }
   }
 
   async function loadServerStorage() {
     srvLoading = true; srvError = null
     try { srvStorage = await tsunagu.storageInfo() }
-    catch (e) { srvError = e instanceof Error ? e.message : String(e); srvStorage = null }
+    catch (e) { srvError = errorMessage(e); srvStorage = null }
     finally { srvLoading = false }
   }
 
@@ -333,16 +333,16 @@
     srvClearing = key
     try {
       srvStorage = await tsunagu.clearStorageCategory(key)
-      toast({ kind: 'success', title: t('settings.storage.clearedToast'), body: key })
+      addToast({ kind: 'success', title: t('settings.storage.clearedToast'), body: key })
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.clearFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.clearFailedToast'), e)
     } finally { srvClearing = null }
   }
 
   async function loadDbBackups() {
     dbBackupsErr = null
     try { dbBackups = await tsunagu.databaseBackups() }
-    catch (e) { dbBackupsErr = e instanceof Error ? e.message : String(e); dbBackups = [] }
+    catch (e) { dbBackupsErr = errorMessage(e); dbBackups = [] }
   }
 
   async function makeDbBackup() {
@@ -351,9 +351,9 @@
     try {
       await tsunagu.createDatabaseBackup()
       await loadDbBackups()
-      toast({ kind: 'success', title: t('settings.storage.dbBackedUpToast') })
+      addToast({ kind: 'success', title: t('settings.storage.dbBackedUpToast') })
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.backupFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.backupFailedToast'), e)
     } finally { backingUp = false }
   }
 
@@ -369,14 +369,14 @@
     try {
       await tsunagu.restoreDatabaseBackup(name)
       if (managesBackend()) {
-        toast({ kind: 'success', title: t('settings.storage.restoreRestartingToast') })
+        addToast({ kind: 'success', title: t('settings.storage.restoreRestartingToast') })
         await flushSettings().catch(() => {})
         await platformService.restartApp()
       } else {
         restoreStaged = true
       }
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.restoreFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.restoreFailedToast'), e)
     } finally { restoringBk = null }
   }
 
@@ -387,7 +387,7 @@
       await tsunagu.deleteDatabaseBackup(name)
       dbBackups = dbBackups.filter(b => b.name !== name)
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.deleteFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.deleteFailedToast'), e)
     } finally { deletingBk = null }
   }
 
@@ -397,9 +397,9 @@
     try {
       await tsunagu.exportMihonBackup()
       await loadDbBackups()
-      toast({ kind: 'success', title: t('settings.storage.exportedToast'), body: t('settings.storage.exportedToastBody') })
+      addToast({ kind: 'success', title: t('settings.storage.exportedToast'), body: t('settings.storage.exportedToastBody') })
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.exportFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.exportFailedToast'), e)
     } finally { exportingMihon = false }
   }
 
@@ -411,14 +411,14 @@
       const parts = [t('settings.storage.importedCount', { count: res.mangaImported })]
       if (res.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: res.mangaSkipped }))
       if (res.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: res.trackingImported }))
-      toast({ kind: res.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
+      addToast({ kind: res.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
       if (res.warnings.length) {
-        for (const w of res.warnings.slice(0, 5)) toast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
+        for (const w of res.warnings.slice(0, 5)) addToast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
       }
       const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.importFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.importFailedToast'), e)
     } finally { importingMihon = null }
   }
 
@@ -440,15 +440,15 @@
       const parts = [t('settings.storage.importedCount', { count: result.mangaImported })]
       if (result.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: result.mangaSkipped }))
       if (result.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: result.trackingImported }))
-      toast({ kind: result.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
+      addToast({ kind: result.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
       if (result.warnings?.length) {
-        for (const w of result.warnings.slice(0, 5)) toast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
+        for (const w of result.warnings.slice(0, 5)) addToast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
       }
       await loadDbBackups()
       const { loadLibrary } = await import('#lib/state/library.svelte.ts')
       await loadLibrary(true)
     } catch (e) {
-      toast({ kind: 'error', title: t('settings.storage.importFailedToast'), body: e instanceof Error ? e.message : String(e) })
+      errorToast(t('settings.storage.importFailedToast'), e)
     } finally { importingFile = false }
   }
 
@@ -477,8 +477,8 @@
       if (!await exportAppData()) return
       appDataMsg = t('settings.storage.backupSaved')
       setTimeout(() => appDataMsg = null, 3000)
-    } catch (e: any) {
-      appDataError = e?.message ?? String(e)
+    } catch (e) {
+      appDataError = errorMessage(e)
     } finally { appDataExporting = false }
   }
 
@@ -487,8 +487,8 @@
     try {
       // On success Moku restarts, so the button stays busy until it does.
       if (!await importAppData()) appDataImporting = false
-    } catch (e: any) {
-      appDataError = e?.message ?? String(e)
+    } catch (e) {
+      appDataError = errorMessage(e)
       appDataImporting = false
     }
   }
@@ -511,8 +511,8 @@
     try {
       const r = await tsunagu.updateServerSetting('manga_download_format', v)
       mangaFormat = r.setting.value === 'cbz' ? 'cbz' : 'loose'
-    } catch (e: any) {
-      toast({ kind: 'error', title: t('settings.storage.formatToast'), body: e?.message ?? String(e) })
+    } catch (e) {
+      errorToast(t('settings.storage.formatToast'), e)
     } finally { formatBusy = false }
   }
 
@@ -524,13 +524,13 @@
       const parts: string[] = []
       if (res.chaptersMigrated > 0) parts.push(t('settings.storage.convertedChapters', { count: res.chaptersMigrated, pages: res.pagesMigrated }))
       if (res.chaptersFailed > 0) parts.push(t('settings.storage.convertFailedCount', { count: res.chaptersFailed }))
-      toast({
+      addToast({
         kind: res.chaptersFailed > 0 ? 'error' : 'success',
         title: res.chaptersMigrated > 0 ? t('settings.storage.convertedToast') : t('settings.storage.nothingToConvertToast'),
         body: parts.length > 0 ? parts.join(' ') : (mangaFormat === 'cbz' ? t('settings.storage.alreadyCbz') : t('settings.storage.alreadyLoose')),
       })
-    } catch (e: any) {
-      toast({ kind: 'error', title: t('settings.storage.migrationFailedToast'), body: e?.message ?? String(e) })
+    } catch (e) {
+      errorToast(t('settings.storage.migrationFailedToast'), e)
     } finally { formatMigrating = false }
   }
 
@@ -662,7 +662,7 @@
           {#if pathsFieldError.dl && !isExternalServer && supportsFilesystem}
             <button class="s-btn" onclick={async () => {
               try { await createDirectory(downloadsPathInput.trim()); pathsFieldError = { ...pathsFieldError, dl: undefined } }
-              catch (e: any) { pathsFieldError = { ...pathsFieldError, dl: e?.message ?? t('settings.storage.failed') } }
+              catch (e) { pathsFieldError = { ...pathsFieldError, dl: errorMessage(e) } }
             }}>{t('settings.storage.create')}</button>
           {/if}
           {#if downloadsPathInput.trim() !== confirmedDownloadsPath}
@@ -750,7 +750,7 @@
               {#if pathsFieldError.loc && !isExternalServer && supportsFilesystem}
                 <button class="s-btn" onclick={async () => {
                   try { await createDirectory(localSourcePathInput.trim()); pathsFieldError = { ...pathsFieldError, loc: undefined } }
-                  catch (e: any) { pathsFieldError = { ...pathsFieldError, loc: e?.message ?? t('settings.storage.failed') } }
+                  catch (e) { pathsFieldError = { ...pathsFieldError, loc: errorMessage(e) } }
                 }}>{t('settings.storage.create')}</button>
               {/if}
               <button class="s-btn" onclick={rescanLocal} disabled={rescanning}>{rescanning ? t('settings.storage.scanning') : t('settings.storage.rescan')}</button>

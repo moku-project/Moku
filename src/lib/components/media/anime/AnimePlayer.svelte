@@ -319,6 +319,7 @@
     aps.sourceIdx = startIdx;
 
     aps.unavailable = !!src.unavailable;
+    if (src.error) aps.error = src.error;
     aps.videoUrl    = aps.sources[startIdx]?.url ?? src.url ?? null;
     aps.subtitles   = src.subtitles ?? [];
     aps.skipMarkers = src.skipMarkers ?? [];

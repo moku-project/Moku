@@ -1,8 +1,9 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import type { MangaPrefs } from "#lib/types/settings.ts";
 import { followLibraryUpdate } from "#lib/state/library.svelte.ts";
-import { addToast } from "#lib/state/notifications.svelte.ts";
+import { errorToast } from "#lib/state/notifications.svelte.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 import type {
   AutomationSettings, AutomationSettingsInput, MediaAutomation, MediaAutomationInput, RefreshInterval,
@@ -26,7 +27,7 @@ export async function loadAutomation(): Promise<void> {
     automationState.overrides = Object.fromEntries(overrides.map(o => [o.mediaId, o]));
     automationState.error     = null;
   } catch (e) {
-    automationState.error = e instanceof Error ? e.message : String(e);
+    automationState.error = errorMessage(e);
   }
 }
 
@@ -40,7 +41,7 @@ export async function saveAutomation(patch: AutomationSettingsInput): Promise<vo
     automationState.overrides = Object.fromEntries(overrides.map(o => [o.mediaId, o]));
   } catch (e) {
     automationState.settings = prev;
-    addToast({ kind: "error", title: t("notices.automation.saveSettingsFailed"), body: e instanceof Error ? e.message : String(e) });
+    errorToast(t("notices.automation.saveSettingsFailed"), e);
   }
 }
 
@@ -79,7 +80,7 @@ export async function setMediaOverride<K extends keyof MediaAutomationInput>(
     const m = await tsunagu.setMediaAutomation(mediaId, input);
     automationState.overrides = { ...automationState.overrides, [mediaId]: m };
   } catch (e) {
-    addToast({ kind: "error", title: t("notices.automation.saveRuleFailed"), body: e instanceof Error ? e.message : String(e) });
+    errorToast(t("notices.automation.saveRuleFailed"), e);
   }
 }
 
@@ -89,7 +90,7 @@ export async function resetMediaAutomation(mediaId?: string): Promise<void> {
     if (mediaId) await loadMediaAutomation(mediaId);
     else await loadAutomation();
   } catch (e) {
-    addToast({ kind: "error", title: t("notices.automation.resetRulesFailed"), body: e instanceof Error ? e.message : String(e) });
+    errorToast(t("notices.automation.resetRulesFailed"), e);
   }
 }
 

@@ -119,9 +119,9 @@
     try { rules = await tsunagu.contentFilterRules() } catch { rules = [] }
   }
 
+  // The server answers rule changes once every title is re-ranked, so the library can reload straight away.
   async function afterRuleChange() {
-    await loadRules()
-    setTimeout(() => loadLibrary(true), 1200)
+    await Promise.all([loadRules(), loadLibrary(true)])
   }
 
   async function addRule() {
@@ -163,9 +163,9 @@
     if (rulesBusy) return
     rulesBusy = true
     try {
-      await tsunagu.recomputeContentFilter()
       addToast({ kind: 'info', title: t('settings.content.rescanningToast') })
-      setTimeout(() => loadLibrary(true), 1500)
+      await tsunagu.recomputeContentFilter()
+      await loadLibrary(true)
     } catch (e) {
       errorToast(t('settings.content.rescanToast'), e)
     } finally {

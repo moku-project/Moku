@@ -1,4 +1,5 @@
 import type { Download, DownloaderStatus, Chapter } from "#lib/server-adapters/types.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { addToast }                      from "#lib/state/notifications.svelte.ts";
@@ -229,7 +230,7 @@ class DownloadStore {
     try {
       await tsunagu.enqueueDownloads(mediaId, chapterIds);
     } catch (e) {
-      addToast({ kind: "error", title: t("notices.downloads.queueFailed"), body: e instanceof Error ? e.message : String(e), duration: 5000 });
+      addToast({ kind: "error", title: t("notices.downloads.queueFailed"), body: errorMessage(e), duration: 5000 });
       return false;
     }
     await this.poll().catch(() => {});

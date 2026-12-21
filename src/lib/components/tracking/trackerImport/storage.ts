@@ -1,6 +1,7 @@
 import type { Manga } from "#lib/types/index.ts";
 import type { ContentType } from "#lib/server-adapters/types.ts";
 import { CACHE_VER, EMPTY_LEDGER, LEDGER_VER } from "./types";
+import { previouslySeenIds } from "./utils";
 import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types";
 
 function cacheKey(trackerKey: string, importKind: ContentType) {
@@ -30,7 +31,7 @@ function toCachedMatch(m: Manga | null): CachedMatch | null {
   };
 }
 
-export function fromCachedMatch(m: CachedMatch | null): Manga | null {
+function fromCachedMatch(m: CachedMatch | null): Manga | null {
   if (!m) return null;
   return {
     id: `${m.extensionId}-${m.sourceEntryId}`,
@@ -69,6 +70,19 @@ export function buildCachePayload(
     searchDone,
     searchTotal,
   };
+}
+
+export function entriesFromCache(p: CachePayload, ledger: ImportLedger): EntryResult[] {
+  const seen = previouslySeenIds(ledger);
+  return p.entries.map(e => ({
+    remote: e.remote,
+    match: fromCachedMatch(e.match),
+    similarity: e.similarity,
+    status: e.status === "searching" ? "pending" : e.status,
+    sourceId: e.sourceId,
+    error: e.error,
+    fresh: ledger.lastFetchedAt > 0 && !seen.has(e.remote.remoteId) && e.status !== "already" && e.status !== "imported",
+  }));
 }
 
 export function hasResumableEntries(entries: EntryResult[]): boolean {

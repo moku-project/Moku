@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, tick, untrack } from "svelte";
+  import { errorMessage } from "#lib/core/util.ts";
   import { goto } from "$app/navigation";
   import { TextT, BookmarkSimple } from "phosphor-svelte";
   import { seriesState } from "#lib/state/series.svelte.ts";
@@ -93,7 +94,7 @@
       ]);
     } catch (e) {
       if (gen !== segGen || chapter?.id !== c.id) return;
-      st.error   = e instanceof Error && e.message ? e.message : String(e);
+      st.error   = errorMessage(e);
       st.loading = false;
       mediaViewState.loading = false;
       return;
@@ -191,6 +192,26 @@
     } finally {
       if (gen === segGen) prepending = false;
     }
+  }
+
+  // Chapters kept on each side of the one being read; scrolling toward a dropped one loads it again.
+  const KEEP_AROUND = 2;
+
+  async function trimSegments(currentId: string) {
+    const el = scrollEl;
+    const at = st.segments.findIndex(s => s.chapterId === currentId);
+    if (!el || at < 0) return;
+    const from = Math.max(0, at - KEEP_AROUND);
+    const to   = Math.min(st.segments.length, at + KEEP_AROUND + 1);
+    if (from === 0 && to === st.segments.length) return;
+    const anchor = el.querySelector<HTMLElement>(`[data-cid="${st.segments[from].chapterId}"]`);
+    if (!anchor) return;
+    // Measured on screen, so a browser that already kept the anchor in place isn't corrected twice.
+    const edge = () => st.paged ? anchor.getBoundingClientRect().left : anchor.getBoundingClientRect().top;
+    const before = edge();
+    st.segments = st.segments.slice(from, to);
+    await tick();
+    el[st.paged ? "scrollLeft" : "scrollTop"] += edge() - before;
   }
 
   // Page mode lays each chapter out as CSS columns so a page is one column wide.
@@ -313,6 +334,7 @@
         lastChapterId = ch.id;
         seriesState.activeChapter = ch;
         goto(`/media/${encodeURIComponent(mediaId)}/${encodeURIComponent(ch.id)}`, { replace: true, reset: false });
+        void trimSegments(currentId);
       }
     }
 

@@ -2,7 +2,7 @@ import type { Settings }    from '#lib/types/settings.ts'
 import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
 import { loadSettings, saveSettings, type PersistedSettings } from '#lib/core/persistence/persist.ts'
 import { addToast }         from '#lib/state/notifications.svelte.ts'
-import { errorMessage }     from '#lib/core/runBulk.ts'
+import { errorMessage }     from '#lib/core/util.ts'
 import { t }                from '#lib/i18n/index.svelte.ts'
 import { migrateLibrarySort } from '#lib/core/librarySort.ts'
 

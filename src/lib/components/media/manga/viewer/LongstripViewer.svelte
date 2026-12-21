@@ -31,17 +31,21 @@
   const LOAD_RADIUS   = 5;
   const UNLOAD_RADIUS = 10;
 
-  // Loaded index to its page url, so eviction never reads a url from a strip that has since changed.
-  let _loaded = new Map<number, string>();
+  // Keyed by chapter and page, so the state stays with its page when older chapters leave the strip.
+  const pageKey = (p: StripPage) => p.chapterId + ":" + p.localIndex;
+  const indexOf = $derived(new Map(flatPages.map((p, i) => [pageKey(p), i])));
+
+  // Loaded page to its url, so eviction never reads a url from a strip that has since changed.
+  let _loaded = new Map<string, string>();
   // Per-key proxy: a page resolving re-renders only its own slot, not every slot in the strip.
-  let resolved  = $state<Record<number, string>>({});
+  let resolved  = $state<Record<string, string>>({});
   // Pages that still failed after every retry; they show a tap-to-retry button instead of a skeleton.
-  let failed    = $state<Record<number, boolean>>({});
-  const imgErrors = new Map<number, number>();
+  let failed    = $state<Record<string, boolean>>({});
+  const imgErrors = new Map<string, number>();
   let revokeQueue: string[] = [];
 
   let centerIdx   = $state(0);
-  const aspectMap = new Map<number, number>();
+  const aspectMap = new Map<string, number>();
 
   let slotList: HTMLCollectionOf<HTMLElement> | null = null;
   let slotListFor: HTMLElement | null = null;
@@ -63,66 +67,69 @@
     });
   }
 
-  function loadPage(idx: number) {
-    if (_loaded.has(idx)) return;
-    const page = flatPages[idx];
-    if (!page) return;
-    _loaded.set(idx, page.url);
+  function loadPage(page: StripPage) {
+    const key = pageKey(page);
+    if (_loaded.has(key)) return;
+    _loaded.set(key, page.url);
     const loaded = _loaded;
     const priority = (page.localIndex < 8 && page.chapterId === flatPages[0]?.chapterId) ? 8 - page.localIndex : 0;
-    const current = () => loaded === _loaded && _loaded.get(idx) === page.url;
+    const current = () => loaded === _loaded && _loaded.get(key) === page.url;
     resolveWithRetry(resolveUrl, page.url, priority, () => !current())
       .then(src => {
         if (!src) return;
-        if (current()) resolved[idx] = src;
+        if (current()) resolved[key] = src;
         else scheduleRevoke(page.url);
       })
-      .catch(() => { if (current()) failed[idx] = true; });
+      .catch(() => { if (current()) failed[key] = true; });
   }
 
-  function onImgError(idx: number) {
-    const url = _loaded.get(idx);
+  function onImgError(page: StripPage) {
+    const key = pageKey(page);
+    const url = _loaded.get(key);
     if (url === undefined) return;
-    const n = imgErrors.get(idx) ?? 0;
-    delete resolved[idx];
+    const n = imgErrors.get(key) ?? 0;
+    delete resolved[key];
     clearResolvedUrl(url);
     revokeBlobUrl(url);
-    if (n >= PAGE_RETRY_DELAYS.length) { failed[idx] = true; return; }
-    imgErrors.set(idx, n + 1);
+    if (n >= PAGE_RETRY_DELAYS.length) { failed[key] = true; return; }
+    imgErrors.set(key, n + 1);
     setTimeout(() => {
-      if (_loaded.get(idx) !== url) return;
-      _loaded.delete(idx);
-      loadPage(idx);
+      if (_loaded.get(key) !== url) return;
+      _loaded.delete(key);
+      loadPage(page);
     }, PAGE_RETRY_DELAYS[n]);
   }
 
-  function retryPage(idx: number) {
-    const url = _loaded.get(idx);
-    delete failed[idx];
-    imgErrors.delete(idx);
+  function retryPage(page: StripPage) {
+    const key = pageKey(page);
+    const url = _loaded.get(key);
+    delete failed[key];
+    imgErrors.delete(key);
     if (url !== undefined) clearResolvedUrl(url);
-    _loaded.delete(idx);
-    loadPage(idx);
+    _loaded.delete(key);
+    loadPage(page);
   }
 
   export function reloadAt(idx: number) {
-    const url = flatPages[idx]?.url;
-    if (!url) return;
-    reloadPage(url);
-    delete resolved[idx];
-    retryPage(idx);
+    const page = flatPages[idx];
+    if (!page) return;
+    reloadPage(page.url);
+    delete resolved[pageKey(page)];
+    retryPage(page);
   }
 
-  function unloadPage(idx: number) {
-    const url = _loaded.get(idx);
+  function unloadPage(key: string) {
+    const url = _loaded.get(key);
     if (url === undefined) return;
-    _loaded.delete(idx);
-    delete failed[idx];
-    imgErrors.delete(idx);
-    const aspect = aspectMap.get(idx);
-    if (aspect !== undefined) slotAt(idx)?.style.setProperty("--aspect", String(aspect));
-    if (resolved[idx] !== undefined) {
-      delete resolved[idx];
+    _loaded.delete(key);
+    delete failed[key];
+    imgErrors.delete(key);
+    const idx = indexOf.get(key);
+    const aspect = aspectMap.get(key);
+    if (idx === undefined) aspectMap.delete(key);
+    else if (aspect !== undefined) slotAt(idx)?.style.setProperty("--aspect", String(aspect));
+    if (resolved[key] !== undefined) {
+      delete resolved[key];
       scheduleRevoke(url);
     }
   }
@@ -135,10 +142,11 @@
     const hi      = Math.min(flatPages.length - 1, center + LOAD_RADIUS);
     const evictLo = center - UNLOAD_RADIUS;
     const evictHi = center + UNLOAD_RADIUS;
-    for (const i of [..._loaded.keys()]) {
-      if (i < evictLo || i > evictHi || i >= flatPages.length) unloadPage(i);
+    for (const key of [..._loaded.keys()]) {
+      const i = indexOf.get(key);
+      if (i === undefined || i < evictLo || i > evictHi) unloadPage(key);
     }
-    for (let i = lo; i <= hi; i++) loadPage(i);
+    for (let i = lo; i <= hi; i++) loadPage(flatPages[i]);
   }
 
   function scheduleRecalc(center: number) {
@@ -156,10 +164,12 @@
     if (chapterId === lastChapterId) return;
     lastChapterId = chapterId;
     untrack(() => {
-      for (const [i, url] of _loaded) if (resolved[i] !== undefined) scheduleRevoke(url);
-      _loaded   = new Map<number, string>();
-      resolved   = {};
-      centerIdx  = 0;
+      for (const [key, url] of _loaded) if (resolved[key] !== undefined) scheduleRevoke(url);
+      _loaded   = new Map<string, string>();
+      resolved  = {};
+      failed    = {};
+      imgErrors.clear();
+      centerIdx = 0;
       aspectMap.clear();
     });
   });
@@ -182,34 +192,17 @@
     if (slot) slot.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
-  let anchorEl: HTMLElement | null = null;
-  let anchorOffset                 = 0;
-
-  export function captureAnchor() {
-    if (!containerEl) return;
-    const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-    const imgs  = containerEl.querySelectorAll<HTMLElement>("img[data-local-page]");
-    let best: HTMLElement | null = null;
-    let bestTop = -Infinity;
-    for (const img of imgs) {
-      const top = img.getBoundingClientRect().top;
-      if (top <= readY && top > bestTop) { bestTop = top; best = img; }
-    }
-    anchorEl     = best;
-    anchorOffset = best ? readY - best.getBoundingClientRect().top : 0;
+  // Keeps anchor where it sits on screen across a strip change, a drag in progress included.
+  export async function holdInPlace(anchor: Element, change: () => void) {
+    const el = containerEl;
+    if (!el) return;
+    const top = anchor.getBoundingClientRect().top;
+    const from = el.scrollTop;
+    change();
+    await tick();
+    el.scrollTop += anchor.getBoundingClientRect().top - top;
+    stripScrollStart += el.scrollTop - from;
   }
-
-  export function restoreAnchor() {
-    if (!containerEl || !anchorEl) return;
-    requestAnimationFrame(() => {
-      if (!anchorEl || !containerEl) return;
-      const readY = containerEl.getBoundingClientRect().top + containerEl.clientHeight * 0.5;
-      const delta = (readY - anchorEl.getBoundingClientRect().top) - anchorOffset;
-      containerEl.scrollTop -= delta;
-      anchorEl = null;
-    });
-  }
-
 
   let autoScrollPaused     = false;
   let manualScrollActive   = false;
@@ -406,8 +399,9 @@
   </div>
 {/if}
 
-{#each flatPages as page, gi (page.chapterId + ":" + page.localIndex)}
-  {@const src = resolved[gi]}
+{#each flatPages as page (pageKey(page))}
+  {@const key = pageKey(page)}
+  {@const src = resolved[key]}
   <div class="strip-slot" data-local-page={page.localIndex + 1} data-chapter={page.chapterId} style={getCachedAspect(page.url) != null ? `--aspect:${getCachedAspect(page.url)}` : undefined}>
     {#if src}
       <img
@@ -426,13 +420,13 @@
           if (slot && img.naturalWidth > 0) {
             const aspect = img.naturalWidth / img.naturalHeight;
             slot.style.setProperty("--aspect", String(aspect));
-            aspectMap.set(gi, aspect);
+            aspectMap.set(key, aspect);
           }
         }}
-        onerror={() => onImgError(gi)}
+        onerror={() => onImgError(page)}
       />
-    {:else if failed[gi]}
-      <button class="strip-placeholder strip-failed" onclick={(e) => { e.stopPropagation(); retryPage(gi); }}>
+    {:else if failed[key]}
+      <button class="strip-placeholder strip-failed" onclick={(e) => { e.stopPropagation(); retryPage(page); }}>
         {t("reader.pageFailed")}
       </button>
     {:else}

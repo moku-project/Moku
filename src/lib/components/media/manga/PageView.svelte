@@ -150,6 +150,22 @@
     return stripChunks;
   }
 
+  // Chapters kept above the one being read, so a long session doesn't keep every page it passed.
+  const KEEP_BEHIND = 2;
+
+  function trimStrip(chapterId: string) {
+    const drop = stripChunks.findIndex(c => c.chapterId === chapterId) - KEEP_BEHIND;
+    if (drop <= 0 || !stripRef) return;
+    const removed = stripChunks.slice(0, drop).reduce((n, c) => n + c.urls.length, 0);
+    const anchor = slotList?.[removed];
+    if (!anchor) return;
+    const strip = stripRef;
+    void strip.holdInPlace(anchor, () => {
+      stripChunks = stripChunks.slice(drop);
+      strip.notifyScrollCenter(Math.max(0, lastCenterIdx - removed));
+    });
+  }
+
   const flatPages = $derived.by<FlatPage[]>(() => {
     const out: FlatPage[] = [];
     for (const chunk of stripChunks) {
@@ -733,14 +749,13 @@
     const scrollBottom = containerEl.scrollTop + containerEl.clientHeight;
     const scrollTotal  = containerEl.scrollHeight;
     if (scrollTotal - scrollBottom < containerEl.clientHeight * 1.5) onAppend();
+    trimStrip(page.chapterId);
   }
 
   let containerEl = $state<HTMLDivElement | undefined>();
   let stripRef: LongstripViewer | undefined = $state();
   let pinch: PinchTracker | null = null;
 
-  export function captureAnchor()              { stripRef?.captureAnchor(); }
-  export function restoreAnchor()              { stripRef?.restoreAnchor(); }
   export function notifyScrollCenter(idx: number)        { stripRef?.notifyScrollCenter(idx); }
   export async function scrollToFlatIndex(idx: number)   { await stripRef?.scrollToFlatIndex(idx); }
   export function pauseAutoScroll()            { stripRef?.pauseAutoScroll(); }

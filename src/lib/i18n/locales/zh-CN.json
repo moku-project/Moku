@@ -993,8 +993,7 @@
 			"unreadCount": "{{count}} 章未读",
 			"upToDate": "已是最新",
 			"viewSeries": "查看作品"
-		},
-		"updatesLoadFailed": "更新加载失败"
+		}
 	},
 	"series": {
 		"actions": {
@@ -1811,8 +1810,6 @@
 				"pluginStorage": "扩展存储"
 			},
 			"cbzArchive": "CBZ 压缩包",
-			"changeDownloadsFailed": "更改下载路径失败",
-			"changeLocalFailed": "更改本地源路径失败",
 			"clearCachesTitle": "清理缓存",
 			"clearFailedToast": "清理失败",
 			"clearedToast": "已清理",
@@ -1854,7 +1851,6 @@
 			"exporting": "导出中…",
 			"externalServerNote": "读取自外部服务器，修改会直接写入其配置。",
 			"extraScanDir": "额外扫描目录",
-			"failed": "失败",
 			"formatTitle": "漫画下载格式",
 			"formatToast": "漫画下载格式",
 			"free": "可用 {{size}}",

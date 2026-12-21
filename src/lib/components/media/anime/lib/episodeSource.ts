@@ -1,6 +1,10 @@
-import { gql } from "#lib/server-adapters/tsunagu/gql.ts";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+import { baseUrl, absoluteServerUrl } from "#lib/server-adapters/tsunagu/gql.ts";
 import { serverFetch } from "#lib/core/net/serverFetch.ts";
-import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+import { errorMessage } from "#lib/core/util.ts";
+import type { SkipMarker } from "#lib/server-adapters/types.ts";
+
+export type { SkipMarker };
 
 export interface EpisodeStreamSource {
   label: string;
@@ -9,29 +13,13 @@ export interface EpisodeStreamSource {
   url: string;
 }
 
-export interface SkipMarker {
-  type: string;
-  name: string;
-  startMs: number;
-  endMs: number;
-}
-
 export interface EpisodeSource {
   url?: string;
   sources?: EpisodeStreamSource[];
   subtitles?: { lang: string; url: string }[];
   skipMarkers?: SkipMarker[];
   unavailable?: boolean;
-}
-
-interface ChapterVideo {
-  videoUrl: string | null;
-  videoStream: {
-    url: string | null;
-    sources: { label: string | null; resolution: number | null; preferred: boolean | null; url: string }[] | null;
-    subtitles: { lang: string; url: string }[] | null;
-    skipMarkers: SkipMarker[] | null;
-  } | null;
+  error?: string;
 }
 
 function dedupeByUrl(sources: EpisodeStreamSource[]): EpisodeStreamSource[] {
@@ -41,28 +29,14 @@ function dedupeByUrl(sources: EpisodeStreamSource[]): EpisodeStreamSource[] {
 
 export async function resolveEpisodeSource(chapterId: string): Promise<EpisodeSource> {
   try {
-    const data = await gql<{ chapter: ChapterVideo | null }>(
-      `query EpisodeSource($id: ID!) {
-         chapter(id: $id) {
-           videoUrl
-           videoStream {
-             url
-             sources { label resolution preferred url }
-             subtitles { lang url }
-             skipMarkers { type name startMs endMs }
-           }
-         }
-       }`,
-      { id: chapterId },
-    );
+    const chapter = await tsunagu.episodeSource(chapterId);
 
-    const vs  = data.chapter?.videoStream;
-    const raw = vs?.url ?? data.chapter?.videoUrl ?? null;
+    const vs  = chapter?.videoStream;
+    const raw = vs?.url ?? chapter?.videoUrl ?? null;
     if (!raw) return { unavailable: true };
 
-    const abs = (u: string) => (u.startsWith("http") ? u : `${pageServerUrl()}${u}`);
     return {
-      url: abs(raw),
+      url: absoluteServerUrl(raw),
       sources: dedupeByUrl(
         (vs?.sources ?? [])
           .filter((s) => s?.url)
@@ -70,29 +44,23 @@ export async function resolveEpisodeSource(chapterId: string): Promise<EpisodeSo
             label: s.label || (s.resolution ? `${s.resolution}p` : "Source"),
             resolution: s.resolution ?? 0,
             preferred: !!s.preferred,
-            url: abs(s.url),
+            url: absoluteServerUrl(s.url),
           })),
       ).sort((a, b) => b.resolution - a.resolution),
       subtitles: (vs?.subtitles ?? [])
         .filter((s) => s?.url)
-        .map((s) => ({ lang: s.lang || "Sub", url: abs(s.url) })),
+        .map((s) => ({ lang: s.lang || "Sub", url: absoluteServerUrl(s.url) })),
       skipMarkers: (vs?.skipMarkers ?? []).filter((m) => m && m.endMs > m.startMs),
     };
-  } catch {
-    return { unavailable: true };
+  } catch (e) {
+    return { unavailable: true, error: errorMessage(e) };
   }
 }
 
 export async function resolveSkipTimestamps(chapterId: string, episodeLengthMs: number): Promise<SkipMarker[]> {
   const len = Number.isFinite(episodeLengthMs) && episodeLengthMs > 0 ? Math.round(episodeLengthMs) : null;
   try {
-    const data = await gql<{ skipTimestamps: SkipMarker[] | null }>(
-      `query SkipTimestamps($id: ID!, $len: Int) {
-         skipTimestamps(chapterId: $id, episodeLengthMs: $len) { type name startMs endMs }
-       }`,
-      { id: chapterId, len },
-    );
-    return (data.skipTimestamps ?? []).filter((m) => m && m.endMs > m.startMs);
+    return (await tsunagu.skipTimestamps(chapterId, len)).filter((m) => m && m.endMs > m.startMs);
   } catch (e) {
     console.warn("[aniskip] skipTimestamps failed", e);
     return [];
@@ -112,7 +80,7 @@ export async function probeStream(mediaId: string, chapterId: string): Promise<P
   const ctl = new AbortController();
   const to  = setTimeout(() => ctl.abort(), 45_000);
   try {
-    const r = await serverFetch(`${pageServerUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
+    const r = await serverFetch(`${baseUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
     return (await r.json()) as ProbeResult;
   } catch {
     return null;

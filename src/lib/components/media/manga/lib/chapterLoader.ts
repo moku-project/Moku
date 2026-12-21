@@ -1,16 +1,12 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import { seriesState }                          from "#lib/state/series.svelte.ts";
-import { baseUrl }                                             from "#lib/server-adapters/tsunagu/gql.ts";
+import { absoluteServerUrl }                                   from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
 import { clearPdfChapterCache }                                from "#lib/core/cache/pdfPageUrl.ts";
 import { t }                                                   from "#lib/i18n/index.svelte.ts";
-
-function absolutePageUrl(p: string): string {
-  if (p.startsWith("http")) return p;
-  return `${baseUrl()}${p}`;
-}
 
 interface Prefetch {
   chapterId: string;
@@ -37,14 +33,14 @@ export async function getPagesForChapter(
   const contentPages = (count: number) => {
     const segment = chapter?.pdfSource ? "pdfpage" : "pages";
     return Array.from({ length: count }, (_, i) =>
-      absolutePageUrl(`/content/${mangaId}/${chapterId}/${segment}/${i + 1}`));
+      absoluteServerUrl(`/content/${mangaId}/${chapterId}/${segment}/${i + 1}`));
   };
 
   if (chapter?.downloaded && chapter.pageCount && chapter.pageCount > 0) {
     return contentPages(chapter.pageCount);
   }
   if (chapter?.pages && chapter.pages.length > 0) {
-    return chapter.pages.map(absolutePageUrl);
+    return chapter.pages.map(absoluteServerUrl);
   }
   if (chapter?.pageCount && chapter.pageCount > 0) {
     return contentPages(chapter.pageCount);
@@ -203,7 +199,7 @@ export async function loadChapter(
     }
   } catch (e: unknown) {
     if (ctrl.signal.aborted) return;
-    readerState.error   = e instanceof Error ? e.message : String(e);
+    readerState.error   = errorMessage(e);
     readerState.loading = false;
   }
 }

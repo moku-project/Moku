@@ -1,3 +1,5 @@
+import { uiZoom } from '#lib/core/util.ts'
+
 export function selectPortal(
   node: HTMLElement,
   trigger: HTMLElement | undefined,
@@ -8,15 +10,10 @@ export function selectPortal(
   node.style.visibility = 'hidden'
   document.body.appendChild(node)
 
-  function getZoom(): number {
-    const raw = parseFloat(document.documentElement.style.zoom || '1') || 1
-    return raw > 10 ? raw / 100 : raw
-  }
-
   function position() {
     if (!currentTrigger) return
 
-    const zoom = getZoom()
+    const zoom = uiZoom()
     const r    = currentTrigger.getBoundingClientRect()
     const vw   = window.innerWidth
     const vh   = window.innerHeight

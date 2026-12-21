@@ -5,7 +5,7 @@ import { toggleInLibrary, askFolderName } from "#lib/components/shared/manga/lib
 import { libraryState, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
 import { seriesHref } from "#lib/state/series.svelte.ts";
 import { addToast } from "#lib/state/notifications.svelte.ts";
-import { errorMessage } from "#lib/core/runBulk.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import type { Manga } from "#lib/types/index.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 

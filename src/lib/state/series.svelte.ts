@@ -1,4 +1,5 @@
 import type { Manga, Chapter }                      from '#lib/types/index.ts'
+import { errorMessage } from '#lib/core/util.ts'
 import type { BookmarkEntry } from '#lib/types/history.ts'
 import type { MangaPrefs } from '#lib/types/settings.ts'
 import { DEFAULT_MANGA_PREFS }                            from '#lib/types/settings.ts'
@@ -15,7 +16,6 @@ import { loadBookmarks, saveBookmarks }           from '#lib/core/persistence/pe
 import { goto }                                       from '$app/navigation'
 import { t }                                          from '#lib/i18n/index.svelte.ts'
 import { addToast }                                   from '#lib/state/notifications.svelte.ts'
-import { errorMessage }                               from '#lib/core/runBulk.ts'
 import { evictable }                                  from '#lib/core/evict.ts'
 
 const CHAPTER_TTL_MS = 2 * 60 * 1000
@@ -129,7 +129,7 @@ class SeriesStore {
       const info = sourceErrorInfo(e)
       const msg = info
         ? (info.cloudflare ? t('series.errors.cloudflare') : `${info.label} — ${info.message}`)
-        : (e instanceof Error ? e.message : String(e))
+        : (errorMessage(e))
       this.#errors = new Map(this.#errors).set(mediaId, msg)
     } finally {
       if (this.#abortCtrls.get(mediaId) === ctrl) this.#abortCtrls.delete(mediaId)

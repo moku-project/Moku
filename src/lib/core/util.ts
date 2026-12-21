@@ -19,7 +19,7 @@ export function seriesStatusLabel(status: string | null | undefined): string | n
 }
 
 export function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+  return e instanceof Error && e.message ? e.message : String(e);
 }
 
 export function httpUrl(url: string | null | undefined): string | null {

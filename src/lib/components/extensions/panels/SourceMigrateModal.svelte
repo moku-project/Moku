@@ -1,8 +1,11 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
   import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
   import { migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
   import type { MigrationJob } from "#lib/server-adapters/tsunagu/library.ts";
@@ -45,8 +48,9 @@
 
 
   let phase: Phase              = $state("pick-target");
-  let allSources: Source[]      = $state([]);
-  let loadingSources            = $state(true);
+  const allSources: Source[]    = $derived(extensionsState.installed
+    .filter(e => e.installed && e.id !== sourceId && (!contentType || e.contentType === contentType))
+    .map(toSource));
   let targetSource: Source | null = $state(null);
 
   let entries: EntryResult[]    = $state([]);
@@ -57,17 +61,6 @@
   const noMatchCount = $derived(entries.filter(e => e.status === "no-match").length);
   const migratedCount = $derived(entries.filter(e => e.status === "migrated").length);
   const failedCount  = $derived(entries.filter(e => e.status === "failed").length);
-
-  $effect(() => {
-    tsunagu.installedExtensions()
-      .then(exts => {
-        allSources = exts
-          .filter(e => e.installed && e.id !== sourceId && (!contentType || e.contentType === contentType))
-          .map(toSource);
-      })
-      .catch(console.error)
-      .finally(() => { loadingSources = false; });
-  });
 
   async function startSearch(target: Source) {
     targetSource = target;
@@ -88,8 +81,8 @@
         } else {
           entries[i] = { ...entries[i], status: "no-match" };
         }
-      } catch (e: any) {
-        entries[i] = { ...entries[i], status: "no-match", error: e.message };
+      } catch (e) {
+        entries[i] = { ...entries[i], status: "no-match", error: errorMessage(e) };
       }
       searchProgress = { done: i + 1, total: manga.length };
     }
@@ -123,7 +116,7 @@
         mediaId: e.manga.id, toExtensionId: targetSource!.id, toExternalId: e.match!.sourceEntryId!,
       })));
     } catch (e) {
-      addToast({ kind: "error", title: t("extensions.migrate.failed"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("extensions.migrate.failed"), e);
       phase = "review";
       return;
     }
@@ -157,8 +150,8 @@
         await migrateMedia(entry.manga.id, targetSource!.id, entry.match!.sourceEntryId!);
         entries[idx] = { ...entries[idx], status: "migrated" };
         migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1 };
-      } catch (e: any) {
-        entries[idx] = { ...entries[idx], status: "failed", error: e.message };
+      } catch (e) {
+        entries[idx] = { ...entries[idx], status: "failed", error: errorMessage(e) };
         migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1, failed: migrateProgress.failed + 1 };
       }
     }
@@ -171,8 +164,9 @@
     });
   }
 
-  // Reopened while a batch runs on the server: show it instead of starting over.
-  $effect(() => {
+  onMount(() => {
+    void extensionsState.load();
+    // Reopened while a batch runs on the server: show it instead of starting over.
     tsunagu.migrationJob().then(job => {
       if (!job?.running || destroyed) return;
       const known = new Map(manga.map(m => [m.id, m]));
@@ -210,7 +204,7 @@
         <div class="phase-label-row">
           <span class="phase-label">{t("extensions.migrate.selectDestination")}</span>
         </div>
-        <SourcePicker sources={allSources} loading={loadingSources} emptyText={t("extensions.migrate.noOtherSources")} onPick={startSearch} />
+        <SourcePicker sources={allSources} loading={extensionsState.loading} emptyText={extensionsState.error ?? t("extensions.migrate.noOtherSources")} onPick={startSearch} />
 
       {:else if phase === "review" || phase === "migrating" || phase === "done"}
         <div class="review-header">

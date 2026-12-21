@@ -64,8 +64,6 @@ export interface PlatformAdapter {
   destroy(): Promise<void>
   isSupported(feature: PlatformFeature): boolean
 
-  getAppDir(): Promise<string>
-
   loadStore(key: string):                  Promise<unknown>
   saveStore(key: string, value: unknown):  Promise<void>
 

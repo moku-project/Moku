@@ -1,7 +1,9 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
   import { addToast }      from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -165,7 +167,7 @@
         : { kind: "success", title: t("extensions.toast.refreshed"), body: t("extensions.toast.upToDate") });
     } catch (e) {
       console.error(e);
-      addToast({ kind: "error", title: t("extensions.toast.refreshFailed"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("extensions.toast.refreshFailed"), e);
     } finally { refreshing = false; }
   }
 
@@ -199,7 +201,7 @@
         langFilter = null;
         await resetBrowse();
       } catch (e) { console.error(e); }
-    } catch (e: any) {
+    } catch (e) {
       repoError = e instanceof Error ? e.message : t("extensions.repos.saveFailed");
     } finally { savingRepos = false; }
   }
@@ -212,7 +214,7 @@
       await tsunagu.deleteRepository(target.id);
       await loadRepos();
       addToast({ kind: "info", title: t("extensions.toast.repoRemoved"), body: url });
-    } catch (e: any) {
+    } catch (e) {
       repoError = e instanceof Error ? e.message : t("extensions.repos.removeFailed");
     } finally { savingRepos = false; }
   }
@@ -224,7 +226,7 @@
   }
 
   async function refreshAfterMutate() {
-    await load();
+    await Promise.all([load(), extensionsState.load(true)]);
     syncBrowseFlags();
   }
 
@@ -243,9 +245,9 @@
         uninstall: { kind: "info"     as const, title: t("extensions.toast.removed"),   body: label },
       }[op]);
       return true;
-    } catch (e: any) {
+    } catch (e) {
       if (reload) await refreshAfterMutate();
-      addToast({ kind: "error", title: t("extensions.toast.error"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("extensions.toast.error"), e);
       return false;
     } finally {
       working.delete(pkgName); working = new Set(working);
@@ -277,7 +279,7 @@
       await refreshAfterMutate();
       addToast({ kind: "download", title: t("extensions.toast.installed"), body: url.split("/").pop() ?? url });
       setTimeout(() => { panel = null; installSuccess = false; }, 1500);
-    } catch (e: any) {
+    } catch (e) {
       installError = e instanceof Error ? e.message : t("extensions.toast.installFailed");
       addToast({ kind: "error", title: t("extensions.toast.installFailed"), body: installError });
     } finally { installing = false; }
@@ -295,7 +297,7 @@
       await refreshAfterMutate();
       addToast({ kind: "download", title: t("extensions.toast.installed"), body: ext.name || file.name });
       setTimeout(() => { panel = null; installSuccess = false; }, 1500);
-    } catch (e: any) {
+    } catch (e) {
       installError = e instanceof Error ? e.message : t("extensions.toast.installFailed");
       addToast({ kind: "error", title: t("extensions.toast.installFailed"), body: installError });
     } finally { installing = false; }

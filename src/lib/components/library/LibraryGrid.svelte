@@ -497,6 +497,5 @@
   .empty-title { font-size: var(--text-base); color: var(--text-secondary); }
   .empty-sub { font-family: var(--font-ui); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); }
 
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
   @keyframes pulse  { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
 </style>

@@ -36,10 +36,6 @@ export class TauriAdapter implements PlatformAdapter {
     return supported.includes(feature)
   }
 
-  async getAppDir(): Promise<string> {
-    return invoke<string>('get_app_dir')
-  }
-
   async loadStore(key: string): Promise<unknown> {
     const raw = await invoke<string | null>('load_store', { key })
     return raw === null ? null : JSON.parse(raw)

@@ -42,10 +42,6 @@ export class WebAdapter implements PlatformAdapter {
     return false
   }
 
-  async getAppDir(): Promise<string> {
-    return ''
-  }
-
   async loadStore(key: string): Promise<unknown> {
     const raw = localStorage.getItem(`moku:${key}`)
     return raw ? JSON.parse(raw) : null

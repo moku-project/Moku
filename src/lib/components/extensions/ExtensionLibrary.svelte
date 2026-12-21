@@ -545,7 +545,6 @@
   .load-more-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
   .load-more-btn:disabled { opacity: 0.5; cursor: default; }
 
-  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
 
   .drop-banner {
     display: flex; align-items: center; justify-content: center; gap: var(--sp-2);

@@ -710,6 +710,4 @@
   .meta-link:hover { opacity: 0.75; }
 
   @keyframes pulse     { 0%, 100% { opacity: 0.4 } 50% { opacity: 0.8 } }
-  @keyframes fadeIn    { from { opacity: 0 }                         to { opacity: 1 }              }
-  @keyframes scaleIn   { from { opacity: 0; transform: scale(0.97) } to { opacity: 1; transform: scale(1) } }
 </style>

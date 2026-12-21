@@ -3,6 +3,7 @@
   import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
   import { addToast }      from "#lib/state/notifications.svelte.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -225,7 +226,7 @@
   }
 
   async function refreshAfterMutate() {
-    await load();
+    await Promise.all([load(), extensionsState.load(true)]);
     syncBrowseFlags();
   }
 

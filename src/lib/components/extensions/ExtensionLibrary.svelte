@@ -6,6 +6,7 @@
   import { askConfirm, askText } from "#lib/state/ask.svelte.ts";
   import { resolvedCover }   from "#lib/core/cover/coverResolver.ts";
   import { tsunagu }         from "#lib/server-adapters/tsunagu/index.ts";
+  import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import type { ContentType } from "#lib/server-adapters/types.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
@@ -150,10 +151,8 @@
         localPage    = 1;
         localHasNext = false;
       } else {
-        const [entries, exts] = await Promise.all([
-          tsunagu.library(),
-          tsunagu.installedExtensions(),
-        ]);
+        const [entries] = await Promise.all([tsunagu.library(), extensionsState.load()]);
+        const exts = extensionsState.installed;
         const libraryManga = entries.map(toLibraryManga);
         sourceNodes = exts.filter((e) => e.installed).map((e) => ({ id: e.id, displayName: e.displayName, iconUrl: e.iconUrl }));
         const pkgNameOf = (sourceId: string) => exts.find((e) => e.id === sourceId)?.packageName;

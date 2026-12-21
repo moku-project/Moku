@@ -1,5 +1,6 @@
 <script lang="ts">
   import { httpUrl, seriesStatusLabel } from "#lib/core/util.ts";
+  import { errorToast } from '#lib/state/notifications.svelte.ts';
   import { untrack } from "svelte";
   import {
     BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
@@ -15,7 +16,6 @@
   import { resolvedCover }     from "#lib/core/cover/coverResolver.ts";
   import { renderMarkdown, externalLinks } from "#lib/core/markdown.ts";
   import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
-  import { errorMessage }      from "#lib/core/runBulk.ts";
   import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
   import { linksOf }           from "#lib/state/links.ts";
@@ -163,7 +163,7 @@
     try {
       await setInFolder(mangaId, folder.id, !mangaFolders.some((f) => f.id === folder.id));
     } catch (e) {
-      addToast({ kind: "error", title: t("series.detail.folderFailed"), body: errorMessage(e) });
+      errorToast(t("series.detail.folderFailed"), e);
     }
   }
 
@@ -174,7 +174,7 @@
       const folder = await createFolder(name);
       await setInFolder(mangaId, folder.id, true);
     } catch (e) {
-      addToast({ kind: "error", title: t("series.detail.folderFailed"), body: errorMessage(e) });
+      errorToast(t("series.detail.folderFailed"), e);
     }
     newFolderName = ""; creatingFolder = false;
   }

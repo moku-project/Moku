@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, tick, untrack } from "svelte";
+  import { errorMessage } from "#lib/core/util.ts";
   import { goto } from "$app/navigation";
   import { TextT, BookmarkSimple } from "phosphor-svelte";
   import { seriesState } from "#lib/state/series.svelte.ts";
@@ -93,7 +94,7 @@
       ]);
     } catch (e) {
       if (gen !== segGen || chapter?.id !== c.id) return;
-      st.error   = e instanceof Error && e.message ? e.message : String(e);
+      st.error   = errorMessage(e);
       st.loading = false;
       mediaViewState.loading = false;
       return;

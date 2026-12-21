@@ -1,5 +1,7 @@
 <script lang="ts">
   import { titleSimilarity } from "#lib/core/titles.ts";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
   import { X, CircleNotch, ArrowRight, Check, Warning, Sparkle, Swap } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { untrack } from "svelte";
@@ -88,8 +90,8 @@
         } else {
           entries[i] = { ...entries[i], status: "no-match" };
         }
-      } catch (e: any) {
-        entries[i] = { ...entries[i], status: "no-match", error: e.message };
+      } catch (e) {
+        entries[i] = { ...entries[i], status: "no-match", error: errorMessage(e) };
       }
       searchProgress = { done: i + 1, total: manga.length };
     }
@@ -123,7 +125,7 @@
         mediaId: e.manga.id, toExtensionId: targetSource!.id, toExternalId: e.match!.sourceEntryId!,
       })));
     } catch (e) {
-      addToast({ kind: "error", title: t("extensions.migrate.failed"), body: e instanceof Error ? e.message : String(e) });
+      errorToast(t("extensions.migrate.failed"), e);
       phase = "review";
       return;
     }
@@ -157,8 +159,8 @@
         await migrateMedia(entry.manga.id, targetSource!.id, entry.match!.sourceEntryId!);
         entries[idx] = { ...entries[idx], status: "migrated" };
         migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1 };
-      } catch (e: any) {
-        entries[idx] = { ...entries[idx], status: "failed", error: e.message };
+      } catch (e) {
+        entries[idx] = { ...entries[idx], status: "failed", error: errorMessage(e) };
         migrateProgress = { ...migrateProgress, done: migrateProgress.done + 1, failed: migrateProgress.failed + 1 };
       }
     }

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
+  import { errorToast } from '#lib/state/notifications.svelte.ts'
+  import { errorMessage } from '#lib/core/util.ts'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
   import { libraryState, loadLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
@@ -25,7 +27,7 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { askConfirm } from '#lib/state/ask.svelte.ts'
   import { toggleInLibrary, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
-  import { reportBulkFailures, errorMessage } from '#lib/core/runBulk.ts'
+  import { reportBulkFailures } from '#lib/core/runBulk.ts'
 
   const CTX_FOLDER_CAP = 4
   const SEARCH_DEBOUNCE_MS = 150
@@ -110,14 +112,14 @@
       await loadLibrary(true)
       addToast({ kind: 'success', title: t('library.toast.refreshed'), body: m.title })
     } catch (e) {
-      addToast({ kind: 'error', title: t('library.toast.refreshFailed'), body: String(e) })
+      errorToast(t('library.toast.refreshFailed'), e)
     } finally {
       libraryState.refreshingMangaId = null
     }
   }
 
   function folderFailed(e: unknown) {
-    addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+    errorToast(t('series.detail.folderFailed'), e)
   }
 
   async function toggleMangaFolder(manga: Manga, folder: Folder) {
@@ -175,7 +177,7 @@
       await loadLibrary(true)
       addToast({ kind: 'success', title: t('library.toast.folderRefreshed'), body: t('library.toast.folderRefreshedBody', { name: folder?.name ?? '', count: refreshed.length }) })
     } catch (e) {
-      addToast({ kind: 'error', title: t('library.toast.refreshFailed'), body: String(e) })
+      errorToast(t('library.toast.refreshFailed'), e)
     } finally { libraryState.refreshingFolderId = null }
   }
 

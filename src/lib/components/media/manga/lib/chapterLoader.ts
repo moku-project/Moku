@@ -1,4 +1,5 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import { seriesState }                          from "#lib/state/series.svelte.ts";
 import { absoluteServerUrl }                                   from "#lib/server-adapters/tsunagu/gql.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
@@ -198,7 +199,7 @@ export async function loadChapter(
     }
   } catch (e: unknown) {
     if (ctrl.signal.aborted) return;
-    readerState.error   = e instanceof Error ? e.message : String(e);
+    readerState.error   = errorMessage(e);
     readerState.loading = false;
   }
 }

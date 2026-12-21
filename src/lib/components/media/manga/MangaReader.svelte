@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack }              from "svelte";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN } from "#lib/state/mangaReader.svelte.ts";
   import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
@@ -28,7 +29,6 @@
   import { Bookmark, DownloadSimple, ArrowClockwise }        from "phosphor-svelte";
   import { savePage }                                        from "#lib/core/savePage.ts";
   import { addToast }                                        from "#lib/state/notifications.svelte.ts";
-  import { errorMessage }                                    from "#lib/core/runBulk.ts";
   import { t }                                               from "#lib/i18n/index.svelte.ts";
   import TapZonePreview                                      from "#lib/components/media/manga/TapZonePreview.svelte";
   import ReaderProgressBar                                   from "#lib/components/media/manga/ReaderProgressBar.svelte";
@@ -108,7 +108,7 @@
     try {
       if (await savePage(p.url, `${title} - ${chapter} - ${p.page}`)) addToast({ kind: "success", title: t("reader.pageMenu.saved") });
     } catch (e) {
-      addToast({ kind: "error", title: t("reader.pageMenu.saveFailed"), body: errorMessage(e) });
+      errorToast(t("reader.pageMenu.saveFailed"), e);
     }
   }
 

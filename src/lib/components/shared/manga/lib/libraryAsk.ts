@@ -1,8 +1,7 @@
 import { t } from "#lib/i18n/index.svelte.ts";
 import { askConfirm, askText } from "#lib/state/ask.svelte.ts";
 import { isInLibrary, foldersOf, setInLibrary } from "#lib/state/library.svelte.ts";
-import { addToast } from "#lib/state/notifications.svelte.ts";
-import { errorMessage } from "#lib/core/runBulk.ts";
+import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
 import type { Folder } from "#lib/server-adapters/types.ts";
 import type { Manga } from "#lib/types/index.ts";
 
@@ -25,7 +24,7 @@ export async function toggleInLibrary(m: Manga): Promise<void> {
     await setInLibrary(m.id, !inLibrary);
     addToast({ kind: "success", title: t(inLibrary ? "series.detail.removedFromLibrary" : "series.detail.addedToLibrary"), body: m.title });
   } catch (e) {
-    addToast({ kind: "error", title: t(inLibrary ? "series.detail.removeFailed" : "series.detail.addFailed"), body: errorMessage(e) });
+    errorToast(t(inLibrary ? "series.detail.removeFailed" : "series.detail.addFailed"), e);
   }
 }
 

@@ -4,8 +4,7 @@
   import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, createFolder, renameFolder, deleteFolder, toggleFolderFlag, setFolderContentTypes, reorderTabs } from '#lib/state/library.svelte.ts'
-  import { addToast } from '#lib/state/notifications.svelte.ts'
-  import { errorMessage } from '#lib/core/runBulk.ts'
+  import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -50,7 +49,7 @@
     try {
       await createFolder(name)
       newFolderName = ''
-    } catch (e) { addToast({ kind: 'error', title: t('settings.folders.createFailed'), body: errorMessage(e) }) }
+    } catch (e) { errorToast(t('settings.folders.createFailed'), e) }
   }
 
   function startEdit(f: Folder) {

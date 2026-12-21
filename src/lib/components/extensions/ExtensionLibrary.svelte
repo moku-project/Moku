@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, MagnifyingGlass, GearSix, Swap, Funnel, Check, CircleNotch, UploadSimple, PencilSimple, Trash, Plus } from "phosphor-svelte";
+  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import Thumbnail           from "#lib/components/shared/manga/Thumbnail.svelte";
   import { askConfirm, askText } from "#lib/state/ask.svelte.ts";
@@ -125,8 +126,8 @@
       for (const err of errors) {
         addToast({ kind: "error", title: t("extensions.library.importFailed"), body: `${err.path}: ${err.message}` });
       }
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.importFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.importFailed"), e);
     } finally {
       importing = false;
       importProgress = null;
@@ -172,8 +173,8 @@
     try {
       await tsunagu.renameLocalSeries(m.id, title);
       await load();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.renameFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.renameFailed"), e);
     }
   }
 
@@ -188,8 +189,8 @@
       await tsunagu.deleteLocalSeries(m.id);
       addToast({ kind: "success", title: t("extensions.library.deleted"), body: m.title });
       await load();
-    } catch (e: any) {
-      addToast({ kind: "error", title: t("extensions.library.deleteFailed"), body: e?.message ?? String(e) });
+    } catch (e) {
+      errorToast(t("extensions.library.deleteFailed"), e);
     }
   }
 

@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from 'svelte'
   import { goto }               from '$app/navigation'
   import { tsunagu }            from '#lib/server-adapters/tsunagu/index.ts'
+  import { errorMessage }       from '#lib/core/util.ts'
   import { cache, CACHE_KEYS, CACHE_GROUPS } from '#lib/core/cache/queryCache.ts'
   import { clearHistory }             from '#lib/state/home.svelte.ts'
   import { historyState }            from '#lib/state/history.svelte.ts'
@@ -105,9 +106,9 @@
       if (nextCtrl.signal.aborted) return
 
       updates = updatesRes ?? []
-    } catch (e: any) {
+    } catch (e) {
       if (nextCtrl.signal.aborted) return
-      updatesError = e?.message ?? t('recent.updatesLoadFailed')
+      updatesError = errorMessage(e)
       updates      = []
     } finally {
       if (!nextCtrl.signal.aborted) updatesLoading = false

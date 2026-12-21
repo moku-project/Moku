@@ -1,7 +1,8 @@
 <script lang="ts">
   import { untrack }      from 'svelte'
+  import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-  import { shortDate } from '#lib/core/util.ts'
+  import { shortDate, errorMessage } from '#lib/core/util.ts'
   import { goto }         from '$app/navigation'
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
@@ -24,7 +25,6 @@
   import type { MangaPrefs }           from '#lib/types/settings.ts'
   import { addToast }                  from '#lib/state/notifications.svelte.ts'
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
-  import { errorMessage }              from '#lib/core/runBulk.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress, filterChapters } from '#lib/core/chapterList.ts'
   import { idsBetween }                from '#lib/core/selection.ts'
@@ -147,10 +147,10 @@
       trackLinks = m.trackLinks ?? []
       void pullTracker(id)
       return m
-    } catch (e: any) {
-      if (e?.name === 'AbortError') return null
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return null
       console.error('series: load failed', e)
-      if (!manga) addToast({ kind: 'error', title: t('series.detail.loadFailed'), body: errorMessage(e) })
+      if (!manga) errorToast(t('series.detail.loadFailed'), e)
       return null
     } finally {
       if (!ctrl.signal.aborted) loadingManga = false
@@ -253,7 +253,7 @@
     try {
       await markChaptersRead(mediaId, ids, isRead)
     } catch (e) {
-      addToast({ kind: 'error', title: t(isRead ? 'series.detail.markReadFailed' : 'series.detail.markUnreadFailed'), body: errorMessage(e) })
+      errorToast(t(isRead ? 'series.detail.markReadFailed' : 'series.detail.markUnreadFailed'), e)
     }
   }
 
@@ -308,7 +308,7 @@
       await seriesState.loadChapters(id, true)
       addToast({ kind: 'success', title: t('series.detail.chaptersRefreshed'), body: t('series.detail.chaptersAvailable', { count: seriesState.chaptersFor(id).length }) })
     } catch (e) {
-      addToast({ kind: 'error', title: t('series.detail.refreshFailed'), body: errorMessage(e) })
+      errorToast(t('series.detail.refreshFailed'), e)
     } finally {
       refreshing = false
     }
@@ -317,7 +317,7 @@
   async function bookmark(ids: string[], on: boolean) {
     if (!mediaId) return
     try { await setChaptersBookmarked(mediaId, ids, on) }
-    catch (e) { addToast({ kind: 'error', title: t('series.detail.bookmarkFailed'), body: errorMessage(e) }) }
+    catch (e) { errorToast(t('series.detail.bookmarkFailed'), e) }
   }
 
   function buildSelectionCtx(ch: Chapter): MenuEntry[] {
@@ -410,7 +410,7 @@
     try {
       await setInFolder(mediaId, folder.id, !inFolder)
     } catch (e) {
-      addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+      errorToast(t('series.detail.folderFailed'), e)
     }
   }
 
@@ -420,7 +420,7 @@
       const folder = await createFolder(name)
       await setInFolder(mediaId, folder.id, true)
     } catch (e) {
-      addToast({ kind: 'error', title: t('series.detail.folderFailed'), body: errorMessage(e) })
+      errorToast(t('series.detail.folderFailed'), e)
     }
   }
 </script>

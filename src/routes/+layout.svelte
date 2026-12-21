@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
+	import { errorMessage } from '#lib/core/util.ts'
 	import { page } from '$app/state'
 	import { appState, app, type AppStatus, checkForChangelog } from '#lib/state/app.svelte.ts'
 	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
@@ -118,7 +119,7 @@
 		try {
 			await submitLogin(password)
 		} catch (e) {
-			authError = e instanceof Error ? e.message : String(e)
+			authError = errorMessage(e)
 		} finally {
 			authBusy = false
 		}
@@ -172,7 +173,7 @@
 				pollLoop()
 				whenIdle(() => { void loadMediaPreview(); void loadSettingsPanel() })
 			} catch (e) {
-				appState.error = e instanceof Error ? e.message : String(e)
+				appState.error = errorMessage(e)
 				appState.status = 'error'
 			}
 		}

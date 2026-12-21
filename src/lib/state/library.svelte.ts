@@ -1,4 +1,5 @@
 import type { Manga }  from "#lib/types/index.ts";
+import { errorMessage } from "#lib/core/util.ts";
 import type { ContentType, Folder, LibraryUpdateStatus } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
@@ -6,8 +7,8 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
 import { mapEntryToManga } from "#lib/core/manga.ts";
 import { renameLegacyKeys } from "#lib/core/legacyIds.ts";
-import { runBulk, reportBulkFailures, errorMessage, type BulkResult } from "#lib/core/runBulk.ts";
-import { addToast } from "#lib/state/notifications.svelte.ts";
+import { runBulk, reportBulkFailures, type BulkResult } from "#lib/core/runBulk.ts";
+import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
 import { askConfirm } from "#lib/state/ask.svelte.ts";
 import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
@@ -448,7 +449,7 @@ export async function loadLibrary(force = false) {
 
       lastLibraryLoad = Date.now();
     } catch (e) {
-      if (seq === loadSeq) libraryState.error = String(e);
+      if (seq === loadSeq) libraryState.error = errorMessage(e);
     } finally {
       if (seq === loadSeq) {
         libraryState.loading = false;
@@ -490,7 +491,7 @@ async function trackUpdate(): Promise<LibraryUpdateStatus | null> {
     announceUpdate(status);
     return status;
   } catch (e) {
-    if (asked) addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    if (asked) errorToast(t("library.toast.updateFailed"), e);
     else console.error("library update:", e);
     return null;
   } finally {
@@ -527,7 +528,7 @@ export async function runLibraryUpdate(): Promise<LibraryUpdateStatus | null> {
       return null;
     }
   } catch (e) {
-    addToast({ kind: "error", title: t("library.toast.updateFailed"), body: errorMessage(e) });
+    errorToast(t("library.toast.updateFailed"), e);
     return null;
   }
   return follow(true);
@@ -572,7 +573,7 @@ export async function createFolder(name: string): Promise<Folder> {
 }
 
 function folderWriteFailed(title: MessageKey, e: unknown) {
-  addToast({ kind: "error", title: t(title), body: errorMessage(e) });
+  errorToast(t(title), e);
 }
 
 function patchFolderById(id: string, patch: Partial<Folder>) {

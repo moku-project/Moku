@@ -3,8 +3,6 @@ import { t } from '#lib/i18n/index.svelte.ts'
 import { eachLimit } from '#lib/core/pool.ts'
 import { errorMessage } from '#lib/core/util.ts'
 
-export { errorMessage }
-
 export interface BulkResult<T> {
   ok: T[]
   failed: { item: T; error: unknown }[]

@@ -1,4 +1,4 @@
-import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+import { baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
 import { serverFetch } from "#lib/core/net/serverFetch.ts";
 
 export interface NovelChapterContent {
@@ -8,7 +8,7 @@ export interface NovelChapterContent {
 }
 
 export async function getChapterText(mediaId: string, chapterId: string): Promise<NovelChapterContent> {
-  const base = pageServerUrl();
+  const base = baseUrl();
   const res = await serverFetch(`${base}/content/${encodeURIComponent(mediaId)}/${encodeURIComponent(chapterId)}/text`);
   if (res.status === 404 || res.status === 400 || res.status === 501) return { unsupported: true };
   if (!res.ok) {

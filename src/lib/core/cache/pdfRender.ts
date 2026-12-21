@@ -1,7 +1,7 @@
 import * as pdfjsLib from "pdfjs-dist";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { pageServerUrl } from "#lib/core/cache/pageCache.ts";
+import { baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
 import { PDFPAGE_RE, onPdfRelease } from "#lib/core/cache/pdfPageUrl.ts";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -26,7 +26,7 @@ function loadDoc(mediaId: string, chapterId: string): Promise<PDFDocumentProxy> 
     docCache.set(chapterId, cached);
     return cached.promise;
   }
-  const task = pdfjsLib.getDocument({ url: `${pageServerUrl()}/content/${mediaId}/${chapterId}/pdf` });
+  const task = pdfjsLib.getDocument({ url: `${baseUrl()}/content/${mediaId}/${chapterId}/pdf` });
   docCache.set(chapterId, task);
   while (docCache.size > MAX_DOCS) releaseDoc(docCache.keys().next().value!);
   task.promise.catch(() => { if (docCache.get(chapterId) === task) docCache.delete(chapterId); });

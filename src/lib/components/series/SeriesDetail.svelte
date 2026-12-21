@@ -549,7 +549,7 @@
   <MetadataMatchPanel
     {manga}
     mediaId={manga.id}
-    metadata={(manga.metadata ?? null) as import("#lib/server-adapters/types.ts").MediaMetadata | null}
+    metadata={manga.metadata ?? null}
     onChanged={(m) => { if (manga) manga.metadata = m; refreshTitle() }}
     onClose={() => metadataOpen = false}
   />

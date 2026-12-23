@@ -22,11 +22,15 @@
     loading?:       boolean
     // Changing this scrolls back to the top, for example on a tab change.
     resetKey?:      unknown
+    // What screen readers call the grid, such as "Library" or "Chapters".
+    label?:         string
+    // Whether an item is selected, for screen readers. Leave it out where the grid can't select.
+    isSelected?:    (item: T) => boolean
   }
 
   let {
     items, key, item, footer, minItemWidth, columns, estimateHeight,
-    overscan = 600, onEndReached, loading = false, resetKey,
+    overscan = 600, onEndReached, loading = false, resetKey, label, isSelected,
     onscroll: onUserScroll, class: className = '', ...rest
   }: Props = $props()
 
@@ -227,16 +231,28 @@
   onfocusin={onFocusIn}
   onfocusout={onFocusOut}
 >
-  <div bind:this={canvas} class="vg-canvas" style:height="{layout.height}px">
+  <!-- The rows alone are the grid, so the footer stays out of it. Rows that aren't mounted are still counted, so a screen reader knows the grid's size and each row's place in it. -->
+  <div
+    bind:this={canvas}
+    class="vg-canvas"
+    role="grid"
+    aria-label={label}
+    aria-rowcount={layout.rowCount}
+    aria-colcount={cols}
+    aria-multiselectable={isSelected ? true : undefined}
+    style:height="{layout.height}px"
+  >
     {#each rendered as r (r)}
       <div
         class="vg-row"
+        role="row"
+        aria-rowindex={r + 1}
         style:transform="translateY({r * layout.stride}px)"
         style:grid-template-columns="repeat({cols}, minmax(0, 1fr))"
       >
         {#each items.slice(r * cols, (r + 1) * cols) as it, j (key(it))}
           {@const i = r * cols + j}
-          <div class="vg-cell" data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1, itemWidth)}</div>
+          <div class="vg-cell" role="gridcell" aria-colindex={j + 1} aria-selected={isSelected ? isSelected(it) : undefined} data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1, itemWidth)}</div>
         {/each}
       </div>
     {/each}
@@ -254,5 +270,6 @@
     position: absolute; top: 0; left: 0; right: 0;
     display: grid; column-gap: var(--vg-gap, 0px); align-items: start;
   }
-  .vg-cell { display: contents; }
+  /* A real box rather than display: contents, which drops the gridcell role in WebKit and Chromium. The item still fills it. */
+  .vg-cell { display: grid; min-width: 0; }
 </style>

@@ -106,6 +106,7 @@
   {:else}
     <VirtualGrid
       class="genreGrid"
+      label={t('browse.resultsLabel')}
       items={filtered}
       key={(m) => m.id}
       minItemWidth={Math.min(140, Math.max(100, innerWidth * 0.13)) * cardScale(settingsState.settings.libraryCardSize)}

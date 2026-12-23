@@ -1371,7 +1371,9 @@
       "downloaded": "Downloaded",
       "versions_one": "{{count}} version",
       "versions_other": "{{count}} versions",
-      "noScanlator": "Unknown group"
+      "noScanlator": "Unknown group",
+      "gridLabel": "Chapters",
+      "gridLabelAnime": "Episodes"
     },
     "coverPicker": {
       "setFailed": "Couldn't set cover",
@@ -1880,7 +1882,8 @@
       "pin": "Pin source",
       "unpin": "Unpin source",
       "browse": "Browse source"
-    }
+    },
+    "resultsLabel": "Results"
   },
   "chrome": {
     "splash": {

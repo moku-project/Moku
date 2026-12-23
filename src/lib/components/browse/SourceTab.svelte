@@ -315,6 +315,7 @@
       {:else if src_browseResults.length > 0}
         <VirtualGrid
           class="resultGrid"
+          label={t('browse.resultsLabel')}
           items={src_browseResults}
           key={(m) => m.id}
           minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}

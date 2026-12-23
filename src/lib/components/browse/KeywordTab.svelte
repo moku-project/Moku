@@ -230,6 +230,7 @@
     </div>
     <VirtualGrid
       class="kwGrid"
+      label={t('browse.resultsLabel')}
       items={popularResults}
       key={(m) => m.id}
       minItemWidth={minCardWidth}
@@ -266,6 +267,7 @@
     </div>
     <VirtualGrid
       class="kwGrid"
+      label={t('browse.resultsLabel')}
       items={kw_flatResults}
       key={(m) => m.id}
       minItemWidth={minCardWidth}

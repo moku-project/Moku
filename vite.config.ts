@@ -20,6 +20,8 @@ function reloadOnScriptChange(): Plugin {
   }
 }
 
+const root = fileURLToPath(new URL('.', import.meta.url)).replace(/[/\\]$/, '')
+
 const adapter = process.env.MOKU_TARGET === 'node'
   ? adapterNode()
   : adapterStatic({ fallback: 'index.html', pages: 'dist', assets: 'dist' })
@@ -45,7 +47,11 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: {
-      ignored: ['**/src-tauri/**'],
+      // packaging/ can hold a whole makepkg build tree; matched from this root only.
+      ignored: [
+        '**/src-tauri/**',
+        (file: string) => file.startsWith(root) && /^[/\\]packaging([/\\]|$)/.test(file.slice(root.length)),
+      ],
     },
   },
   envPrefix: ['VITE_', 'TAURI_'],

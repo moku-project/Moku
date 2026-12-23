@@ -164,6 +164,25 @@
     return () => ro.disconnect()
   })
 
+  // Items ignore the pointer mid-scroll, so the click would land on empty grid space instead.
+  $effect(() => {
+    if (!root || !canvas) return
+    const r = root, c = canvas
+    function onClickCapture(e: MouseEvent) {
+      if (!scrolling || (e.target !== r && e.target !== c)) return
+      c.style.pointerEvents = 'auto'
+      const hit = document.elementFromPoint(e.clientX, e.clientY)
+      c.style.pointerEvents = ''
+      if (!(hit instanceof HTMLElement) || !c.contains(hit) || hit === c) return
+      e.stopPropagation()
+      e.preventDefault()
+      scrolling = false
+      hit.dispatchEvent(new MouseEvent('click', e))
+    }
+    r.addEventListener('click', onClickCapture, true)
+    return () => r.removeEventListener('click', onClickCapture, true)
+  })
+
   // A class change can change the gap without resizing anything.
   $effect(() => {
     className

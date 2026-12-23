@@ -91,7 +91,8 @@
 			"removeFilter": "移除 {{name}}",
 			"resultCount": "{{shown}} 条结果",
 			"status": "状态"
-		}
+		},
+		"resultsLabel": "结果"
 	},
 	"chrome": {
 		"backendLog": {
@@ -1081,6 +1082,8 @@
 		},
 		"chapterList": {
 			"downloaded": "已下载",
+			"gridLabel": "章节",
+			"gridLabelAnime": "剧集",
 			"noScanlator": "未知翻译组",
 			"versions_one": "{{count}} 个版本",
 			"versions_other": "{{count}} 个版本"

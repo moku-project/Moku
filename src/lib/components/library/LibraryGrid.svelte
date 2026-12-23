@@ -259,8 +259,9 @@
   <!-- One instance for both views, so switching keeps the same titles in view. -->
   <VirtualGrid
     class="library-scroll {viewMode === 'list' ? 'library-list' : ''}"
-    role="presentation"
     onclick={onContentClick}
+    label={t('nav.library')}
+    isSelected={selectMode ? (m) => selected.has(m.id) : undefined}
     {items}
     key={(m) => m.id}
     columns={viewMode === 'list' ? 1 : undefined}

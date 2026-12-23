@@ -86,20 +86,25 @@
     if (!inMain && !inSub) onClose();
   }
 
+  // While the menu is open it takes every key, so none also reach the item or page under it. Tab and shortcuts close it and go on as usual.
   function onKey(e: KeyboardEvent) {
+    if (e.key === "Tab" || e.ctrlKey || e.metaKey || e.altKey) { onClose(); return; }
+    e.stopPropagation();
+    e.preventDefault();
     if (e.key === "Escape") {
-      e.stopPropagation();
       if (subOpen >= 0) { subOpen = -1; } else { onClose(); }
       return;
     }
+    if (e.key === "Home" || e.key === "End") {
+      focused = (e.key === "Home" ? actionable[0] : actionable[actionable.length - 1]) ?? -1;
+      return;
+    }
     if (e.key === "ArrowDown") {
-      e.preventDefault();
       const cur = actionable.indexOf(focused);
       focused = actionable[(cur + 1) % actionable.length] ?? actionable[0];
       return;
     }
     if (e.key === "ArrowUp") {
-      e.preventDefault();
       const cur = actionable.indexOf(focused);
       focused = actionable[(cur - 1 + actionable.length) % actionable.length] ?? actionable[0];
       return;
@@ -109,13 +114,21 @@
       if (item?.children?.length) { subOpen = focused; return; }
     }
     if (e.key === "ArrowLeft") { subOpen = -1; return; }
-    if (e.key === "Enter" && focused >= 0) {
-      e.preventDefault();
+    if ((e.key === "Enter" || e.key === " ") && focused >= 0) {
       const item = items[focused] as MenuItem;
       if (item?.children?.length) { subOpen = focused; return; }
       if (item && !item.disabled) { item.onClick(); onClose(); }
     }
   }
+
+  // Focus goes back to what had it when the menu opened, unless the entry moved it somewhere else or removed it.
+  $effect(() => {
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    return () => setTimeout(() => {
+      const now = document.activeElement;
+      if (opener?.isConnected && (!now || now === document.body)) opener.focus({ preventScroll: true });
+    });
+  });
 
   $effect(() => {
     document.addEventListener("mousedown",  onMouseDown,         true);
@@ -151,7 +164,7 @@
             if (hasSub) { subOpen = subOpen === i ? -1 : i; return; }
             mi.onClick(); onClose();
           }}
-          onmouseenter={() => { if (!mi.disabled) { focused = i; subOpen = hasSub ? i : -1; } }}
+          onpointermove={() => { if (!mi.disabled && focused !== i) { focused = i; subOpen = hasSub ? i : -1; } }}
           onmouseleave={() => { focused = -1; }}
         >
           <span class="icon" class:icon-danger={mi.danger}>

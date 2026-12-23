@@ -2,6 +2,7 @@
   import { readerState } from "#lib/state/mangaReader.svelte.ts";
   import type { PeelGeometry } from "#lib/components/media/manga/lib/pagePeel.ts";
   import PanelSkeleton from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
+  import { getCachedAspect } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
@@ -14,6 +15,19 @@
   }
 
   const { imgCls, src, zoom, incomingSrc = null, peel = null, onError }: Props = $props();
+
+  // Fit screen needs the aspect ratio to size the page.
+  let loaded = $state<{ src: string; aspect: number } | null>(null);
+  const aspect = $derived.by(() => {
+    if (src && loaded?.src === src) return loaded.aspect;
+    const url = readerState.pageUrls[readerState.pageNumber - 1];
+    return url ? getCachedAspect(url) : undefined;
+  });
+
+  function recordAspect(e: Event) {
+    const img = e.currentTarget as HTMLImageElement;
+    if (src && img.naturalHeight > 0) loaded = { src, aspect: img.naturalWidth / img.naturalHeight };
+  }
 </script>
 
 <div
@@ -51,8 +65,11 @@
         alt={t("reader.pageAlt", { page: readerState.pageNumber })}
         data-page={readerState.pageNumber}
         class="peel-front {imgCls}"
+        class:sized={aspect != null}
+        style:--page-aspect={aspect}
         decoding="async"
         draggable="false"
+        onload={recordAspect}
         onerror={() => onError?.()}
         style:clip-path={peel?.outgoingClip ?? "none"}
       />
@@ -87,13 +104,22 @@
 </div>
 
 <style>
-  .inspect-wrap { display: flex; align-items: center; justify-content: center; transform-origin: center center; will-change: transform; }
+  .inspect-wrap { --page-h: calc(var(--visual-vh, 100vh) - 80px); display: flex; align-items: center; justify-content: center; transform-origin: center center; will-change: transform; }
 
   .peel-stack { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-void); }
   .peel-stack.peeling { overflow: hidden; }
 
-  /* No sizing here: it would beat PageView's fit-mode classes in the cascade */
   .peel-front { position: relative; z-index: 2; }
+
+  /* The wrappers shrink to the page, so size against the viewer width and page height. */
+  .peel-front:global(.fit-width)  { width: var(--effective-width, 100%); max-width: none; height: auto; }
+  .peel-front:global(.fit-height) { height: var(--page-h); width: auto; max-width: none; max-height: none; }
+  .peel-front.sized:global(.fit-screen) {
+    width: min(var(--effective-width, 100%), calc(var(--page-h) * var(--page-aspect)));
+    height: auto;
+    max-width: none;
+    max-height: none;
+  }
 
   .peel-under {
     position: absolute;

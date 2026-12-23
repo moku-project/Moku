@@ -247,6 +247,8 @@
     class="ch-scroll {viewMode === 'grid' ? 'ch-scroll-grid' : ''}"
     items={rows}
     key={(r) => r.ch.id}
+    label={t(contentType === 'ANIME' ? 'series.chapterList.gridLabelAnime' : 'series.chapterList.gridLabel')}
+    isSelected={hasSelection ? (r) => selectedIds.has(r.ch.id) : undefined}
     columns={viewMode === 'list' ? 1 : undefined}
     minItemWidth={42}
     estimateHeight={(w) => viewMode === 'list' ? 49 : w}

@@ -257,6 +257,7 @@
       {:else if tag_mergedResults.length > 0}
         <VirtualGrid
           class="resultGrid"
+          label={t('browse.resultsLabel')}
           items={tag_mergedResults}
           key={(m) => m.id}
           minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}

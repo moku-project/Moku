@@ -927,6 +927,8 @@
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
+  /* Fit width follows the measured width; a scrollbar that came and went would change it and loop */
+  .viewer.paged { scrollbar-gutter: stable both-edges; }
   .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }

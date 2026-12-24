@@ -1,4 +1,5 @@
 import type { TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
+import type { MessageKey } from "#lib/i18n/index.svelte.ts";
 import type { ImportLedger } from "./types";
 import { titleSimilarity } from "#lib/core/titles.ts";
 
@@ -6,15 +7,14 @@ export function sleep(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
-export function alStatusToTrack(s: string): number {
-  switch (s) {
-    case "CURRENT": return 1;
-    case "PLANNING": return 2;
-    case "COMPLETED": return 3;
-    case "PAUSED": return 4;
-    case "DROPPED": return 5;
-    case "REPEATING": return 6;
-    default: return 2;
+export function statusLabelKey(value: number, anime: boolean): MessageKey {
+  switch (value) {
+    case 1: return anime ? "trackerImport.statusWatching" : "trackerImport.statusReading";
+    case 3: return "trackerImport.statusCompleted";
+    case 4: return "trackerImport.statusPaused";
+    case 5: return "trackerImport.statusDropped";
+    case 6: return anime ? "trackerImport.statusRewatching" : "trackerImport.statusRereading";
+    default: return "trackerImport.statusPlanning";
   }
 }
 

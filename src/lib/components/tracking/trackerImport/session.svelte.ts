@@ -4,16 +4,17 @@ import { extensionsState } from "#lib/state/extensions.svelte.ts";
 import { loadLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
 import type { Manga, Source } from "#lib/types/index.ts";
 import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
+import { trackerState } from "#lib/state/trackers.svelte.ts";
 import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
 import { sourceErrorLabel } from "#lib/core/sourceErrors.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import {
-  STATUS_KEYS, EMPTY_LEDGER, LEDGER_VER,
-  SEARCH_GAP_MS, SEARCH_QUERY_GAP_MS, ANILIST_GAP_MS, SNAPSHOT_TTL_MS, MATCH_THRESHOLD, GOOD_ENOUGH,
+  ALL_STATUSES, DEFAULT_STATUSES, EMPTY_LEDGER, LEDGER_VER,
+  SEARCH_GAP_MS, SEARCH_QUERY_GAP_MS, TRACKER_GAP_MS, SNAPSHOT_TTL_MS, MATCH_THRESHOLD, GOOD_ENOUGH,
 } from "./types";
 import type { Phase, EntryResult, CachePayload, ImportLedger } from "./types";
-import { sleep, alStatusToTrack, searchQueries, displayTitle, scoreHit, previouslySeenIds } from "./utils";
+import { sleep, searchQueries, displayTitle, scoreHit, previouslySeenIds } from "./utils";
 import {
   entriesFromCache, buildCachePayload, hasResumableEntries,
   writeCache, clearCacheStorage, readCache, readLedger, writeLedger,
@@ -26,7 +27,7 @@ export class TrackerImportSession {
   phase            = $state<Phase>("pick-target");
   importKind       = $state<ContentType>("MANGA");
   targetSource     = $state<Source | null>(null);
-  selectedStatuses = $state<string[]>(["CURRENT"]);
+  selectedStatuses = $state<number[]>(DEFAULT_STATUSES);
   dryRun           = $state(false);
   stubImport       = $state(false);
   massSourceId     = $state("");
@@ -49,6 +50,11 @@ export class TrackerImportSession {
   private quotaWarned = false;
 
   readonly isAnime = $derived(this.importKind === "ANIME");
+  readonly trackerName = $derived(trackerState.byKey(this.trackerKey)?.name ?? this.trackerKey);
+  readonly statuses = $derived.by((): readonly number[] => {
+    const opts = trackerState.byKey(this.trackerKey)?.statusOptions;
+    return opts?.length ? opts.map(s => s.value) : ALL_STATUSES;
+  });
   readonly allSources = $derived(extensionsState.installed.filter(e => e.installed && e.contentType === this.importKind).map(toSource));
   readonly foundCount = $derived(this.entries.filter(e => e.status === "found").length);
   readonly noMatchCount = $derived(this.entries.filter(e => e.status === "no-match").length);
@@ -113,10 +119,10 @@ export class TrackerImportSession {
     writeLedger(this.trackerKey, this.importKind, this.ledger);
   }
 
-  private rememberSeen(rows: TrackerLibraryEntry[], statuses: readonly string[]) {
+  private rememberSeen(rows: TrackerLibraryEntry[], statuses: readonly number[]) {
     const lastSeen = { ...this.ledger.lastSeen };
-    for (const key of statuses) {
-      lastSeen[key] = rows.filter(e => (e.status || "").toUpperCase() === key).map(e => e.remoteId);
+    for (const value of statuses) {
+      lastSeen[value] = rows.filter(e => e.statusValue === value).map(e => e.remoteId);
     }
     this.persistLedger({ lastSeen, lastFetchedAt: Date.now(), lastStatuses: [...this.selectedStatuses] });
   }
@@ -127,7 +133,7 @@ export class TrackerImportSession {
     const run = (async () => {
       try {
         const [remote, local] = await Promise.all([
-          tsunagu.trackerLibrary(this.trackerKey, kind, [...STATUS_KEYS]),
+          tsunagu.trackerLibrary(this.trackerKey, kind, [...this.statuses]),
           tsunagu.library(kind).catch(() => []),
         ]);
         if (this.cancelled || this.importKind !== kind) return;
@@ -151,8 +157,8 @@ export class TrackerImportSession {
     if (this.snapshotTask) await this.snapshotTask;
     if (this.cancelled || this.importKind !== kind) return { rows: [], fromCache: true };
     if (this.snapshotAt > 0 && Date.now() - this.snapshotAt < SNAPSHOT_TTL_MS) {
-      const wanted = new Set(this.selectedStatuses.map(s => s.toUpperCase()));
-      return { rows: this.listSnapshot.filter(e => wanted.has((e.status || "").toUpperCase())), fromCache: true };
+      const wanted = new Set(this.selectedStatuses);
+      return { rows: this.listSnapshot.filter(e => wanted.has(e.statusValue)), fromCache: true };
     }
     const remote = await tsunagu.trackerLibrary(this.trackerKey, kind, this.selectedStatuses);
     if (this.cancelled || this.importKind !== kind) return { rows: remote, fromCache: false };
@@ -171,7 +177,7 @@ export class TrackerImportSession {
     this.halt = true;
     this.cancelled = false;
     this.persistCacheNow();
-    if (this.listSnapshot.length) this.rememberSeen(this.listSnapshot, STATUS_KEYS);
+    if (this.listSnapshot.length) this.rememberSeen(this.listSnapshot, this.statuses);
     this.phase = "pick-target";
   }
 
@@ -179,7 +185,7 @@ export class TrackerImportSession {
     this.halt = true;
     this.cancelled = true;
     this.persistCacheNow();
-    if (this.listSnapshot.length) this.rememberSeen(this.listSnapshot, STATUS_KEYS);
+    if (this.listSnapshot.length) this.rememberSeen(this.listSnapshot, this.statuses);
     this.persistLedger({ lastStatuses: [...this.selectedStatuses] });
   }
 
@@ -189,12 +195,12 @@ export class TrackerImportSession {
     this.cancelled = true;
   }
 
-  toggleStatus(key: string) {
-    if (this.selectedStatuses.includes(key)) {
+  toggleStatus(value: number) {
+    if (this.selectedStatuses.includes(value)) {
       if (this.selectedStatuses.length === 1) return;
-      this.selectedStatuses = this.selectedStatuses.filter(s => s !== key);
+      this.selectedStatuses = this.selectedStatuses.filter(s => s !== value);
     } else {
-      this.selectedStatuses = [...this.selectedStatuses, key];
+      this.selectedStatuses = [...this.selectedStatuses, value];
     }
     this.persistLedger({ lastStatuses: [...this.selectedStatuses] });
   }
@@ -208,7 +214,7 @@ export class TrackerImportSession {
     this.snapshotTask = null;
     this.draft = readCache(this.trackerKey, this.importKind);
     this.ledger = readLedger(this.trackerKey, this.importKind);
-    this.selectedStatuses = (!this.draft && this.ledger.lastStatuses.length) ? [...this.ledger.lastStatuses] : ["CURRENT"];
+    this.selectedStatuses = (!this.draft && this.ledger.lastStatuses.length) ? [...this.ledger.lastStatuses] : DEFAULT_STATUSES;
     if (this.draft?.statuses.length) this.selectedStatuses = [...this.draft.statuses];
   }
 
@@ -269,7 +275,7 @@ export class TrackerImportSession {
       fromCache = loaded.fromCache;
     } catch (e) {
       this.phase = "pick-target";
-      errorToast(t("trackerImport.fetchListFailedToast"), e);
+      errorToast(t("trackerImport.fetchListFailedToast", { tracker: this.trackerName }), e);
       return;
     }
     if (this.cancelled || this.halt) return;
@@ -457,9 +463,9 @@ export class TrackerImportSession {
           ?.find(l => l.trackerKey === this.trackerKey && l.remoteId === entry.remote.remoteId)
       : undefined;
     const link = existing ?? await tsunagu.bindTrack(mediaId, this.trackerKey, entry.remote.remoteId);
-    if (!existing) await sleep(ANILIST_GAP_MS);
+    if (!existing) await sleep(TRACKER_GAP_MS);
     await tsunagu.updateTrack(link.id, {
-      status: alStatusToTrack(entry.remote.status),
+      status: entry.remote.statusValue,
       score: entry.remote.score,
       lastChapterRead: entry.remote.progress,
     });
@@ -522,7 +528,7 @@ export class TrackerImportSession {
         this.importProgress = { ...this.importProgress, done: this.importProgress.done + 1, failed: this.importProgress.failed + 1 };
       }
       this.persistCache();
-      if (!this.dryRun && entry.sourceId) await sleep(ANILIST_GAP_MS);
+      if (!this.dryRun && entry.sourceId) await sleep(TRACKER_GAP_MS);
     }
 
     if (!this.dryRun) {
@@ -572,7 +578,7 @@ export class TrackerImportSession {
     const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `anilist-import-${this.trackerKey}-${this.importKind}-failed.json`;
+    a.download = `tracker-import-${this.trackerKey}-${this.importKind}-failed.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   }

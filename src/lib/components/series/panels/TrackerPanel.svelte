@@ -46,8 +46,10 @@
   let chapterDraft   = $state(0);
 
 
-  const connected = $derived(trackerState.list.filter((tr) => tr.isLoggedIn));
   const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
+  // Kept while linked even off its content types, so the link can still be removed.
+  const connected = $derived(trackerState.list.filter((tr) =>
+    tr.isLoggedIn && (!manga?.contentType || tr.contentTypes.includes(manga.contentType) || !!linkFor(tr.key))));
 
   onMount(() => {
     trackerState.load();

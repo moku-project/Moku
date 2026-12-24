@@ -129,7 +129,7 @@
 
             {:else if !tr.configured}
               {@const oauthParts = noOauthClientParts(tr.name)}
-              <p class="s-desc">{oauthParts[0]}<code>TSUNAGU_ANILIST_CLIENT_ID</code>{oauthParts[1]}</p>
+              <p class="s-desc">{oauthParts[0]}<code>{tr.key}_client_id</code>{oauthParts[1]}</p>
 
             {:else if tr.isLoggedIn}
               <div class="trk-actions">

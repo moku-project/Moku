@@ -465,7 +465,7 @@
       "statusConnected": "Connected",
       "notConnected": "Not connected",
       "malUnavailable": "MyAnimeList sync is not available yet.",
-      "noOauthClient": "No OAuth client configured for {{name}}. Set {{env}}.",
+      "noOauthClient": "No OAuth client configured for {{name}}. Set {{env}} in the server settings.",
       "importFrom": "Import from {{name}}",
       "disconnect": "Disconnect",
       "authHint": "Open the authorization page and approve access, or paste the redirected URL below.",

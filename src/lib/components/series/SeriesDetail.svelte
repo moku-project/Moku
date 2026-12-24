@@ -27,7 +27,7 @@
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
   import { openMangaFolder }           from '#lib/core/filesystem.ts'
   import { pickResume, readProgress, filterChapters } from '#lib/core/chapterList.ts'
-  import { idsBetween }                from '#lib/core/selection.ts'
+  import { KeyRange, idsBetween }      from '#lib/core/selection.ts'
   import { toggleInLibrary }           from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
@@ -110,6 +110,9 @@
   const linkedIds = $derived(mediaId ? linksOf(mediaId) : [])
 
   function clearSelection() { selectedIds = new Set(); selectAnchor = null }
+
+  const keyRange = new KeyRange()
+  function extendSelect(order: string[], from: string, to: string) { selectedIds = keyRange.extend(selectedIds, order, from, to) }
 
   function toggleSelect(id: string, e: MouseEvent | KeyboardEvent, order: string[]) {
     e.stopPropagation()
@@ -522,6 +525,9 @@
         {preferScanlators}
         onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
         onToggleSelect={toggleSelect}
+        onExtendSelect={extendSelect}
+        onClearSelection={clearSelection}
+        startId={continueChapter?.chapter.id ?? null}
         onEnqueue={enqueue}
         onDeleteDownload={deleteDownloaded}
         {buildCtxItems}

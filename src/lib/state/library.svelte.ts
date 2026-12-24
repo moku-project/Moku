@@ -12,7 +12,7 @@ import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
 import { askConfirm } from "#lib/state/ask.svelte.ts";
 import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
-import { idsBetween } from "#lib/core/selection.ts";
+import { KeyRange, idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir, type LibrarySortOption, type LibrarySortDir } from "#lib/core/librarySort.ts";
 
 const titleCollator = new Intl.Collator();
@@ -61,6 +61,7 @@ class LibraryState {
   selectMode = $state(false);
   // Where a Shift-click range starts: the title last picked on its own.
   selectAnchor: string | null = null;
+  #keyRange = new KeyRange();
 
   // The server runs one library update at a time; this is the last word on it.
   updateStatus = $state<LibraryUpdateStatus | null>(null);
@@ -351,6 +352,12 @@ class LibraryState {
     this.selected = next;
     this.selectAnchor = id;
     if (next.size === 0) this.exitSelect();
+  }
+
+  // Shift with a move key from one title to another, starting select mode if needed.
+  extendTo(order: readonly string[], from: string, to: string) {
+    if (!this.selectMode) this.enterSelect(from);
+    this.selected = this.#keyRange.extend(this.selected, order, from, to);
   }
 
   selectRange(order: readonly string[], id: string) {

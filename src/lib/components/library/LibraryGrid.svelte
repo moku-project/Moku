@@ -28,6 +28,9 @@
     bulkWorking:            boolean
     viewMode:               LibraryViewMode
     onCardClick:            (e: MouseEvent, m: Manga) => void
+    // Space outside select mode, which starts selecting with the title.
+    onSelectKey:            (m: Manga) => void
+    onExtendSelection:      (order: string[], from: string, to: string) => void
     onCardContextMenu:      (e: MouseEvent, m: Manga) => void
     onSelectAll:            () => void
     onExitSelect:           () => void
@@ -40,7 +43,7 @@
   let {
     items, loading, selectMode, selected, tab,
     visibleFolders, bulkWorking, viewMode,
-    onCardClick, onCardContextMenu, onSelectAll, onExitSelect,
+    onCardClick, onSelectKey, onExtendSelection, onCardContextMenu, onSelectAll, onExitSelect,
     onBulkRemove, onBulkRemoveFromFolder, onBulkMove, onViewModeChange,
   }: Props = $props()
 
@@ -51,6 +54,12 @@
   let trackManga = $state<Manga | null>(null)
 
   const trackIcon = (key: string) => trackerState.list.find(tr => tr.key === key)?.iconUrl ?? null
+
+  function cardKey(e: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }, m: Manga) {
+    if (e.key !== ' ' || selectMode || e.target !== e.currentTarget) return pressOnKey(e)
+    e.preventDefault()
+    onSelectKey(m)
+  }
 
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false)
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers  ?? true)
@@ -131,7 +140,7 @@
     class:row-selected={isSelected}
     class:select-mode={selectMode}
     onclick={(e) => onCardClick(e, m)}
-    onkeydown={pressOnKey}
+    onkeydown={(e) => cardKey(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
     use:holdForMenu
   >
@@ -176,7 +185,7 @@
     class:select-mode={selectMode}
     class:stats-always={statsAlways}
     onclick={(e) => onCardClick(e, m)}
-    onkeydown={pressOnKey}
+    onkeydown={(e) => cardKey(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
     use:holdForMenu
   >
@@ -261,6 +270,7 @@
 {:else}
   <!-- One instance for both views, so switching keeps the same titles in view. -->
   <VirtualGrid
+    onExtend={onExtendSelection}
     class="library-scroll {viewMode === 'list' ? 'library-list' : ''}"
     onclick={onContentClick}
     label={t('nav.library')}

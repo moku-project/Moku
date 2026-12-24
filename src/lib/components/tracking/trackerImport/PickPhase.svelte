@@ -22,7 +22,7 @@
     const out: Record<number, { left: number; neu: number; total: number }> = {};
     for (const s of session.statuses) {
       const rows = session.listSnapshot.filter(e => e.statusValue === s);
-      const left = rows.filter(e => !session.pulledSet.has(e.remoteId)).length;
+      const left = rows.filter(e => !session.pulledSet.has(e.remoteId) && !session.linkableSet.has(e.remoteId)).length;
       const neu = hasHistory ? rows.filter(e => !prevAll.has(e.remoteId) && !session.pulledSet.has(e.remoteId)).length : 0;
       out[s] = { left, neu, total: rows.length };
     }

@@ -17,10 +17,17 @@
     return Math.min(4, 1 + Math.floor(3 * Math.log(count) / Math.log(cap))) as 1 | 2 | 3 | 4
   }
 
+  // Hover moves two lasting layers; restyling cells repaints the whole window in WebKit.
   let tipEl: HTMLDivElement | null = null
+  let hlEl: HTMLDivElement
+  let hlFill: HTMLDivElement
+  let hlCell: HTMLElement | null = null
 
   function showTip(e: MouseEvent | FocusEvent, cell: { dateStr: string; count: number }) {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    const target = e.currentTarget as HTMLElement
+    if (target === hlCell) return
+    highlight(target)
+    const rect = target.getBoundingClientRect()
     const label = cell.count === 0
       ? t('home.heatmap.tipNothing', { date: fmtDate(cell.dateStr) })
       : t('home.heatmap.tipCount', { count: cell.count, date: fmtDate(cell.dateStr) })
@@ -31,13 +38,31 @@
     }
     tipEl.textContent = label
     const zoom = uiZoom()
-    tipEl.style.left = `${(rect.left + rect.width / 2) / zoom}px`
-    tipEl.style.top  = `${(rect.top - 6) / zoom}px`
-    tipEl.style.display = 'block'
+    tipEl.style.transform = `translate(${(rect.left + rect.width / 2) / zoom}px, ${(rect.top - 6) / zoom}px) translate(-50%, -100%)`
+    tipEl.style.opacity = '1'
   }
 
   function hideTip() {
-    if (tipEl) tipEl.style.display = 'none'
+    if (tipEl) tipEl.style.opacity = '0'
+    hlCell?.classList.remove('cell-under')
+    hlCell = null
+    if (hlEl) hlEl.style.opacity = '0'
+  }
+
+  function highlight(target: HTMLElement) {
+    hlCell?.classList.remove('cell-under')
+    hlCell = target
+    // Takes the cell's classes, so it has the cell's colour, opacity and outline.
+    hlFill.className = target.className
+    const at = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
+    hlEl.style.transform = `${at} scale(1.2)`
+    hlEl.style.opacity = '1'
+    // Hide only its colours: hiding the cell drops it from hit testing and flickers the hover.
+    target.classList.add('cell-under')
+    hlEl.animate(
+      [{ transform: `${at} scale(1)`, filter: 'brightness(1)' }, { transform: `${at} scale(1.2)`, filter: 'brightness(1.5)' }],
+      { duration: 80, easing: 'ease' },
+    )
   }
 
   $effect(() => () => { tipEl?.remove(); tipEl = null })
@@ -131,6 +156,7 @@
       {/each}
     </div>
     <div class="cell-grid">
+      <div class="cell-hl" bind:this={hlEl} aria-hidden="true"><div bind:this={hlFill}></div></div>
       {#each visibleWeeks as week}
         <div class="week-col">
           {#each week as cell}
@@ -188,15 +214,23 @@
   .cell-grid {
     display: grid; grid-template-columns: repeat(var(--cols), var(--cell));
     gap: 3px; overflow: visible; padding: 4px; margin: -4px;
+    position: relative;
   }
   .week-col { display: flex; flex-direction: column; gap: 3px; }
 
   .cell {
     width: var(--cell); height: var(--cell); border-radius: 2px;
     border: none; padding: 0; cursor: pointer;
-    transition: filter var(--t-fast), transform var(--t-fast);
   }
-  .cell:hover:not(.cell-future) { filter: brightness(1.5); transform: scale(1.2); z-index: 1; position: relative; }
+
+  .cell:global(.cell-under) { background: transparent; border-color: transparent; outline-color: transparent; }
+
+  .cell-hl {
+    position: absolute; left: 0; top: 0; z-index: 1;
+    pointer-events: none; opacity: 0;
+    filter: brightness(1.5);
+    will-change: transform, opacity;
+  }
 
   .intensity-0 { background: var(--bg-subtle);     border: 1px solid var(--border-dim); }
   .intensity-1 { background: var(--accent-muted);  border: 1px solid var(--accent-dim); }
@@ -212,12 +246,12 @@
   .legend-label { font-family: var(--font-ui); font-size: 9px; color: var(--text-faint); letter-spacing: var(--tracking-wide); }
 
   :global(.moku-heatmap-tip) {
-    position: fixed; transform: translate(-50%, -100%);
+    position: fixed; left: 0; top: 0;
+    opacity: 0; will-change: transform, opacity;
     background: var(--bg-overlay); border: 1px solid var(--border-base);
     border-radius: var(--radius-sm); padding: 4px 8px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;
     z-index: var(--z-popover); box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-    display: none;
   }
 </style>

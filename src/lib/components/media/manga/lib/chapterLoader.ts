@@ -112,7 +112,8 @@ export async function loadChapter(
 
   const jump = readerState.jumpTo?.chapterId === id ? readerState.jumpTo.page : 0;
   readerState.jumpTo = null;
-  const rp = jump ? undefined : seriesState.resumeFor(mangaId);
+  const saved = jump ? undefined : seriesState.resumeFor(mangaId);
+  const rp = saved && !saved.finished ? saved : undefined;
   const opening = seriesState.chaptersFor(mangaId).find(c => c.id === id);
   const resumeTo = jump || (rp?.chapterId === id ? rp.pageNumber : (opening && !opening.read ? opening.lastPageRead ?? 0 : 0));
   readerState.resumePage      = pos === "first" && resumeTo > 1 ? resumeTo : 0;

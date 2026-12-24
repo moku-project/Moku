@@ -7,7 +7,7 @@ export function markChapterRead(id: string, markedRead: Set<string>) {
   if (!manga || markedRead.has(id)) return;
   markedRead.add(id);
 
-  seriesState.clearResume(manga.id, id);
+  seriesState.finishResume(manga.id, id);
 
   finishChapter(manga.id, id).catch(e => { markedRead.delete(id); console.error(e); });
 }

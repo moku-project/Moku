@@ -2078,7 +2078,7 @@
 			"importFrom": "从 {{name}} 导入",
 			"linkCopied": "链接已复制",
 			"malUnavailable": "MyAnimeList 同步暂未开放。",
-			"noOauthClient": "{{name}} 未配置 OAuth 客户端。请设置 {{env}}。",
+			"noOauthClient": "{{name}} 未配置 OAuth 客户端。请在服务器设置中设置 {{env}}。",
 			"notConfigured": "未配置",
 			"notConnected": "未连接",
 			"reload": "重新载入",

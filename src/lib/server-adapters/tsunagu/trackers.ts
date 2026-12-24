@@ -1,8 +1,18 @@
-import { gql, allLibraryPages } from './gql'
+import { gql, allLibraryPages, withFallback } from './gql'
 import { TRACK_LINK_FIELDS } from './fields'
+import { legacyStatusValue, legacyStatusWord } from '#lib/core/trackerStatus.ts'
 import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
 
-const TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
+const OLD_TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
+const TRACKER_FIELDS = `${OLD_TRACKER_FIELDS} contentTypes supportsLibraryImport`
+const LIBRARY_ENTRY_FIELDS = `remoteId title titleRomaji titleEnglish progress score coverUrl mediaType url totalChapters`
+
+type OldTracker = Omit<Tracker, 'contentTypes' | 'supportsLibraryImport'>
+
+// Before tracker capabilities, only AniList could import a library.
+function withOldCapabilities(tr: OldTracker): Tracker {
+	return { ...tr, contentTypes: ['MANGA', 'ANIME', 'NOVEL'], supportsLibraryImport: tr.key === 'anilist' }
+}
 
 export interface TrackedMedia {
 	id: string
@@ -14,6 +24,16 @@ export interface TrackedMedia {
 	sourceName?: string | null
 	unreadCount: number
 	trackLinks: TrackLink[]
+}
+
+async function trackerLogin<T>(trackerKey: string, token: string, fields: string): Promise<T> {
+	const data = await gql<{ trackerLogin: T }>(
+		`mutation TrackerLogin($trackerKey: String!, $token: String!) {
+			trackerLogin(trackerKey: $trackerKey, token: $token) { ${fields} }
+		}`,
+		{ trackerKey, token },
+	)
+	return data.trackerLogin
 }
 
 export const trackers = {
@@ -42,10 +62,11 @@ export const trackers = {
 	},
 
 	async trackers(): Promise<Tracker[]> {
-		const data = await gql<{ trackers: Tracker[] }>(
-			`query Trackers { trackers { ${TRACKER_FIELDS} } }`,
+		return withFallback(
+			'trackerCapabilities',
+			async () => (await gql<{ trackers: Tracker[] }>(`query Trackers { trackers { ${TRACKER_FIELDS} } }`)).trackers,
+			async () => (await gql<{ trackers: OldTracker[] }>(`query Trackers { trackers { ${OLD_TRACKER_FIELDS} } }`)).trackers.map(withOldCapabilities),
 		)
-		return data.trackers
 	},
 
 	async trackSearch(trackerKey: string, query: string, contentType?: ContentType): Promise<TrackSearchResult[]> {
@@ -63,27 +84,39 @@ export const trackers = {
 	async trackerLibrary(
 		trackerKey: string,
 		contentType: ContentType,
-		statuses?: string[],
+		statuses?: number[],
 	): Promise<TrackerLibraryEntry[]> {
-		const data = await gql<{ trackerLibrary: TrackerLibraryEntry[] }>(
-			`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statuses: [String!]) {
-				trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statuses: $statuses) {
-					remoteId title titleRomaji titleEnglish status progress score coverUrl mediaType url totalChapters
-				}
-			}`,
-			{ trackerKey, contentType, statuses: statuses && statuses.length ? statuses : undefined },
+		const wanted = statuses && statuses.length ? statuses : undefined
+		return withFallback(
+			'trackerStatusValues',
+			async () => (await gql<{ trackerLibrary: TrackerLibraryEntry[] }>(
+				`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statusValues: [Int!]) {
+					trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statusValues: $statusValues) {
+						${LIBRARY_ENTRY_FIELDS} statusValue
+					}
+				}`,
+				{ trackerKey, contentType, statusValues: wanted },
+			)).trackerLibrary,
+			async () => {
+				const data = await gql<{ trackerLibrary: (Omit<TrackerLibraryEntry, 'statusValue'> & { status: string })[] }>(
+					`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statuses: [String!]) {
+						trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statuses: $statuses) {
+							${LIBRARY_ENTRY_FIELDS} status
+						}
+					}`,
+					{ trackerKey, contentType, statuses: wanted?.map(legacyStatusWord) },
+				)
+				return data.trackerLibrary.map(({ status, ...e }) => ({ ...e, statusValue: legacyStatusValue(status) }))
+			},
 		)
-		return data.trackerLibrary
 	},
 
 	async trackerLogin(trackerKey: string, token: string): Promise<Tracker> {
-		const data = await gql<{ trackerLogin: Tracker }>(
-			`mutation TrackerLogin($trackerKey: String!, $token: String!) {
-				trackerLogin(trackerKey: $trackerKey, token: $token) { ${TRACKER_FIELDS} }
-			}`,
-			{ trackerKey, token },
+		return withFallback(
+			'trackerCapabilities',
+			() => trackerLogin<Tracker>(trackerKey, token, TRACKER_FIELDS),
+			async () => withOldCapabilities(await trackerLogin<OldTracker>(trackerKey, token, OLD_TRACKER_FIELDS)),
 		)
-		return data.trackerLogin
 	},
 
 	async trackerLogout(trackerKey: string): Promise<boolean> {

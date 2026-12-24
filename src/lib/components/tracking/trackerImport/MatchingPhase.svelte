@@ -4,7 +4,7 @@
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
-  import { displayTitle, displaySub } from "./utils";
+  import { displayTitle, displaySub, statusLabelKey } from "./utils";
   import type { TrackerImportSession } from "./session.svelte.ts";
 
   interface Props {
@@ -111,7 +111,7 @@
         {:else if entry.status === "failed"}
           <span class="entry-fail">{entry.error ?? t('trackerImport.failed')}</span>
         {:else if !displaySub(entry.remote)}
-          <span class="entry-searching">{entry.remote.status} · {progressWord} {entry.remote.progress}</span>
+          <span class="entry-searching">{t(statusLabelKey(entry.remote.statusValue, session.isAnime))} · {progressWord} {entry.remote.progress}</span>
         {/if}
       </div>
       <div class="entry-status">

@@ -2,9 +2,9 @@
   import { ArrowRight, Trash, Play, Books, FilmSlate } from "phosphor-svelte";
   import SourcePicker from "#lib/components/extensions/SourcePicker.svelte";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
-  import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import { t } from "#lib/i18n/index.svelte.ts";
   import { shortDate } from "#lib/core/util.ts";
-  import { STATUS_KEYS } from "./types";
+  import { statusLabelKey } from "./utils";
   import type { TrackerImportSession } from "./session.svelte.ts";
 
   interface Props {
@@ -12,29 +12,21 @@
   }
   let { session }: Props = $props();
 
-  const statusChips = $derived(STATUS_KEYS.map(key => ({
-    key,
-    label: (key === "CURRENT" ? (session.isAnime ? "trackerImport.statusWatching" : "trackerImport.statusReading")
-      : key === "REPEATING" ? (session.isAnime ? "trackerImport.statusRewatching" : "trackerImport.statusRereading")
-      : key === "PLANNING" ? "trackerImport.statusPlanning"
-      : key === "COMPLETED" ? "trackerImport.statusCompleted"
-      : key === "PAUSED" ? "trackerImport.statusPaused"
-      : "trackerImport.statusDropped") as MessageKey,
-  })));
+  const statusChips = $derived(session.statuses.map(key => ({ key, label: statusLabelKey(key, session.isAnime) })));
   const statusCounts = $derived.by(() => {
     const prevAll = new Set(Object.values(session.ledger.lastSeen).flat());
     const hasHistory = session.ledger.lastFetchedAt > 0;
-    const out: Record<string, { left: number; neu: number; total: number }> = {};
-    for (const s of STATUS_KEYS) {
-      const rows = session.listSnapshot.filter(e => (e.status || "").toUpperCase() === s);
+    const out: Record<number, { left: number; neu: number; total: number }> = {};
+    for (const s of session.statuses) {
+      const rows = session.listSnapshot.filter(e => e.statusValue === s);
       const left = rows.filter(e => !session.pulledSet.has(e.remoteId)).length;
       const neu = hasHistory ? rows.filter(e => !prevAll.has(e.remoteId) && !session.pulledSet.has(e.remoteId)).length : 0;
       out[s] = { left, neu, total: rows.length };
     }
     return out;
   });
-  const leftoverTotal = $derived(STATUS_KEYS.reduce((n, s) => n + (statusCounts[s]?.left ?? 0), 0));
-  const newTotal = $derived(STATUS_KEYS.reduce((n, s) => n + (statusCounts[s]?.neu ?? 0), 0));
+  const leftoverTotal = $derived(session.statuses.reduce((n, s) => n + (statusCounts[s]?.left ?? 0), 0));
+  const newTotal = $derived(session.statuses.reduce((n, s) => n + (statusCounts[s]?.neu ?? 0), 0));
 
   function draftSourceName(): string {
     const draft = session.draft;
@@ -65,9 +57,11 @@
       <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "MANGA"} onclick={() => session.setImportKind("MANGA")}>
         <Books size={12} weight={session.importKind === "MANGA" ? "fill" : "regular"} /> {t('nav.contentManga')}
       </button>
-      <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "ANIME"} onclick={() => session.setImportKind("ANIME")}>
-        <FilmSlate size={12} weight={session.importKind === "ANIME" ? "fill" : "regular"} /> {t('nav.contentAnime')}
-      </button>
+      {#if session.importKinds.includes("ANIME")}
+        <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "ANIME"} onclick={() => session.setImportKind("ANIME")}>
+          <FilmSlate size={12} weight={session.importKind === "ANIME" ? "fill" : "regular"} /> {t('nav.contentAnime')}
+        </button>
+      {/if}
     </div>
     <div class="phase-label-row">
       <span class="phase-label">{t('trackerImport.statusesLabel')}</span>
@@ -89,11 +83,11 @@
       {/each}
     </div>
     {#if session.snapshotLoading}
-      <p class="list-hint">{t('trackerImport.checkingLists')}</p>
+      <p class="list-hint">{t('trackerImport.checkingLists', { tracker: session.trackerName })}</p>
     {:else if session.listSnapshot.length > 0}
       <p class="list-hint">
         {t('trackerImport.notInLibrary', { count: leftoverTotal })}
-        {#if newTotal > 0} · {t('trackerImport.newOnAniList', { count: newTotal })}{/if}
+        {#if newTotal > 0} · {t('trackerImport.newOnTracker', { count: newTotal, tracker: session.trackerName })}{/if}
         {#if session.ledger.lastFetchedAt}
           · {t('trackerImport.lastSync', { date: shortDate(session.ledger.lastFetchedAt) })}
         {/if}
@@ -114,7 +108,7 @@
         </div>
         <div class="source-info">
           <span class="source-name">{t('trackerImport.libraryOnlyNoSource')}</span>
-          <span class="source-meta">{t('trackerImport.libraryOnlyDesc')}</span>
+          <span class="source-meta">{t('trackerImport.libraryOnlyDesc', { tracker: session.trackerName })}</span>
         </div>
         <ArrowRight size={13} weight="light" class="source-arrow" />
       </button>

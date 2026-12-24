@@ -22,7 +22,7 @@ test("a version 1 ledger keeps its history under status values", () => {
 });
 
 test("a version 1 import draft resumes with status values on its entries", () => {
-  const remote = { remoteId: "1", title: "A", titleRomaji: null, titleEnglish: null, status: "COMPLETED", progress: 3, score: 0, coverUrl: null, mediaType: null, url: null, totalChapters: null };
+  const remote = { remoteId: "1", title: "A", titleRomaji: null, titleEnglish: null, titleNative: null, synonyms: [], status: "COMPLETED", progress: 3, score: 0, coverUrl: null, mediaType: null, url: null, totalChapters: null };
   const c = upgradeCache({
     v: 1, trackerKey: "anilist", contentType: "MANGA", sourceId: "s", statuses: ["COMPLETED"],
     entries: [{ remote, match: null, similarity: 0, status: "pending", sourceId: null }],

@@ -87,27 +87,34 @@ export const trackers = {
 		statuses?: number[],
 	): Promise<TrackerLibraryEntry[]> {
 		const wanted = statuses && statuses.length ? statuses : undefined
+		type Unnamed = Omit<TrackerLibraryEntry, 'titleNative' | 'synonyms'>
+		const byValue = async <T>(fields: string) => (await gql<{ trackerLibrary: T[] }>(
+			`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statusValues: [Int!]) {
+				trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statusValues: $statusValues) {
+					${fields} statusValue
+				}
+			}`,
+			{ trackerKey, contentType, statusValues: wanted },
+		)).trackerLibrary
+		const unnamed = (rows: Unnamed[]): TrackerLibraryEntry[] => rows.map(e => ({ ...e, titleNative: null, synonyms: [] }))
 		return withFallback(
-			'trackerStatusValues',
-			async () => (await gql<{ trackerLibrary: TrackerLibraryEntry[] }>(
-				`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statusValues: [Int!]) {
-					trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statusValues: $statusValues) {
-						${LIBRARY_ENTRY_FIELDS} statusValue
-					}
-				}`,
-				{ trackerKey, contentType, statusValues: wanted },
-			)).trackerLibrary,
-			async () => {
-				const data = await gql<{ trackerLibrary: (Omit<TrackerLibraryEntry, 'statusValue'> & { status: string })[] }>(
-					`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statuses: [String!]) {
-						trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statuses: $statuses) {
-							${LIBRARY_ENTRY_FIELDS} status
-						}
-					}`,
-					{ trackerKey, contentType, statuses: wanted?.map(legacyStatusWord) },
-				)
-				return data.trackerLibrary.map(({ status, ...e }) => ({ ...e, statusValue: legacyStatusValue(status) }))
-			},
+			'trackerEntryNames',
+			() => byValue<TrackerLibraryEntry>(`${LIBRARY_ENTRY_FIELDS} titleNative synonyms`),
+			async () => unnamed(await withFallback(
+				'trackerStatusValues',
+				() => byValue<Unnamed>(LIBRARY_ENTRY_FIELDS),
+				async () => {
+					const data = await gql<{ trackerLibrary: (Omit<Unnamed, 'statusValue'> & { status: string })[] }>(
+						`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statuses: [String!]) {
+							trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statuses: $statuses) {
+								${LIBRARY_ENTRY_FIELDS} status
+							}
+						}`,
+						{ trackerKey, contentType, statuses: wanted?.map(legacyStatusWord) },
+					)
+					return data.trackerLibrary.map(({ status, ...e }) => ({ ...e, statusValue: legacyStatusValue(status) }))
+				},
+			)),
 		)
 	},
 

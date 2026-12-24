@@ -244,7 +244,7 @@ export class TrackerImportSession {
   private async matchOnSource(source: Source, remote: TrackerLibraryEntry): Promise<Pick<EntryResult, "match" | "similarity" | "status" | "error">> {
     let best: { manga: Manga; similarity: number } | null = null;
     try {
-      const queries = searchQueries(remote);
+      const queries = searchQueries(remote, source.lang);
       for (let qi = 0; qi < queries.length; qi++) {
         const q = queries[qi];
         if (qi > 0) await sleep(SEARCH_QUERY_GAP_MS);
@@ -582,6 +582,7 @@ export class TrackerImportSession {
         title: displayTitle(e.remote),
         titleEnglish: e.remote.titleEnglish,
         titleRomaji: e.remote.titleRomaji,
+        titleNative: e.remote.titleNative ?? null,
         url: e.remote.url,
         result: e.status,
         error: e.error ?? null,

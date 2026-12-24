@@ -391,6 +391,10 @@ export interface TrackerLibraryEntry {
 	title: string
 	titleRomaji: string | null
 	titleEnglish: string | null
+	// The title in its original script, such as Japanese.
+	titleNative: string | null
+	// Other names the tracker lists. Empty from servers that don't send them.
+	synonyms: string[]
 	statusValue: number
 	progress: number
 	score: number

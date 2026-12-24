@@ -265,6 +265,8 @@
     transform: scale(1.07);
     pointer-events: none;
     z-index: 0;
+    /* Own layer, so the blur is drawn once instead of on every repaint above it. */
+    will-change: transform;
     animation: backdropIn 0.5s ease both;
   }
   .hero-bd-empty { background: var(--bg-void); filter: none; }
@@ -292,7 +294,9 @@
   }
   .hero-cover-col:hover :global(.hero-cover) { filter: brightness(1.1) saturate(1.05); }
   .hero-cover-col:hover .cover-resume-hint { opacity: 1; }
-  :where(.hero-cover-col) :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.22s ease; }
+  /* will-change keeps the cover on one layer, so the hover filter doesn't add and drop one,
+     which repaints the whole page in WebKit. */
+  :where(.hero-cover-col) :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.22s ease; will-change: filter; }
   .hero-cover-empty {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;

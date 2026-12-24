@@ -91,7 +91,7 @@
     transition: background var(--t-fast), border-color var(--t-fast);
   }
   .row:hover { background: var(--bg-raised); border-color: var(--border-dim); }
-  .row:hover .row-play { opacity: 1; }
+  .row:hover .row-play { color: var(--accent-fg); }
 
   :where(.row) :global(.row-thumb) {
     width: 33px; height: 48px; border-radius: var(--radius-sm);
@@ -110,7 +110,10 @@
     font-family: var(--font-ui); font-size: var(--text-sm);
     color: var(--text-faint); letter-spacing: var(--tracking-wide); flex-shrink: 0;
   }
-  .row-play { color: var(--accent-fg); flex-shrink: 0; opacity: 0; transition: opacity var(--t-base); }
+  /* Shown with color and no fade. In WebKit, opacity leaving 1 adds a layer, and the end of
+     any transition here lays out the page; either repaints the whole scroll area for every
+     row the pointer crosses. */
+  .row-play { color: transparent; flex-shrink: 0; }
 
   .empty {
     flex: 1;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowRight, Pause, Sparkle, CircleNotch, Check, Warning } from "phosphor-svelte";
+  import { ArrowRight, Pause, Sparkle, CircleNotch, Check, Warning, Books } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
@@ -53,7 +53,7 @@
         {#if search.done < search.total}
           {t('trackerImport.searchingProgress', { done: search.done, total: search.total })}
         {:else}
-          {t('trackerImport.matchSummary', { found: session.foundCount, already: session.alreadyCount, missing: session.noMatchCount })}
+          {t('trackerImport.matchSummary', { found: session.foundCount, link: session.linkCount, already: session.alreadyCount, missing: session.noMatchCount })}
         {/if}
       </span>
       <button class="stop-btn" onclick={() => session.stopWork()} title={t('trackerImport.stopMatching')}>
@@ -87,7 +87,12 @@
         {#if displaySub(entry.remote)}
           <span class="entry-sub">{displaySub(entry.remote)}</span>
         {/if}
-        {#if entry.status === "found" && entry.match}
+        {#if (entry.status === "link" || entry.status === "imported") && entry.libraryMatch}
+          <span class="entry-match">
+            <Books size={9} weight="fill" style="color:var(--accent-fg);flex-shrink:0" />
+            {t(entry.status === "link" ? 'trackerImport.linkToLibrary' : 'trackerImport.linkedToLibrary', { title: entry.libraryMatch.title })}
+          </span>
+        {:else if entry.status === "found" && entry.match}
           <span class="entry-match">
             <Sparkle size={9} weight="fill" style="color:var(--accent-fg);flex-shrink:0" />
             {entry.match.title}
@@ -115,9 +120,9 @@
       <div class="entry-status">
         {#if entry.status === "searching"}
           <CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />
-        {:else if entry.status === "found" && entry.match}
+        {:else if (entry.status === "found" && entry.match) || (entry.status === "link" && entry.libraryMatch)}
           <div class="entry-cover-match">
-            <Thumbnail src={entry.match.thumbnailUrl} alt={entry.match.title} class="entry-match-cover" />
+            <Thumbnail src={entry.libraryMatch?.thumbnailUrl ?? entry.match?.thumbnailUrl ?? ""} alt={entry.libraryMatch?.title ?? entry.match?.title ?? ""} class="entry-match-cover" />
           </div>
         {:else if entry.status === "imported"}
           <Check size={13} weight="bold" style="color:var(--color-success)" />

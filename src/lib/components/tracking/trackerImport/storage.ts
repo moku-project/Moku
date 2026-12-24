@@ -63,6 +63,7 @@ export function buildCachePayload(
     entries: entries.map(e => ({
       remote: e.remote,
       match: toCachedMatch(e.match),
+      libraryMatch: e.libraryMatch ?? null,
       similarity: e.similarity,
       status: e.status === "searching" ? "pending" : e.status,
       sourceId: e.sourceId,
@@ -78,6 +79,7 @@ export function entriesFromCache(p: CachePayload, ledger: ImportLedger): EntryRe
   return p.entries.map(e => ({
     remote: e.remote,
     match: fromCachedMatch(e.match),
+    libraryMatch: e.libraryMatch ?? null,
     similarity: e.similarity,
     status: e.status === "searching" ? "pending" : e.status,
     sourceId: e.sourceId,
@@ -88,7 +90,7 @@ export function entriesFromCache(p: CachePayload, ledger: ImportLedger): EntryRe
 
 export function hasResumableEntries(entries: EntryResult[]): boolean {
   return entries.some(e =>
-    e.status === "pending" || e.status === "searching" || e.status === "no-match" || e.status === "found",
+    e.status === "pending" || e.status === "searching" || e.status === "no-match" || e.status === "found" || e.status === "link",
   );
 }
 

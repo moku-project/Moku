@@ -16,7 +16,8 @@
   <div class="welcome-check"><Check size={22} weight="bold" /></div>
   <h2 class="welcome-title">{helloName ? t('trackerImport.welcomeNamed', { name: helloName }) : t('trackerImport.welcome')}</h2>
   <p class="welcome-sub">
-    {t('trackerImport.doneImported', { count: session.importedCount })}
+    {t('trackerImport.doneImported', { count: session.importedCount - session.linkedCount })}
+    {#if session.linkedCount > 0} · {t('trackerImport.doneLinked', { count: session.linkedCount })}{/if}
     {#if session.alreadyCount > 0} · {t('trackerImport.alreadyInLibraryCount', { count: session.alreadyCount })}{/if}
     {#if session.skippedCount > 0} · {t('trackerImport.doneSkipped', { count: session.skippedCount })}{/if}
     {#if session.failedCount > 0} · {t('trackerImport.doneFailed', { count: session.failedCount })}{/if}

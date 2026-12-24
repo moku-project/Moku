@@ -1,16 +1,19 @@
 import type { Manga } from "#lib/types/index.ts";
 import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
+import type { LibraryTitle } from "./libraryMatch.ts";
 
 // Canonical TrackStatus values, so import isn't tied to AniList's status words.
 export const ALL_STATUSES = [1, 2, 3, 4, 5, 6] as const;
 export const DEFAULT_STATUSES = [1];
 
 export type Phase = "pick-target" | "matching" | "assign" | "importing" | "done";
-export type EntryStatus = "pending" | "searching" | "found" | "no-match" | "already" | "skipped" | "imported" | "failed";
+export type EntryStatus = "pending" | "searching" | "found" | "no-match" | "already" | "link" | "skipped" | "imported" | "failed";
 
 export interface EntryResult {
   remote: TrackerLibraryEntry;
   match: Manga | null;
+  // Set when the title is already in the library and import links it there instead.
+  libraryMatch?: LibraryTitle | null;
   similarity: number;
   status: EntryStatus;
   sourceId: string | null;
@@ -35,6 +38,7 @@ export interface CachePayload {
   entries: Array<{
     remote: TrackerLibraryEntry;
     match: CachedMatch | null;
+    libraryMatch?: LibraryTitle | null;
     similarity: number;
     status: EntryStatus;
     sourceId: string | null;

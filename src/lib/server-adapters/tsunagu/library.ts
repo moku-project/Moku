@@ -108,6 +108,19 @@ export const library = {
 		return found.flat().map(i => i.id)
 	},
 
+	// Just what tracker import needs to spot titles already in the library.
+	libraryTitles(contentType: ContentType): Promise<LibraryEntry[]> {
+		const page = (names: boolean) => allLibraryPages<LibraryEntry>(
+			`query LibraryTitles($filter: LibraryFilter, $limit: Int, $offset: Int) {
+				library(filter: $filter, limit: $limit, offset: $offset) {
+					hasMore items { id title thumbnailUrl extensionId externalId trackLinks { ${TRACK_LINK_FIELDS} } ${names ? 'names { name origin kind }' : ''} }
+				}
+			}`,
+			{ filter: { contentType } },
+		)
+		return withFallback('titleSources', () => page(true), () => page(false))
+	},
+
 	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
 		return libraryPages('OrphanedDownloads', {
 			filter: { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true },

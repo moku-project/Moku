@@ -31,6 +31,7 @@
       if (s === "failed") return 1;
       if (s === "pending") return 2;
       if (s === "no-match") return 3;
+      if (s === "link") return 4;
       if (s === "found") return 4;
       if (s === "imported") return 5;
       if (s === "skipped") return 6;
@@ -49,7 +50,9 @@
     {#if session.foundCount > 0}<span class="stat-ready">{t('trackerImport.readyCount', { count: session.foundCount })}</span>{/if}
     {#if session.foundCount > 0 && missingCount > 0}<span class="stat-dot">·</span>{/if}
     {#if missingCount > 0}<span class="stat-unmatched">{t('trackerImport.unmatchedCount', { count: missingCount })}</span>{/if}
-    {#if (session.foundCount > 0 || missingCount > 0) && session.alreadyCount > 0}<span class="stat-dot">·</span>{/if}
+    {#if (session.foundCount > 0 || missingCount > 0) && session.linkCount > 0}<span class="stat-dot">·</span>{/if}
+    {#if session.linkCount > 0}<span class="stat-ready">{t('trackerImport.linkCount', { count: session.linkCount })}</span>{/if}
+    {#if (session.foundCount > 0 || missingCount > 0 || session.linkCount > 0) && session.alreadyCount > 0}<span class="stat-dot">·</span>{/if}
     {#if session.alreadyCount > 0}<span class="stat-already">{t('trackerImport.alreadyInLibraryCount', { count: session.alreadyCount })}</span>{/if}
   </span>
   {#if assignSources.length > 0 && !session.stubImport}
@@ -99,7 +102,7 @@
     <tbody>
       {#each assignRows as { e: entry, idx } (entry.remote.remoteId)}
         {@const retrying = session.retryingIds.includes(entry.remote.remoteId)}
-        <tr class:row-ok={entry.status === "found" || entry.status === "imported"}>
+        <tr class:row-ok={entry.status === "found" || entry.status === "link" || entry.status === "imported"}>
           <td class="col-check">
             {#if entry.status === "no-match" || entry.status === "searching" || entry.status === "pending"}
               <input
@@ -121,7 +124,9 @@
                   <span class="entry-title-text">{displayTitle(entry.remote)}</span>
                   {#if entry.fresh}<span class="new-pill">{t('trackerImport.newPill')}</span>{/if}
                 </span>
-                {#if entry.match && (entry.status === "found" || entry.status === "imported")}
+                {#if entry.libraryMatch && (entry.status === "link" || entry.status === "imported")}
+                  <span class="entry-sub">{t(entry.status === "link" ? 'trackerImport.linkToLibrary' : 'trackerImport.linkedToLibrary', { title: entry.libraryMatch.title })}</span>
+                {:else if entry.match && (entry.status === "found" || entry.status === "imported")}
                   <span class="entry-sub">{entry.match.title}</span>
                 {:else if displaySub(entry.remote)}
                   <span class="entry-sub">{displaySub(entry.remote)}</span>
@@ -132,8 +137,8 @@
           <td class="col-prog">{entry.remote.progress}</td>
           {#if !session.stubImport}
             <td class="col-src">
-              {#if entry.status === "imported"}
-                <span class="src-static">{session.sourceById(entry.sourceId)?.displayName ?? "—"}</span>
+              {#if entry.status === "imported" || entry.status === "link"}
+                <span class="src-static">{entry.libraryMatch ? t('trackerImport.yourLibrary') : session.sourceById(entry.sourceId)?.displayName ?? "—"}</span>
               {:else}
                 <select
                   class="src-select"
@@ -162,9 +167,15 @@
                     <X size={10} weight="bold" />
                   </button>
                 {/if}
+              {:else if entry.status === "link"}
+                <Check size={13} weight="bold" style="color:var(--color-success)" />
+                <span class="entry-done">{t('trackerImport.ready')}</span>
+                <button class="entry-exclude-btn" onclick={() => session.excludeEntry(idx)} title={t('trackerImport.skipTitle')}>
+                  <X size={10} weight="bold" />
+                </button>
               {:else if entry.status === "imported"}
                 <Check size={13} weight="bold" style="color:var(--color-success)" />
-                <span class="entry-done">{t('trackerImport.imported')}</span>
+                <span class="entry-done">{entry.libraryMatch ? t('trackerImport.linked') : t('trackerImport.imported')}</span>
               {:else if entry.status === "failed"}
                 <Warning size={13} weight="light" style="color:var(--color-error)" />
                 <span class="entry-fail" title={entry.error}>{sourceErrorLabel(entry.error)}</span>
@@ -197,9 +208,9 @@
       <Play size={12} weight="bold" /> {t('trackerImport.resumeSearch')}
     </button>
   {/if}
-  <button class="migrate-btn" onclick={() => void session.startImport()} disabled={session.foundCount === 0}>
+  <button class="migrate-btn" onclick={() => void session.startImport()} disabled={session.readyCount === 0}>
     <TrayArrowDown size={13} weight="bold" />
-    {session.stubImport ? t('trackerImport.importCount', { count: session.foundCount }) : t('trackerImport.importMatchedCount', { count: session.foundCount })}
+    {session.stubImport ? t('trackerImport.importCount', { count: session.readyCount }) : t('trackerImport.importMatchedCount', { count: session.readyCount })}
   </button>
 </div>
 

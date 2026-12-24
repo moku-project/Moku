@@ -2143,6 +2143,14 @@
 		"yesterday": "昨天"
 	},
 	"trackerImport": {
+		"linkToLibrary": "已在库中：{{title}}",
+		"linkedToLibrary": "已关联到 {{title}}",
+		"linked": "已关联",
+		"yourLibrary": "你的库",
+		"linkCount_one": "{{count}} 部将关联库中作品",
+		"linkCount_other": "{{count}} 部将关联库中作品",
+		"doneLinked_one": "已关联库中 {{count}} 部",
+		"doneLinked_other": "已关联库中 {{count}} 部",
 		"alreadyInLibrary": "已在库中",
 		"alreadyInLibraryCount_one": "{{count}} 部已在库中",
 		"alreadyInLibraryCount_other": "{{count}} 部已在库中",
@@ -2187,7 +2195,7 @@
 		"libraryOnlyNoSource": "仅入库 · 无源",
 		"libraryStub": "书库占位条目 · {{unit}} {{progress}}",
 		"matchOnSourceLabel": "或在源上匹配",
-		"matchSummary": "找到 {{found}} · 已在库 {{already}} · 缺失 {{missing}}",
+		"matchSummary": "找到 {{found}} · 库中 {{link}} · 已在库 {{already}} · 缺失 {{missing}}",
 		"matched": "已匹配",
 		"newOnTracker_one": "{{tracker}} 上有 {{count}} 部新作品",
 		"newOnTracker_other": "{{tracker}} 上有 {{count}} 部新作品",

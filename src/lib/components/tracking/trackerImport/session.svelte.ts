@@ -21,6 +21,7 @@ import {
   entriesFromCache, buildCachePayload, hasResumableEntries,
   writeCache, clearCacheStorage, readCache, readLedger, writeLedger,
 } from "./storage";
+import { libraryMatches, librarySourceMatch, type LocalTitle } from "./libraryMatch.ts";
 
 // Throttled: saving stringifies every entry.
 const PERSIST_EVERY_MS = 2000;
@@ -50,6 +51,7 @@ export class TrackerImportSession {
   private snapshotTask: Promise<void> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private quotaWarned = false;
+  private localTitles: LocalTitle[] | null = null;
 
   readonly mode = $derived(mediaMode(this.importKind));
   readonly tracker = $derived(trackerState.byKey(this.trackerKey));
@@ -64,6 +66,10 @@ export class TrackerImportSession {
   readonly foundCount = $derived(this.entries.filter(e => e.status === "found").length);
   readonly noMatchCount = $derived(this.entries.filter(e => e.status === "no-match").length);
   readonly alreadyCount = $derived(this.entries.filter(e => e.status === "already").length);
+  readonly linkCount = $derived(this.entries.filter(e => e.status === "link").length);
+  // What the import button will do: import found titles and link library ones.
+  readonly readyCount = $derived(this.foundCount + this.linkCount);
+  readonly linkedCount = $derived(this.entries.filter(e => e.status === "imported" && e.libraryMatch).length);
   readonly importedCount = $derived(this.entries.filter(e => e.status === "imported").length);
   readonly failedCount = $derived(this.entries.filter(e => e.status === "failed").length);
   readonly skippedCount = $derived(this.entries.filter(e => e.status === "skipped").length);
@@ -241,7 +247,12 @@ export class TrackerImportSession {
     this.entries = this.entries.map(e => e.remote.remoteId === remoteId ? { ...e, ...patch } : e);
   }
 
-  private async matchOnSource(source: Source, remote: TrackerLibraryEntry): Promise<Pick<EntryResult, "match" | "similarity" | "status" | "error">> {
+  private async loadLocalTitles(): Promise<LocalTitle[]> {
+    this.localTitles ??= await tsunagu.libraryTitles(this.importKind).catch(() => []);
+    return this.localTitles;
+  }
+
+  private async matchOnSource(source: Source, remote: TrackerLibraryEntry): Promise<Pick<EntryResult, "match" | "libraryMatch" | "similarity" | "status" | "error">> {
     let best: { manga: Manga; similarity: number } | null = null;
     try {
       const queries = searchQueries(remote, source.lang);
@@ -257,16 +268,23 @@ export class TrackerImportSession {
         if (best && best.similarity >= GOOD_ENOUGH) break;
       }
     } catch (e) {
-      return { match: null, similarity: 0, status: "no-match", error: errorMessage(e) };
+      return { match: null, libraryMatch: null, similarity: 0, status: "no-match", error: errorMessage(e) };
     }
 
     if (best && best.manga.inLibrary) {
-      return { match: best.manga, similarity: best.similarity, status: "already" };
+      // Link a hit already in the library, unless another entry on this tracker has it.
+      const local = await this.loadLocalTitles();
+      const sourceEntryId = best.manga.sourceEntryId;
+      const lib = sourceEntryId ? librarySourceMatch(local, this.trackerKey, remote.remoteId, source.id, sourceEntryId) : null;
+      const claimed = lib && this.entries.some(e => e.remote.remoteId !== remote.remoteId && e.libraryMatch?.id === lib.id);
+      return lib && !claimed
+        ? { match: best.manga, libraryMatch: lib, similarity: best.similarity, status: "link" }
+        : { match: best.manga, libraryMatch: null, similarity: best.similarity, status: "already" };
     }
     if (best && best.similarity > MATCH_THRESHOLD) {
-      return { match: best.manga, similarity: best.similarity, status: "found" };
+      return { match: best.manga, libraryMatch: null, similarity: best.similarity, status: "found" };
     }
-    return { match: null, similarity: best?.similarity ?? 0, status: "no-match" };
+    return { match: null, libraryMatch: null, similarity: best?.similarity ?? 0, status: "no-match" };
   }
 
   async startMatchRun(mode: "search" | "stub", target?: Source) {
@@ -292,7 +310,9 @@ export class TrackerImportSession {
     }
     if (this.cancelled || this.halt) return;
 
-    const local = await tsunagu.library(this.importKind).catch(() => []);
+    this.localTitles = null;
+    const local = await this.loadLocalTitles();
+    const inLibrary = libraryMatches(remote, local, this.trackerKey);
     const alreadyByRemote = new Set(
       local.flatMap(m => (m.trackLinks ?? []).filter(l => l.trackerKey === this.trackerKey).map(l => l.remoteId)),
     );
@@ -303,8 +323,9 @@ export class TrackerImportSession {
     this.entries = remote.map(r => ({
       remote: r,
       match: null,
-      similarity: mode === "stub" ? 1 : 0,
-      status: alreadyByRemote.has(r.remoteId) ? "already" : mode === "stub" ? "found" : "pending",
+      libraryMatch: inLibrary.get(r.remoteId) ?? null,
+      similarity: mode === "stub" || inLibrary.has(r.remoteId) ? 1 : 0,
+      status: alreadyByRemote.has(r.remoteId) ? "already" : inLibrary.has(r.remoteId) ? "link" : mode === "stub" ? "found" : "pending",
       sourceId: mode === "search" ? target?.id ?? null : null,
       fresh: hasHistory && !seen.has(r.remoteId) && !alreadyByRemote.has(r.remoteId),
     }));
@@ -353,7 +374,7 @@ export class TrackerImportSession {
       await this.continueMatching();
       return;
     }
-    this.phase = this.foundCount > 0 || this.noMatchCount > 0 || this.pendingCount > 0 ? "assign" : "done";
+    this.phase = this.readyCount > 0 || this.noMatchCount > 0 || this.pendingCount > 0 ? "assign" : "done";
   }
 
   async continueMatching() {
@@ -441,7 +462,7 @@ export class TrackerImportSession {
 
   excludeEntry(idx: number) {
     const id = this.entries[idx].remote.remoteId;
-    this.entries[idx] = { ...this.entries[idx], status: "skipped", match: null };
+    this.entries[idx] = { ...this.entries[idx], status: "skipped", match: null, libraryMatch: null };
     this.selectedIds = this.selectedIds.filter(x => x !== id);
     this.persistCache();
   }
@@ -452,6 +473,15 @@ export class TrackerImportSession {
 
   // Must be idempotent: an entry may have partly imported before.
   private async importOne(entry: EntryResult) {
+    if (entry.libraryMatch) {
+      // Only bind: the server pushes local progress if ahead; updating here would undo that.
+      const mediaId = entry.libraryMatch.id;
+      const existing = (await tsunagu.libraryEntry(mediaId).catch(() => null))?.trackLinks
+        ?.find(l => l.trackerKey === this.trackerKey && l.remoteId === entry.remote.remoteId);
+      if (!existing) await tsunagu.bindTrack(mediaId, this.trackerKey, entry.remote.remoteId);
+      this.markPulled(entry.remote.remoteId);
+      return;
+    }
     if (!entry.sourceId) {
       if (this.pulledSet.has(entry.remote.remoteId)) return;
       await tsunagu.createTrackerStub(
@@ -488,7 +518,7 @@ export class TrackerImportSession {
     const idx = this.entries.findIndex(e => e.remote.remoteId === remoteId);
     if (idx < 0 || this.retryingIds.includes(remoteId)) return;
     const entry = this.entries[idx];
-    if (entry.sourceId && !entry.match) {
+    if (entry.sourceId && !entry.match && !entry.libraryMatch) {
       const src = this.sourceById(entry.sourceId);
       if (src) await this.searchRow(remoteId, src.id);
       return;
@@ -514,7 +544,7 @@ export class TrackerImportSession {
   }
 
   async startImport() {
-    const toImport = this.entries.filter(e => e.status === "found" && (e.match || !e.sourceId));
+    const toImport = this.entries.filter(e => (e.status === "found" && (e.match || !e.sourceId)) || e.status === "link");
     if (toImport.length === 0) {
       this.phase = (this.noMatchCount > 0 || this.pendingCount > 0 || this.failedCount > 0) ? "assign" : "done";
       return;
@@ -540,7 +570,7 @@ export class TrackerImportSession {
         this.importProgress = { ...this.importProgress, done: this.importProgress.done + 1, failed: this.importProgress.failed + 1 };
       }
       this.persistCache();
-      if (!this.dryRun && entry.sourceId) await sleep(TRACKER_GAP_MS);
+      if (!this.dryRun && (entry.sourceId || entry.libraryMatch)) await sleep(TRACKER_GAP_MS);
     }
 
     if (!this.dryRun) {

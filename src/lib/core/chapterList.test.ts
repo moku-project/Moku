@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, deriveChapterNumber, filterChapters, pickResume, readProgress } from "#lib/core/chapterList.ts";
+import { buildChapterList, deriveChapterNumber, filterChapters, lastRead, pickResume, readProgress } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -28,21 +28,21 @@ test("resume starts at the first chapter when nothing is read", () => {
   assert.equal(r?.type, "start");
 });
 
-test("resume picks the last position while its chapter is unread", () => {
-  const r = pickResume([ch(1, { read: true }), ch(2), ch(3)], { chapterId: "c3", pageNumber: 9 });
+test("resume picks the last position while its chapter is unfinished", () => {
+  const r = pickResume([ch(1, { read: true }), ch(2), ch(3)], { chapterId: "c3", pageNumber: 9, finished: false });
   assert.equal(r?.chapter.id, "c3");
   assert.equal(r?.resumePage, 9);
   assert.equal(r?.type, "continue");
 });
 
 test("resume moves past a last position on a finished chapter", () => {
-  const r = pickResume([ch(1, { read: true }), ch(2, { read: true }), ch(3)], { chapterId: "c2", pageNumber: 20 });
+  const r = pickResume([ch(1, { read: true }), ch(2, { read: true }), ch(3)], { chapterId: "c2", pageNumber: 20, finished: true });
   assert.equal(r?.chapter.id, "c3");
   assert.equal(r?.resumePage, null);
 });
 
 test("resume continues after a finished last position, not at an older unfinished chapter", () => {
-  const r = pickResume([ch(1, { lastPageRead: 3 }), ch(2, { read: true }), ch(3, { lastPageRead: 8 })], { chapterId: "c2", pageNumber: 1 });
+  const r = pickResume([ch(1, { lastPageRead: 3 }), ch(2, { read: true }), ch(3, { lastPageRead: 8 })], { chapterId: "c2", pageNumber: 20, finished: true });
   assert.equal(r?.chapter.id, "c3");
   assert.equal(r?.resumePage, 8);
 });
@@ -61,10 +61,30 @@ test("resume goes past the last read chapter, not back to an older gap", () => {
 test("resume skips the other copies of an episode finished in one copy", () => {
   const sub = (n: number, over: Partial<Chapter> = {}) => ch(n, { id: `s${n}`, sourceOrder: n * 2, scanlator: "Sub", ...over });
   const dub = (n: number) => ch(n, { id: `d${n}`, sourceOrder: n * 2 + 1, scanlator: "Dub" });
-  const r = pickResume([sub(1, { read: true }), dub(1), sub(2, { read: true }), dub(2), sub(3), dub(3)], { chapterId: "s2", pageNumber: 1 });
+  const r = pickResume([sub(1, { read: true }), dub(1), sub(2, { read: true }), dub(2), sub(3), dub(3)], { chapterId: "s2", pageNumber: 20, finished: true });
   assert.equal(r?.chapter.chapterNumber, 3);
-  const dubFirst = pickResume([dub(2), sub(2, { read: true }), dub(3), sub(3)], { chapterId: "s2", pageNumber: 1 });
+  const dubFirst = pickResume([dub(2), sub(2, { read: true }), dub(3), sub(3)], { chapterId: "s2", pageNumber: 20, finished: true });
   assert.equal(dubFirst?.chapter.id, "s3");
+});
+
+// Read to 5 once, then re-read 1 and 2 (on another device): carry on at 3, not at 6.
+test("resume carries on a re-read after the chapter just finished, not at the first unread", () => {
+  const all = [ch(1, { read: true }), ch(2, { read: true }), ch(3, { read: true }), ch(4, { read: true }), ch(5, { read: true }), ch(6)];
+  const r = pickResume(all, { chapterId: "c2", pageNumber: 0, finished: true });
+  assert.equal(r?.chapter.id, "c3");
+  assert.equal(r?.resumePage, null);
+  assert.equal(r?.type, "continue");
+});
+
+test("resume stays inside a read chapter being re-read", () => {
+  const r = pickResume([ch(1, { read: true }), ch(2, { read: true }), ch(3)], { chapterId: "c1", pageNumber: 7, finished: false });
+  assert.equal(r?.chapter.id, "c1");
+  assert.equal(r?.resumePage, 7);
+});
+
+test("resume falls back to the first unread after finishing the newest chapter", () => {
+  const r = pickResume([ch(1), ch(2, { read: true }), ch(3, { read: true })], { chapterId: "c3", pageNumber: 0, finished: true });
+  assert.equal(r?.chapter.id, "c1");
 });
 
 test("resume offers a reread when everything is read", () => {
@@ -128,4 +148,29 @@ test("show filters keep only, hide, or ignore each kind of chapter", () => {
 test("a chapter read in one copy isn't unread in another", () => {
   const list = [ch(1, { id: "a1", read: true }), ch(1, { id: "b1" }), ch(2)];
   assert.deepEqual(filterChapters(list, { unread: "only" }).map(c => c.id), ["c2"]);
+});
+
+const row = (chapterId: string, progress: number, updatedAt: string) => ({ chapterId, progress, updatedAt });
+
+test("last read is the newest progress, finished when it reached the end", () => {
+  assert.deepEqual(lastRead([row("c1", 1, "2026-12-01T10:00:00Z"), row("c2", 0.4, "2026-12-01T10:05:00Z")]),
+    { kind: "reading", chapterId: "c2", finished: false, at: Date.parse("2026-12-01T10:05:00Z") });
+  assert.deepEqual(lastRead([row("c2", 0.4, "2026-12-01T10:00:00Z"), row("c3", 1, "2026-12-01T10:05:00Z")]),
+    { kind: "reading", chapterId: "c3", finished: true, at: Date.parse("2026-12-01T10:05:00Z") });
+});
+
+test("chapters marked together only say you moved on, whichever comes first", () => {
+  const at = "2026-12-13T12:14:37Z";
+  assert.deepEqual(lastRead([row("c8", 0.1, "2026-12-05T08:28:07Z"), row("c1", 1, at), row("c2", 1, at), row("c3", 1, at)]),
+    { kind: "marked", at: Date.parse(at) });
+});
+
+test("finishing a chapter and starting the next in one second is read as the next", () => {
+  const at = "2026-12-16T18:06:08Z";
+  assert.deepEqual(lastRead([row("c7", 1, at), row("c8", 0.1, at)]), { kind: "reading", chapterId: "c8", finished: false, at: Date.parse(at) });
+});
+
+test("a chapter only marked unread gives no position, and no progress gives nothing", () => {
+  assert.equal(lastRead([row("c1", 1, "2026-12-01T10:00:00Z"), row("c4", 0, "2026-12-02T10:00:00Z")])?.kind, "marked");
+  assert.equal(lastRead([]), null);
 });

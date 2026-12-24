@@ -103,7 +103,38 @@ export function chaptersAscending(chapters: Chapter[]): Chapter[] {
 
 export interface ResumeTarget { chapter: Chapter; type: 'start' | 'continue' | 'reread'; resumePage: number | null }
 
-export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNumber: number } | null): ResumeTarget | null {
+// finished is kept apart from read, since re-reading a read chapter leaves it unfinished.
+export interface ResumePosition { chapterId: string; pageNumber: number; finished: boolean }
+
+export interface ProgressRow { chapterId: string; progress: number; updatedAt: string }
+
+// A bulk mark writes one timestamp, so a batch says you moved on, not which chapter you were on.
+export type LastRead =
+  | { kind: 'reading'; chapterId: string; finished: boolean; at: number }
+  | { kind: 'marked'; at: number }
+
+export function lastRead(rows: readonly ProgressRow[]): LastRead | null {
+  let at = -Infinity
+  let newest: ProgressRow[] = []
+  for (const r of rows) {
+    const t = Date.parse(r.updatedAt)
+    if (!Number.isFinite(t)) continue
+    if (t > at) { at = t; newest = [r] } else if (t === at) newest.push(r)
+  }
+  if (!newest.length) return null
+  const finished = (r: ProgressRow) => r.progress >= 0.999
+  // Finishing one chapter and starting the next can share a second; the unfinished one wins.
+  const reading = newest.find(r => !finished(r) && r.progress > 0)
+  if (reading) return { kind: 'reading', chapterId: reading.chapterId, finished: false, at }
+  if (newest.length > 1) return { kind: 'marked', at }
+  const only = newest[0]
+  // A single chapter marked unread says nothing about where you were.
+  if (!finished(only)) return { kind: 'marked', at }
+  return { kind: 'reading', chapterId: only.chapterId, finished: true, at }
+}
+
+// Follows the last position even into read chapters, so a re-read carries on in order.
+export function pickResume(asc: Chapter[], resume?: ResumePosition | null): ResumeTarget | null {
   if (!asc.length) return null
   // A chapter read in one copy, such as the Sub of an episode, is done in every copy, as readProgress counts it.
   const readNumbers = new Set(asc.filter(c => c.read && c.chapterNumber > 0).map(c => c.chapterNumber))
@@ -111,12 +142,15 @@ export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNum
   const lastRead = asc.findLastIndex(done)
   const type = lastRead >= 0 ? 'continue' : 'start'
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
-  if (at >= 0 && !done(asc[at])) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
-  // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
-  const nextUnread = at >= 0 ? asc.find((c, i) => i > at && !done(c)) : undefined
-  // Stays with the copy you were on, such as Sub over Dub, when the next one has it.
-  const after = nextUnread && (asc.find(c => c.chapterNumber === nextUnread.chapterNumber && c.chapterNumber > 0 && c.scanlator === asc[at].scanlator) ?? nextUnread)
-  if (after) return { chapter: after, type, resumePage: after.lastPageRead ?? null }
+  if (at >= 0) {
+    const cur = asc[at]
+    if (!resume!.finished) return { chapter: cur, type, resumePage: resume!.pageNumber || null }
+    // Ignores read state so a re-read goes on, and skips copies of the number just finished.
+    const next = asc.find((c, i) => i > at && !(c.chapterNumber > 0 && c.chapterNumber === cur.chapterNumber))
+    // Same scanlator first, so a Sub stays on Sub when the next chapter has one.
+    const after = next && (asc.find(c => c.chapterNumber === next.chapterNumber && c.chapterNumber > 0 && c.scanlator === cur.scanlator) ?? next)
+    if (after) return { chapter: after, type, resumePage: after.read ? null : after.lastPageRead ?? null }
+  }
   const inProgress = asc.find(c => !done(c) && (c.lastPageRead ?? 0) > 0)
   if (inProgress) return { chapter: inProgress, type, resumePage: inProgress.lastPageRead ?? null }
   const next = asc.find((c, i) => i > lastRead && !done(c)) ?? asc.find(c => !done(c))

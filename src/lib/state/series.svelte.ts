@@ -6,7 +6,7 @@ import { DEFAULT_MANGA_PREFS }                            from '#lib/types/setti
 import { settingsState, updateSettings }              from '#lib/state/settings.svelte.ts'
 import { tsunagu }                                    from '#lib/server-adapters/tsunagu/index.ts'
 import type { LibraryEntry, Chapter as TsunaguChapter, ReadingProgress } from '#lib/server-adapters/types.ts'
-import { buildChapterList, deriveChapterNumber }      from '#lib/core/chapterList.ts'
+import { buildChapterList, deriveChapterNumber, lastRead } from '#lib/core/chapterList.ts'
 import { clearPageCache }                             from '#lib/core/cache/pageCache.ts'
 import { cache, CACHE_KEYS }                         from '#lib/core/cache/queryCache.ts'
 import { mapEntryToManga }                          from '#lib/core/manga.ts'
@@ -70,7 +70,7 @@ function applyProgress(chapters: Chapter[], progress: ReadingProgress[] | undefi
 	})
 }
 
-export interface ResumePoint { chapterId: string; pageNumber: number; offset: number; savedAt: number }
+export interface ResumePoint { chapterId: string; pageNumber: number; offset: number; savedAt: number; finished: boolean }
 
 class SeriesStore {
   activeManga         = $state<Manga | null>(null)
@@ -123,6 +123,7 @@ class SeriesStore {
       if (!entry) throw new Error(`Media ${mediaId} not found`)
 
       this.#setChapters(mediaId, applyProgress(entry.chapters.map((c, i) => mapChapter(c, mediaId, i)), entry.readingProgress))
+      this.#takeLastRead(mediaId, entry.readingProgress)
       void this.#loadResumePoint(mediaId)
     } catch (e: unknown) {
       if ((e as { name?: string }).name === 'AbortError') return
@@ -163,20 +164,38 @@ class SeriesStore {
     return this.#rawChapters.has(mediaId) && Date.now() - (this.#fetchedAt.get(mediaId) ?? 0) < CHAPTER_TTL_MS
   }
 
-  // The server's resume point holds the exact page, which progress alone can't give.
+  // Progress rows include other devices' reads; a newer local position still wins.
+  #takeLastRead(mediaId: string, rows: ReadingProgress[] | undefined) {
+    const last = lastRead(rows ?? [])
+    if (!last) return
+    const cur = this.#resume.get(mediaId)
+    if (cur && cur.savedAt >= last.at) return
+    if (last.kind === 'marked') {
+      // Marked on since, so carry on from the first unread chapter instead.
+      if (cur) { const next = new Map(this.#resume); next.delete(mediaId); this.#resume = next }
+      return
+    }
+    const chapter = this.chaptersFor(mediaId).find(c => c.id === last.chapterId)
+    if (!chapter) return
+    const pageNumber = last.finished ? 0 : chapter.lastPageRead ?? 0
+    this.#resume = new Map(this.#resume).set(mediaId, { chapterId: last.chapterId, pageNumber, offset: 0, savedAt: last.at, finished: last.finished })
+  }
+
+  // Progress rows lack the exact page and offset; the server's resume point has them.
   async #loadResumePoint(mediaId: string) {
     const rp = await tsunagu.resumePoint(mediaId).catch(() => null)
-    if (!rp?.page || rp.completed) return
-    const page = rp.page
+    const page = rp?.page
+    if (!rp || !page) return
+    const cur = this.#resume.get(mediaId)
+    // Only refines the position progress gave, never one this device has moved past.
+    if (!cur || cur.finished || cur.chapterId !== rp.chapterId || cur.savedAt > (Date.parse(rp.updatedAt) || 0)) return
     const chapter = this.chaptersFor(mediaId).find(c => c.id === rp.chapterId)
     if (!chapter) return
     this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
-    const savedAt = Date.parse(rp.updatedAt) || 0
-    if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
     // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
     const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
     const offset = into > 0 && into < 0.995 ? into : 0
-    this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
+    this.#resume = new Map(this.#resume).set(mediaId, { ...cur, pageNumber: page, offset })
   }
 
   resumeFor(mediaId: string): ResumePoint | undefined {
@@ -185,15 +204,13 @@ class SeriesStore {
 
   setResume(mediaId: string, chapterId: string, pageNumber: number, offset = 0) {
     const cur = this.#resume.get(mediaId)
-    if (cur && cur.chapterId === chapterId && cur.pageNumber === pageNumber && Math.abs(cur.offset - offset) < 0.01) return
-    this.#resume = new Map(this.#resume).set(mediaId, { chapterId, pageNumber, offset, savedAt: Date.now() })
+    if (cur && !cur.finished && cur.chapterId === chapterId && cur.pageNumber === pageNumber && Math.abs(cur.offset - offset) < 0.01) return
+    this.#resume = new Map(this.#resume).set(mediaId, { chapterId, pageNumber, offset, savedAt: Date.now(), finished: false })
   }
 
-  clearResume(mediaId: string, chapterId: string) {
-    if (this.#resume.get(mediaId)?.chapterId !== chapterId) return
-    const next = new Map(this.#resume)
-    next.delete(mediaId)
-    this.#resume = next
+  // Kept, not cleared, so resume moves on and an older position from another device can't win.
+  finishResume(mediaId: string, chapterId: string) {
+    this.#resume = new Map(this.#resume).set(mediaId, { chapterId, pageNumber: 0, offset: 0, savedAt: Date.now(), finished: true })
   }
 
   reset() {
@@ -220,6 +237,7 @@ class SeriesStore {
   ingestEntry(entry: LibraryEntry) {
     if (this.#isFresh(entry.id)) return
     this.#setChapters(entry.id, applyProgress(entry.chapters.map((c, i) => mapChapter(c, entry.id, i)), entry.readingProgress))
+    this.#takeLastRead(entry.id, entry.readingProgress)
     void this.#loadResumePoint(entry.id)
   }
 

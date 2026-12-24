@@ -62,7 +62,7 @@
             <span class="modal-title">{t('trackerImport.title', { tracker: trackerName })}</span>
             <span class="modal-sub">
               <Warning size={12} weight="bold" />
-              {t('trackerImport.rateLimitNote')}
+              {t('trackerImport.rateLimitNote', { tracker: trackerName })}
             </span>
           </div>
         </div>

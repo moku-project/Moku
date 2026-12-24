@@ -1,8 +1,9 @@
 import type { Manga } from "#lib/types/index.ts";
 import type { ContentType } from "#lib/server-adapters/types.ts";
-import { CACHE_VER, EMPTY_LEDGER, LEDGER_VER } from "./types";
-import { previouslySeenIds } from "./utils";
-import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types";
+import { legacyStatusValue } from "#lib/core/trackerStatus.ts";
+import { CACHE_VER, DEFAULT_STATUSES, EMPTY_LEDGER, LEDGER_VER } from "./types.ts";
+import { previouslySeenIds } from "./utils.ts";
+import type { CachePayload, CachedMatch, EntryResult, ImportLedger } from "./types.ts";
 
 function cacheKey(trackerKey: string, importKind: ContentType) {
   return `moku:tracker-import:${trackerKey}:${importKind}`;
@@ -48,7 +49,7 @@ export function buildCachePayload(
   trackerKey: string,
   importKind: ContentType,
   targetSourceId: string,
-  selectedStatuses: string[],
+  selectedStatuses: number[],
   entries: EntryResult[],
   searchDone: number,
   searchTotal: number,
@@ -118,8 +119,8 @@ export function readCache(trackerKey: string, importKind: ContentType): CachePay
     const raw = localStorage.getItem(cacheKey(trackerKey, importKind))
       ?? (importKind === "MANGA" ? localStorage.getItem(legacyCacheKey(trackerKey)) : null);
     if (!raw) return null;
-    const p = JSON.parse(raw) as CachePayload;
-    if (p.v !== CACHE_VER || p.trackerKey !== trackerKey || !Array.isArray(p.entries) || p.entries.length === 0) return null;
+    const p = upgradeCache(JSON.parse(raw));
+    if (!p || p.v !== CACHE_VER || p.trackerKey !== trackerKey || !Array.isArray(p.entries) || p.entries.length === 0) return null;
     if (p.contentType && p.contentType !== importKind) return null;
     return p;
   } catch {
@@ -133,17 +134,51 @@ export function readLedger(trackerKey: string, importKind: ContentType): ImportL
     const raw = localStorage.getItem(ledgerKey(trackerKey, importKind))
       ?? (importKind === "MANGA" ? localStorage.getItem(legacyLedgerKey(trackerKey)) : null);
     if (!raw) return { ...EMPTY_LEDGER };
-    const p = JSON.parse(raw) as ImportLedger;
-    if (p.v !== LEDGER_VER) return { ...EMPTY_LEDGER };
+    const p = upgradeLedger(JSON.parse(raw));
+    if (!p) return { ...EMPTY_LEDGER };
     return {
       v: LEDGER_VER,
-      lastStatuses: Array.isArray(p.lastStatuses) && p.lastStatuses.length ? p.lastStatuses : ["CURRENT"],
+      lastStatuses: Array.isArray(p.lastStatuses) && p.lastStatuses.length ? p.lastStatuses : DEFAULT_STATUSES,
       lastSeen: p.lastSeen && typeof p.lastSeen === "object" ? p.lastSeen : {},
       lastFetchedAt: typeof p.lastFetchedAt === "number" ? p.lastFetchedAt : 0,
     };
   } catch {
     return { ...EMPTY_LEDGER };
   }
+}
+
+// Version 1 was AniList-only, with statuses in AniList's words.
+type V1Entry = Omit<CachePayload["entries"][number], "remote"> & { remote: Omit<CachePayload["entries"][number]["remote"], "statusValue"> & { status?: string } };
+
+export function upgradeCache(p: unknown): CachePayload | null {
+  if (!p || typeof p !== "object") return null;
+  const c = p as { v?: number; statuses?: unknown; entries?: unknown };
+  if (c.v === CACHE_VER) return p as CachePayload;
+  if (c.v !== 1 || !Array.isArray(c.statuses) || !Array.isArray(c.entries)) return null;
+  const v1 = p as Omit<CachePayload, "v" | "statuses" | "entries"> & { statuses: string[]; entries: V1Entry[] };
+  return {
+    ...v1,
+    v: CACHE_VER,
+    statuses: v1.statuses.map(legacyStatusValue),
+    entries: v1.entries.map(({ remote: { status, ...remote }, ...e }) => ({ ...e, remote: { ...remote, statusValue: legacyStatusValue(status) } })),
+  };
+}
+
+export function upgradeLedger(p: unknown): ImportLedger | null {
+  if (!p || typeof p !== "object") return null;
+  const l = p as { v?: number; lastStatuses?: unknown; lastSeen?: unknown };
+  if (l.v === LEDGER_VER) return p as ImportLedger;
+  if (l.v !== 1) return null;
+  const lastSeen: Record<string, string[]> = {};
+  if (l.lastSeen && typeof l.lastSeen === "object") {
+    for (const [word, ids] of Object.entries(l.lastSeen as Record<string, string[]>)) lastSeen[legacyStatusValue(word)] = ids;
+  }
+  return {
+    ...(p as ImportLedger),
+    v: LEDGER_VER,
+    lastStatuses: Array.isArray(l.lastStatuses) ? (l.lastStatuses as string[]).map(legacyStatusValue) : DEFAULT_STATUSES,
+    lastSeen,
+  };
 }
 
 export function writeLedger(trackerKey: string, importKind: ContentType, ledger: ImportLedger): boolean {

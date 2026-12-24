@@ -351,6 +351,7 @@ export interface Tracker {
 	username: string | null
 	scoreOptions: string[]
 	statusOptions: { value: number; name: string; animeName: string }[]
+	supportsLibraryImport: boolean
 }
 
 export interface TrackSearchResult {
@@ -369,7 +370,7 @@ export interface TrackerLibraryEntry {
 	title: string
 	titleRomaji: string | null
 	titleEnglish: string | null
-	status: string
+	statusValue: number
 	progress: number
 	score: number
 	coverUrl: string | null

@@ -26,11 +26,15 @@
     label?:         string
     // For screen readers; left out where the grid can't select.
     isSelected?:    (item: T) => boolean
+    // Shift with a move key, by key in the order shown; without it Shift is ignored.
+    onExtend?:      (order: string[], from: string, to: string) => void
+    // Where Tab lands until the grid has had focus, such as the chapter to continue from.
+    startIndex?:    number | null
   }
 
   let {
     items, key, item, footer, minItemWidth, columns, estimateHeight,
-    overscan = 600, onEndReached, loading = false, resetKey, label, isSelected,
+    overscan = 600, onEndReached, loading = false, resetKey, label, isSelected, onExtend, startIndex = null,
     onscroll: onUserScroll, class: className = '', ...rest
   }: Props = $props()
 
@@ -45,6 +49,7 @@
   let scrolling   = $state(false)
   let active      = $state(0)
   let focusWithin = $state(false)
+  let touched     = $state(false)
 
   // The item at the top of the viewport, kept in place when the items or the layout change.
   let anchor: { key: string; offset: number } | null = null
@@ -58,19 +63,19 @@
   const inView = $derived(visibleRows(layout, scrollTop, viewport))
   const activeIndex = $derived(Math.min(active, items.length - 1))
   const activeRow = $derived(Math.floor(activeIndex / cols))
-  // Tab lands on the last item focused while it's in view, else on the first one in view.
-  const tabStop = $derived(focusWithin || (activeRow >= inView.first && activeRow <= inView.last) ? activeIndex : inView.first * cols)
+  const start = $derived(!touched && startIndex != null && startIndex < items.length ? startIndex : null)
+  // Tab lands on the start item until the grid has had focus, then on the last one focused while in view, else the first in view.
+  const tabStop = $derived(start ?? (focusWithin || (activeRow >= inView.first && activeRow <= inView.last) ? activeIndex : inView.first * cols))
 
   const rendered = $derived.by(() => {
     const rows: number[] = []
     // Until the width is known, items would be laid out, and their covers fetched, at the wrong size.
     if (width === 0) return rows
     for (let r = range.first; r <= range.last; r++) rows.push(r)
-    // The focused item's row stays mounted, in order, so scrolling away doesn't drop focus.
-    if (focusWithin && activeIndex >= 0) {
-      if (activeRow < range.first) rows.unshift(activeRow)
-      else if (activeRow > range.last) rows.push(activeRow)
-    }
+    // The focused item's row, or the start item's, stays mounted in order so focus can stay on it or reach it.
+    const pin = focusWithin && activeIndex >= 0 ? activeRow : start != null ? Math.floor(start / cols) : null
+    if (pin != null && pin < range.first) rows.unshift(pin)
+    else if (pin != null && pin > range.last) rows.push(pin)
     return rows
   })
 
@@ -124,12 +129,14 @@
       e.target?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + Math.min(r.height / 2, 48) }))
       return
     }
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.shiftKey && !onExtend)) return
+    const from = Number(cell.dataset.vgIndex)
     const pageRows = Math.max(1, Math.floor(viewport / layout.stride))
-    const to = moveIndex(Number(cell.dataset.vgIndex), e.key, cols, items.length, pageRows)
+    const to = moveIndex(from, e.key, cols, items.length, pageRows)
     if (to == null) return
     e.preventDefault()
     void focusIndex(to)
+    if (e.shiftKey) onExtend?.(items.map(key), key(items[from]), key(items[to]))
   }
 
   // With nothing focused, an arrow key starts keyboard navigation in the grid on screen.
@@ -147,6 +154,7 @@
 
   function onFocusIn(e: FocusEvent) {
     focusWithin = true
+    touched = true
     const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-vg-index]')
     if (cell) active = Number(cell.dataset.vgIndex)
   }

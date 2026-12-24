@@ -402,6 +402,8 @@
       {bulkWorking}
       viewMode={libraryState.viewMode}
       onCardClick={onCardClick}
+      onSelectKey={(m) => libraryState.enterSelect(m.id)}
+      onExtendSelection={(order, from, to) => libraryState.extendTo(order, from, to)}
       onCardContextMenu={openCtx}
       onSelectAll={toggleSelectAll}
       onExitSelect={() => libraryState.exitSelect()}

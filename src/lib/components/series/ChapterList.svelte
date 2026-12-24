@@ -28,6 +28,10 @@
     onOpen:          (ch: Chapter, inProgress: boolean) => void
     // order is the chapters on screen, for selecting a range.
     onToggleSelect:  (id: string, e: MouseEvent | KeyboardEvent, order: string[]) => void
+    onExtendSelect:  (order: string[], from: string, to: string) => void
+    onClearSelection:() => void
+    // The chapter Tab lands on first, such as the one to continue from.
+    startId?:        string | null
     onEnqueue:       (ch: Chapter, e: MouseEvent) => void
     onDeleteDownload:(id: string) => void
     // versions are every copy of the chapter, for opening another.
@@ -36,8 +40,8 @@
 
   let {
     sortedChapters, viewMode, loadingChapters,
-    selectedIds, enqueueing, isLocal = false, contentType = null, preferScanlators = [], scrollKey = null,
-    onOpen, onToggleSelect, onEnqueue, onDeleteDownload,
+    selectedIds, enqueueing, isLocal = false, contentType = null, preferScanlators = [], scrollKey = null, startId = null,
+    onOpen, onToggleSelect, onExtendSelect, onClearSelection, onEnqueue, onDeleteDownload,
     buildCtxItems,
   }: Props = $props()
 
@@ -53,6 +57,12 @@
   const rows = $derived(chapterRows(groups, isGrid ? new Set() : expanded))
   const order = $derived(rows.map(r => r.ch.id))
   const rowIndex = $derived(new Map(rows.map((r, i) => [r.ch.id, i])))
+  const startIndex = $derived.by(() => {
+    if (startId == null) return null
+    // A folded copy has no row of its own, so its entry stands in for it.
+    const entry = groups.find(g => g.versions.some(v => v.id === startId))?.primary.id
+    return rowIndex.get(startId) ?? rowIndex.get(entry ?? '') ?? null
+  })
 
   // Each scanlator turns the accent's hue so the colors follow the theme; a lone scanlator gets none.
   const scanHues = $derived.by(() => {
@@ -110,7 +120,8 @@
   const plain = (e: KeyboardEvent) => !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
 
   function onItemKey(e: KeyboardEvent, row: ChapterRow) {
-    if (e.key === ' ') { e.preventDefault(); onToggleSelect(row.ch.id, e, order) }
+    if (e.key === 'Escape' && hasSelection) { e.preventDefault(); onClearSelection() }
+    else if (e.key === ' ') { e.preventDefault(); onToggleSelect(row.ch.id, e, order) }
     else if (e.key === 'Enter') { e.preventDefault(); activate(row.ch, e) }
     // In the list, Right shows an entry's other copies and Left hides them again, from the entry or from a copy.
     else if (!isGrid && plain(e) && e.key === 'ArrowRight' && row.depth === 0 && row.group.versions.length > 1 && !expanded.has(row.group.key)) { e.preventDefault(); void setExpanded(row, true) }
@@ -248,6 +259,8 @@
     minItemWidth={42}
     estimateHeight={(w) => viewMode === 'list' ? 49 : w}
     onscroll={onScroll}
+    onExtend={onExtendSelect}
+    {startIndex}
     item={viewMode === 'list' ? row : cell}
   />
 {/if}

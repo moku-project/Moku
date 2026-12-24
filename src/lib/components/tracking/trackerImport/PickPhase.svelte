@@ -57,9 +57,11 @@
       <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "MANGA"} onclick={() => session.setImportKind("MANGA")}>
         <Books size={12} weight={session.importKind === "MANGA" ? "fill" : "regular"} /> {t('nav.contentManga')}
       </button>
-      <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "ANIME"} onclick={() => session.setImportKind("ANIME")}>
-        <FilmSlate size={12} weight={session.importKind === "ANIME" ? "fill" : "regular"} /> {t('nav.contentAnime')}
-      </button>
+      {#if session.importKinds.includes("ANIME")}
+        <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "ANIME"} onclick={() => session.setImportKind("ANIME")}>
+          <FilmSlate size={12} weight={session.importKind === "ANIME" ? "fill" : "regular"} /> {t('nav.contentAnime')}
+        </button>
+      {/if}
     </div>
     <div class="phase-label-row">
       <span class="phase-label">{t('trackerImport.statusesLabel')}</span>

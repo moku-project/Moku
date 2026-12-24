@@ -32,6 +32,37 @@ export function queryInspectImage(container: HTMLElement | null | undefined): HT
     ?? container.querySelector<HTMLElement>(".inspect-wrap img");
 }
 
+export interface PanRange { minX: number; maxX: number; minY: number; maxY: number }
+
+// Read back from the DOM, so it matches the page's rect before a render or mid-glide.
+function drawnTransform(img: HTMLElement): { scale: number; x: number; y: number } {
+  const wrap = img.closest<HTMLElement>(".inspect-wrap");
+  const t = wrap ? getComputedStyle(wrap).transform : "none";
+  if (!t || t === "none") return { scale: 1, x: 0, y: 0 };
+  const m = new DOMMatrixReadOnly(t);
+  return { scale: m.a || 1, x: m.e, y: m.f };
+}
+
+// The pans that keep the page covering the viewer at `scale`, measured from where it is drawn now.
+export function inspectPanRange(img: HTMLElement, container: HTMLElement, scale: number): PanRange {
+  const c = container.getBoundingClientRect();
+  // The viewer can sit under CSS zoom; rects are in screen pixels, pans in its own.
+  const k = container.offsetWidth > 0 && c.width > 0 ? c.width / container.offsetWidth : 1;
+  const r = img.getBoundingClientRect();
+  const drawn = drawnTransform(img);
+  const grow = scale / drawn.scale;
+  const axis = (start: number, size: number, viewStart: number, viewSize: number, pan: number) => {
+    const offset = (start + size / 2 - (viewStart + viewSize / 2)) / k - pan;
+    const reach = Math.max(0, (size / k * grow - viewSize / k) / 2);
+    return [-offset - reach, -offset + reach] as const;
+  };
+  // The paged viewer can keep a scrollbar gutter on both sides, so its client box is centred.
+  const viewW = container.clientWidth * k;
+  const [minX, maxX] = axis(r.left, r.width, c.left + (c.width - viewW) / 2, viewW, drawn.x);
+  const [minY, maxY] = axis(r.top, r.height, c.top, container.clientHeight * k, drawn.y);
+  return { minX, maxX, minY, maxY };
+}
+
 export function clampInspectPan(
   img: HTMLElement | null,
   container: HTMLElement | undefined,
@@ -40,9 +71,8 @@ export function clampInspectPan(
   py: number,
 ): [number, number] {
   if (!img || !container) return [px, py];
-  const maxX = Math.max(0, (img.offsetWidth * scale - container.clientWidth) / 2);
-  const maxY = Math.max(0, (img.offsetHeight * scale - container.clientHeight) / 2);
-  return [Math.max(-maxX, Math.min(maxX, px)), Math.max(-maxY, Math.min(maxY, py))];
+  const { minX, maxX, minY, maxY } = inspectPanRange(img, container, scale);
+  return [Math.max(minX, Math.min(maxX, px)), Math.max(minY, Math.min(maxY, py))];
 }
 
 export function createPageGestures(opts: PageGestureOpts) {
@@ -89,7 +119,7 @@ export function createPageGestures(opts: PageGestureOpts) {
 
   function startPan(e: MouseEvent | PointerEvent): boolean {
     const container = opts.getContainer();
-    if (!container || opts.getZoom() <= 1) return false;
+    if (!container || opts.getZoom() === 1) return false;
     dragging     = true;
     dragMoved    = false;
     dragStartX   = e.clientX;
@@ -127,7 +157,7 @@ export function createPageGestures(opts: PageGestureOpts) {
   function onInspectMouseDown(e: MouseEvent) {
     if (e.button !== 0 || (e.target as Element).closest(".bar")) return;
     if (opts.isLongstrip()) { opts.getStrip()?.onMouseDown(e); return; }
-    if (opts.getZoom() > 1) startPan(e);
+    if (opts.getZoom() !== 1) startPan(e);
     else startScrollDrag(e);
   }
 

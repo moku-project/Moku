@@ -247,8 +247,9 @@
       y,
       rtl,
     );
-    if (action === "previous") goPrev();
-    else if (action === "next") goNext();
+    // Tap zones already mirror for right-to-left.
+    if (action === "previous") stepReading(-1);
+    else if (action === "next") stepReading(1);
     else if (action === "menu" && !tapToToggleBar) toggleUiVisibility();
   }
 
@@ -291,7 +292,7 @@
 
   function moveVertical(direction: -1 | 1, byPage: boolean) {
     if (style !== "longstrip") {
-      if (direction < 0) goPrev(); else goNext();
+      if (!pageViewRef.panVertical(direction, byPage)) turnPage(direction);
       return;
     }
 
@@ -339,7 +340,7 @@
       readerState.inspectPanX = panX;
       readerState.inspectPanY = panY;
     }
-    if (next <= 1) readerState.resetInspect();
+    if (next === 1) readerState.resetInspect();
     applySettings({ readerZoom: next });
   }
 
@@ -382,12 +383,21 @@
 
   const playPeel = (dir: 1 | -1) => pageViewRef?.playPeel(dir) ?? Promise.resolve(false);
 
-  const goNext = $derived(rtl
-    ? () => goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel)
-    : () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel));
-  const goPrev = $derived(rtl
-    ? () => goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel)
-    : () => goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel));
+  // dir is in reading order: 1 is the next page whichever way the pages run.
+  function turnPage(dir: 1 | -1) {
+    pageViewRef?.enterAtEnd(dir < 0);
+    if (dir > 0) goForward(style, transition, adjacent, lastPage, maybeMarkCurrentRead, startAtLast, startBoundaryForward, playPeel);
+    else goBack(style, transition, adjacent, startAtLast, startBoundaryBack, playPeel);
+  }
+
+  // A page bigger than the viewer is read through before it turns.
+  function stepReading(dir: 1 | -1) {
+    if (style === "longstrip" || !pageViewRef.panReading(dir)) turnPage(dir);
+  }
+
+  // Screen right and left, so in right-to-left Next goes back.
+  const goNext = () => turnPage(rtl ? -1 : 1);
+  const goPrev = () => turnPage(rtl ? 1 : -1);
 
   function handleSwipe(forward: boolean) {
     if (forward) goNext(); else goPrev();
@@ -404,8 +414,8 @@
   }
 
   const readerKeys = createReaderKeyHandlers({
-    goNext:           () => goNext(),
-    goPrev:           () => goPrev(),
+    goNext:           () => stepReading(rtl ? -1 : 1),
+    goPrev:           () => stepReading(rtl ? 1 : -1),
     closeReader:      () => handleCloseReader(),
     goToPage:         (p) => primedJump(p),
     scrollKeyDown:    startVerticalScroll,
@@ -830,6 +840,7 @@
     onWheel={handleWheel}
     onToggleUi={toggleUiVisibility}
     onSwipe={handleSwipe}
+    onTurn={turnPage}
     {bindContainer}
     onPageChange={(p) => { readerState.pageNumber = p; }}
     onChapterChange={(id) => { visibleChapterId = id; }}

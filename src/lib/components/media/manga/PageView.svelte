@@ -7,6 +7,7 @@
   import { createPinchTracker } from "#lib/components/media/manga/lib/pinchZoom.ts";
   import type { PinchTracker }  from "#lib/components/media/manga/lib/pinchZoom.ts";
   import { clampInspectPan, createPageGestures, queryInspectImage } from "#lib/components/media/manga/lib/inspectGestures.ts";
+  import { createPagePanner }   from "#lib/components/media/manga/lib/pagePanner.svelte.ts";
   import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -69,6 +70,8 @@
     onWheel:          (e: WheelEvent) => void;
     onToggleUi:       () => void;
     onSwipe:          (forward: boolean) => void;
+    // A wheel pushed past the end (1) or start (-1) of the page.
+    onTurn:           (dir: 1 | -1) => void;
     bindContainer:    (el: HTMLDivElement) => void;
     onPageChange:     (page: number) => void;
     onChapterChange:  (chapterId: string) => void;
@@ -84,7 +87,7 @@
     style, imgCls, effectiveWidth, effectiveHeight, fitMode, zoom, pageGap, offsetDoubleSpreads, loading, error, pageReady,
     pageGroups, currentGroup, turning, turnDir, transition, rtl,
     tapToToggleBar, pinchZoomEnabled, useBlob, barPosition,
-    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, bindContainer,
+    onGetZoom, onSetZoom, resolveUrl, onTap, onWheel, onToggleUi, onSwipe, onTurn, bindContainer,
     onPageChange, onChapterChange, onCenterIdxChange, onMarkRead, onAppend, onCrossBoundary, onRetry, onPageMenu,
   }: Props = $props();
 
@@ -136,6 +139,7 @@
 
   export function restoreOffset(offset: number) {
     stopHold?.();
+    heldOffsetFor = `${readerState.activeChapter?.id ?? ""}:${readerState.pageNumber}`;
     const el = containerEl;
     if (!el || offset <= 0) return;
     stopHold = holdPosition(el, () => { el.scrollTop = offset * (el.scrollHeight - el.clientHeight); });
@@ -655,9 +659,43 @@
     }
   }
 
+  const panner = createPagePanner({
+    getContainer: () => containerEl,
+    getZoom:      () => zoom,
+    isPaged:      () => style !== "longstrip",
+    isRtl:        () => rtl,
+    onMove:       () => stopHold?.(),
+    onTurn:       (dir) => onTurn(dir),
+  });
+  $effect(() => () => panner.destroy());
+
+  export const panReading  = panner.reading;
+  export const panVertical = panner.vertical;
+
+  let enterBack = false;
+  let entered = { chapter: "", page: 0 };
+  let heldOffsetFor = "";
+
+  // The next page change is a step backward, so the page opens at its end.
+  export function enterAtEnd(back = true) { enterBack = back; }
+
   $effect(() => {
-    void readerState.pageNumber;
-    if (style !== "longstrip" && containerEl) containerEl.scrollTo(0, 0);
+    const page = readerState.pageNumber;
+    const chapter = readerState.activeChapter?.id ?? "";
+    if (style === "longstrip" || !containerEl || !pageReady) return;
+    untrack(() => {
+      if (entered.chapter === chapter && entered.page === page) return;
+      const atEnd = enterBack && (entered.chapter !== chapter || page < entered.page);
+      entered = { chapter, page };
+      enterBack = false;
+      const key = `${chapter}:${page}`;
+      // A resumed page goes back to where it was read to instead.
+      if (heldOffsetFor === key) return;
+      heldOffsetFor = "";
+      stopHold?.();
+      const el = containerEl!;
+      stopHold = holdPosition(el, () => panner.enter(atEnd));
+    });
   });
 
   let lastTrackedPage    = 0;
@@ -799,7 +837,7 @@
     void effectiveHeight;
     void currentGroup;
     void pageReady;
-    if (style === "longstrip" || zoom <= 1) { readerState.resetInspect(); return; }
+    if (style === "longstrip" || zoom === 1) { readerState.resetInspect(); return; }
     const [panX, panY] = clampInspectPan(
       queryInspectImage(containerEl),
       containerEl,
@@ -807,8 +845,9 @@
       readerState.inspectPanX,
       readerState.inspectPanY,
     );
-    if (panX !== readerState.inspectPanX) readerState.inspectPanX = panX;
-    if (panY !== readerState.inspectPanY) readerState.inspectPanY = panY;
+    // The range is measured from the drawn page, so it wobbles by float noise; writing that back would loop.
+    if (Math.abs(panX - readerState.inspectPanX) > 0.5) readerState.inspectPanX = panX;
+    if (Math.abs(panY - readerState.inspectPanY) > 0.5) readerState.inspectPanY = panY;
   });
 
   let tapTimer: ReturnType<typeof setTimeout> | null = null;
@@ -847,8 +886,10 @@
   class:paged={style !== "longstrip"}
   class:zoomed={zoom !== 1}
   class:fit-original={imgCls.includes("fit-original")}
+  class:gutter-stable={fitMode === "width"}
   class:swipeable={style !== "longstrip"}
   class:inspect-active={zoom > 1}
+  class:pan-glide={panner.gliding}
   style={`--reader-zoom:${zoom};${effectiveWidth != null ? `--effective-width:${effectiveWidth}px` : ""}`}
   role="application"
   aria-label={t("reader.viewerLabel")}
@@ -857,11 +898,13 @@
   onauxclick={(e) => { if (e.button === 1 && style === "longstrip") e.preventDefault(); }}
   ondblclick={handleDblClick}
   onscroll={style === "longstrip" ? handleScroll : undefined}
-  onmousedown={onInspectMouseDown}
+  onscrollend={panner.release}
+  onmousedown={(e) => { panner.release(); onInspectMouseDown(e); }}
   onpointerdown={onPointerDown}
   onwheel={(e) => {
     if (e.ctrlKey) e.preventDefault();
     handleWheel(e);
+    panner.wheel(e);
   }}
   onkeydown={(e) => {
     if (e.key === " " && style === "longstrip") {
@@ -927,8 +970,8 @@
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
-  /* A scrollbar coming and going would change the measured width and loop. */
-  .viewer.paged { scrollbar-gutter: stable both-edges; }
+  /* Fit width only: a scrollbar coming and going would loop its width, and a gutter cuts off wide pages. */
+  .viewer.paged.gutter-stable { scrollbar-gutter: stable both-edges; }
   .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }
   .viewer.inspect-active { cursor: grab; }
@@ -940,7 +983,8 @@
 
   .page-stage {
     display: flex;
-    justify-content: center;
+    /* safe: a wider page overflows to the right, where it can be scrolled to */
+    justify-content: safe center;
     width: 100%;
     perspective: 1200px;
     transform: translateX(0) rotateY(0deg);
@@ -966,8 +1010,10 @@
   :global(.fit-width)    { max-width: var(--effective-width, 100%); width: 100%; height: auto; }
   :global(.fit-height)   { max-height: calc(var(--visual-vh, 100vh) - 80px); width: auto; max-width: var(--effective-width, 100%); height: auto; }
   :global(.fit-screen)   { max-width: var(--effective-width, 100%); max-height: calc(var(--visual-vh, 100vh) - 80px); object-fit: contain; height: auto; }
-  :global(.fit-original) { max-width: 100%; width: auto; height: auto; }
-  .viewer.zoomed :global(.fit-original) { max-width: none; }
+  /* 1:1 pixels; a page bigger than the viewer is panned through */
+  :global(.fit-original) { max-width: none; width: auto; height: auto; }
+  .viewer.strip:not(.zoomed) :global(.fit-original) { max-width: 100%; }
+  .viewer.pan-glide :global(.inspect-wrap) { transition: transform 0.2s ease-out; }
   :global(.strip-gap)    { margin-bottom: 8px; }
 
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }

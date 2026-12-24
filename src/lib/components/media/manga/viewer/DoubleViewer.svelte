@@ -49,7 +49,12 @@
     onError,
   }: Props = $props();
 
+  // Both sides of the spine: .gap-left and .gap-right each add --spread-gap
+  const SPREAD_GAP = 4;
+
   let loadedAspects = $state<Record<string, number>>({});
+  // Natural heights, so Original can show the spread at 1:1
+  let loadedHeights = $state<Record<string, number>>({});
 
   function aspectForPage(pg: number | null): number {
     if (pg == null) return 2 / 3;
@@ -63,7 +68,10 @@
     if (index < 0 || srcs[index] !== src) return;
     const img = e.currentTarget as HTMLImageElement;
     const url = readerState.pageUrls[pg - 1];
-    if (url && img.naturalHeight > 0) loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+    if (url && img.naturalHeight > 0) {
+      loadedAspects[url] = img.naturalWidth / img.naturalHeight;
+      loadedHeights[url] = img.naturalHeight;
+    }
   }
 
   const idle = $derived.by(() => {
@@ -103,11 +111,20 @@
     }, 0);
   });
 
+  // Fit width and Original can be taller than the viewer and Fit height wider; the viewer pans through.
   const spreadHeight = $derived.by(() => {
     if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
-    if (fitMode === "original") return effectiveHeight;
-    return Math.min(effectiveHeight, effectiveWidth / spreadAspect);
+    const pagesWidth = Math.max(0, effectiveWidth - SPREAD_GAP);
+    if (fitMode === "width") return pagesWidth / spreadAspect;
+    if (fitMode === "height") return effectiveHeight;
+    if (fitMode === "original") {
+      const layout = spreadLayout(currentGroup, rtl);
+      const heights = [layout.left, layout.right].map(pg => pg == null ? 0 : loadedHeights[readerState.pageUrls[pg - 1]] ?? 0);
+      return Math.max(...heights) || effectiveHeight;
+    }
+    return Math.min(effectiveHeight, pagesWidth / spreadAspect);
   });
+  const uncapped = $derived(fitMode === "width" || fitMode === "original");
 </script>
 
 <div
@@ -120,6 +137,7 @@
       class:peeling={!!flip}
       style:width={flip ? `${flip.boxW}px` : undefined}
       style:height={flip ? `${flip.boxH}px` : spreadHeight != null ? `${spreadHeight}px` : undefined}
+      style:max-height={uncapped ? "none" : undefined}
       style:--page-aspect={pageAspect}
     >
       {#if flip}
@@ -237,7 +255,8 @@
     --spread-h: calc(var(--visual-vh, 100vh) - 80px);
     display: flex;
     align-items: center;
-    justify-content: center;
+    /* safe: a wider spread overflows to the right, where it can be scrolled to */
+    justify-content: safe center;
     width: 100%;
     transform-origin: center center;
     will-change: transform;

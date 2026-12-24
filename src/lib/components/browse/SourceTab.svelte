@@ -15,7 +15,7 @@
   import { PushPin, PushPinSlash, ArrowRight } from "phosphor-svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
-  import { longPress } from "#lib/core/ui/touchscreen.ts";
+  import { holdForMenu } from "#lib/core/ui/touchscreen.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { errorMessage } from "#lib/core/util.ts";
 
@@ -166,12 +166,6 @@
   }
   function closeCtx() { ctx_source = null; }
 
-  function sourceLongPress(node: HTMLElement, src: Source) {
-    return longPress(node, {
-      onLongPress(e) { ctx_x = e.clientX; ctx_y = e.clientY; ctx_source = src; },
-    });
-  }
-
   function togglePinnedSource(id: string) {
     const current = settingsState.settings.pinnedSourceIds ?? [];
     const next = current.includes(id) ? current.filter((x: string) => x !== id) : [...current, id];
@@ -207,7 +201,7 @@
             class:splitItemActive={src_activeSource?.id === localSource.id}
             onclick={() => srcSelectSource(localSource)}
             oncontextmenu={(e) => openCtx(e, localSource)}
-            use:sourceLongPress={localSource}
+            use:holdForMenu
           >
             <div class="localSourceIcon">
               <svg width="12" height="12" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
@@ -227,7 +221,7 @@
               class:splitItemActive={src_activeSource?.id === src.id}
               onclick={() => srcSelectSource(src)}
               oncontextmenu={(e) => openCtx(e, src)}
-              use:sourceLongPress={src}
+              use:holdForMenu
             >
               <ExtensionIcon src={src.iconUrl} alt="" size={20} class="splitSourceIcon" />
               <span class="splitItemLabel">{src.name}</span>
@@ -247,7 +241,7 @@
             class:splitItemActive={src_activeSource?.id === src.id}
             onclick={() => srcSelectSource(src)}
             oncontextmenu={(e) => openCtx(e, src)}
-            use:sourceLongPress={src}
+            use:holdForMenu
           >
             <ExtensionIcon src={src.iconUrl} alt="" size={20} class="splitSourceIcon" />
             <span class="splitItemLabel">{src.name}</span>

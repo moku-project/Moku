@@ -28,12 +28,6 @@
   const prog    = $derived(pageProgress(item.progress, pages));
   const isError = $derived(item.status === "FAILED");
   const pct     = $derived(Math.round(item.progress * 100));
-
-  function rowLongPress(node: HTMLElement) {
-    return longPress(node, {
-      onLongPress() { onSelect(item.chapterId, { shiftKey: false, ctrlKey: true, metaKey: false }); },
-    });
-  }
 </script>
 
 <div
@@ -45,7 +39,7 @@
   role="option"
   aria-selected={isSelected}
   tabindex="0"
-  use:rowLongPress
+  use:longPress={{ onLongPress: () => onSelect(item.chapterId, { shiftKey: false, ctrlKey: true, metaKey: false }) }}
   onclick={(e) => { e.stopPropagation(); onSelect(item.chapterId, e); }}
   onkeydown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect(item.chapterId, e); } }}
 >

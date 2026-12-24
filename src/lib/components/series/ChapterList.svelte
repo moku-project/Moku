@@ -4,7 +4,7 @@
   import ContextMenu from '#lib/components/shared/ui/ContextMenu.svelte'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
-  import { longPress } from '#lib/core/ui/touchscreen.ts'
+  import { holdForMenu } from '#lib/core/ui/touchscreen.ts'
   import { saveScroll, getScroll } from '#lib/state/app.svelte.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { ContentType } from '#lib/server-adapters/types.ts'
@@ -124,11 +124,6 @@
     ctx = { x: e.clientX, y: e.clientY, chapter: row.ch, versions: row.group.versions }
   }
 
-  function chapterLongPress(node: HTMLElement, row: ChapterRow) {
-    let current = row
-    const { destroy } = longPress(node, { onLongPress: (e) => openCtx(e, current) })
-    return { destroy, update(next: ChapterRow) { current = next } }
-  }
 
 </script>
 
@@ -141,7 +136,7 @@
     class="grid-cell"
     class:read={r.group.read}
     class:grid-selected={selectedIds.has(ch.id)}
-    use:chapterLongPress={r}
+    use:holdForMenu
     onclick={(e) => activate(ch, e)}
     onkeydown={(e) => onItemKey(e, r)}
     oncontextmenu={(e) => openCtx(e, r)}
@@ -173,7 +168,7 @@
     class:read={read}
     class:ch-selected={isSelected}
     class:ch-version={r.depth === 1}
-    use:chapterLongPress={r}
+    use:holdForMenu
     onclick={(e) => activate(ch, e)}
     onkeydown={(e) => onItemKey(e, r)}
     oncontextmenu={(e) => openCtx(e, r)}

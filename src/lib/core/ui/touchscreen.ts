@@ -4,6 +4,7 @@ export interface LongPressOptions {
   moveThreshold?: number;
 }
 
+// Touch and pen only: a mouse has right-click, and a slow click shouldn't act like a hold.
 export function longPress(node: HTMLElement, opts: LongPressOptions) {
   const { onLongPress, duration = 500, moveThreshold = 8 } = opts;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -11,8 +12,9 @@ export function longPress(node: HTMLElement, opts: LongPressOptions) {
   let fired = false;
 
   function start(e: PointerEvent) {
-    if (e.button !== 0 && e.pointerType === "mouse") return;
-    startX = e.clientX; startY = e.clientY; fired = false;
+    fired = false;
+    if (e.pointerType === "mouse") return;
+    startX = e.clientX; startY = e.clientY;
     timer = setTimeout(() => { timer = null; fired = true; onLongPress(e); }, duration);
   }
   function move(e: PointerEvent) {
@@ -21,15 +23,22 @@ export function longPress(node: HTMLElement, opts: LongPressOptions) {
     if (Math.sqrt(dx * dx + dy * dy) > moveThreshold) cancel();
   }
   function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
+  // Swallows the click from lifting the finger; a keyboard click has detail 0 and is left alone.
+  function swallowClick(e: MouseEvent) {
+    if (!fired || !e.detail) return;
+    fired = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
 
   node.addEventListener("pointerdown",  start);
   node.addEventListener("pointermove",  move);
   node.addEventListener("pointerup",    cancel);
   node.addEventListener("pointerleave", cancel);
   node.addEventListener("pointercancel",cancel);
+  node.addEventListener("click",        swallowClick, true);
 
   return {
-    get fired() { return fired; },
     destroy() {
       cancel();
       node.removeEventListener("pointerdown",  start);
@@ -37,8 +46,16 @@ export function longPress(node: HTMLElement, opts: LongPressOptions) {
       node.removeEventListener("pointerup",    cancel);
       node.removeEventListener("pointerleave", cancel);
       node.removeEventListener("pointercancel",cancel);
+      node.removeEventListener("click",        swallowClick, true);
     },
   };
+}
+
+// A hold sends the element its own contextmenu, so whatever opens its menu on right-click opens it here too.
+export function holdForMenu(node: HTMLElement) {
+  return longPress(node, {
+    onLongPress: (e) => node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY })),
+  });
 }
 
 export interface TapOptions {

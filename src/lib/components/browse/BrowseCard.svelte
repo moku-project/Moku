@@ -4,6 +4,7 @@
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ContextMenu from "#lib/components/shared/ui/ContextMenu.svelte";
   import { browseMenu } from "#lib/components/browse/lib/browseMenu.ts";
+  import { holdForMenu } from "#lib/core/ui/touchscreen.ts";
   import type { Manga } from "#lib/types/index.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
@@ -30,7 +31,7 @@
   }
 </script>
 
-<button class="card" class:overlay {tabindex} {onclick} oncontextmenu={openMenu}>
+<button class="card" class:overlay {tabindex} {onclick} oncontextmenu={openMenu} use:holdForMenu>
   <div class="frame">
     <Thumbnail
       src={resolvedCover(manga.id, manga.thumbnailUrl)}

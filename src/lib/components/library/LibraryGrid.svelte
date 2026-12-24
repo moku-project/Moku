@@ -15,6 +15,7 @@
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
   import type { LibraryViewMode } from '#lib/state/library.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { holdForMenu } from '#lib/core/ui/touchscreen.ts'
   import { onOutside } from '#lib/core/ui/outside.ts'
 
   interface Props {
@@ -132,6 +133,7 @@
     onclick={(e) => onCardClick(e, m)}
     onkeydown={pressOnKey}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
+    use:holdForMenu
   >
     <div class="thumb" class:cover-contain={!cropCovers}>
       <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading="eager" />
@@ -176,6 +178,7 @@
     onclick={(e) => onCardClick(e, m)}
     onkeydown={pressOnKey}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
+    use:holdForMenu
   >
     <div class="cover-wrap" class:cover-contain={!cropCovers}>
       <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" />

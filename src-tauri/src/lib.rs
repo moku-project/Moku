@@ -77,6 +77,12 @@ pub fn run() {
         std::env::set_var("WEBKIT_USE_SKIA_FOR_COMPOSITION", "0");
     }
 
+    // The DMA-BUF renderer trips a Wayland protocol error that closes the window on launch.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     tauri::Builder::default()
         .manage(backend::Backend::new())
         .plugin(tauri_plugin_discord_rpc::init())

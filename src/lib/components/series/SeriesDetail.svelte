@@ -7,6 +7,8 @@
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
   import ChapterList      from '#lib/components/series/ChapterList.svelte'
+  import SeasonGrid       from '#lib/components/series/SeasonGrid.svelte'
+  import { toBrowseManga } from '#lib/components/browse/lib/searchFilter.ts'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
@@ -108,6 +110,37 @@
   $effect(() => { if (mediaId) { const id = mediaId; untrack(() => loadMediaAutomation(id)) } })
 
   const linkedIds = $derived(mediaId ? linksOf(mediaId) : [])
+
+  // A series split into seasons has no episodes of its own; each season is a title of its own.
+  let seasons        = $state<Manga[]>([])
+  let loadingSeasons = $state(false)
+  const seasonsOf    = $derived(manga?.contentType === 'ANIME' && manga.extensionId ? manga.id : null)
+
+  let seasonsAbort: AbortController | null = null
+
+  async function loadSeasons(id: string) {
+    seasonsAbort?.abort()
+    const ctrl = new AbortController()
+    seasonsAbort = ctrl
+    loadingSeasons = true
+    try {
+      const found = await tsunagu.seasons(id, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      seasons = found.map(s => toBrowseManga(s, s.extensionId ?? manga?.extensionId ?? '', undefined, 'ANIME'))
+    } catch (e) {
+      if (!ctrl.signal.aborted) errorToast(t('series.seasons.loadFailed'), e)
+    } finally {
+      if (!ctrl.signal.aborted) loadingSeasons = false
+    }
+  }
+
+  $effect(() => {
+    const id = seasonsOf
+    seasons = []
+    loadingSeasons = false
+    if (id) untrack(() => void loadSeasons(id))
+    return () => seasonsAbort?.abort()
+  })
 
   function clearSelection() { selectedIds = new Set(); selectAnchor = null }
 
@@ -460,78 +493,82 @@
   />
 
   <div class="list-wrap">
-    <SeriesActions
-      {isLocal}
-      {chapters}
-      {sortedChapters}
-      sortMode={settingsState.settings.chapterSortMode}
-      sortDir={settingsState.settings.chapterSortDir}
-      {viewMode}
-      {downloadedCount}
-      {totalCount}
-      {deletingAll}
-      {hasSelection}
-      selectedCount={selectedIds.size}
-      {continueChapter}
-      {availableScanlators}
-      {scanlatorFilter}
-      {scanlatorBlacklist}
-      {scanlatorForce}
-      {chapterShow}
-      anime={manga?.contentType === 'ANIME'}
-      allFolders={libraryState.folders}
-      {mangaFolders}
-      catsLoading={libraryState.loading}
-      {refreshing}
-      onViewModeToggle={() => updateSettings({ chapterViewMode: viewMode === 'list' ? 'grid' : 'list' })}
-      onDownloadSelected={downloadSelected}
-      onDeleteSelected={deleteSelected}
-      onMarkSelectedRead={markSelectedRead}
-      onClearSelection={clearSelection}
-      onEnqueueNext={enqueueNext}
-      onEnqueueMultiple={enqueueMultiple}
-      onDeleteAll={deleteAllDownloads}
-      onRefresh={refreshChapters}
-      onToggleFolder={toggleFolder}
-      onCreateFolder={createNewFolder}
-      onSetScanlatorFilter={(v) => set('scanlatorFilter', v)}
-      onSetScanlatorBlacklist={(v) => set('scanlatorBlacklist', v)}
-      onSetScanlatorForce={(v) => set('scanlatorForce', v)}
-      onSetChapterShow={(v) => set('chapterShow', v)}
-      onSortModeChange={(v) => updateSettings({ chapterSortMode: v })}
-      onSortDirChange={(v) => updateSettings({ chapterSortDir: v })}
-      onOpenFolder={openFolderFresh}
-      onJumpToChapter={(id) => chapterListRef?.scrollToChapter(id)}
-      mediaId={mediaId ?? ""}
-      onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
-    />
-
-    {#if shownChapters.length === 0 && sortedChapters.length > 0}
-      <div class="filter-empty">
-        <span>{t('series.actions.noFilterMatches')}</span>
-        <button class="filter-empty-clear" onclick={() => set('chapterShow', {})}>{t('series.actions.clearFilters')}</button>
-      </div>
+    {#if seasons.length > 0}
+      <SeasonGrid {seasons} refreshing={loadingSeasons} onRefresh={() => { if (seasonsOf) void loadSeasons(seasonsOf) }} />
     {:else}
-      <ChapterList
-        bind:this={chapterListRef}
-        scrollKey={mediaId ? `series:${mediaId}` : null}
-        sortedChapters={shownChapters}
-        {viewMode}
-        {loadingChapters}
-        {selectedIds}
-        {enqueueing}
+      <SeriesActions
         {isLocal}
-        contentType={manga?.contentType}
-        {preferScanlators}
-        onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
-        onToggleSelect={toggleSelect}
-        onExtendSelect={extendSelect}
+        {chapters}
+        {sortedChapters}
+        sortMode={settingsState.settings.chapterSortMode}
+        sortDir={settingsState.settings.chapterSortDir}
+        {viewMode}
+        {downloadedCount}
+        {totalCount}
+        {deletingAll}
+        {hasSelection}
+        selectedCount={selectedIds.size}
+        {continueChapter}
+        {availableScanlators}
+        {scanlatorFilter}
+        {scanlatorBlacklist}
+        {scanlatorForce}
+        {chapterShow}
+        anime={manga?.contentType === 'ANIME'}
+        allFolders={libraryState.folders}
+        {mangaFolders}
+        catsLoading={libraryState.loading}
+        {refreshing}
+        onViewModeToggle={() => updateSettings({ chapterViewMode: viewMode === 'list' ? 'grid' : 'list' })}
+        onDownloadSelected={downloadSelected}
+        onDeleteSelected={deleteSelected}
+        onMarkSelectedRead={markSelectedRead}
         onClearSelection={clearSelection}
-        startId={continueChapter?.chapter.id ?? null}
-        onEnqueue={enqueue}
-        onDeleteDownload={deleteDownloaded}
-        {buildCtxItems}
+        onEnqueueNext={enqueueNext}
+        onEnqueueMultiple={enqueueMultiple}
+        onDeleteAll={deleteAllDownloads}
+        onRefresh={refreshChapters}
+        onToggleFolder={toggleFolder}
+        onCreateFolder={createNewFolder}
+        onSetScanlatorFilter={(v) => set('scanlatorFilter', v)}
+        onSetScanlatorBlacklist={(v) => set('scanlatorBlacklist', v)}
+        onSetScanlatorForce={(v) => set('scanlatorForce', v)}
+        onSetChapterShow={(v) => set('chapterShow', v)}
+        onSortModeChange={(v) => updateSettings({ chapterSortMode: v })}
+        onSortDirChange={(v) => updateSettings({ chapterSortDir: v })}
+        onOpenFolder={openFolderFresh}
+        onJumpToChapter={(id) => chapterListRef?.scrollToChapter(id)}
+        mediaId={mediaId ?? ""}
+        onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
       />
+
+      {#if shownChapters.length === 0 && sortedChapters.length > 0}
+        <div class="filter-empty">
+          <span>{t('series.actions.noFilterMatches')}</span>
+          <button class="filter-empty-clear" onclick={() => set('chapterShow', {})}>{t('series.actions.clearFilters')}</button>
+        </div>
+      {:else}
+        <ChapterList
+          bind:this={chapterListRef}
+          scrollKey={mediaId ? `series:${mediaId}` : null}
+          sortedChapters={shownChapters}
+          {viewMode}
+          loadingChapters={loadingChapters || (loadingSeasons && chapters.length === 0)}
+          {selectedIds}
+          {enqueueing}
+          {isLocal}
+          contentType={manga?.contentType}
+          {preferScanlators}
+          onOpen={(ch) => { if (manga) seriesState.openReaderForChapter(ch, manga) }}
+          onToggleSelect={toggleSelect}
+          onExtendSelect={extendSelect}
+          onClearSelection={clearSelection}
+          startId={continueChapter?.chapter.id ?? null}
+          onEnqueue={enqueue}
+          onDeleteDownload={deleteDownloaded}
+          {buildCtxItems}
+        />
+      {/if}
     {/if}
   </div>
 </div>

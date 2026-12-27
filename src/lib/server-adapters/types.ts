@@ -184,6 +184,11 @@ export interface SearchResult {
 	metadata?: { coverUrl: string | null } | null
 }
 
+// A season of a series is a title of its own, on its own source.
+export interface SeasonResult extends SearchResult {
+	extensionId: string | null
+}
+
 export interface SearchResponse {
 	results: SearchResult[]
 	hasNextPage: boolean

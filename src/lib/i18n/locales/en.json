@@ -1284,6 +1284,12 @@
     "pageFailed": "Couldn't load this page. Tap to retry."
   },
   "series": {
+    "seasons": {
+      "count_one": "{{count}} season",
+      "count_other": "{{count}} seasons",
+      "refresh": "Refresh seasons",
+      "loadFailed": "Could not load seasons"
+    },
     "actions": {
       "sortSource": "Source order",
       "sortChapterNumberShort": "Ch. number",

@@ -1,6 +1,6 @@
 import { gql, withFallback } from './gql'
 import { CHAPTER_FIELDS } from './fields'
-import type { SearchResponse, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
+import type { SearchResponse, SeasonResult, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
 
 const FILTER_NODE_FRAGMENT = `
 	fragment FilterNodeFields on FilterNode {
@@ -57,6 +57,20 @@ export const discovery = {
 			signal
 		)
 		return data.search
+	},
+
+	// The seasons of a series, each a title of its own; empty unless its source splits it into seasons.
+	async seasons(mediaId: string, signal?: AbortSignal): Promise<SeasonResult[]> {
+		const data = await gql<{ media: { seasons: SeasonResult[] } | null }>(
+			`query Seasons($id: ID!) {
+				media(id: $id) {
+					seasons { id extensionId externalId title thumbnailUrl inLibrary status genres metadata { coverUrl } }
+				}
+			}`,
+			{ id: mediaId },
+			signal
+		)
+		return data.media?.seasons ?? []
 	},
 
 	async popularManga(extensionId: string, page?: number, signal?: AbortSignal): Promise<SearchResponse> {

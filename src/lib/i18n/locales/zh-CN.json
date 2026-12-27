@@ -997,6 +997,11 @@
 		}
 	},
 	"series": {
+		"seasons": {
+			"count_other": "共 {{count}} 季",
+			"refresh": "刷新季列表",
+			"loadFailed": "无法加载季列表"
+		},
 		"actions": {
 			"ascending": "↑ 升序",
 			"block": "屏蔽",

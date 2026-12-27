@@ -2372,5 +2372,40 @@
       "message": "The download queue is estimated to exceed 95% of your available storage. Download anyway?",
       "confirm": "Download anyway"
     }
+  },
+  "aar": {
+    "title": "Anime discovery with AAR",
+    "intro": "Search by story or mood, or get recommendations from anime you choose. Only submitted text or seeds go to AAR; viewing history and your library are not uploaded. Your key stays in page memory.",
+    "signup": "Register for a free API key",
+    "quotas": "Daily quotas apply",
+    "privacy": "Privacy",
+    "key": "AAR API key",
+    "mode": "Discovery mode",
+    "searchMode": "Search by meaning",
+    "recommendMode": "Recommendations",
+    "query": "Describe the story, themes, or mood",
+    "seeds": "One to five titles or IDs, separated by commas",
+    "submit": "Search anime",
+    "recommend": "Find recommendations",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "forget": "Forget key",
+    "empty": "No matching anime found.",
+    "similar": "Similar",
+    "sources": "Search sources",
+    "details": "Open anime details",
+    "results": "AAR results",
+    "sourceNote": "AAR provides discovery metadata. Search sources checks availability using your existing sources and local filters.",
+    "errors": {
+      "key": "Enter a valid AAR API key.",
+      "quota": "AAR quota or rate limit reached. Try later or check your plan.",
+      "unavailable": "AAR is temporarily unavailable.",
+      "response": "AAR returned an unexpected response.",
+      "network": "Could not connect to AAR.",
+      "cancelled": "Request cancelled or timed out.",
+      "query": "Enter a description of 1 to 2,000 characters.",
+      "seeds": "Enter one to five titles or IDs, separated by commas.",
+      "seed": "A seed could not be resolved to anime. Try an AniList or MAL ID."
+    }
   }
 }

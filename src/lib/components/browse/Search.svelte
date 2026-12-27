@@ -13,6 +13,7 @@
   import { normalizeTitle }     from "#lib/core/titles.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
+  import AarDiscovery from "#lib/components/browse/AarDiscovery.svelte";
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
   import TagTab     from "#lib/components/browse/TagTab.svelte";
   import SourceTab  from "#lib/components/browse/SourceTab.svelte";
@@ -203,6 +204,10 @@
       {/snippet}
     </TabBar>
   </div>
+
+  {#if !preselectedSourceId && (contentTypeFilter === "all" || contentTypeFilter === "ANIME")}
+    <AarDiscovery onselect={title => { pendingPrefill = title; setTab("keyword"); }} />
+  {/if}
 
   {#if urlTab === "keyword"}
     <KeywordTab

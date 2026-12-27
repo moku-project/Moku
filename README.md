@@ -216,3 +216,7 @@ Distributed under the [Apache 2.0 License](./LICENSE).
 ## Disclaimer
 
 Moku does not host or distribute any content. The developers have no affiliation with any content providers accessible through connected sources.
+
+## Optional anime discovery
+
+[Search by story or mood and get explicit-seed recommendations with AAR](docs/AAR_DISCOVERY.md). Requires your own key; registration includes a free tier with daily quotas.

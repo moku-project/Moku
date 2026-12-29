@@ -368,198 +368,102 @@ class DownloadStore {
     } finally { this.batchWorking = false; }
   }
 
-  async reorder(chapterId: string, direction: "up" | "down") {
-    const idx = this.queue.findIndex(i => i.chapterId === chapterId);
-    if (idx === -1) return;
-    const to = direction === "up" ? idx - 1 : idx + 1;
-    if (to < 0 || to >= this.queue.length) return;
-    const newQueue = [...this.queue];
-    [newQueue[idx], newQueue[to]] = [newQueue[to], newQueue[idx]];
-    this.setQueue(newQueue);
+  // Sends each move in turn, then shows the order the server ended up with, even when a move failed.
+  private async sendOrder(moves: [Download, number][]) {
     try {
-      await tsunagu.reorderDownload(this.mediaIdFor(chapterId), chapterId, to);
-      await this.poll();
-    } catch { await this.poll(); }
+      for (const [d, to] of moves) await tsunagu.reorderDownload(d.mediaId, d.chapterId, to);
+    } catch { }
+    await this.poll();
+  }
+
+  private async rearrange(order: () => [Download, number][] | null) {
+    if (this.batchWorking) return;
+    this.batchWorking = true;
+    try {
+      const moves = order();
+      if (moves) await this.sendOrder(moves);
+    } finally { this.batchWorking = false; }
   }
 
   async reorderSelected(direction: "up" | "down", step: number = 1) {
     step = Math.max(1, Math.floor(Number(step) || 1));
-    if (this.batchWorking || !this.selected.size) return;
-    this.batchWorking = true;
-    const queue           = [...this.queue];
-    const selectedIndices = queue
-      .map((item, i) => ({ id: item.chapterId, i }))
-      .filter(({ id }) => this.selected.has(id))
-      .map(({ i }) => i)
-      .sort((a, b) => direction === "up" ? a - b : b - a);
+    if (!this.selected.size) return;
+    await this.rearrange(() => {
+      const queue           = [...this.queue];
+      const selectedIndices = queue
+        .map((item, i) => ({ id: item.chapterId, i }))
+        .filter(({ id }) => this.selected.has(id))
+        .map(({ i }) => i)
+        .sort((a, b) => direction === "up" ? a - b : b - a);
+      if (direction === "up"   && selectedIndices[0] === 0)                return null;
+      if (direction === "down" && selectedIndices[0] === queue.length - 1) return null;
 
-    if (direction === "up"   && selectedIndices[0] === 0)                { this.batchWorking = false; return; }
-    if (direction === "down" && selectedIndices[0] === queue.length - 1) { this.batchWorking = false; return; }
-
-    const newQueue = [...queue];
-    for (const idx of selectedIndices) {
-      const to = direction === "up" ? Math.max(0, idx - step) : Math.min(newQueue.length - 1, idx + step);
-      [newQueue[idx], newQueue[to]] = [newQueue[to], newQueue[idx]];
-    }
-    this.setQueue(newQueue);
-    try {
+      const target = (idx: number) => direction === "up" ? Math.max(0, idx - step) : Math.min(queue.length - 1, idx + step);
+      const newQueue = [...queue];
       for (const idx of selectedIndices) {
-        const to = direction === "up" ? Math.max(0, idx - step) : Math.min(queue.length - 1, idx + step);
-        await tsunagu.reorderDownload(queue[idx].mediaId, queue[idx].chapterId, to);
+        const to = target(idx);
+        [newQueue[idx], newQueue[to]] = [newQueue[to], newQueue[idx]];
       }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+      this.setQueue(newQueue);
+      return selectedIndices.map(idx => [queue[idx], target(idx)]);
+    });
   }
 
-  async reorderToEdge(chapterId: string, edge: "top" | "bottom") {
-    const idx   = this.queue.findIndex(i => i.chapterId === chapterId);
-    if (idx === -1) return;
-    const first = this.isRunning ? 1 : 0;
-    const last  = this.queue.length - 1;
-    const to    = edge === "top" ? first : last;
-    if (idx === to) return;
-    const newQueue = [...this.queue];
-    newQueue.splice(idx, 1);
-    newQueue.splice(to, 0, this.queue[idx]);
-    this.setQueue(newQueue);
-    try {
-      await tsunagu.reorderDownload(this.mediaIdFor(chapterId), chapterId, to);
-      await this.poll();
-    } catch { await this.poll(); }
+  // Moves the chapters in ids to the top or bottom of the queue, keeping their order; the running download stays first.
+  private moveToEdge(ids: Set<string>, edge: "top" | "bottom") {
+    return this.rearrange(() => {
+      const first    = this.isRunning ? 1 : 0;
+      const moveable = this.queue.slice(first);
+      const pinned   = moveable.filter(i => ids.has(i.chapterId));
+      const rest     = moveable.filter(i => !ids.has(i.chapterId));
+      this.setQueue([...this.queue.slice(0, first), ...(edge === "top" ? [...pinned, ...rest] : [...rest, ...pinned])]);
+      const start = edge === "top" ? first : this.queue.length - pinned.length;
+      return pinned.map((d, i) => [d, start + i]);
+    });
   }
 
   async reorderSelectedToEdge(edge: "top" | "bottom") {
-    if (this.batchWorking || !this.selected.size) return;
-    this.batchWorking = true;
-    const first    = this.isRunning ? 1 : 0;
-    const active   = this.queue.slice(0, first);
-    const moveable = this.queue.slice(first);
-    const pinned   = moveable.filter(i => this.selected.has(i.chapterId));
-    const rest     = moveable.filter(i => !this.selected.has(i.chapterId));
-    const newQueue = edge === "top" ? [...active, ...pinned, ...rest] : [...active, ...rest, ...pinned];
-    this.setQueue(newQueue);
-    const last = this.queue.length - 1;
-    try {
-      if (edge === "top") {
-        for (let i = 0; i < pinned.length; i++)
-          await tsunagu.reorderDownload(pinned[i].mediaId, pinned[i].chapterId, first + i);
-      } else {
-        for (let i = 0; i < pinned.length; i++)
-          await tsunagu.reorderDownload(pinned[i].mediaId, pinned[i].chapterId, last - (pinned.length - 1 - i));
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+    if (this.selected.size) await this.moveToEdge(this.selected, edge);
+  }
+
+  async moveSeriesToEdge(items: Download[], edge: "top" | "bottom") {
+    if (items.length) await this.moveToEdge(new Set(items.map(i => i.chapterId)), edge);
   }
 
   async moveSeries(items: Download[], direction: "up" | "down") {
-    if (this.batchWorking || !items.length) return;
-    const targetMangaId = items[0]?.mediaId ?? "";
-    const groupOrder: string[] = [];
-    for (const item of this.queue) {
-      const mId = item.mediaId ?? "";
-      if (!groupOrder.includes(mId)) groupOrder.push(mId);
-    }
-    const gIdx = groupOrder.indexOf(targetMangaId);
-    if (gIdx === -1) return;
-    const targetIdx = direction === "up" ? gIdx - 1 : gIdx + 1;
-    if (targetIdx < 0 || targetIdx >= groupOrder.length) return;
-
-    this.batchWorking = true;
-    [groupOrder[gIdx], groupOrder[targetIdx]] = [groupOrder[targetIdx], groupOrder[gIdx]];
-
-    const map = new Map<string, Download[]>();
-    for (const item of this.queue) {
-      const mId = item.mediaId ?? "";
-      if (!map.has(mId)) map.set(mId, []);
-      map.get(mId)!.push(item);
-    }
-
-    const first = this.isRunning ? 1 : 0;
-    const active = this.queue.slice(0, first);
-    const reorderedMoveable: Download[] = [];
-    for (const mId of groupOrder) {
-      const groupItems = map.get(mId) ?? [];
-      for (const item of groupItems) {
-        if (first === 1 && item.chapterId === active[0]?.chapterId) continue;
-        reorderedMoveable.push(item);
+    if (!items.length) return;
+    await this.rearrange(() => {
+      const groupOrder: string[] = [];
+      const groups = new Map<string, Download[]>();
+      for (const item of this.queue) {
+        const mId = item.mediaId ?? "";
+        if (!groups.has(mId)) { groupOrder.push(mId); groups.set(mId, []); }
+        groups.get(mId)!.push(item);
       }
-    }
-    const newQueue = [...active, ...reorderedMoveable];
-    this.setQueue(newQueue);
-    try {
-      for (let i = 0; i < reorderedMoveable.length; i++) {
-        await tsunagu.reorderDownload(reorderedMoveable[i].mediaId, reorderedMoveable[i].chapterId, first + i);
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
-  }
+      const gIdx = groupOrder.indexOf(items[0].mediaId ?? "");
+      const targetIdx = direction === "up" ? gIdx - 1 : gIdx + 1;
+      if (gIdx === -1 || targetIdx < 0 || targetIdx >= groupOrder.length) return null;
+      [groupOrder[gIdx], groupOrder[targetIdx]] = [groupOrder[targetIdx], groupOrder[gIdx]];
 
-  async moveSeriesToTop(items: Download[]) {
-    if (this.batchWorking || !items.length) return;
-    this.batchWorking = true;
-    const seriesIdSet = new Set(items.map(i => i.chapterId));
-    const first  = this.isRunning ? 1 : 0;
-    const active = this.queue.slice(0, first);
-    const moveable = this.queue.slice(first);
-    const seriesItems = moveable.filter(i => seriesIdSet.has(i.chapterId));
-    const rest        = moveable.filter(i => !seriesIdSet.has(i.chapterId));
-    const newQueue    = [...active, ...seriesItems, ...rest];
-    this.setQueue(newQueue);
-    try {
-      for (let i = 0; i < seriesItems.length; i++) {
-        await tsunagu.reorderDownload(seriesItems[i].mediaId, seriesItems[i].chapterId, first + i);
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
-  }
-
-  async moveSeriesToBottom(items: Download[]) {
-    if (this.batchWorking || !items.length) return;
-    this.batchWorking = true;
-    const seriesIdSet = new Set(items.map(i => i.chapterId));
-    const first  = this.isRunning ? 1 : 0;
-    const active = this.queue.slice(0, first);
-    const moveable = this.queue.slice(first);
-    const seriesItems = moveable.filter(i => seriesIdSet.has(i.chapterId));
-    const rest        = moveable.filter(i => !seriesIdSet.has(i.chapterId));
-    const newQueue    = [...active, ...rest, ...seriesItems];
-    this.setQueue(newQueue);
-    const last = this.queue.length - 1;
-    try {
-      for (let i = 0; i < seriesItems.length; i++) {
-        await tsunagu.reorderDownload(seriesItems[i].mediaId, seriesItems[i].chapterId, last - (seriesItems.length - 1 - i));
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+      const first  = this.isRunning ? 1 : 0;
+      const active = this.queue.slice(0, first);
+      const moveable = groupOrder.flatMap(mId => groups.get(mId)!).filter(item => !(first === 1 && item.chapterId === active[0]?.chapterId));
+      this.setQueue([...active, ...moveable]);
+      return moveable.map((d, i) => [d, first + i]);
+    });
   }
 
   async reverseSeriesOrder(items: Download[]) {
-    if (this.batchWorking || items.length <= 1) return;
-    this.batchWorking = true;
-    const seriesIdSet = new Set(items.map(i => i.chapterId));
-    const seriesIndices = this.queue
-      .map((item, i) => ({ id: item.chapterId, i }))
-      .filter(({ id }) => seriesIdSet.has(id))
-      .map(({ i }) => i);
-
-    const reversedItems = items.slice().reverse();
-    const newQueue = [...this.queue];
-    for (let k = 0; k < seriesIndices.length; k++) {
-      newQueue[seriesIndices[k]] = reversedItems[k];
-    }
-    this.setQueue(newQueue);
-    try {
-      for (let k = 0; k < seriesIndices.length; k++) {
-        await tsunagu.reorderDownload(reversedItems[k].mediaId, reversedItems[k].chapterId, seriesIndices[k]);
-      }
-      await this.poll();
-    } catch { await this.poll(); }
-    finally { this.batchWorking = false; }
+    if (items.length <= 1) return;
+    await this.rearrange(() => {
+      const ids = new Set(items.map(i => i.chapterId));
+      const slots = this.queue.flatMap((item, i) => ids.has(item.chapterId) ? [i] : []);
+      const reversed = items.slice().reverse();
+      const newQueue = [...this.queue];
+      slots.forEach((slot, k) => { newQueue[slot] = reversed[k]; });
+      this.setQueue(newQueue);
+      return slots.map((slot, k) => [reversed[k], slot]);
+    });
   }
 
   selectOnly(chapterId: string)   { this.selected = new Set([chapterId]); }

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { CaretUp, CaretDown, CaretRight, Trash, ArrowClockwise, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
-  import Thumbnail    from "#lib/components/shared/manga/Thumbnail.svelte";
+  import { CaretUp, CaretDown, Trash, ArrowClockwise, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
+  import SeriesGroupCard from "#lib/components/downloads/SeriesGroupCard.svelte";
   import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
   import ContextMenu, { type MenuEntry } from "#lib/components/shared/ui/ContextMenu.svelte";
   import { askConfirm } from "#lib/state/ask.svelte.ts";
@@ -27,7 +27,6 @@
     onRemove, onRetry, onSelect,
   }: Props = $props();
 
-  let expandedSeriesIds: Set<string> = $state(new Set());
   let seriesCtx = $state<{ x: number; y: number; group: SeriesDownloadGroup } | null>(null);
 
   export interface SeriesDownloadGroup {
@@ -85,14 +84,6 @@
 
   const shownGroups = $derived(limit != null ? seriesGroups.slice(0, limit) : seriesGroups);
 
-  function toggleExpand(mangaId: string, e: MouseEvent) {
-    e.stopPropagation();
-    const next = new Set(expandedSeriesIds);
-    if (next.has(mangaId)) next.delete(mangaId);
-    else next.add(mangaId);
-    expandedSeriesIds = next;
-  }
-
   function retrySeries(items: Download[], e: MouseEvent) {
     e.stopPropagation();
     items.filter(i => i.status === "FAILED").forEach(i => onRetry(i.chapterId));
@@ -129,12 +120,12 @@
       {
         label: t("downloads.moveSeriesToTop"),
         icon: ArrowLineUp,
-        onClick: () => downloadStore.moveSeriesToTop(group.items),
+        onClick: () => downloadStore.moveSeriesToEdge(group.items, "top"),
       },
       {
         label: t("downloads.moveSeriesToBottom"),
         icon: ArrowLineDown,
-        onClick: () => downloadStore.moveSeriesToBottom(group.items),
+        onClick: () => downloadStore.moveSeriesToEdge(group.items, "bottom"),
       },
       {
         label: t("downloads.reverseChapterOrder"),
@@ -173,55 +164,26 @@
 {:else}
   <div class="list">
     {#each shownGroups as group (group.mangaId)}
-      {@const isExpanded = expandedSeriesIds.has(group.mangaId)}
-      <div class="series-card-wrap">
-        <div
-          class="series-card"
-          class:is-downloading={group.isDownloading}
-          role="group"
-          aria-label={group.mangaTitle}
-          oncontextmenu={(e) => openSeriesCtx(e, group)}
-        >
-          <button
-            class="expand-btn"
-            class:expanded={isExpanded}
-            onclick={(e) => toggleExpand(group.mangaId, e)}
-            title={isExpanded ? t("downloads.collapseChapters") : t("downloads.expandChapters")}
-          >
-            {#if isExpanded}
-              <CaretDown size={12} weight="bold" />
-            {:else}
-              <CaretRight size={12} weight="bold" />
-            {/if}
-          </button>
-
-          {#if group.thumbnailUrl}
-            <div class="thumb">
-              <Thumbnail src={group.thumbnailUrl} alt={group.mangaTitle} class="thumb-img" width={40} contentType={group.contentType} />
+      <SeriesGroupCard
+        title={group.mangaTitle} thumbnailUrl={group.thumbnailUrl} contentType={group.contentType} count={group.items.length}
+        active={group.isDownloading} oncontextmenu={(e) => openSeriesCtx(e, group)}
+      >
+        {#snippet info()}
+          {#if group.activeChapter}
+            <div class="series-prog-container">
+              <div class="prog-item">
+                <span class="prog-label" title={t("downloads.currentChapterTitle", { name: group.activeChapterName })}>
+                  {t("downloads.currentChapter", { name: group.activeChapterName })}
+                </span>
+                <div class="prog-track">
+                  <div class="prog-fill" style="transform: scaleX({group.activeChapterPct / 100})"></div>
+                </div>
+                <span class="prog-pct">{group.activeChapterPct}%</span>
+              </div>
             </div>
           {/if}
-
-          <div class="series-info">
-            <div class="series-title-row">
-              <span class="series-title">{group.mangaTitle}</span>
-              <span class="series-count-badge">{t("downloads.chapterCount", { count: group.items.length })}</span>
-            </div>
-
-            {#if group.activeChapter}
-              <div class="series-prog-container">
-                <div class="prog-item">
-                  <span class="prog-label" title={t("downloads.currentChapterTitle", { name: group.activeChapterName })}>
-                    {t("downloads.currentChapter", { name: group.activeChapterName })}
-                  </span>
-                  <div class="prog-track">
-                    <div class="prog-fill" style="transform: scaleX({group.activeChapterPct / 100})"></div>
-                  </div>
-                  <span class="prog-pct">{group.activeChapterPct}%</span>
-                </div>
-              </div>
-            {/if}
-          </div>
-
+        {/snippet}
+        {#snippet actions()}
           <div class="series-actions">
             {#if group.hasError}
               <button class="action-btn retry" onclick={(e) => retrySeries(group.items, e)} title={t("downloads.retryErrors")}>
@@ -236,24 +198,19 @@
               <Trash size={13} weight="light" />
             </button>
           </div>
-        </div>
-
-        {#if isExpanded}
-          <div class="sub-item-list">
-            {#each group.items as item (item.chapterId)}
-              <DownloadItem
-                {item}
-                isActive={isRunning && item.status === "DOWNLOADING"}
-                isRemoving={dequeueing.has(item.chapterId)}
-                isSelected={selected.has(item.chapterId)}
-                {onRemove}
-                {onRetry}
-                {onSelect}
-              />
-            {/each}
-          </div>
-        {/if}
-      </div>
+        {/snippet}
+        {#each group.items as item (item.chapterId)}
+          <DownloadItem
+            {item}
+            isActive={isRunning && item.status === "DOWNLOADING"}
+            isRemoving={dequeueing.has(item.chapterId)}
+            isSelected={selected.has(item.chapterId)}
+            {onRemove}
+            {onRetry}
+            {onSelect}
+          />
+        {/each}
+      </SeriesGroupCard>
     {/each}
   </div>
 {/if}
@@ -271,33 +228,6 @@
   .list  { display: flex; flex-direction: column; gap: var(--sp-3); }
   .empty { display: flex; align-items: center; justify-content: center; height: 160px; color: var(--text-faint); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); }
 
-  .series-card-wrap { display: flex; flex-direction: column; gap: 2px; }
-
-  .series-card {
-    display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
-    transition: border-color var(--t-fast), background var(--t-fast);
-  }
-  .series-card:hover { border-color: var(--edge-strong); background: var(--bg-elevated); }
-  .series-card.is-downloading { border-color: var(--edge-accent-dim); background: color-mix(in srgb, var(--accent) 5%, var(--bg-raised)); }
-
-  .expand-btn {
-    display: flex; align-items: center; justify-content: center;
-    width: 22px; height: 22px; border-radius: var(--radius-sm);
-    border: none; background: none; color: var(--text-faint);
-    cursor: pointer; flex-shrink: 0;
-    transition: color var(--t-fast), background var(--t-fast);
-  }
-  .expand-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
-  .expand-btn.expanded { color: var(--accent-fg); }
-
-  .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 2px solid var(--edge-dim); }
-  :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
-
-  .series-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .series-title-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-  .series-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .series-count-badge { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); opacity: 0.7; flex-shrink: 0; white-space: nowrap; }
 
   .series-prog-container { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
   .prog-item { display: flex; align-items: center; gap: var(--sp-2); }
@@ -312,11 +242,6 @@
   .action-btn.remove:hover { color: var(--color-error); background: var(--color-error-bg); }
   .action-btn.retry:hover  { color: var(--accent-fg); background: var(--accent-muted); }
 
-  .sub-item-list {
-    margin-left: 28px; margin-top: 2px;
-    padding-left: var(--sp-3); border-left: 2px solid var(--border-dim);
-    display: flex; flex-direction: column; gap: var(--sp-2);
-  }
 
   .skeleton {
     border-radius: var(--radius-sm);

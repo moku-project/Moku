@@ -94,6 +94,33 @@
   }
 </script>
 
+{#snippet openRow(item: RecentUpdate, withSeries: boolean)}
+  <button class="info-btn" onclick={() => onOpenUpdate(item)} disabled={openingId === item.id}>
+    <div class="update-info">
+      <div class="title-row">
+        {#if withSeries}
+          <span class="series-title">{item.manga?.title ?? t('recent.unknownSeries')}</span>
+        {:else}
+          <span class="chapter-title">{chapterLabel(item)}</span>
+        {/if}
+        {#if !item.isRead}<span class="pill" title={t('recent.updates.unread')}></span>{/if}
+      </div>
+      {#if withSeries}<span class="chapter-title">{chapterLabel(item)}</span>{/if}
+      {#if (item.lastPageRead ?? 0) > 0 && !item.isRead}
+        <div class="meta-row"><span>{t('recent.updates.resumePage', { page: item.lastPageRead })}</span></div>
+      {/if}
+    </div>
+    <div class="row-end">
+      {#if openingId === item.id}
+        <CircleNotch size={14} weight="light" class="anim-spin" />
+      {:else}
+        <BookOpen size={14} weight="light" />
+      {/if}
+    </div>
+  </button>
+  <div class="row-dl">{@render dlControl(item)}</div>
+{/snippet}
+
 {#snippet dlControl(item: RecentUpdate)}
   {#if enqueueing.has(item.id)}
     <CircleNotch size={14} weight="light" class="anim-spin" />
@@ -200,30 +227,7 @@
                       contentType={item.manga?.contentType}
                     />
                   </button>
-                  <button
-                    class="info-btn"
-                    onclick={() => onOpenUpdate(item)}
-                    disabled={openingId === item.id}
-                  >
-                    <div class="update-info">
-                      <div class="title-row">
-                        <span class="series-title">{item.manga?.title ?? t('recent.unknownSeries')}</span>
-                        {#if !item.isRead}<span class="pill" title={t('recent.updates.unread')}></span>{/if}
-                      </div>
-                      <span class="chapter-title">{chapterLabel(item)}</span>
-                      {#if (item.lastPageRead ?? 0) > 0 && !item.isRead}
-                        <div class="meta-row"><span>{t('recent.updates.resumePage', { page: item.lastPageRead })}</span></div>
-                      {/if}
-                    </div>
-                    <div class="row-end">
-                      {#if openingId === item.id}
-                        <CircleNotch size={14} weight="light" class="anim-spin" />
-                      {:else}
-                        <BookOpen size={14} weight="light" />
-                      {/if}
-                    </div>
-                  </button>
-                  <div class="row-dl">{@render dlControl(item)}</div>
+                  {@render openRow(item, true)}
                 </div>
 
               {:else}
@@ -266,29 +270,7 @@
                     <div class="bundle-items">
                       {#each bundle.items as item (item.id)}
                         <div class="update-row bundle-child" class:read={item.isRead}>
-                          <button
-                            class="info-btn"
-                            onclick={() => onOpenUpdate(item)}
-                            disabled={openingId === item.id}
-                          >
-                            <div class="update-info">
-                              <div class="title-row">
-                                <span class="chapter-title">{chapterLabel(item)}</span>
-                                {#if !item.isRead}<span class="pill" title={t('recent.updates.unread')}></span>{/if}
-                              </div>
-                              {#if (item.lastPageRead ?? 0) > 0 && !item.isRead}
-                                <div class="meta-row"><span>{t('recent.updates.resumePage', { page: item.lastPageRead })}</span></div>
-                              {/if}
-                            </div>
-                            <div class="row-end">
-                              {#if openingId === item.id}
-                                <CircleNotch size={14} weight="light" class="anim-spin" />
-                              {:else}
-                                <BookOpen size={14} weight="light" />
-                              {/if}
-                            </div>
-                          </button>
-                          <div class="row-dl">{@render dlControl(item)}</div>
+                          {@render openRow(item, false)}
                         </div>
                       {/each}
                     </div>

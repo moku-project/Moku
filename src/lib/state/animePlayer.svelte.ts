@@ -63,6 +63,22 @@ class AnimePlayerState {
     });
   }
 
+  // Plays source i from where the current one got to.
+  switchSource(i: number) {
+    this.sourceIdx   = i;
+    this.resumeAt    = this.positionSeconds;
+    this.error       = null;
+    this.unavailable = false;
+    this.videoUrl    = this.sources[i].url;
+  }
+
+  // Stops trying to play this episode, saying why when there's a reason to give.
+  fail(error?: string) {
+    if (error) this.error = error;
+    this.unavailable = true;
+    this.videoUrl    = null;
+  }
+
   get progressFraction(): number {
     return this.durationSeconds > 0 ? this.positionSeconds / this.durationSeconds : 0;
   }

@@ -21,7 +21,7 @@ function sourceCoverUrl(url: string): string {
   return `${url}${sep}source=original`
 }
 
-function normalizeUrl(url: string): string {
+export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url)
     u.search = ''

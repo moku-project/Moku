@@ -11,17 +11,14 @@
   import { READ_LINE_PCT, holdPosition } from "#lib/components/media/manga/lib/scrollHandler.ts";
   import { pageMenuTrigger }    from "#lib/components/media/manga/lib/pageMenuTrigger.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { tick, untrack }      from "svelte";
+  import { untrack }           from "svelte";
   import LongstripViewer        from "#lib/components/media/manga/viewer/LongstripViewer.svelte";
   import type { FitMode } from "#lib/types/settings.ts";
   import SingleViewer           from "#lib/components/media/manga/viewer/SingleViewer.svelte";
-  import DoubleViewer, { type SpreadFlip } from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
+  import DoubleViewer           from "#lib/components/media/manga/viewer/DoubleViewer.svelte";
   import PanelSkeleton          from "#lib/components/media/manga/viewer/PanelSkeleton.svelte";
-  import {
-    type PeelGeometry,
-    type FoldHalf,
-    PEEL_MS, FLIP_MS, peelGeometry, peelCorner, easeOutCubic, spreadShade,
-  } from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { peelCorner }         from "#lib/components/media/manga/lib/pagePeel.ts";
+  import { PageTurn }           from "#lib/components/media/manga/lib/pageTurn.svelte.ts";
   import { spreadLayout, buildPageGroups, clearResolvedUrl, reloadPage } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { resolveWithRetry, PAGE_RETRY_DELAYS } from "#lib/components/media/manga/lib/pageRetry.ts";
   import { getPrevPrefetchUrls, getNextPrefetchUrls } from "#lib/components/media/manga/lib/chapterLoader.ts";
@@ -191,11 +188,7 @@
   let srcPage          = 0;
   let srcUrl           = "";
   let srcGroupKey      = "";
-  let incomingPeelSrc  = $state<string | null>(null);
-  let peelGeom         = $state<PeelGeometry | null>(null);
-  let spreadFlip       = $state<SpreadFlip | null>(null);
-  let peelRaf          = 0;
-  let peelWait         = null as (() => void) | null;
+  const turn          = new PageTurn();
 
   // A page that still failed after every retry shows tap-to-retry; bumping retryNonce loads it again.
   let pageFailed  = $state(false);
@@ -304,15 +297,7 @@
 
   $effect(() => {
     void readerState.activeChapter?.id;
-    return () => {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      peelGeom = null;
-      incomingPeelSrc = null;
-      spreadFlip = null;
-    };
+    return () => turn.reset();
   });
 
   function waitDecoded(src: string): Promise<void> {
@@ -327,281 +312,106 @@
     });
   }
 
-  function measureOutgoing(): { w: number; h: number } | null {
-    const img = containerEl?.querySelector<HTMLElement>(".peel-stack > img.peel-front");
-    if (!img) return null;
-    const w = img.offsetWidth;
-    const h = img.offsetHeight;
-    if (w < 8 || h < 8) return null;
-    return { w, h };
-  }
-
-  function runPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        resolve();
-      };
-      peelWait = finish;
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / PEEL_MS);
-        peelGeom = peelGeometry(corner, easeOutCubic(t), w, h);
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish();
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(finish, PEEL_MS + 80);
-    });
-  }
-
-  function measureSpread(): { w: number; h: number } | null {
-    const wrap = containerEl?.querySelector<HTMLElement>(".double-wrap");
-    if (!wrap) return null;
-    const w = wrap.offsetWidth;
-    const h = wrap.offsetHeight;
-    if (w < 16 || h < 8) return null;
-    return { w, h };
-  }
-
-  function runSpreadPeelAnim(corner: ReturnType<typeof peelCorner>, w: number, h: number, fold: FoldHalf): Promise<void> {
-    return new Promise(resolve => {
-      const t0 = performance.now();
-      let settled = false;
-      const finish = (t = 1) => {
-        if (settled) return;
-        settled = true;
-        if (peelRaf) cancelAnimationFrame(peelRaf);
-        peelRaf = 0;
-        peelWait = null;
-        if (spreadFlip) {
-          spreadFlip = { ...spreadFlip, geom: peelGeometry(corner, 1, w, h, fold), shade: spreadShade(t) };
-        }
-        resolve();
-      };
-      peelWait = () => finish(1);
-      const frame = (now: number) => {
-        const t = Math.min(1, (now - t0) / FLIP_MS);
-        const geom = peelGeometry(corner, easeOutCubic(t), w, h, fold);
-        if (spreadFlip) spreadFlip = { ...spreadFlip, geom, shade: spreadShade(t) };
-        if (t < 1) {
-          peelRaf = requestAnimationFrame(frame);
-          return;
-        }
-        finish(1);
-      };
-      peelRaf = requestAnimationFrame(frame);
-      setTimeout(() => finish(1), FLIP_MS + 80);
-    });
-  }
-
-  async function srcForPage(pg: number): Promise<string | null> {
-    const url = readerState.pageUrls[pg - 1];
+  // A page's image, resolved and decoded so it draws at once.
+  async function decoded(url: string | undefined): Promise<string | null> {
     if (!url) return null;
     const src = await resolveUrl(url, 999);
     await waitDecoded(src);
     return src;
   }
 
-  async function playSpreadFlip(dir: 1 | -1): Promise<boolean> {
-    const groups = pageGroups;
-    if (!groups.length) return false;
-    const from = readerState.pageNumber;
-    const gi = groups.findIndex(g => g.includes(from));
-    if (gi < 0) return false;
-    const toGi = gi + dir;
-    if (toGi < 0 || toGi >= groups.length) return false;
+  function measure(selector: string, minW: number): { w: number; h: number } | null {
+    const el = containerEl?.querySelector<HTMLElement>(selector);
+    if (!el || el.offsetWidth < minW || el.offsetHeight < 8) return null;
+    return { w: el.offsetWidth, h: el.offsetHeight };
+  }
 
-    const fromFile = groups[gi];
-    const toFile   = groups[toGi];
-    const fromVis  = rtl ? [...fromFile].reverse() : [...fromFile];
-    const toVis    = rtl ? [...toFile].reverse() : [...toFile];
-    const fromLay  = spreadLayout(fromVis, rtl);
-    const toLay    = spreadLayout(toVis, rtl);
+  const visible = (pages: number[]) => rtl ? [...pages].reverse() : [...pages];
 
+  // Flips the spread holding the current page (group gi) over to toFile. A side of it with no page shows emptySide.
+  async function flipSpread(
+    dir: 1 | -1, gi: number, toFile: number[],
+    fromSrc: (pg: number) => Promise<string | null>, toSrc: (pg: number) => Promise<string | null>,
+    emptySide: string | null, toEdge: { start: boolean; end: boolean },
+    commit: (toVis: number[], srcOf: (pg: number) => string | null) => void,
+  ): Promise<boolean> {
+    const groups  = pageGroups;
+    const from    = readerState.pageNumber;
+    const fromLay = spreadLayout(visible(groups[gi]), rtl);
+    const toVis   = visible(toFile);
+    const toLay   = spreadLayout(toVis, rtl);
     const fromRight = rtl ? dir === -1 : dir === 1;
-    if (fromRight && fromLay.right == null) return false;
-    if (!fromRight && fromLay.left == null) return false;
-
-    const corner = peelCorner(dir, rtl);
-    const fold: FoldHalf = fromRight ? "right" : "left";
-    const box    = measureSpread();
+    if ((fromRight ? fromLay.right : fromLay.left) == null && !emptySide) return false;
+    const box = measure(".double-wrap", 16);
     if (!box) return false;
     const chapterId = readerState.activeChapter?.id;
+    const side = (f: typeof fromSrc, pg: number | null, empty: string | null) => pg == null ? empty : f(pg);
 
     readerState.turnDir = dir;
     readerState.turning = true;
-
     try {
-      const srcOf = async (pg: number | null): Promise<string | null> => {
-        if (pg == null) return null;
-        const i = currentGroup.indexOf(pg);
-        if (i >= 0 && currentGroupSrcs[i]) return currentGroupSrcs[i];
-        return srcForPage(pg);
-      };
-      const toLeft       = await srcOf(toLay.left);
-      const toRight      = await srcOf(toLay.right);
-      const fromLeft     = await srcOf(fromLay.left);
-      const fromRightSrc = await srcOf(fromLay.right);
-      if (fromRight && !fromRightSrc) return false;
-      if (!fromRight && !fromLeft) return false;
-      if (toLay.left != null && !toLeft) return false;
-      if (toLay.right != null && !toRight) return false;
-      if (readerState.activeChapter?.id !== chapterId) return false;
-      if (readerState.pageNumber !== from) return false;
+      const outLeft  = await side(fromSrc, fromLay.left, emptySide);
+      const outRight = await side(fromSrc, fromLay.right, emptySide);
+      if (!(fromRight ? outRight : outLeft)) return false;
+      const toLeft  = await side(toSrc, toLay.left, null);
+      const toRight = await side(toSrc, toLay.right, null);
+      if ((toLay.left != null && !toLeft) || (toLay.right != null && !toRight)) return false;
+      if (readerState.activeChapter?.id !== chapterId || readerState.pageNumber !== from) return false;
 
-      spreadFlip = {
-        fromRight,
-        foldFull:   false,
-        boxW:       box.w,
-        boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
-        underLeft:  toLeft,
-        underRight: toRight,
-        underFull:  null,
-        outLeft:    fromLeft,
-        outRight:   fromRightSrc,
-        outFull:    null,
-        flapSrc:    fromRight ? toLeft : toRight,
-        fromStart:  gi === 0,
-        fromEnd:    gi === groups.length - 1,
-        toStart:    toGi === 0,
-        toEnd:      toGi === groups.length - 1,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
+      await turn.flip({
+        fromRight, foldFull: false, boxW: box.w, boxH: box.h,
+        underLeft: toLeft, underRight: toRight, underFull: null,
+        outLeft, outRight, outFull: null,
+        flapSrc: fromRight ? toLeft : toRight,
+        fromStart: gi === 0, fromEnd: gi === groups.length - 1,
+        toStart: toEdge.start, toEnd: toEdge.end,
+      }, peelCorner(dir, rtl), fromRight ? "right" : "left");
       if (readerState.activeChapter?.id !== chapterId) return false;
 
-      currentGroupSrcs = toVis.map(pg => {
-        if (toLay.left === pg) return toLeft;
-        if (toLay.right === pg) return toRight;
-        return toLeft ?? toRight;
-      });
-      srcGroupKey = toVis.join(",");
-      readerState.pageNumber = toFile[0];
-      spreadFlip = null;
+      turn.reset();
+      commit(toVis, pg => toLay.left === pg ? toLeft : toLay.right === pg ? toRight : toLeft ?? toRight);
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
+      turn.reset();
       readerState.turning = false;
     }
   }
 
-  async function playBoundaryFlip(dir: 1 | -1): Promise<boolean> {
-    const groups = pageGroups;
-    if (!groups.length) return false;
-    const from = readerState.pageNumber;
-    const gi = groups.findIndex(g => g.includes(from));
-    if (gi < 0) return false;
+  const pageSrc = (pg: number) => decoded(readerState.pageUrls[pg - 1]);
 
-    const fromFile = groups[gi];
-    if (fromFile.length !== 1) return false;
+  function playSpreadFlip(dir: 1 | -1): Promise<boolean> {
+    const gi = pageGroups.findIndex(g => g.includes(readerState.pageNumber));
+    const toGi = gi + dir;
+    if (gi < 0 || toGi < 0 || toGi >= pageGroups.length) return Promise.resolve(false);
+    const shown = async (pg: number) => {
+      const i = currentGroup.indexOf(pg);
+      return i >= 0 && currentGroupSrcs[i] ? currentGroupSrcs[i] : pageSrc(pg);
+    };
+    const toFile = pageGroups[toGi];
+    return flipSpread(dir, gi, toFile, shown, shown, null, { start: toGi === 0, end: toGi === pageGroups.length - 1 },
+      (toVis, srcOf) => {
+        currentGroupSrcs = toVis.map(srcOf);
+        srcGroupKey = toVis.join(",");
+        readerState.pageNumber = toFile[0];
+      });
+  }
 
-    let adjacentUrls: string[] | null;
-    let toFile: number[];
-    if (dir === 1) {
-      if (gi !== groups.length - 1) return false;
-      adjacentUrls = getNextPrefetchUrls();
-      if (!adjacentUrls) return false;
-      const nextGroups = buildPageGroups(adjacentUrls, offsetDoubleSpreads);
-      toFile = nextGroups.length > 1 ? nextGroups[1] : nextGroups[0];
-    } else {
-      if (gi !== 0) return false;
-      adjacentUrls = getPrevPrefetchUrls();
-      if (!adjacentUrls) return false;
-      const prevGroups = buildPageGroups(adjacentUrls, offsetDoubleSpreads);
-      const last = prevGroups[prevGroups.length - 1];
-      toFile = last.length === 1 && prevGroups.length > 1 ? prevGroups[prevGroups.length - 2] : last;
-    }
-
-    const boundarySrc = dir === 1 ? readerState.boundaryNextSrc : readerState.boundaryPrevSrc;
-    const fromVis = rtl ? [...fromFile].reverse() : [...fromFile];
-    const toVis   = rtl ? [...toFile].reverse()   : [...toFile];
-    const fromLay = spreadLayout(fromVis, rtl);
-    const toLay   = spreadLayout(toVis, rtl);
-
-    const fromRight = rtl ? dir === -1 : dir === 1;
-    const corner = peelCorner(dir, rtl);
-    const fold: FoldHalf = fromRight ? "right" : "left";
-    const box = measureSpread();
-    if (!box) return false;
-    const chapterId = readerState.activeChapter?.id;
-
-    readerState.turnDir = dir;
-    readerState.turning = true;
-
-    try {
-      const srcOfAdjacent = async (pg: number | null): Promise<string | null> => {
-        if (pg == null || !adjacentUrls) return null;
-        const url = adjacentUrls[pg - 1];
-        if (!url) return null;
-        const src = await resolveUrl(url, 999);
-        await waitDecoded(src);
-        return src;
-      };
-
-      const fromLeft     = fromLay.left  != null ? await srcForPage(fromLay.left)  : boundarySrc;
-      const fromRightSrc = fromLay.right != null ? await srcForPage(fromLay.right) : boundarySrc;
-      const toLeft        = await srcOfAdjacent(toLay.left);
-      const toRight       = await srcOfAdjacent(toLay.right);
-      if (fromRight && !fromRightSrc) return false;
-      if (!fromRight && !fromLeft) return false;
-      if (toLay.left != null && !toLeft) return false;
-      if (toLay.right != null && !toRight) return false;
-      if (readerState.activeChapter?.id !== chapterId) return false;
-      if (readerState.pageNumber !== from) return false;
-
-      spreadFlip = {
-        fromRight,
-        foldFull:   false,
-        boxW:       box.w,
-        boxH:       box.h,
-        geom:       peelGeometry(corner, 0, box.w, box.h, fold),
-        shade:      1,
-        underLeft:  toLeft,
-        underRight: toRight,
-        underFull:  null,
-        outLeft:    fromLeft,
-        outRight:   fromRightSrc,
-        outFull:    null,
-        flapSrc:    fromRight ? toLeft : toRight,
-        fromStart:  gi === 0,
-        fromEnd:    gi === groups.length - 1,
-        toStart:    false,
-        toEnd:      false,
-      };
-      await tick();
-      await runSpreadPeelAnim(corner, box.w, box.h, fold);
-      if (readerState.activeChapter?.id !== chapterId) return false;
-
-      spreadFlip = null;
-      onCrossBoundary(dir, toFile[0]);
-      return true;
-    } catch {
-      return false;
-    } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      spreadFlip = null;
-      readerState.turning = false;
-    }
+  // A single page at a chapter's edge flips straight onto the next or previous chapter's first spread.
+  function playBoundaryFlip(dir: 1 | -1): Promise<boolean> {
+    const gi = pageGroups.findIndex(g => g.includes(readerState.pageNumber));
+    if (gi < 0 || pageGroups[gi].length !== 1 || gi !== (dir === 1 ? pageGroups.length - 1 : 0)) return Promise.resolve(false);
+    const adjacent = dir === 1 ? getNextPrefetchUrls() : getPrevPrefetchUrls();
+    if (!adjacent) return Promise.resolve(false);
+    const groups = buildPageGroups(adjacent, offsetDoubleSpreads);
+    const last = groups[groups.length - 1];
+    const toFile = dir === 1
+      ? (groups.length > 1 ? groups[1] : groups[0])
+      : (last.length === 1 && groups.length > 1 ? groups[groups.length - 2] : last);
+    const emptySide = dir === 1 ? readerState.boundaryNextSrc : readerState.boundaryPrevSrc;
+    return flipSpread(dir, gi, toFile, pageSrc, pg => decoded(adjacent[pg - 1]), emptySide, { start: false, end: false },
+      () => onCrossBoundary(dir, toFile[0]));
   }
 
   /** Auto corner-peel or spread flip. Commits pageNumber after the outgoing layer is gone. */
@@ -615,46 +425,35 @@
 
     const from = readerState.pageNumber;
     const to   = from + dir;
-    const urls = readerState.pageUrls;
-    const url  = urls[to - 1];
+    const url  = readerState.pageUrls[to - 1];
     if (!url) return false;
 
     const chapterId = readerState.activeChapter?.id;
-    const box = measureOutgoing();
+    const box = measure(".peel-stack > img.peel-front", 8);
     if (!box) return false;
 
     readerState.turnDir = dir;
     readerState.turning = true;
 
     try {
-      const incoming = await resolveUrl(url, 999);
-      await waitDecoded(incoming);
+      const incoming = await decoded(url);
+      if (!incoming) return false;
       if (readerState.activeChapter?.id !== chapterId) return false;
       if (readerState.pageNumber !== from) return false;
 
-      incomingPeelSrc = incoming;
-      const corner = peelCorner(dir, rtl);
-      peelGeom = peelGeometry(corner, 0, box.w, box.h);
-      await runPeelAnim(corner, box.w, box.h);
+      await turn.peelTo(incoming, peelCorner(dir, rtl), box.w, box.h);
       if (readerState.activeChapter?.id !== chapterId) return false;
 
       currentSrc = incoming;
       srcPage = to;
       srcUrl = url;
-      incomingPeelSrc = null;
-      peelGeom = null;
+      turn.reset();
       readerState.pageNumber = to;
       return true;
     } catch {
       return false;
     } finally {
-      if (peelRaf) cancelAnimationFrame(peelRaf);
-      peelRaf = 0;
-      peelWait?.();
-      peelWait = null;
-      incomingPeelSrc = null;
-      peelGeom = null;
-      spreadFlip = null;
+      turn.reset();
       readerState.turning = false;
     }
   }
@@ -955,13 +754,13 @@
     >
       {#if style === "double"}
         <DoubleViewer
-          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={spreadFlip}
+          {imgCls} {currentGroup} srcs={currentGroupSrcs} {pageGroups} {rtl} flip={turn.spread}
           {effectiveWidth} {effectiveHeight} {fitMode} {zoom}
           boundaryPrevSrc={readerState.boundaryPrevSrc} boundaryNextSrc={readerState.boundaryNextSrc}
           onError={onPageImgError}
         />
       {:else}
-        <SingleViewer {imgCls} src={currentSrc} incomingSrc={incomingPeelSrc} peel={peelGeom} {zoom} onError={onPageImgError} />
+        <SingleViewer {imgCls} src={currentSrc} incomingSrc={turn.incoming} peel={turn.peel} {zoom} onError={onPageImgError} />
       {/if}
     </div>
   {/if}

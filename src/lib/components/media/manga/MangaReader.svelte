@@ -19,7 +19,7 @@
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
-  import { tsunagu }                                         from "#lib/server-adapters/tsunagu/index.ts";
+  import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
   import type { ReaderSettings }                             from "#lib/types/settings.ts";
@@ -37,11 +37,7 @@
 
   const useBlob = false;
 
-  const effectiveReaderSettings = $derived.by(() => {
-    const mangaId  = readerState.activeManga?.id;
-    const override = mangaId != null ? (settingsState.settings.mangaReaderSettings ?? {})[mangaId] : undefined;
-    return override ? { ...settingsState.settings, ...override } : settingsState.settings;
-  });
+  const effectiveReaderSettings = $derived(readerState.settings);
 
   const rtl            = $derived(effectiveReaderSettings.readingDirection === "rtl");
   const fit            = $derived((effectiveReaderSettings.fitMode ?? "width") as ReaderSettings["fitMode"]);
@@ -182,10 +178,7 @@
     return lastPage || 1;
   });
 
-  const perMangaEnabled = $derived(
-    readerState.activeManga?.id != null &&
-    !!(settingsState.settings.mangaReaderSettings ?? {})[readerState.activeManga.id]
-  );
+  const perMangaEnabled = $derived(!!readerState.ownSettings);
 
   let containerEl: HTMLDivElement | null = null;
   let pageViewRef: PageView;
@@ -198,7 +191,6 @@
   let hasNavigated       = false;
   let startPosRef        = { current: "first" as "first" | "last" | "boundaryForward" | "boundaryBack" | "exact", exactPage: 1 };
   let tickTimer:     ReturnType<typeof setTimeout> | null = null;
-  let progressTimer: ReturnType<typeof setTimeout> | null = null;
 
   $effect(() => {
     if (rawStyle !== "auto" || !wideContainer || !readerState.pageUrls.length) return;
@@ -313,7 +305,7 @@
     if (next === zoom) return;
     if (style === "longstrip") {
       captureZoomAnchor(containerEl, style, zoomAnchor, clientX, clientY);
-      applySettings({ readerZoom: next });
+      readerState.applySettings({ readerZoom: next });
       restoreZoomAnchor(containerEl, zoomAnchor);
       return;
     }
@@ -341,7 +333,7 @@
       readerState.inspectPanY = panY;
     }
     if (next === 1) readerState.resetInspect();
-    applySettings({ readerZoom: next });
+    readerState.applySettings({ readerZoom: next });
   }
 
   const startAtLast          = () => { startPosRef.current = "last"; };
@@ -424,8 +416,8 @@
     lastPage:         () => lastPage,
     adjustZoom:       (d) => setReaderZoom(zoom + d),
     resetZoom:        () => setReaderZoom(1.0),
-    cycleStyle:       () => { const idx = PAGE_STYLES.indexOf(rawStyle); applySettings({ pageStyle: PAGE_STYLES[(idx + 1) % PAGE_STYLES.length] as PageStyle }); },
-    toggleDirection:  () => applySettings({ readingDirection: rtl ? "ltr" : "rtl" }),
+    cycleStyle:       () => { const idx = PAGE_STYLES.indexOf(rawStyle); readerState.applySettings({ pageStyle: PAGE_STYLES[(idx + 1) % PAGE_STYLES.length] as PageStyle }); },
+    toggleDirection:  () => readerState.applySettings({ readingDirection: rtl ? "ltr" : "rtl" }),
     openSettings:     () => { app.setSettingsOpen(true); },
     toggleBookmark:   () => toggleBookmark(displayChapter, readerState.pageNumber, currentGroup),
     toggleAutoScroll: () => { if (style === "longstrip") updateSettings({ autoScroll: !(settingsState.settings.autoScroll ?? false) }); },
@@ -468,38 +460,9 @@
     };
   }
 
-  function applySettings(patch: Partial<ReaderSettings>) {
-    const mangaId = readerState.activeManga?.id;
-    if (mangaId != null && (settingsState.settings.mangaReaderSettings ?? {})[mangaId]) {
-      readerState.setMangaReaderSettings(mangaId, { ...(settingsState.settings.mangaReaderSettings ?? {})[mangaId]!, ...patch });
-    } else {
-      updateSettings(patch);
-    }
-  }
-
-  function handleTogglePerManga() {
-    const mangaId = readerState.activeManga?.id;
-    if (mangaId == null) return;
-    if ((settingsState.settings.mangaReaderSettings ?? {})[mangaId]) {
-      readerState.clearMangaReaderSettings(mangaId);
-    } else {
-      readerState.setMangaReaderSettings(mangaId, captureCurrentReaderSettings());
-    }
-  }
-
   function handleSavePreset(name: string) {
     readerState.saveReaderPreset(name, captureCurrentReaderSettings());
   }
-
-  function handleApplyPreset(settings: ReaderSettings) {
-    const mangaId = readerState.activeManga?.id;
-    if (mangaId != null && (settingsState.settings.mangaReaderSettings ?? {})[mangaId]) {
-      readerState.setMangaReaderSettings(mangaId, settings);
-    } else {
-      updateSettings(settings);
-    }
-  }
-
 
   $effect(() => {
     const ch = readerState.activeChapter;
@@ -638,21 +601,8 @@
     }
   });
 
-  let pendingProgress: { mediaId: string; chapterId: string; page: number; offset: number; total: number } | null = null;
+  const progress = new ProgressSaver();
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function flushProgress(): Promise<unknown> | undefined {
-    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    const p = pendingProgress;
-    pendingProgress = null;
-    if (!p) return;
-    return tsunagu.updateReadingProgress({
-      libraryEntryId: p.mediaId,
-      chapterId:      p.chapterId,
-      progress:       Math.min(1, (p.page - 1 + p.offset) / p.total),
-      page:           p.page,
-    }).catch(console.error);
-  }
 
   // Paged views start each page at its top; only a settled scroll says how far into it you are.
   function saveProgress(fromScroll: boolean) {
@@ -672,12 +622,9 @@
     // In every style, so the chapter list learns it's read; a long strip can't scroll the last page of the last chapter past the read line.
     if (page === total && (settingsState.settings.autoMarkRead ?? true)) markChapterRead(chapterId, markedRead);
 
-    if (pendingProgress && pendingProgress.chapterId !== chapterId) void flushProgress();
-    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
-    if (markedRead.has(chapterId)) { pendingProgress = null; return; }
+    if (markedRead.has(chapterId)) { progress.finished(chapterId); return; }
     seriesState.setResume(manga.id, chapterId, page, offset);
-    pendingProgress = { mediaId: manga.id, chapterId, page, offset, total };
-    progressTimer = setTimeout(flushProgress, 2_000);
+    progress.queue({ mediaId: manga.id, chapterId, page, offset, total });
   }
 
   $effect(() => {
@@ -721,7 +668,7 @@
     });
     if (containerEl) ro.observe(containerEl);
     containerEl?.addEventListener("scroll", onScrollSettle, { passive: true });
-    const offQuit = beforeQuit(flushProgress);
+    const offQuit = beforeQuit(() => progress.flush());
 
     return () => {
       historyState.closeSession();
@@ -733,7 +680,7 @@
       stopVerticalScroll();
       if (settleTimer) clearTimeout(settleTimer);
       containerEl?.removeEventListener("scroll", onScrollSettle);
-      flushProgress();
+      progress.flush();
       offQuit();
       window.removeEventListener("keydown", onReaderKeyDown);
       window.removeEventListener("keyup", readerKeys.onKeyUp);
@@ -780,7 +727,7 @@
     onMaybeMarkRead={maybeMarkCurrentRead}
     onToggleBookmark={() => toggleBookmark(displayChapter, readerState.pageNumber, currentGroup)}
     onClampZoom={(z) => clampZoom(z, zoomMin)}
-    onApplySettings={applySettings}
+    onApplySettings={(patch) => readerState.applySettings(patch)}
     onSettingsOpen={() => { app.setSettingsOpen(true); }}
     onOpenPreview={() => { if (readerState.activeManga) seriesState.previewManga = readerState.activeManga; }}
     onJumpToPage={(p) => primedJump(p)}
@@ -793,10 +740,10 @@
       tapZoneLayout={effectiveReaderSettings.tapZoneLayout ?? "default"}
       {perMangaEnabled}
       {barPosition}
-      onTogglePerManga={handleTogglePerManga}
-      onApplySettings={applySettings}
+      onTogglePerManga={() => readerState.toggleOwnSettings(captureCurrentReaderSettings())}
+      onApplySettings={(patch) => readerState.applySettings(patch)}
       onSavePreset={handleSavePreset}
-      onApplyPreset={handleApplyPreset}
+      onApplyPreset={(settings) => readerState.applySettings(settings)}
       onUpdatePreset={(id, patch) => readerState.updateReaderPreset(id, patch)}
       onDeletePreset={(id) => readerState.deleteReaderPreset(id)}
       onTapZonesHover={(source, inside) => tapZonePreview.setHovered(source, inside)}

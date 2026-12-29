@@ -13,13 +13,6 @@ export type  PageTransition = typeof TRANSITIONS[number];
 
 export { ZOOM_STEP, ZOOM_MIN, ZOOM_MAX } from "#lib/types/settings.ts";
 
-
-export interface StripChapter {
-  chapterId:   string;
-  chapterName: string;
-  urls:        string[];
-}
-
 class ReaderState {
   get activeManga()                   { return seriesState.activeManga; }
   set activeManga(v: Manga | null)    { seriesState.activeManga = v; }
@@ -37,7 +30,6 @@ class ReaderState {
   error            = $state<string | null>(null);
   pageReady        = $state(false);
   pageGroups       = $state<number[][]>([]);
-  stripChapters    = $state<StripChapter[]>([]);
   visibleChapterId = $state<string | null>(null);
 
   uiVisible        = $state(true);
@@ -77,8 +69,6 @@ class ReaderState {
 
   readonly activeChapterList = $derived(seriesState.readerChapterList);
 
-  get settings() { return settingsState.settings; }
-
   openReader(chapter: Chapter, manga?: Manga | null) {
     const isChapterNav = this.activeChapter !== null;
     this.activeChapter = chapter;
@@ -96,7 +86,6 @@ class ReaderState {
     this.error            = null;
     this.pageReady        = false;
     this.pageGroups       = [];
-    this.stripChapters    = [];
     this.visibleChapterId = null;
     this.turning           = false;
     this.boundaryPrevSrc   = null;
@@ -125,6 +114,33 @@ class ReaderState {
     if (this.presetOpen)        { this.presetOpen        = false; return true; }
     if (this.actionsOpen)       { this.actionsOpen       = false; return true; }
     return false;
+  }
+
+  // The open title's own reader settings, if it has them.
+  get ownSettings(): ReaderSettings | undefined {
+    const id = this.activeManga?.id;
+    return id != null ? settingsState.settings.mangaReaderSettings?.[id] : undefined;
+  }
+
+  // The settings the reader runs with: the global ones, overridden by the open title's own.
+  readonly settings = $derived.by(() => {
+    const own = this.ownSettings;
+    return own ? { ...settingsState.settings, ...own } : settingsState.settings;
+  });
+
+  // Changes the open title's own settings if it has them, else the global ones.
+  applySettings(patch: Partial<ReaderSettings>) {
+    const id = this.activeManga?.id;
+    if (id != null && this.ownSettings) this.setMangaReaderSettings(id, patch);
+    else updateSettings(patch);
+  }
+
+  // Gives the open title settings of its own, starting from current, or takes them away.
+  toggleOwnSettings(current: ReaderSettings) {
+    const id = this.activeManga?.id;
+    if (id == null) return;
+    if (this.ownSettings) this.clearMangaReaderSettings(id);
+    else this.setMangaReaderSettings(id, current);
   }
 
   setMangaReaderSettings(mangaId: string, patch: Partial<ReaderSettings>) {

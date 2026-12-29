@@ -266,14 +266,10 @@
     clearWatchdog();
     watchdog = setTimeout(() => {
       if (videoEl && videoEl.readyState === 0) {
-        if (tryNextSource()) return;
-        aps.error = t("player.errors.didNotStart");
-        aps.unavailable = true;
-        aps.videoUrl = null;
+        if (!tryNextSource()) aps.fail(t("player.errors.didNotStart"));
       }
     }, 12_000);
   }
-
 
   async function load() {
     const m = manga, c = chapter;
@@ -334,11 +330,7 @@
   function tryNextSource(): boolean {
     if (sourceAttempts >= aps.sources.length - 1) return false;
     sourceAttempts++;
-    aps.sourceIdx = (aps.sourceIdx + 1) % aps.sources.length;
-    aps.resumeAt    = aps.positionSeconds;
-    aps.error       = null;
-    aps.unavailable = false;
-    aps.videoUrl    = aps.sources[aps.sourceIdx].url;
+    aps.switchSource((aps.sourceIdx + 1) % aps.sources.length);
     return true;
   }
 
@@ -346,11 +338,7 @@
     srcMenuOpen = false;
     if (i === aps.sourceIdx || !aps.sources[i]) return;
     sourceAttempts = 0;
-    aps.sourceIdx   = i;
-    aps.resumeAt    = aps.positionSeconds;
-    aps.error       = null;
-    aps.unavailable = false;
-    aps.videoUrl    = aps.sources[i].url;
+    aps.switchSource(i);
     savePreferredSource(aps.sources[i].label);
   }
 
@@ -400,9 +388,7 @@
 
   function failUnsupported(f: string) {
     clearWatchdog();
-    aps.error = t("player.errors.unsupportedFormat", { format: f });
-    aps.unavailable = true;
-    aps.videoUrl = null;
+    aps.fail(t("player.errors.unsupportedFormat", { format: f }));
   }
 
   function teardown() {
@@ -436,7 +422,6 @@
     resolveSkipTimestamps(cid, durMs).then((m) => {
       if (m.length && chapter?.id === cid && aps.skipMarkers.length === 0) {
         aps.skipMarkers = m;
-        console.debug(`[aniskip] ${m.length} marker(s)`, m);
       }
     });
   }
@@ -478,9 +463,7 @@
   }
   function onError() {
     teardown();
-    if (tryNextSource()) return;
-    aps.videoUrl = null;
-    aps.unavailable = true;
+    if (!tryNextSource()) aps.fail();
   }
   function onPlay()   { clearWatchdog(); aps.playing = true; setBuffering(false); pokeCursor(); if (!manualChrome && mediaViewState.uiVisible) armIdleHide(); }
   function onPause()  { aps.playing = false; setBuffering(false); if (idleTimer) clearTimeout(idleTimer); }
@@ -552,7 +535,6 @@
   function pickUpscale(v: UpscaleMode) { updateSettings({ videoUpscale: v }); upscaleOpen = false; }
   let upscaleOpen = $state(false);
   let upscaleHideTimer: ReturnType<typeof setTimeout> | null = null;
-
 
   $effect(() => {
     void aps.videoUrl;

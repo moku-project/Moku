@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import { normalizeUrl } from "#lib/core/cover/coverResolver.ts";
   import { ArrowSquareOut, ArrowClockwise, MagnifyingGlass, LinkBreak, Check, CircleNotch } from "phosphor-svelte";
   import { libraryState, loadLibrary } from "#lib/state/library.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
@@ -24,10 +25,6 @@
 
   let { manga, sourceCovers = [], onChanged, onCoverApplied, onClose }: Props = $props();
 
-
-  function normUrl(u: string): string {
-    try { const x = new URL(u); x.search = ""; return x.href.toLowerCase(); } catch { return u.toLowerCase(); }
-  }
 
   let providers = $state<MetadataProviderState[]>([]);
   let loading   = $state(true);
@@ -155,10 +152,10 @@
     const current = seriesState.prefsFor(manga.id).coverUrl;
     const out = [...hashed];
     for (const x of extra) {
-      if (out.some(c => normUrl(c.url) === normUrl(x.url))) continue;
-      out.push({ mangaId: "", url: x.url, label: x.label, isActive: !!current && normUrl(current) === normUrl(x.url) });
+      if (out.some(c => normalizeUrl(c.url) === normalizeUrl(x.url))) continue;
+      out.push({ mangaId: "", url: x.url, label: x.label, isActive: !!current && normalizeUrl(current) === normalizeUrl(x.url) });
     }
-    return picked ? out.map(c => ({ ...c, isActive: normUrl(c.url) === normUrl(picked!) })) : out;
+    return picked ? out.map(c => ({ ...c, isActive: normalizeUrl(c.url) === normalizeUrl(picked!) })) : out;
   });
 
   let savingCover = $state<string | null>(null);

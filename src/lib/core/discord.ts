@@ -3,8 +3,9 @@ import { settingsState }    from '#lib/state/settings.svelte.ts'
 import type { Manga }       from '#lib/types/manga.ts'
 import { t }              from '#lib/i18n/index.svelte.ts'
 import type { Chapter }     from '#lib/types/chapter.ts'
+import { mediaMode }        from '#lib/core/mediaUnits.ts'
 import type { DiscordPresence } from '#lib/platform-adapters/types.ts'
-import { REPO_URL, PROJECT_LINKS } from '#lib/core/projectLinks.ts'
+import { REPO_URL, LOGO_URL, PROJECT_LINKS } from '#lib/core/projectLinks.ts'
 
 
 const FALLBACK_IMAGE = 'moku_logo'
@@ -34,7 +35,7 @@ function trunc(s: string, max = 128): string {
 function formatChapter(manga: Manga, chapter: Chapter): string {
   const n = chapter.chapterNumber
   const num = Number.isInteger(n) ? n : n.toFixed(1)
-  return manga.contentType === 'ANIME' ? t('notices.discord.episode', { num }) : t('notices.discord.chapter', { num })
+  return t(`media.${mediaMode(manga.contentType)}.unit`, { num })
 }
 
 async function resolveCover(manga: Manga): Promise<string> {
@@ -44,12 +45,12 @@ async function resolveCover(manga: Manga): Promise<string> {
 function buildReadingPresence(manga: Manga, chapter: Chapter, cover: string) {
   return {
     details:    trunc(manga.title),
-    state:      manga.contentType === 'ANIME' ? t('notices.discord.stateWatching', { chapter: formatChapter(manga, chapter) }) : t('notices.discord.stateReading', { chapter: formatChapter(manga, chapter) }),
+    state:      t(`media.${mediaMode(manga.contentType)}.state`, { chapter: formatChapter(manga, chapter) }),
     timestamps: { start: sessionStart ?? Date.now() },
     assets: {
       largeImage: cover,
       largeText:  trunc(manga.title),
-      smallImage: 'https://raw.githubusercontent.com/frozenkelp/Moku/sidestep-DRPC-cover-img/static/moku_logo.png',
+      smallImage: LOGO_URL,
       smallText:  'Moku',
       smallUrl:   REPO_URL,
     },

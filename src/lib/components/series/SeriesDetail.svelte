@@ -8,7 +8,7 @@
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
   import ChapterList      from '#lib/components/series/ChapterList.svelte'
   import SeasonGrid       from '#lib/components/series/SeasonGrid.svelte'
-  import { toBrowseManga } from '#lib/components/browse/lib/searchFilter.ts'
+  import { toBrowseManga } from '#lib/core/browse.ts'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
   import {
     CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,

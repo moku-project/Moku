@@ -18,7 +18,7 @@
   import { t }               from "#lib/i18n/index.svelte.ts";
   import type { Manga, Source } from "#lib/types/index.ts";
   import type { PreviewChapter, ContentType } from "#lib/server-adapters/types.ts";
-  import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
+  import { toBrowseManga, toSource } from "#lib/core/browse.ts";
   import type { LibraryManga }          from "#lib/components/extensions/lib/extensionLibrary.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 

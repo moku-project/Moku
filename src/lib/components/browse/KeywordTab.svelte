@@ -6,8 +6,8 @@
   import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
-  import { coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
-  import { browseKeyword, browseScroll, type KeywordManga } from "#lib/components/browse/lib/browseState.svelte.ts";
+  import { coverFirst } from "#lib/core/browse.ts";
+  import { browseKeyword, browseScroll, type KeywordManga } from "#lib/state/browse.svelte.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t, tSplit } from "#lib/i18n/index.svelte.ts";
 

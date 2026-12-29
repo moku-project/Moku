@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Books, ClockCounterClockwise, Clock, BookOpen, Fire, TrendUp, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
+  import { mediaMode } from '#lib/core/mediaUnits.ts'
   import { askConfirm } from '#lib/state/ask.svelte.ts'
   import { timeAgo, formatReadTime } from '#lib/core/util.ts'
   import type { HistoryGroup, MangaHistoryEntry } from './lib/recentHistory'
@@ -54,7 +55,7 @@
   }
 
   const readCountLabel = (k: MangaHistoryEntry['contentType'], count: number) =>
-    k === 'ANIME' ? t('recent.history.episodesRead', { count }) : t('recent.history.chaptersRead', { count })
+    t(`media.${mediaMode(k)}.history`, { count })
 
   function posLabel(k: MangaHistoryEntry['contentType'], v: number): string {
     if (k === 'NOVEL') return v >= 1 ? `${Math.round(v)}%` : ''

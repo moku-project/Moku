@@ -3,11 +3,13 @@ import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
 import { extensionsState } from "#lib/state/extensions.svelte.ts";
 import { loadLibrary, setInLibrary } from "#lib/state/library.svelte.ts";
 import type { Manga, Source } from "#lib/types/index.ts";
-import type { ContentType, TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
+import { ALL_CONTENT_TYPES, type ContentType, type TrackerLibraryEntry } from "#lib/server-adapters/types.ts";
 import { trackerState } from "#lib/state/trackers.svelte.ts";
-import { toBrowseManga, toSource } from "#lib/components/browse/lib/searchFilter.ts";
+import { toBrowseManga, toSource } from "#lib/core/browse.ts";
 import { sourceErrorLabel } from "#lib/core/sourceErrors.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
+import { mediaMode } from "#lib/core/mediaUnits.ts";
+import { CONTENT_TYPES } from "#lib/components/shared/contentTypes.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import {
   ALL_STATUSES, DEFAULT_STATUSES, EMPTY_LEDGER, LEDGER_VER,
@@ -49,8 +51,9 @@ export class TrackerImportSession {
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private quotaWarned = false;
 
-  readonly isAnime = $derived(this.importKind === "ANIME");
+  readonly mode = $derived(mediaMode(this.importKind));
   readonly tracker = $derived(trackerState.byKey(this.trackerKey));
+  readonly kinds = $derived(CONTENT_TYPES.filter(c => (this.tracker?.contentTypes ?? ALL_CONTENT_TYPES).includes(c.id)));
   readonly trackerName = $derived(this.tracker?.name ?? this.trackerKey);
   readonly username = $derived(this.tracker?.username ?? null);
   readonly statuses = $derived.by((): readonly number[] => {

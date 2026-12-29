@@ -18,3 +18,7 @@ export const CONTENT_FILTERS: { id: ContentTypeFilter; label: MessageKey; icon: 
 export function contentTypeIcon(type: string | null | undefined): Icon {
   return (CONTENT_TYPES.find(c => c.id === type) ?? CONTENT_TYPES[0]).icon;
 }
+
+export function contentTypeLabel(type: string | null | undefined): MessageKey {
+  return (CONTENT_TYPES.find(c => c.id === type) ?? CONTENT_TYPES[0]).label;
+}

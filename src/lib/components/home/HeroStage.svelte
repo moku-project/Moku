@@ -2,6 +2,7 @@
   import { Play, ArrowRight, ArrowLeft, BookOpen, Clock, ListBullets, PushPin, X as XIcon } from 'phosphor-svelte'
   import { goto } from '$app/navigation'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { mediaMode } from '#lib/core/mediaUnits.ts'
   import { timeAgo, shortDate } from '#lib/core/util.ts'
   import { renderMarkdown, externalLinks } from '#lib/core/markdown.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
@@ -117,7 +118,7 @@
     {:else}
       <div class="hero-tags">
         {#if activeSlot?.kind === 'continue'}
-          <span class="hero-tag hero-tag-reading"><Play size={8} weight="fill" /> {heroManga?.contentType === 'ANIME' ? t('home.hero.watching') : t('home.hero.reading')}</span>
+          <span class="hero-tag hero-tag-reading"><Play size={8} weight="fill" /> {t(`media.${mediaMode(heroManga?.contentType)}.doing`)}</span>
         {:else}
           <span class="hero-tag hero-tag-pinned"><PushPin size={8} weight="fill" /> {t('home.hero.pinned')}</span>
         {/if}

@@ -13,7 +13,9 @@
   import { askConfirm } from "#lib/state/ask.svelte.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import type { Manga } from "#lib/types/index.ts";
-  import type { TrackLink, TrackSearchResult } from "#lib/server-adapters/types.ts";
+  import { ALL_CONTENT_TYPES, type TrackLink, type TrackSearchResult } from "#lib/server-adapters/types.ts";
+  import { contentTypeLabel } from "#lib/components/shared/contentTypes.ts";
+  import { mediaMode } from "#lib/core/mediaUnits.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { timeAgo } from "#lib/core/util.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
@@ -46,8 +48,10 @@
   let chapterDraft   = $state(0);
 
 
-  const connected = $derived(trackerState.list.filter((tr) => tr.isLoggedIn));
   const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
+  // A tracker that doesn't keep this kind of title can't track it, unless it already does.
+  const connected = $derived(trackerState.list.filter((tr) =>
+    tr.isLoggedIn && (!manga?.contentType || tr.contentTypes.includes(manga.contentType) || !!linkFor(tr.key))));
 
   onMount(() => {
     trackerState.load();
@@ -372,6 +376,7 @@
           {:else}
             {#each searchResults as r (r.remoteId)}
               {@const isBound = bound?.remoteId === r.remoteId}
+              {@const kind = ALL_CONTENT_TYPES.find((k) => k === r.mediaType)}
               {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
               <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
                 role="button" tabindex={binding ? -1 : 0}
@@ -382,15 +387,15 @@
                     src={r.coverUrl}
                     alt=""
                     class="result-cover-img"
-                    contentType={r.mediaType === "ANIME" ? "ANIME" : "MANGA"}
+                    contentType={kind}
                   />
                 </div>
                 <div class="result-info">
                   <span class="result-title">{r.title}</span>
                   <div class="result-meta">
-                    {#if r.mediaType}<span class="result-tag">{r.mediaType === "ANIME" ? t("nav.contentAnime") : t("nav.contentManga")}</span>{/if}
+                    {#if kind}<span class="result-tag">{t(contentTypeLabel(kind))}</span>{/if}
                     {#if r.publishingStatus}<span class="result-tag">{r.publishingStatus}</span>{/if}
-                    {#if r.totalChapters}<span class="result-tag">{t(r.mediaType === "ANIME" ? "series.tracker.episodesShort" : "series.tracker.chaptersShort", { count: r.totalChapters })}</span>{/if}
+                    {#if r.totalChapters}<span class="result-tag">{t(`media.${mediaMode(kind)}.countShort`, { count: r.totalChapters })}</span>{/if}
                   </div>
                   {#if r.summary}
                     <p class="result-summary">{r.summary.slice(0, 140)}{r.summary.length > 140 ? "…" : ""}</p>

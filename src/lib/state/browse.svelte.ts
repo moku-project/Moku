@@ -9,7 +9,7 @@ import { errorMessage } from "#lib/core/util.ts";
 import { LANG_ALL } from "#lib/core/lang.ts";
 import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
 import type { GridAnchor } from "#lib/core/grid/layout.ts";
-import { toBrowseManga, coverFirst, genreSourceSearch, storedToManga, matchesTagMode, matchesStatus, type TagMode } from "#lib/components/browse/lib/searchFilter.ts";
+import { toBrowseManga, coverFirst, genreSourceSearch, storedToManga, matchesTagMode, matchesStatus, type TagMode } from "#lib/core/browse.ts";
 import type { Manga, Source } from "#lib/types/index.ts";
 import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
 import type { ContentType } from "#lib/server-adapters/types.ts";

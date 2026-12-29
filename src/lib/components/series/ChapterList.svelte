@@ -8,7 +8,7 @@
   import { saveScroll, getScroll } from '#lib/state/app.svelte.ts'
   import type { Chapter } from '#lib/types/index.ts'
   import type { ContentType } from '#lib/server-adapters/types.ts'
-  import { unitFraction } from '#lib/core/mediaUnits.ts'
+  import { unitFraction, mediaMode } from '#lib/core/mediaUnits.ts'
   import { chapterRows, groupVersions, type ChapterGroup, type ChapterRow } from '#lib/core/chapterVersions.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { shortDate } from '#lib/core/util.ts'
@@ -253,7 +253,7 @@
     class="ch-scroll {viewMode === 'grid' ? 'ch-scroll-grid' : ''}"
     items={rows}
     key={(r) => r.ch.id}
-    label={t(contentType === 'ANIME' ? 'series.chapterList.gridLabelAnime' : 'series.chapterList.gridLabel')}
+    label={t(`media.${mediaMode(contentType)}.units`)}
     isSelected={hasSelection ? (r) => selectedIds.has(r.ch.id) : undefined}
     columns={viewMode === 'list' ? 1 : undefined}
     minItemWidth={42}

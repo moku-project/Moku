@@ -14,6 +14,7 @@
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder } from '#lib/server-adapters/types.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { mediaMode } from '#lib/core/mediaUnits.ts'
 
   import { seriesState }                                        from '#lib/state/series.svelte.ts'
 
@@ -72,6 +73,7 @@
     manga?.sourceName || manga?.source?.displayName || manga?.source?.name || null
   )
 
+  const mode = $derived(mediaMode(manga?.contentType))
   const hasMetadata = $derived(
     !!(manga?.metadata || (manga && seriesState.prefsFor(manga.id).coverUrl))
   )
@@ -170,14 +172,13 @@
 
   <div class="cta-section">
     {#if continueChapter}
-      {@const isAnime = manga?.contentType === 'ANIME'}
-      {@const ref     = continueChapter.chapter.chapterNumber >= 0
-        ? t(isAnime ? 'series.header.episodeRef' : 'series.header.chapterRef', { number: continueChapter.chapter.chapterNumber })
-        : (continueChapter.chapter.name || t('series.header.chapterFallback'))}
+      {@const ref = continueChapter.chapter.chapterNumber >= 0
+        ? t(`media.${mode}.unitRef`, { number: continueChapter.chapter.chapterNumber })
+        : (continueChapter.chapter.name || t(`media.${mode}.unitFallback`))}
       <button class="read-btn" onclick={() => onRead(continueChapter!)}>
         <Play size={12} weight="fill" />
-        {continueChapter.type === 'reread' ? (isAnime ? t('series.header.watchAgain') : t('series.header.readAgain'))
-          : continueChapter.type === 'start' ? (isAnime ? t('series.header.startWatching') : t('series.header.startReading'))
+        {continueChapter.type === 'reread' ? t(`media.${mode}.again`)
+          : continueChapter.type === 'start' ? t(`media.${mode}.start`)
           : t('series.header.continueAt', { ref })}
       </button>
     {/if}
@@ -197,7 +198,7 @@
   {#if totalCount > 0}
     <div class="progress-section">
       <div class="progress-header">
-        <span class="progress-label">{t(manga?.contentType === 'ANIME' ? 'series.header.progressWatched' : 'series.header.progressRead', { read: readCount, total: totalCount })}</span>
+        <span class="progress-label">{t(`media.${mode}.progress`, { read: readCount, total: totalCount })}</span>
         <span class="progress-pct">{Math.round(progressPct)}%</span>
       </div>
       <div class="progress-track"><div class="progress-fill" style="transform:scaleX({(progressPct) / 100})"></div></div>

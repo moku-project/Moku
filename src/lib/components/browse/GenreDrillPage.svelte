@@ -12,7 +12,7 @@
   import { ArrowLeftIcon, CircleNotchIcon } from "phosphor-svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
-  import { INITIAL_PAGES, MAX_SOURCES, parseTags, tagsLabel, matchesAllTags, toSource, coverFirst, genreSourceSearch, storedToManga, typeOf } from "#lib/components/browse/lib/searchFilter.ts";
+  import { INITIAL_PAGES, MAX_SOURCES, parseTags, tagsLabel, matchesAllTags, toSource, coverFirst, genreSourceSearch, storedToManga, typeOf } from "#lib/core/browse.ts";
   import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
 

@@ -1,16 +1,19 @@
 <script lang="ts">
-  import { ArrowRight, Trash, Play, Books, FilmSlate } from "phosphor-svelte";
+  import { ArrowRight, Trash, Play } from "phosphor-svelte";
   import SourcePicker from "#lib/components/extensions/SourcePicker.svelte";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { shortDate } from "#lib/core/util.ts";
   import { statusLabel } from "#lib/state/trackers.svelte.ts";
+  import { contentTypeIcon, contentTypeLabel } from "#lib/components/shared/contentTypes.ts";
   import type { TrackerImportSession } from "./session.svelte.ts";
 
   interface Props {
     session: TrackerImportSession;
   }
   let { session }: Props = $props();
+
+  const KindIcon = $derived(contentTypeIcon(session.importKind));
 
   const statusChips = $derived(session.statuses.map(key => ({ key, label: statusLabel(key, session.tracker, session.importKind) })));
   const statusCounts = $derived.by(() => {
@@ -40,7 +43,7 @@
   <div class="resume-banner">
     <div class="resume-copy">
       <span class="resume-title">{t('trackerImport.resumeTitle')}</span>
-      <span class="resume-sub">{t('trackerImport.resumeSub', { kind: session.isAnime ? t('nav.contentAnime') : t('nav.contentManga'), source: draftSourceName(), done: session.draft.searchDone, total: session.draft.searchTotal })}</span>
+      <span class="resume-sub">{t('trackerImport.resumeSub', { kind: t(contentTypeLabel(session.importKind)), source: draftSourceName(), done: session.draft.searchDone, total: session.draft.searchTotal })}</span>
     </div>
     <button class="back-btn" onclick={() => session.clearCache()}><Trash size={12} weight="light" /> {t('trackerImport.discard')}</button>
     <button class="migrate-btn" onclick={() => void session.resumeFromDraft()}>
@@ -54,12 +57,11 @@
       <span class="phase-label">{t('trackerImport.typeLabel')}</span>
     </div>
     <div class="kind-seg">
-      <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "MANGA"} onclick={() => session.setImportKind("MANGA")}>
-        <Books size={12} weight={session.importKind === "MANGA" ? "fill" : "regular"} /> {t('nav.contentManga')}
-      </button>
-      <button class="kind-seg-btn" class:kind-seg-active={session.importKind === "ANIME"} onclick={() => session.setImportKind("ANIME")}>
-        <FilmSlate size={12} weight={session.importKind === "ANIME" ? "fill" : "regular"} /> {t('nav.contentAnime')}
-      </button>
+      {#each session.kinds as kind (kind.id)}
+        <button class="kind-seg-btn" class:kind-seg-active={session.importKind === kind.id} onclick={() => session.setImportKind(kind.id)}>
+          <kind.icon size={12} weight={session.importKind === kind.id ? "fill" : "regular"} /> {t(kind.label)}
+        </button>
+      {/each}
     </div>
     <div class="phase-label-row">
       <span class="phase-label">{t('trackerImport.statusesLabel')}</span>
@@ -98,11 +100,7 @@
     <div class="source-list">
       <button class="source-row source-row-library" onclick={() => void session.startMatchRun("stub")}>
         <div class="source-icon-wrap logo">
-          {#if session.isAnime}
-            <FilmSlate size={18} weight="light" />
-          {:else}
-            <Books size={18} weight="light" />
-          {/if}
+          <KindIcon size={18} weight="light" />
         </div>
         <div class="source-info">
           <span class="source-name">{t('trackerImport.libraryOnlyNoSource')}</span>
@@ -118,7 +116,7 @@
       <span class="phase-label">{t('trackerImport.matchOnSourceLabel')}</span>
     </div>
     <SourcePicker sources={session.allSources} loading={extensionsState.loading}
-      emptyText={extensionsState.error ?? (session.isAnime ? t('trackerImport.installAnimeSource') : t('trackerImport.installMangaSource'))}
+      emptyText={extensionsState.error ?? t(`trackerImport.installSource.${session.importKind}`)}
       onPick={(src) => void session.startMatchRun("search", src)} />
   </div>
 </div>

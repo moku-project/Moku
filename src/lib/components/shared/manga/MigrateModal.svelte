@@ -8,7 +8,7 @@
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker       from "#lib/components/extensions/SourcePicker.svelte";
   import Modal              from "#lib/components/shared/ui/Modal.svelte";
-  import { toSource }       from "#lib/components/browse/lib/searchFilter.ts";
+  import { toSource }       from "#lib/core/browse.ts";
   import { resolvedCover }  from "#lib/core/cover/coverResolver.ts";
   import type { Manga, Chapter } from "#lib/types/index.ts";
   import type { Extension, PreviewChapter } from "#lib/server-adapters/types.ts";

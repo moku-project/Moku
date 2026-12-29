@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowRight, Books, FilmSlate, Pause, Sparkle, CircleNotch, Check, Warning } from "phosphor-svelte";
+  import { ArrowRight, Pause, Sparkle, CircleNotch, Check, Warning } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
+  import { contentTypeIcon } from "#lib/components/shared/contentTypes.ts";
   import { statusLabel } from "#lib/state/trackers.svelte.ts";
   import { displayTitle, displaySub } from "./utils";
   import type { TrackerImportSession } from "./session.svelte.ts";
@@ -13,7 +14,8 @@
   }
   let { session }: Props = $props();
 
-  const progressWord = $derived(session.isAnime ? t('trackerImport.epAbbr') : t('trackerImport.chAbbr'));
+  const progressWord = $derived(t(`media.${session.mode}.abbr`));
+  const KindIcon = $derived(contentTypeIcon(session.importKind));
   const search = $derived(session.searchProgress);
   const imports = $derived(session.importProgress);
 </script>
@@ -35,11 +37,7 @@
     {:else if session.stubImport}
       <div class="review-source">
         <div class="source-icon-wrap small logo">
-          {#if session.isAnime}
-            <FilmSlate size={12} weight="light" />
-          {:else}
-            <Books size={12} weight="light" />
-          {/if}
+          <KindIcon size={12} weight="light" />
         </div>
         <span class="review-source-name">{t('trackerImport.libraryOnly')}</span>
       </div>

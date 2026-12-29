@@ -161,7 +161,7 @@ async function resetForServer() {
 		import('#lib/state/library.svelte.ts'),
 		import('#lib/core/cache/pageCache.ts'),
 		import('#lib/state/downloads.svelte.ts'),
-		import('#lib/components/browse/lib/browseState.svelte.ts'),
+		import('#lib/state/browse.svelte.ts'),
 	])
 	cache.clearAll()
 	seriesState.reset()

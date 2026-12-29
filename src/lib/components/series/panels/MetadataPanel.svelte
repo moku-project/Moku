@@ -226,7 +226,7 @@
                 {/if}
               </span>
               <div class="card-actions">
-                {#if m && p.searchable}
+                {#if m && p.searchable && p.enabled}
                   <button class="icon-action" title={t("common.refresh")} onclick={() => refresh(p.provider)} disabled={!!busy}>
                     <ArrowClockwise size={12} weight="light" class={busy === `${p.provider}:refresh` ? "anim-spin" : ""} />
                   </button>
@@ -255,13 +255,14 @@
                 <div class="empty-text">
                   <span>{p.dismissed ? t("series.metadata.unlinkedByYou") : t("series.metadata.notMatched")}</span>
                   {#if p.dismissed}<span class="empty-hint">{t("series.metadata.unlinkedHint")}</span>
+                  {:else if !p.enabled}<span class="empty-hint">{t("series.metadata.offHint", { name: p.label })}</span>
                   {:else if !p.searchable}<span class="empty-hint">{t("series.metadata.downloadHint", { name: p.label })}</span>{/if}
                 </div>
                 <div class="empty-actions">
                   {#if p.dismissed}
                     <button class="ghost-btn" onclick={() => allow(p.provider)} disabled={!!busy}>{t("series.metadata.allowAutomatic")}</button>
                   {/if}
-                  {#if p.searchable}
+                  {#if p.searchable && p.enabled}
                     <button class="accent-btn" class:accent-btn-on={searchFor === p.provider} onclick={() => openSearch(p.provider)}>{t("series.metadata.findMatch")}</button>
                   {/if}
                 </div>

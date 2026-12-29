@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { untrack }            from "svelte";
-  import { browseSource, browseScroll } from "#lib/components/browse/lib/browseState.svelte.ts";
+  import { browseSource, browseScroll } from "#lib/state/browse.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";

@@ -1,17 +1,17 @@
 import { gql, allLibraryPages, withFallback } from './gql'
 import { TRACK_LINK_FIELDS } from './fields'
 import { legacyStatusValue, legacyStatusWord } from '#lib/core/trackerStatus.ts'
-import type { Tracker, TrackSearchResult, TrackLink, ContentType, TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
+import { ALL_CONTENT_TYPES, type Tracker, type TrackSearchResult, type TrackLink, type ContentType, type TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
 
 const OLD_TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
-const TRACKER_FIELDS = `${OLD_TRACKER_FIELDS} supportsLibraryImport`
+const TRACKER_FIELDS = `${OLD_TRACKER_FIELDS} supportsLibraryImport contentTypes`
 const LIBRARY_ENTRY_FIELDS = `remoteId title titleRomaji titleEnglish progress score coverUrl mediaType url totalChapters`
 
-type OldTracker = Omit<Tracker, 'supportsLibraryImport'>
+type OldTracker = Omit<Tracker, 'supportsLibraryImport' | 'contentTypes'>
 
-// Before tracker capabilities, only AniList could import a library.
+// Before tracker capabilities, only AniList could import a library, and every tracker kept every kind.
 function withOldCapabilities(tr: OldTracker): Tracker {
-	return { ...tr, supportsLibraryImport: tr.key === 'anilist' }
+	return { ...tr, supportsLibraryImport: tr.key === 'anilist', contentTypes: [...ALL_CONTENT_TYPES] }
 }
 
 export interface TrackedMedia {

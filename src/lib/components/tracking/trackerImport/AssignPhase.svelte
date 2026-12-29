@@ -90,7 +90,7 @@
       <tr>
         <th class="col-check"></th>
         <th class="col-title">{t('trackerImport.colTitle')}</th>
-        <th class="col-prog">{session.isAnime ? t('trackerImport.colEp') : t('trackerImport.colCh')}</th>
+        <th class="col-prog">{t(`media.${session.mode}.column`)}</th>
         {#if !session.stubImport}<th class="col-src">{t('trackerImport.colSource')}</th>{/if}
         <th class="col-stat">{session.stubImport ? t('trackerImport.colStatus') : t('trackerImport.colMatch')}</th>
       </tr>

@@ -1,5 +1,6 @@
 
-export type ContentType = 'NOVEL' | 'MANGA' | 'ANIME'
+export const ALL_CONTENT_TYPES = ['MANGA', 'NOVEL', 'ANIME'] as const
+export type ContentType = typeof ALL_CONTENT_TYPES[number]
 
 export interface Repository {
 	id: string
@@ -364,6 +365,8 @@ export interface Tracker {
 	scoreOptions: string[]
 	statusOptions: { value: number; name: string; animeName: string }[]
 	supportsLibraryImport: boolean
+	// The kinds of title it keeps lists of.
+	contentTypes: ContentType[]
 }
 
 export interface TrackSearchResult {
@@ -428,6 +431,8 @@ export interface MetadataProviderState {
 	label: string
 	// Titles can be searched for and matched to it by hand, and their match fetched again.
 	searchable: boolean
+	// Off in the server's settings, so the server doesn't contact it.
+	enabled: boolean
 	match: MediaMetadata | null
 	dismissed: boolean
 }

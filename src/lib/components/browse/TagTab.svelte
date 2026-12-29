@@ -3,8 +3,8 @@
   import { untrack }             from "svelte";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
   import { dedupeMangaByTitle } from "#lib/core/titles.ts";
-  import { COMMON_GENRES, type TagMode, coverFirst, typeOf } from "#lib/components/browse/lib/searchFilter.ts";
-  import { browseTag, browseScroll } from "#lib/components/browse/lib/browseState.svelte.ts";
+  import { COMMON_GENRES, type TagMode, coverFirst, typeOf } from "#lib/core/browse.ts";
+  import { browseTag, browseScroll } from "#lib/state/browse.svelte.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";

@@ -4,8 +4,8 @@
   import { goto }               from "$app/navigation";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { seriesState }    from "#lib/state/series.svelte.ts";
-  import { toSource }           from "#lib/components/browse/lib/searchFilter.ts";
-  import { browsePopular }      from "#lib/components/browse/lib/browseState.svelte.ts";
+  import { toSource }           from "#lib/core/browse.ts";
+  import { browsePopular }      from "#lib/state/browse.svelte.ts";
   import type { Source } from "#lib/types/index.ts";
   import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";

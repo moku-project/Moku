@@ -315,7 +315,7 @@ export const library = {
 			async () => {
 				const data = await gql<{ media: { metadataProviders: MetadataProviderState[] } | null }>(
 					`query MetadataProviders($id: ID!) {
-						media(id: $id) { metadataProviders { provider label searchable dismissed match { ${METADATA_FIELDS} title } } }
+						media(id: $id) { metadataProviders { provider label searchable enabled dismissed match { ${METADATA_FIELDS} title } } }
 					}`,
 					{ id: mediaId }
 				)
@@ -326,7 +326,7 @@ export const library = {
 					`query Metadata($id: ID!) { media(id: $id) { metadata { ${METADATA_FIELDS} } } }`,
 					{ id: mediaId }
 				)
-				return [{ provider: 'anilist', label: 'AniList', searchable: true, match: data.media?.metadata ?? null, dismissed: false }]
+				return [{ provider: 'anilist', label: 'AniList', searchable: true, enabled: true, match: data.media?.metadata ?? null, dismissed: false }]
 			},
 		)
 	},

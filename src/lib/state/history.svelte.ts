@@ -43,6 +43,8 @@ class HistoryStore {
   stats           = $state.raw<ReadingStats>({ ...DEFAULT_READING_STATS })
   dailyReadCounts = $state.raw<Record<string, number>>({})
   supported       = $state(true)
+  // False until the first fetch for this server settles, so an empty list can be told from one still loading.
+  loaded          = $state(false)
 
   #unsent: ReadSession[] = []
   #sending = new Set<string>()
@@ -54,6 +56,7 @@ class HistoryStore {
     const gen = ++this.#generation
     if (switched) {
       this.sessions = []
+      this.loaded = false
       this.stats = { ...DEFAULT_READING_STATS }
       this.dailyReadCounts = {}
       this.#unsent = []
@@ -74,6 +77,7 @@ class HistoryStore {
       tsunagu.readingStats(timeZone()),
     ])
     if (gen !== this.#generation) return
+    this.loaded = true
     if (sessions.status === 'rejected' && historyUnsupported(sessions.reason)) { this.supported = false; return }
     if (sessions.status === 'fulfilled') {
       this.supported = true

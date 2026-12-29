@@ -238,14 +238,28 @@
 
 {#if loading}
   <div class="content">
-    <div class="grid" style:--card-min="{cardWidth(settingsState.settings.libraryCardSize)}px">
-      {#each Array(12) as _}
-        <div class="card-skeleton">
-          <div class="cover-skeleton skeleton"></div>
-          <div class="title-skeleton skeleton"></div>
-        </div>
-      {/each}
-    </div>
+    {#if viewMode === 'list'}
+      <div class="list-skeleton">
+        {#each Array(12) as _}
+          <div class="row row-skeleton">
+            <div class="thumb skeleton"></div>
+            <div class="info">
+              <div class="skeleton line-skeleton" style:width="55%"></div>
+              <div class="skeleton line-skeleton" style:width="25%"></div>
+            </div>
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <div class="grid" style:--card-min="{cardWidth(settingsState.settings.libraryCardSize)}px">
+        {#each Array(12) as _}
+          <div class="card-skeleton">
+            <div class="cover-skeleton skeleton"></div>
+            <div class="title-skeleton skeleton"></div>
+          </div>
+        {/each}
+      </div>
+    {/if}
   </div>
 
 {:else if items.length === 0}
@@ -299,7 +313,7 @@
   .content, :global(.library-scroll) {
     flex: 1; overflow-y: auto;
     padding: var(--sp-5) var(--sp-6) var(--sp-6);
-    -webkit-overflow-scrolling: touch;
+    -webkit-overflow-scrolling: touch; scrollbar-gutter: stable;
   }
   :global(.library-scroll) { --vg-gap: var(--sp-4); }
   :global(.library-scroll.library-list) { --vg-gap: var(--sp-2); }
@@ -309,7 +323,7 @@
     padding: var(--sp-2) var(--sp-6);
     background: var(--bg-raised); border-bottom: 1px solid var(--border-dim);
     flex-shrink: 0; z-index: var(--z-raised); position: relative;
-    animation: fadeIn 0.1s ease both;
+    animation: fadeIn 0.1s ease backwards;
   }
   .sel-right { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
   .sel-count {
@@ -326,12 +340,12 @@
   .sel-icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim); background: var(--bg-raised);
+    border: 2px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-muted); cursor: pointer; flex-shrink: 0;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
   .sel-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .sel-icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
+  .sel-icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--edge-strong); }
   .sel-icon-danger:hover:not(:disabled) {
     color: var(--color-error, #e05c5c);
     border-color: color-mix(in srgb, var(--color-error, #e05c5c) 40%, transparent);
@@ -342,9 +356,9 @@
 
   .move-panel {
     min-width: 180px; background: var(--bg-raised);
-    border: 1px solid var(--border-base); border-radius: var(--radius-lg);
+    border: 2px solid var(--edge-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    animation: fadeIn 0.1s ease both;
+    animation: fadeIn 0.1s ease backwards;
     position: absolute; top: calc(100% + 4px); right: 0; z-index: var(--z-dropdown);
   }
 
@@ -366,18 +380,18 @@
 
   .row {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
-    background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
     width: 100%; cursor: pointer; text-align: left;
     transition: border-color var(--t-fast), background var(--t-fast);
   }
-  .row:not(.select-mode):hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .row:not(.select-mode):hover { border-color: var(--edge-strong); background: var(--bg-elevated); }
   .row.select-mode { cursor: default; }
-  .row.row-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent-dim); }
+  .row.row-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--edge-accent-dim); }
   .row.row-selected .row-title { color: var(--accent-fg); }
 
   .thumb {
     width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden;
-    background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim);
+    background: var(--bg-overlay); flex-shrink: 0; border: 2px solid var(--edge-dim);
   }
   :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
   .thumb.cover-contain :global(.thumb-img) { object-fit: contain; }
@@ -436,7 +450,7 @@
     display: flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; border-radius: var(--radius-sm);
     color: #fff; background: color-mix(in srgb, var(--bg-void) 80%, transparent);
-    border: 1px solid color-mix(in srgb, #fff 12%, transparent);
+    border: 2px solid color-mix(in srgb, #fff 7.2%, transparent);
   }
 
   :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter var(--t-base); }
@@ -498,9 +512,12 @@
     transition: color var(--t-base);
   }
 
-  .card-skeleton { padding: 0; }
+  .card-skeleton { font-size: var(--text-sm); line-height: var(--leading-tight); }
   .cover-skeleton { aspect-ratio: 2/3; border-radius: var(--radius-md); }
-  .title-skeleton { height: 12px; margin-top: var(--sp-2); width: 80%; border-radius: var(--radius-sm); }
+  .title-skeleton { height: 12px; margin: var(--sp-2) 0 calc(2lh - 12px); width: 80%; border-radius: var(--radius-sm); }
+  .list-skeleton { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .row-skeleton { pointer-events: none; }
+  .line-skeleton { height: 12px; border-radius: var(--radius-sm); }
   .skeleton { background: var(--bg-raised); animation: pulse 1.4s ease infinite; }
 
   .empty {

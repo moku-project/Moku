@@ -33,11 +33,11 @@
     const zoom = uiZoom()
     tipEl.style.left = `${(rect.left + rect.width / 2) / zoom}px`
     tipEl.style.top  = `${(rect.top - 6) / zoom}px`
-    tipEl.style.display = 'block'
+    tipEl.style.visibility = 'visible'
   }
 
   function hideTip() {
-    if (tipEl) tipEl.style.display = 'none'
+    if (tipEl) tipEl.style.visibility = 'hidden'
   }
 
   $effect(() => () => { tipEl?.remove(); tipEl = null })
@@ -165,6 +165,8 @@
     display: flex; flex-direction: column; justify-content: center;
     gap: 4px; width: 100%; height: 100%;
     min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box;
+    /* Keeps a cell hover's relayout inside the heatmap. */
+    contain: strict;
   }
 
   .month-row { display: flex; gap: 4px; flex-shrink: 0; }
@@ -213,11 +215,12 @@
 
   :global(.moku-heatmap-tip) {
     position: fixed; transform: translate(-50%, -100%);
-    background: var(--bg-overlay); border: 1px solid var(--border-base);
+    background: var(--bg-overlay); border: 2px solid var(--edge-base);
     border-radius: var(--radius-sm); padding: 4px 8px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;
     z-index: var(--z-popover); box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-    display: none;
+    /* Toggling display repaints the whole window on every cell. */
+    visibility: hidden;
   }
 </style>

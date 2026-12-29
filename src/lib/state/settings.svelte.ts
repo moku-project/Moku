@@ -5,6 +5,7 @@ import { addToast }         from '#lib/state/notifications.svelte.ts'
 import { errorMessage }     from '#lib/core/util.ts'
 import { t }                from '#lib/i18n/index.svelte.ts'
 import { migrateLibrarySort } from '#lib/core/librarySort.ts'
+import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
 
 export const settingsState = $state({
   settings: { ...DEFAULT_SETTINGS } as Settings,
@@ -69,6 +70,9 @@ function loadSettingsIntoState(raw: unknown) {
         }
       })
     }
+    // Binds added since these settings were saved start at their defaults.
+    const keybinds = loaded.keybinds
+    migrated.keybinds = { ...DEFAULT_KEYBINDS, ...(keybinds && typeof keybinds === 'object' ? keybinds : {}) }
     Object.assign(settingsState.settings, migrated)
   }
   settingsState.loaded = true

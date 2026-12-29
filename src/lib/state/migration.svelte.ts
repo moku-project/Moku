@@ -54,6 +54,18 @@ export async function followMigration(job: MigrationJob): Promise<void> {
   }
 }
 
+// The batch still running on the server, followed from here on; null when there is none.
+export async function resumeMigration(): Promise<MigrationJob | null> {
+  const job = await tsunagu.migrationJob().catch(() => null)
+  if (!job?.running) return null
+  void followMigration(job)
+  return job
+}
+
+export async function cancelMigration(): Promise<void> {
+  await tsunagu.cancelMigration().catch(() => {})
+}
+
 function show(job: MigrationJob) {
   migrationState.job = job
   for (const it of job.items) {

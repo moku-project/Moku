@@ -210,6 +210,13 @@ export class TrackerImportSession {
     this.persistLedger({ lastStatuses: [...this.selectedStatuses] });
   }
 
+  // Starts on manga, or on the first kind the tracker offers when it has no manga.
+  open() {
+    if (!this.kinds.some(k => k.id === this.importKind) && this.kinds.length) this.importKind = this.kinds[0].id;
+    this.applyKindChrome();
+    void this.refreshSnapshot();
+  }
+
   applyKindChrome() {
     this.targetSource = null;
     this.massSourceId = "";

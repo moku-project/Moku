@@ -21,10 +21,7 @@
   const session = new TrackerImportSession(() => trackerKey);
   const phase = $derived(session.phase);
 
-  extensionsState.load().then(() => {
-    session.applyKindChrome();
-    void session.refreshSnapshot();
-  });
+  extensionsState.load().then(() => session.open());
 
   onDestroy(() => session.destroy());
 

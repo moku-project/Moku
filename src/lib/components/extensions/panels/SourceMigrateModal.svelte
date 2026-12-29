@@ -6,7 +6,7 @@
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { onMount, untrack } from "svelte";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
-  import { migrateMedia, migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
+  import { migrateMedia, migrationState, startMigration as startMigrationJob, resumeMigration, cancelMigration } from "#lib/state/migration.svelte.ts";
   import type { MigrationJob } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
@@ -136,10 +136,6 @@
     if (!job.running) phase = "done";
   }
 
-  async function cancelMigration() {
-    await tsunagu.cancelMigration().catch(() => {});
-  }
-
   // Servers before 0.8.2 can only migrate one title per request, so the window drives the batch.
   async function migrateHere(toMigrate: EntryResult[]) {
     for (const entry of toMigrate) {
@@ -166,8 +162,8 @@
   onMount(() => {
     void extensionsState.load();
     // Reopened while a batch runs on the server: show it instead of starting over.
-    tsunagu.migrationJob().then(job => {
-      if (!job?.running || destroyed) return;
+    void resumeMigration().then(job => {
+      if (!job || destroyed) return;
       const known = new Map(manga.map(m => [m.id, m]));
       entries = job.items.map(it => ({
         manga: known.get(it.mediaId) ?? { id: it.mediaId, title: it.title, thumbnailUrl: "", unreadCount: 0, downloadCount: 0, contentType: contentType ?? "MANGA", source: null },
@@ -175,8 +171,7 @@
       }));
       phase = "migrating";
       serverRun = true;
-      void followMigration(job);
-    }).catch(() => {});
+    });
   });
 </script>
 

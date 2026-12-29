@@ -1,5 +1,4 @@
 import { matchesKeybind }   from "#lib/core/keybinds/keybindEngine.ts";
-import { DEFAULT_KEYBINDS } from "#lib/core/keybinds/defaultBinds.ts";
 import type { Keybinds }    from "#lib/core/keybinds/defaultBinds.ts";
 import { platformService } from "#lib/platform-service/index.ts";
 import { leaveFullscreen } from "#lib/state/chrome.svelte.ts";
@@ -36,7 +35,7 @@ export interface ReaderKeyHandlers {
 
 export function createReaderKeyHandlers(actions: ReaderKeyActions): ReaderKeyHandlers {
   let activeScrollCode: string | null = null;
-  const keybinds = () => ({ ...DEFAULT_KEYBINDS, ...actions.getKeybinds() });
+  const keybinds = actions.getKeybinds;
   const stopVerticalScroll = () => {
     activeScrollCode = null;
     actions.stopVerticalScroll();

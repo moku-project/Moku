@@ -3,7 +3,6 @@
   import type { HTMLAttributes } from 'svelte/elements'
   import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows, type GridAnchor } from '#lib/core/grid/layout.ts'
   import { matchesItemKeybind } from '#lib/core/keybinds/keybindEngine.ts'
-  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import { settingsState } from '#lib/state/settings.svelte.ts'
 
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -43,7 +42,7 @@
   }: Props = $props()
 
   let root: HTMLDivElement | undefined = $state()
-  const menuBind = $derived(settingsState.settings.keybinds?.libraryMenu ?? DEFAULT_KEYBINDS.libraryMenu)
+  const menuBind = $derived(settingsState.settings.keybinds.libraryMenu)
   let canvas: HTMLDivElement | undefined = $state()
   let width       = $state(0)
   let viewport    = $state(0)

@@ -16,6 +16,7 @@
   import { markChapterRead } from "#lib/components/media/manga/lib/chapterActions.ts";
   import { getChapterText } from "#lib/components/media/novel/lib/novelLoader.ts";
   import { sanitizeNovelHtml } from "#lib/components/media/novel/lib/sanitizeHtml.ts";
+  import { NovelPages } from "#lib/components/media/novel/lib/novelPages.svelte.ts";
   import MediaChrome from "#lib/components/media/shared/MediaChrome.svelte";
   import MediaSlider from "#lib/components/media/shared/MediaSlider.svelte";
   import NovelSettingsPanel from "#lib/components/media/novel/NovelSettingsPanel.svelte";
@@ -108,13 +109,13 @@
     st.scrollPct = 0;
     const el = scrollEl;
     if (!el) return;
-    jumpTo(el, 0);
+    pages.jumpTo(el, 0);
     const saved = progress.find(p => p.chapterId === c.id);
     const sec   = el.querySelector<HTMLElement>(`[data-cid="${c.id}"]`);
     if (saved && !saved.completed && saved.progress > 0.01 && saved.progress < 0.98 && sec) {
       if (st.paged) {
-        const start = pageOf(el, along(el, sec));
-        goPage(el, start + Math.round(saved.progress * Math.max(0, pageCount(el) - 1 - start)));
+        const start = pages.pageOf(el, pages.along(el, sec));
+        pages.go(el, start + Math.round(saved.progress * Math.max(0, pages.pageCount(el) - 1 - start)));
       } else {
         el.scrollTop = sec.offsetTop + saved.progress * Math.max(0, sec.offsetHeight - el.clientHeight);
       }
@@ -129,7 +130,7 @@
     if (!el) return;
     const pos  = st.paged ? el.scrollLeft : el.scrollTop;
     const end  = st.paged ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
-    const near = st.paged ? geo.step * 2 : 1500;
+    const near = st.paged ? pages.step * 2 : 1500;
     if (end - pos < near) void appendNext();
   }
 
@@ -214,57 +215,12 @@
     el[st.paged ? "scrollLeft" : "scrollTop"] += edge() - before;
   }
 
-  // Page mode lays each chapter out as CSS columns so a page is one column wide.
-  const PAGE_SIDE = 24;
-  let geo = $state({ textW: 0, step: 0 });
-
-  function measure() {
-    const el = scrollEl;
-    if (!el) return;
-    const rem   = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const textW = Math.max(1, Math.min(st.pageWidth * rem, el.clientWidth - 2 * PAGE_SIDE));
-    geo = { textW, step: textW + 2 * PAGE_SIDE };
-  }
-
-  function pageOrigin(el: HTMLElement): number {
-    return (el.clientWidth - geo.textW) / 2;
-  }
-
-  function along(el: HTMLElement, node: HTMLElement): number {
-    if (!st.paged) return node.offsetTop;
-    return node.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
-  }
-
-  function pageOf(el: HTMLElement, x: number): number {
-    if (!geo.step) return 0;
-    return Math.max(0, Math.floor((x - pageOrigin(el) + 1) / geo.step));
-  }
-
-  function pageCount(el: HTMLElement): number {
-    if (!geo.step) return 1;
-    return Math.ceil((el.scrollWidth - el.clientWidth) / geo.step) + 1;
-  }
-
-  function curPage(el: HTMLElement): number {
-    return geo.step ? Math.round(el.scrollLeft / geo.step) : 0;
-  }
-
-  function goPage(el: HTMLElement, page: number, smooth = false) {
-    if (!geo.step) return;
-    const max  = el.scrollWidth - el.clientWidth;
-    const left = Math.min(Math.max(0, page) * geo.step, max);
-    el.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
-  }
-
-  function jumpTo(el: HTMLElement, pos: number) {
-    if (st.paged) goPage(el, pageOf(el, pos));
-    else el.scrollTop = pos;
-  }
+  const pages = new NovelPages(() => st.paged, () => st.pageWidth);
 
   function turnPage(dir: 1 | -1) {
     const el = scrollEl;
     if (!el || !st.paged) return;
-    goPage(el, curPage(el) + dir, true);
+    pages.go(el, pages.current(el) + dir, true);
   }
 
   let cachedSections: HTMLElement[] = [];
@@ -286,12 +242,12 @@
     const el = scrollEl;
     if (!el) return;
     layoutStamp = performance.now();
-    measure();
+    pages.measure(el);
     await tick();
     if (!anchor) return;
     const p = el.querySelector(`[data-cid="${anchor.cid}"]`)?.querySelectorAll<HTMLElement>("p")[anchor.pIdx];
     if (!p) return;
-    jumpTo(el, along(el, p) - (st.paged ? 0 : el.clientHeight / 2));
+    pages.jumpTo(el, pages.along(el, p) - (st.paged ? 0 : el.clientHeight / 2));
   }
 
   $effect(() => {
@@ -314,7 +270,7 @@
     const sections = getSections(el);
     let currentId = st.segments[0].chapterId;
     for (const sec of sections) {
-      if (along(el, sec) <= line) currentId = sec.dataset.cid!;
+      if (pages.along(el, sec) <= line) currentId = sec.dataset.cid!;
       else break;
     }
 
@@ -345,7 +301,7 @@
         const ps = activeSec.querySelectorAll<HTMLElement>("p");
         let pIdx = 0;
         for (let i = 0; i < ps.length; i++) {
-          if (along(el, ps[i]) <= line) pIdx = i;
+          if (pages.along(el, ps[i]) <= line) pIdx = i;
           else break;
         }
         anchor = { cid: currentId, pIdx };
@@ -354,10 +310,9 @@
       let frac: number;
       let label: string;
       if (st.paged) {
-        const startPage = pageOf(el, along(el, activeSec));
-        const endPage   = activeIdx + 1 < sections.length ? pageOf(el, along(el, sections[activeIdx + 1])) : pageCount(el);
+        const [startPage, endPage] = pages.span(el, sections, activeIdx);
         const count = Math.max(1, endPage - startPage);
-        const cur   = Math.min(count - 1, Math.max(0, curPage(el) - startPage));
+        const cur   = Math.min(count - 1, Math.max(0, pages.current(el) - startPage));
         frac  = count <= 1 ? 1 : cur / (count - 1);
         label = `${cur + 1} / ${count}`;
       } else {
@@ -375,7 +330,7 @@
     sections.forEach((sec, i) => {
       const cid = sec.dataset.cid!;
       const end = st.paged
-        ? (i + 1 < sections.length ? along(el, sections[i + 1]) : Infinity)
+        ? (i + 1 < sections.length ? pages.along(el, sections[i + 1]) : Infinity)
         : sec.offsetTop + sec.offsetHeight;
       if (end < viewStart && !markedRead.has(cid)) markChapterRead(cid, markedRead);
     });
@@ -391,13 +346,13 @@
     if (!el) return;
     const pos  = st.paged ? el.scrollLeft : el.scrollTop;
     const end  = st.paged ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
-    const near = st.paged ? geo.step * 2 : 1500;
+    const near = st.paged ? pages.step * 2 : 1500;
     if (end - pos < near) void appendNext();
     if (pos < near) void prependPrev();
 
     if (st.paged) {
       if (snapTimer) clearTimeout(snapTimer);
-      snapTimer = setTimeout(() => goPage(el, curPage(el)), 150);
+      snapTimer = setTimeout(() => pages.go(el, pages.current(el)), 150);
     }
 
     if (syncScheduled) return;
@@ -420,9 +375,8 @@
     const sec  = sections[idx];
     const frac = toPct / 100;
     if (st.paged) {
-      const startPage = pageOf(el, along(el, sec));
-      const endPage   = idx + 1 < sections.length ? pageOf(el, along(el, sections[idx + 1])) : pageCount(el);
-      goPage(el, startPage + Math.round(frac * Math.max(0, endPage - startPage - 1)), true);
+      const [startPage, endPage] = pages.span(el, sections, idx);
+      pages.go(el, startPage + Math.round(frac * Math.max(0, endPage - startPage - 1)), true);
       return;
     }
     el.scrollTo({ top: sec.offsetTop + frac * Math.max(1, sec.offsetHeight - el.clientHeight) });
@@ -513,7 +467,7 @@
       tick().then(() => {
         const el  = scrollEl;
         const sec = el?.querySelector<HTMLElement>(`[data-cid="${id}"]`);
-        if (sec && el) jumpTo(el, along(el, sec));
+        if (sec && el) pages.jumpTo(el, pages.along(el, sec));
       });
     } else {
       loadInitial();
@@ -536,7 +490,7 @@
     <article
       class="col"
       class:is-paged={st.paged}
-      style="font-family: {resolvedNovelFont(st)}; font-size: {st.fontScale}rem; line-height: {st.lineHeight}; max-width: {st.pageWidth}rem; text-align: {st.textAlign}; --para-gap: {st.paraSpacing}em;{st.paged ? ` width: ${geo.textW}px; column-width: ${geo.textW}px; column-gap: ${2 * PAGE_SIDE}px;` : ''}"
+      style="font-family: {resolvedNovelFont(st)}; font-size: {st.fontScale}rem; line-height: {st.lineHeight}; max-width: {st.pageWidth}rem; text-align: {st.textAlign}; --para-gap: {st.paraSpacing}em;{st.paged ? pages.columnStyle() : ''}"
     >
       {#if st.loading}
         <p class="notice">{t("common.loading")}</p>

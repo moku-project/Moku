@@ -9,7 +9,7 @@
   import { trackerState, statusesFor } from "#lib/state/trackers.svelte.ts";
   import { trackingState } from "#lib/state/tracking.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
-  import Modal from "#lib/components/shared/ui/Modal.svelte";
+  import SeriesPanel from "#lib/components/series/panels/SeriesPanel.svelte";
   import { askConfirm } from "#lib/state/ask.svelte.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import type { Manga } from "#lib/types/index.ts";
@@ -18,7 +18,6 @@
   import { mediaMode } from "#lib/core/mediaUnits.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { timeAgo } from "#lib/core/util.ts";
-  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   interface Props {
     mediaId:   string;
@@ -200,239 +199,210 @@
   }
 </script>
 
-<Modal {onClose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.tracking")}>
+<SeriesPanel title={t("series.header.tracking")} subtitle={manga?.title} maxHeight={660} {onClose}>
 
-    <div class="modal-header">
-      <div class="header-left">
-        <span class="modal-title">{t("series.header.tracking")}</span>
-        {#if manga?.title}<span class="modal-subtitle">{manga.title}</span>{/if}
-      </div>
-      <CloseButton onclick={onClose} />
+  {#if (trackerState.loading || refreshing) && trackerState.list.length === 0}
+    <div class="state-body">
+      <CircleNotch size={18} weight="light" class="anim-spin" style="color:var(--text-faint)" />
     </div>
 
-    {#if (trackerState.loading || refreshing) && trackerState.list.length === 0}
-      <div class="state-body">
-        <CircleNotch size={18} weight="light" class="anim-spin" style="color:var(--text-faint)" />
-      </div>
+  {:else if connected.length === 0}
+    <div class="state-body">
+      <p class="state-text">{t("series.tracker.noneConnected")}</p>
+      <button class="link-btn" onclick={openSettings}><GearSix size={12} weight="regular" /> {t("series.tracker.openSettings")}</button>
+    </div>
 
-    {:else if connected.length === 0}
-      <div class="state-body">
-        <p class="state-text">{t("series.tracker.noneConnected")}</p>
-        <button class="link-btn" onclick={openSettings}><GearSix size={12} weight="regular" /> {t("series.tracker.openSettings")}</button>
+  {:else}
+    <div class="tabs">
+      <button class="tab" class:tab-active={activeTab === "records"} onclick={() => (activeTab = "records")}>
+        {t("series.tracker.myList")}
+        {#if local.length > 0}<span class="tab-badge">{local.length}</span>{/if}
+      </button>
+      {#each connected as tr (tr.key)}
+        {@const rec = linkFor(tr.key)}
+        <button class="tab" class:tab-active={activeTab === tr.key}
+          onclick={() => (activeTab = tr.key)}>
+          <TrackerLogo trackerKey={tr.key} size={13} />
+          {tr.name}
+          {#if rec}<span class="tab-dot"></span>{/if}
+        </button>
+      {/each}
+    </div>
+
+    {#if activeTab === "records"}
+      <div class="tab-body">
+        {#if local.length === 0}
+          <div class="state-body">
+            <p class="state-text">{t("series.tracker.notTracking")}</p>
+            <p class="state-hint">{t("series.tracker.notTrackingHint")}</p>
+          </div>
+        {:else}
+          {#each connected as tr (tr.key)}
+            {@const link = linkFor(tr.key)}
+            {#if link}
+              {@const numericScore = tr.scoreOptions.length > 0 && tr.scoreOptions.every((o) => /^\d+(\.\d+)?$/.test(o))}
+              {@const isBusy = busyLink === link.id}
+              {@const isEdit = editingId === link.id}
+              {@const pct = link.totalChapters > 0 ? Math.min(100, (link.lastChapterRead / link.totalChapters) * 100) : null}
+
+              <div class="record-card" class:record-busy={isBusy}>
+                <div class="record-head">
+                  <div class="record-source">
+                    <TrackerLogo trackerKey={tr.key} size={14} />
+                    <span class="record-source-name">{tr.name}</span>
+                    {#if link.url}
+                      <a href={link.url} target="_blank" rel="noreferrer" class="record-external" title={t("series.tracker.openOn", { name: tr.name })}>
+                        <ArrowSquareOut size={10} weight="light" />
+                      </a>
+                    {/if}
+                  </div>
+                  <div class="record-actions">
+                    <button class="icon-action" title={t("series.tracker.syncFromTracker")} disabled={syncing === link.id}
+                      onclick={() => resync(link)}>
+                      <ArrowsClockwise size={12} weight="light" class={syncing === link.id ? "anim-spin" : ""} />
+                    </button>
+                    <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} disabled={isBusy}
+                      onclick={() => confirmUnbind(link)}>
+                      <X size={11} weight="bold" />
+                    </button>
+                  </div>
+                </div>
+
+                <p class="record-title">{link.title}</p>
+
+                <div class="record-body">
+                  <div class="tp-fields">
+                    <label class="tp-fld">
+                      <span>{t("series.tracker.status")}</span>
+                      {#key link.status}
+                        <select class="tp-input" value={link.status} disabled={isBusy}
+                          onchange={(e) => patch(link, { status: +(e.currentTarget as HTMLSelectElement).value })}>
+                          {#each statusesFor(tr, manga?.contentType) as s}<option value={s.value}>{s.label}</option>{/each}
+                        </select>
+                      {/key}
+                    </label>
+
+                    {#if tr.scoreOptions.length > 0}
+                      <label class="tp-fld">
+                        <span>{t("series.tracker.score")}</span>
+                        {#key link.score}
+                          {#if numericScore}
+                            <select class="tp-input" value={String(link.score)} disabled={isBusy}
+                              onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLSelectElement).value })}>
+                              <option value="0">–</option>
+                              {#each tr.scoreOptions as opt}<option value={opt}>{opt}</option>{/each}
+                            </select>
+                          {:else}
+                            <input class="tp-input tp-num" type="number" min="0" step="1"
+                              value={link.score} disabled={isBusy}
+                              onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLInputElement).value })} />
+                          {/if}
+                        {/key}
+                      </label>
+                    {/if}
+                  </div>
+
+                  {#if isEdit}
+                    <div class="editor">
+                      <div class="editor-row">
+                        <span class="editor-label">{t("series.tracker.chapterRead")}</span>
+                        <div class="editor-input-row">
+                          <input type="number" class="editor-input" min="0"
+                            max={link.totalChapters > 0 ? link.totalChapters : undefined}
+                            step="1" bind:value={chapterDraft}
+                            onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") { e.stopPropagation(); cancelEditor(); } }}
+                            use:autoFocus />
+                          {#if link.totalChapters > 0}<span class="editor-total">/ {link.totalChapters}</span>{/if}
+                        </div>
+                      </div>
+                      {#if link.totalChapters > 0}
+                        <input type="range" class="chapter-slider" min="0" max={link.totalChapters} step="1" bind:value={chapterDraft} />
+                      {/if}
+                      <div class="editor-actions">
+                        <button class="editor-cancel" onclick={cancelEditor}>{t("common.cancel")}</button>
+                        <button class="editor-save" onclick={() => submitChapter(link)}>{t("common.save")}</button>
+                      </div>
+                    </div>
+                  {:else}
+                    <button class="progress-row" onclick={() => openEditor(link)} disabled={isBusy}>
+                      <span class="progress-text">
+                        {#if link.totalChapters > 0}{t("series.tracker.progressOfTotal", { read: link.lastChapterRead, total: link.totalChapters })}
+                        {:else if link.lastChapterRead > 0}{t("series.tracker.progressRead", { read: link.lastChapterRead })}
+                        {:else}{t("series.tracker.setProgress")}{/if}
+                      </span>
+                      <span class="progress-edit-hint">{t("common.edit")}</span>
+                    </button>
+                    {#if pct !== null}
+                      <div class="progress-track"><div class="progress-fill" style="transform:scaleX({(pct) / 100})"></div></div>
+                    {/if}
+                  {/if}
+
+                  <span class="record-synced">{t("series.tracker.syncedAt", { time: link.lastSyncedAt ? timeAgo(Date.parse(link.lastSyncedAt)) : t("series.tracker.never") })}</span>
+                </div>
+              </div>
+            {/if}
+          {/each}
+        {/if}
       </div>
 
     {:else}
-      <div class="tabs">
-        <button class="tab" class:tab-active={activeTab === "records"} onclick={() => (activeTab = "records")}>
-          {t("series.tracker.myList")}
-          {#if local.length > 0}<span class="tab-badge">{local.length}</span>{/if}
-        </button>
-        {#each connected as tr (tr.key)}
-          {@const rec = linkFor(tr.key)}
-          <button class="tab" class:tab-active={activeTab === tr.key}
-            onclick={() => (activeTab = tr.key)}>
-            <TrackerLogo trackerKey={tr.key} size={13} />
-            {tr.name}
-            {#if rec}<span class="tab-dot"></span>{/if}
-          </button>
-        {/each}
+      {@const tr = connected.find((x) => x.key === activeTab)}
+      {@const bound = linkFor(activeTab)}
+      <div class="search-bar">
+        <MagnifyingGlass size={13} weight="light" class="search-icon" />
+        <input class="search-input" placeholder={t("series.tracker.searchPlaceholder", { name: tr?.name ?? "" })} bind:value={searchQuery}
+          oninput={onSearchInput}
+          onkeydown={(e) => { if (e.key === "Enter") runSearch(activeTab, searchQuery); }}
+          use:autoFocus />
+        {#if searching}<CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />{/if}
       </div>
 
-      {#if activeTab === "records"}
-        <div class="tab-body">
-          {#if local.length === 0}
-            <div class="state-body">
-              <p class="state-text">{t("series.tracker.notTracking")}</p>
-              <p class="state-hint">{t("series.tracker.notTrackingHint")}</p>
-            </div>
-          {:else}
-            {#each connected as tr (tr.key)}
-              {@const link = linkFor(tr.key)}
-              {#if link}
-                {@const numericScore = tr.scoreOptions.length > 0 && tr.scoreOptions.every((o) => /^\d+(\.\d+)?$/.test(o))}
-                {@const isBusy = busyLink === link.id}
-                {@const isEdit = editingId === link.id}
-                {@const pct = link.totalChapters > 0 ? Math.min(100, (link.lastChapterRead / link.totalChapters) * 100) : null}
-
-                <div class="record-card" class:record-busy={isBusy}>
-                  <div class="record-head">
-                    <div class="record-source">
-                      <TrackerLogo trackerKey={tr.key} size={14} />
-                      <span class="record-source-name">{tr.name}</span>
-                      {#if link.url}
-                        <a href={link.url} target="_blank" rel="noreferrer" class="record-external" title={t("series.tracker.openOn", { name: tr.name })}>
-                          <ArrowSquareOut size={10} weight="light" />
-                        </a>
-                      {/if}
-                    </div>
-                    <div class="record-actions">
-                      <button class="icon-action" title={t("series.tracker.syncFromTracker")} disabled={syncing === link.id}
-                        onclick={() => resync(link)}>
-                        <ArrowsClockwise size={12} weight="light" class={syncing === link.id ? "anim-spin" : ""} />
-                      </button>
-                      <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} disabled={isBusy}
-                        onclick={() => confirmUnbind(link)}>
-                        <X size={11} weight="bold" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <p class="record-title">{link.title}</p>
-
-                  <div class="record-body">
-                    <div class="tp-fields">
-                      <label class="tp-fld">
-                        <span>{t("series.tracker.status")}</span>
-                        {#key link.status}
-                          <select class="tp-input" value={link.status} disabled={isBusy}
-                            onchange={(e) => patch(link, { status: +(e.currentTarget as HTMLSelectElement).value })}>
-                            {#each statusesFor(tr, manga?.contentType) as s}<option value={s.value}>{s.label}</option>{/each}
-                          </select>
-                        {/key}
-                      </label>
-
-                      {#if tr.scoreOptions.length > 0}
-                        <label class="tp-fld">
-                          <span>{t("series.tracker.score")}</span>
-                          {#key link.score}
-                            {#if numericScore}
-                              <select class="tp-input" value={String(link.score)} disabled={isBusy}
-                                onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLSelectElement).value })}>
-                                <option value="0">–</option>
-                                {#each tr.scoreOptions as opt}<option value={opt}>{opt}</option>{/each}
-                              </select>
-                            {:else}
-                              <input class="tp-input tp-num" type="number" min="0" step="1"
-                                value={link.score} disabled={isBusy}
-                                onchange={(e) => patch(link, { score: +(e.currentTarget as HTMLInputElement).value })} />
-                            {/if}
-                          {/key}
-                        </label>
-                      {/if}
-                    </div>
-
-                    {#if isEdit}
-                      <div class="editor">
-                        <div class="editor-row">
-                          <span class="editor-label">{t("series.tracker.chapterRead")}</span>
-                          <div class="editor-input-row">
-                            <input type="number" class="editor-input" min="0"
-                              max={link.totalChapters > 0 ? link.totalChapters : undefined}
-                              step="1" bind:value={chapterDraft}
-                              onkeydown={(e) => { if (e.key === "Enter") submitChapter(link); if (e.key === "Escape") { e.stopPropagation(); cancelEditor(); } }}
-                              use:autoFocus />
-                            {#if link.totalChapters > 0}<span class="editor-total">/ {link.totalChapters}</span>{/if}
-                          </div>
-                        </div>
-                        {#if link.totalChapters > 0}
-                          <input type="range" class="chapter-slider" min="0" max={link.totalChapters} step="1" bind:value={chapterDraft} />
-                        {/if}
-                        <div class="editor-actions">
-                          <button class="editor-cancel" onclick={cancelEditor}>{t("common.cancel")}</button>
-                          <button class="editor-save" onclick={() => submitChapter(link)}>{t("common.save")}</button>
-                        </div>
-                      </div>
-                    {:else}
-                      <button class="progress-row" onclick={() => openEditor(link)} disabled={isBusy}>
-                        <span class="progress-text">
-                          {#if link.totalChapters > 0}{t("series.tracker.progressOfTotal", { read: link.lastChapterRead, total: link.totalChapters })}
-                          {:else if link.lastChapterRead > 0}{t("series.tracker.progressRead", { read: link.lastChapterRead })}
-                          {:else}{t("series.tracker.setProgress")}{/if}
-                        </span>
-                        <span class="progress-edit-hint">{t("common.edit")}</span>
-                      </button>
-                      {#if pct !== null}
-                        <div class="progress-track"><div class="progress-fill" style="transform:scaleX({(pct) / 100})"></div></div>
-                      {/if}
-                    {/if}
-
-                    <span class="record-synced">{t("series.tracker.syncedAt", { time: link.lastSyncedAt ? timeAgo(Date.parse(link.lastSyncedAt)) : t("series.tracker.never") })}</span>
-                  </div>
-                </div>
-              {/if}
-            {/each}
-          {/if}
-        </div>
-
-      {:else}
-        {@const tr = connected.find((x) => x.key === activeTab)}
-        {@const bound = linkFor(activeTab)}
-        <div class="search-bar">
-          <MagnifyingGlass size={13} weight="light" class="search-icon" />
-          <input class="search-input" placeholder={t("series.tracker.searchPlaceholder", { name: tr?.name ?? "" })} bind:value={searchQuery}
-            oninput={onSearchInput}
-            onkeydown={(e) => { if (e.key === "Enter") runSearch(activeTab, searchQuery); }}
-            use:autoFocus />
-          {#if searching}<CircleNotch size={13} weight="light" class="anim-spin" style="color:var(--text-faint)" />{/if}
-        </div>
-
-        <div class="search-results">
-          {#if searching && searchResults.length === 0}
-            <div class="state-body"><p class="state-hint">{t("series.tracker.searching")}</p></div>
-          {:else if !searching && searchQuery.trim() && searchResults.length === 0}
-            <div class="state-body"><p class="state-text">{t("series.tracker.noResultsFor", { query: searchQuery })}</p></div>
-          {:else if !searchQuery.trim()}
-            <div class="state-body"><p class="state-hint">{t("series.tracker.typeToSearch")}</p></div>
-          {:else}
-            {#each searchResults as r (r.remoteId)}
-              {@const isBound = bound?.remoteId === r.remoteId}
-              {@const kind = ALL_CONTENT_TYPES.find((k) => k === r.mediaType)}
-              {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
-              <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
-                role="button" tabindex={binding ? -1 : 0}
-                onclick={pick}
-                onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }}>
-                <div class="result-cover">
-                  <Thumbnail
-                    src={r.coverUrl}
-                    alt=""
-                    class="result-cover-img"
-                    contentType={kind}
-                  />
-                </div>
-                <div class="result-info">
-                  <span class="result-title">{r.title}</span>
-                  <div class="result-meta">
-                    {#if kind}<span class="result-tag">{t(contentTypeLabel(kind))}</span>{/if}
-                    {#if r.publishingStatus}<span class="result-tag">{r.publishingStatus}</span>{/if}
-                    {#if r.totalChapters}<span class="result-tag">{t(`media.${mediaMode(kind)}.countShort`, { count: r.totalChapters })}</span>{/if}
-                  </div>
-                  {#if r.summary}
-                    <p class="result-summary">{r.summary.slice(0, 140)}{r.summary.length > 140 ? "…" : ""}</p>
-                  {/if}
-                </div>
-                <span class="result-action" class:result-action-on={isBound}>{isBound ? t("series.metadataMatch.linked") : t("series.metadataMatch.link")}</span>
+      <div class="search-results">
+        {#if searching && searchResults.length === 0}
+          <div class="state-body"><p class="state-hint">{t("series.tracker.searching")}</p></div>
+        {:else if !searching && searchQuery.trim() && searchResults.length === 0}
+          <div class="state-body"><p class="state-text">{t("series.tracker.noResultsFor", { query: searchQuery })}</p></div>
+        {:else if !searchQuery.trim()}
+          <div class="state-body"><p class="state-hint">{t("series.tracker.typeToSearch")}</p></div>
+        {:else}
+          {#each searchResults as r (r.remoteId)}
+            {@const isBound = bound?.remoteId === r.remoteId}
+            {@const kind = ALL_CONTENT_TYPES.find((k) => k === r.mediaType)}
+            {@const pick = () => { if (binding) return; isBound && bound ? confirmUnbind(bound) : bind(activeTab, r); }}
+            <div class="result-row" class:result-bound={isBound} class:result-disabled={binding}
+              role="button" tabindex={binding ? -1 : 0}
+              onclick={pick}
+              onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } }}>
+              <div class="result-cover">
+                <Thumbnail
+                  src={r.coverUrl}
+                  alt=""
+                  class="result-cover-img"
+                  contentType={kind}
+                />
               </div>
-            {/each}
-          {/if}
-        </div>
-      {/if}
+              <div class="result-info">
+                <span class="result-title">{r.title}</span>
+                <div class="result-meta">
+                  {#if kind}<span class="result-tag">{t(contentTypeLabel(kind))}</span>{/if}
+                  {#if r.publishingStatus}<span class="result-tag">{r.publishingStatus}</span>{/if}
+                  {#if r.totalChapters}<span class="result-tag">{t(`media.${mediaMode(kind)}.countShort`, { count: r.totalChapters })}</span>{/if}
+                </div>
+                {#if r.summary}
+                  <p class="result-summary">{r.summary.slice(0, 140)}{r.summary.length > 140 ? "…" : ""}</p>
+                {/if}
+              </div>
+              <span class="result-action" class:result-action-on={isBound}>{isBound ? t("series.metadataMatch.linked") : t("series.metadataMatch.link")}</span>
+            </div>
+          {/each}
+        {/if}
+      </div>
     {/if}
+  {/if}
 
-  </div>
-</Modal>
+</SeriesPanel>
 
 <style>
-  .modal {
-    width: min(540px, calc(100vw - 40px));
-    max-height: min(660px, calc(100vh - 72px));
-    display: flex; flex-direction: column;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
-    border-radius: var(--radius-xl); overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.15s ease backwards;
-  }
-
-  .modal-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
-    border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
-  }
-  .header-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .modal-title    { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
-  .modal-subtitle { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
   .state-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-10) var(--sp-5); flex: 1; }
   .state-text { font-size: var(--text-sm); color: var(--text-muted); }
   .state-hint { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); text-align: center; }

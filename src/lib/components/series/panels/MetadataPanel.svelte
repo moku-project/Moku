@@ -9,8 +9,7 @@
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
-  import Modal from "#lib/components/shared/ui/Modal.svelte";
-  import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
+  import SeriesPanel from "#lib/components/series/panels/SeriesPanel.svelte";
   import type { Manga } from "#lib/types/index.ts";
   import type { MediaMetadata, MetadataCandidate, MetadataProviderState } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -195,172 +194,145 @@
   }
 </script>
 
-<Modal {onClose}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={t("series.header.metadata")} tabindex="-1">
-    <div class="modal-header">
-      <div class="header-left">
-        <span class="modal-title">{t("series.header.metadata")}</span>
-        {#if manga.title}<span class="modal-subtitle">{manga.title}</span>{/if}
-      </div>
-      <CloseButton onclick={onClose} />
-    </div>
+<SeriesPanel title={t("series.header.metadata")} subtitle={manga.title} maxHeight={720} {onClose}>
 
-    <div class="body">
-      <section class="section">
-        {#if loading}
-          <div class="state"><CircleNotch size={16} weight="light" class="anim-spin" /></div>
-        {/if}
-        {#each providers as p (p.provider)}
-          {@const m = p.match}
-          <div class="card" class:card-busy={busy?.startsWith(`${p.provider}:`)}>
-            <div class="card-head">
-              <span class="card-provider">
-                {p.label}
-                {#if m?.url}
-                  <a href={m.url} target="_blank" rel="noreferrer" class="card-external" title={t("series.metadata.openOn", { name: p.label })}>
-                    <ArrowSquareOut size={10} weight="light" />
-                  </a>
+  <div class="body">
+    <section class="section">
+      {#if loading}
+        <div class="state"><CircleNotch size={16} weight="light" class="anim-spin" /></div>
+      {/if}
+      {#each providers as p (p.provider)}
+        {@const m = p.match}
+        <div class="card" class:card-busy={busy?.startsWith(`${p.provider}:`)}>
+          <div class="card-head">
+            <span class="card-provider">
+              {p.label}
+              {#if m?.url}
+                <a href={m.url} target="_blank" rel="noreferrer" class="card-external" title={t("series.metadata.openOn", { name: p.label })}>
+                  <ArrowSquareOut size={10} weight="light" />
+                </a>
+              {/if}
+            </span>
+            <div class="card-actions">
+              {#if m && p.searchable && p.enabled}
+                <button class="icon-action" title={t("common.refresh")} onclick={() => refresh(p.provider)} disabled={!!busy}>
+                  <ArrowClockwise size={12} weight="light" class={busy === `${p.provider}:refresh` ? "anim-spin" : ""} />
+                </button>
+                <button class="icon-action" class:icon-action-on={searchFor === p.provider} title={t("series.metadata.change")} onclick={() => openSearch(p.provider)}>
+                  <MagnifyingGlass size={12} weight="light" />
+                </button>
+              {/if}
+              {#if m}
+                <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} onclick={() => unlink(p.provider)} disabled={!!busy}>
+                  <LinkBreak size={12} weight="light" />
+                </button>
+              {/if}
+            </div>
+          </div>
+
+          {#if m}
+            <div class="match">
+              {#if m.coverUrl}<img class="match-cover" src={m.coverUrl} alt="" loading="lazy" />{/if}
+              <div class="match-info">
+                <span class="match-title">{m.title || m.providerId}</span>
+                <span class="match-meta">{matchLine(m)}</span>
+              </div>
+            </div>
+          {:else}
+            <div class="empty">
+              <div class="empty-text">
+                <span>{p.dismissed ? t("series.metadata.unlinkedByYou") : t("series.metadata.notMatched")}</span>
+                {#if p.dismissed}<span class="empty-hint">{t("series.metadata.unlinkedHint")}</span>
+                {:else if !p.enabled}<span class="empty-hint">{t("series.metadata.offHint", { name: p.label })}</span>
+                {:else if !p.searchable}<span class="empty-hint">{t("series.metadata.downloadHint", { name: p.label })}</span>{/if}
+              </div>
+              <div class="empty-actions">
+                {#if p.dismissed}
+                  <button class="ghost-btn" onclick={() => allow(p.provider)} disabled={!!busy}>{t("series.metadata.allowAutomatic")}</button>
                 {/if}
-              </span>
-              <div class="card-actions">
-                {#if m && p.searchable && p.enabled}
-                  <button class="icon-action" title={t("common.refresh")} onclick={() => refresh(p.provider)} disabled={!!busy}>
-                    <ArrowClockwise size={12} weight="light" class={busy === `${p.provider}:refresh` ? "anim-spin" : ""} />
-                  </button>
-                  <button class="icon-action" class:icon-action-on={searchFor === p.provider} title={t("series.metadata.change")} onclick={() => openSearch(p.provider)}>
-                    <MagnifyingGlass size={12} weight="light" />
-                  </button>
-                {/if}
-                {#if m}
-                  <button class="icon-action icon-action-danger" title={t("series.metadataMatch.unlink")} onclick={() => unlink(p.provider)} disabled={!!busy}>
-                    <LinkBreak size={12} weight="light" />
-                  </button>
+                {#if p.searchable && p.enabled}
+                  <button class="accent-btn" class:accent-btn-on={searchFor === p.provider} onclick={() => openSearch(p.provider)}>{t("series.metadata.findMatch")}</button>
                 {/if}
               </div>
             </div>
+          {/if}
 
-            {#if m}
-              <div class="match">
-                {#if m.coverUrl}<img class="match-cover" src={m.coverUrl} alt="" loading="lazy" />{/if}
-                <div class="match-info">
-                  <span class="match-title">{m.title || m.providerId}</span>
-                  <span class="match-meta">{matchLine(m)}</span>
-                </div>
+          {#if searchFor === p.provider}
+            <div class="search">
+              <div class="search-bar">
+                <MagnifyingGlass size={12} weight="light" class="search-icon" />
+                <input class="search-input" bind:value={query} placeholder={t("series.metadata.searchOn", { name: p.label })}
+                  onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search(); } }} />
+                {#if searching}<CircleNotch size={12} weight="light" class="anim-spin search-icon" />{/if}
               </div>
-            {:else}
-              <div class="empty">
-                <div class="empty-text">
-                  <span>{p.dismissed ? t("series.metadata.unlinkedByYou") : t("series.metadata.notMatched")}</span>
-                  {#if p.dismissed}<span class="empty-hint">{t("series.metadata.unlinkedHint")}</span>
-                  {:else if !p.enabled}<span class="empty-hint">{t("series.metadata.offHint", { name: p.label })}</span>
-                  {:else if !p.searchable}<span class="empty-hint">{t("series.metadata.downloadHint", { name: p.label })}</span>{/if}
-                </div>
-                <div class="empty-actions">
-                  {#if p.dismissed}
-                    <button class="ghost-btn" onclick={() => allow(p.provider)} disabled={!!busy}>{t("series.metadata.allowAutomatic")}</button>
-                  {/if}
-                  {#if p.searchable && p.enabled}
-                    <button class="accent-btn" class:accent-btn-on={searchFor === p.provider} onclick={() => openSearch(p.provider)}>{t("series.metadata.findMatch")}</button>
-                  {/if}
-                </div>
-              </div>
-            {/if}
-
-            {#if searchFor === p.provider}
-              <div class="search">
-                <div class="search-bar">
-                  <MagnifyingGlass size={12} weight="light" class="search-icon" />
-                  <input class="search-input" bind:value={query} placeholder={t("series.metadata.searchOn", { name: p.label })}
-                    onkeydown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search(); } }} />
-                  {#if searching}<CircleNotch size={12} weight="light" class="anim-spin search-icon" />{/if}
-                </div>
-                <div class="results">
-                  {#each results as r (r.providerId)}
-                    {@const active = m?.providerId === r.providerId}
-                    <div class="result" class:result-active={active}>
-                      {#if r.coverUrl}<img class="result-cover" src={r.coverUrl} alt="" loading="lazy" />{:else}<span class="result-cover"></span>{/if}
-                      <div class="match-info">
-                        <span class="match-title">{r.title}</span>
-                        <span class="match-meta">{[r.startYear, r.status].filter(Boolean).join(" · ")}</span>
-                      </div>
-                      <a class="icon-action" href={r.url} target="_blank" rel="noreferrer" title={t("common.open")}><ArrowSquareOut size={12} weight="light" /></a>
-                      <button class="accent-btn" class:accent-btn-on={active} onclick={() => apply(r)} disabled={!!busy || active}>
-                        {#if busy === `${r.provider}:${r.providerId}`}<CircleNotch size={11} weight="light" class="anim-spin" />
-                        {:else if active}<Check size={11} weight="bold" /> {t("series.metadataMatch.linked")}
-                        {:else}{t("series.metadataMatch.link")}{/if}
-                      </button>
+              <div class="results">
+                {#each results as r (r.providerId)}
+                  {@const active = m?.providerId === r.providerId}
+                  <div class="result" class:result-active={active}>
+                    {#if r.coverUrl}<img class="result-cover" src={r.coverUrl} alt="" loading="lazy" />{:else}<span class="result-cover"></span>{/if}
+                    <div class="match-info">
+                      <span class="match-title">{r.title}</span>
+                      <span class="match-meta">{[r.startYear, r.status].filter(Boolean).join(" · ")}</span>
                     </div>
-                  {:else}
-                    {#if searched && !searching}<p class="empty-hint pad">{t("series.metadataMatch.noResults")}</p>{/if}
-                  {/each}
-                </div>
-              </div>
-            {/if}
-          </div>
-        {/each}
-      </section>
-
-      <section class="card cover-card">
-        <div class="cover-summary">
-          <span class="cover-current">
-            <Thumbnail src={resolvedCover(manga.id, manga.thumbnailUrl)} alt="" class="cover-img" contentType={manga.contentType} width={68} />
-          </span>
-          <div class="match-info">
-            <span class="match-title">{t("series.metadata.cover")}</span>
-            <span class="match-meta">{overridden ? t("series.metadata.customCover") : t("series.metadata.sourceCover")}</span>
-          </div>
-          <button class="accent-btn" class:accent-btn-on={coversOpen} onclick={() => coversOpen = !coversOpen}>
-            {coversOpen ? t("common.done") : t("series.metadata.changeCover")}
-          </button>
-        </div>
-        {#if coversOpen}
-          <div class="cover-picker">
-            {#if !covers}
-              <div class="state"><CircleNotch size={16} weight="light" class="anim-spin" /></div>
-            {:else}
-              <div class="covers">
-                {#each covers as c (c.url)}
-                  <button class="cover" class:cover-active={c.isActive} onclick={() => pickCover(c)} disabled={!!savingCover} title={c.label}>
-                    <span class="cover-img-wrap">
-                      <Thumbnail src={c.url} alt="" class="cover-img" contentType={manga.contentType} width={96} />
-                      {#if savingCover === c.url}<span class="cover-badge"><CircleNotch size={11} weight="bold" class="anim-spin" /></span>
-                      {:else if c.isActive}<span class="cover-badge"><Check size={11} weight="bold" /></span>{/if}
-                    </span>
-                    <span class="cover-label">{c.label}</span>
-                  </button>
+                    <a class="icon-action" href={r.url} target="_blank" rel="noreferrer" title={t("common.open")}><ArrowSquareOut size={12} weight="light" /></a>
+                    <button class="accent-btn" class:accent-btn-on={active} onclick={() => apply(r)} disabled={!!busy || active}>
+                      {#if busy === `${r.provider}:${r.providerId}`}<CircleNotch size={11} weight="light" class="anim-spin" />
+                      {:else if active}<Check size={11} weight="bold" /> {t("series.metadataMatch.linked")}
+                      {:else}{t("series.metadataMatch.link")}{/if}
+                    </button>
+                  </div>
+                {:else}
+                  {#if searched && !searching}<p class="empty-hint pad">{t("series.metadataMatch.noResults")}</p>{/if}
                 {/each}
               </div>
-            {/if}
-            <button class="text-btn" onclick={refetchCover} disabled={refetching} title={t("series.coverPicker.refetchHint")}>
-              {#if refetching}<CircleNotch size={11} weight="light" class="anim-spin" />{:else}<ArrowClockwise size={11} weight="light" />{/if}
-              {t("series.coverPicker.refetch")}
-            </button>
-          </div>
-        {/if}
-      </section>
-    </div>
+            </div>
+          {/if}
+        </div>
+      {/each}
+    </section>
+
+    <section class="card cover-card">
+      <div class="cover-summary">
+        <span class="cover-current">
+          <Thumbnail src={resolvedCover(manga.id, manga.thumbnailUrl)} alt="" class="cover-img" contentType={manga.contentType} width={68} />
+        </span>
+        <div class="match-info">
+          <span class="match-title">{t("series.metadata.cover")}</span>
+          <span class="match-meta">{overridden ? t("series.metadata.customCover") : t("series.metadata.sourceCover")}</span>
+        </div>
+        <button class="accent-btn" class:accent-btn-on={coversOpen} onclick={() => coversOpen = !coversOpen}>
+          {coversOpen ? t("common.done") : t("series.metadata.changeCover")}
+        </button>
+      </div>
+      {#if coversOpen}
+        <div class="cover-picker">
+          {#if !covers}
+            <div class="state"><CircleNotch size={16} weight="light" class="anim-spin" /></div>
+          {:else}
+            <div class="covers">
+              {#each covers as c (c.url)}
+                <button class="cover" class:cover-active={c.isActive} onclick={() => pickCover(c)} disabled={!!savingCover} title={c.label}>
+                  <span class="cover-img-wrap">
+                    <Thumbnail src={c.url} alt="" class="cover-img" contentType={manga.contentType} width={96} />
+                    {#if savingCover === c.url}<span class="cover-badge"><CircleNotch size={11} weight="bold" class="anim-spin" /></span>
+                    {:else if c.isActive}<span class="cover-badge"><Check size={11} weight="bold" /></span>{/if}
+                  </span>
+                  <span class="cover-label">{c.label}</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+          <button class="text-btn" onclick={refetchCover} disabled={refetching} title={t("series.coverPicker.refetchHint")}>
+            {#if refetching}<CircleNotch size={11} weight="light" class="anim-spin" />{:else}<ArrowClockwise size={11} weight="light" />{/if}
+            {t("series.coverPicker.refetch")}
+          </button>
+        </div>
+      {/if}
+    </section>
   </div>
-</Modal>
+</SeriesPanel>
 
 <style>
-  .modal {
-    width: min(540px, calc(100vw - 40px));
-    max-height: min(720px, calc(100vh - 72px));
-    display: flex; flex-direction: column;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
-    border-radius: var(--radius-xl); overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.15s ease backwards;
-  }
-  .modal-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
-    border-bottom: 1px solid var(--border-dim); flex-shrink: 0;
-  }
-  .header-left { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .modal-title    { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); letter-spacing: var(--tracking-tight); }
-  .modal-subtitle { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
   .body { flex: 1; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4) var(--sp-4) var(--sp-5); }
   .body::-webkit-scrollbar { display: none; }
 

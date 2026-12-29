@@ -3,7 +3,7 @@
   import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { errorMessage } from '#lib/core/util.ts'
   import { tsunagu }      from '#lib/server-adapters/tsunagu/index.ts'
-  import { libraryState, loadLibrary, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
+  import { libraryState, loadLibrary, refreshTitle, setManyInLibrary, setInFolder, setManyInFolder, createFolder, renameFolder, deleteFolder, toggleFolderFlag, reorderTabs, runLibraryUpdate, foldersOf } from '#lib/state/library.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
   import { trackerState } from '#lib/state/trackers.svelte.ts'
@@ -48,7 +48,7 @@
   let searchTimer: ReturnType<typeof setTimeout> | undefined
   function onSearch(q: string) {
     clearTimeout(searchTimer)
-    searchTimer = setTimeout(() => { libraryState.filter.query = q }, SEARCH_DEBOUNCE_MS)
+    searchTimer = setTimeout(() => libraryState.setQuery(q), SEARCH_DEBOUNCE_MS)
   }
 
   $effect(() => { libraryState.syncFromSettings(settingsState.settings) })
@@ -100,21 +100,6 @@
       await downloadStore.deleteChapters(m.id, downloaded)
     } catch (e) {
       addToast({ kind: 'error', title: t('library.toast.deleteDownloadsFailed'), body: `${m.title}: ${errorMessage(e)}` })
-    }
-  }
-
-  async function refreshSingleManga(m: Manga) {
-    if (libraryState.refreshingMangaId !== null) return
-    libraryState.refreshingMangaId = m.id
-    try {
-      await tsunagu.refreshMetadata(m.id)
-      await tsunagu.syncChapters(m.id)
-      await loadLibrary(true)
-      addToast({ kind: 'success', title: t('library.toast.refreshed'), body: m.title })
-    } catch (e) {
-      errorToast(t('library.toast.refreshFailed'), e)
-    } finally {
-      libraryState.refreshingMangaId = null
     }
   }
 
@@ -197,7 +182,7 @@
       { label: m.inLibrary ? t('library.menu.removeFromLibrary') : t('library.menu.addToLibrary'), icon: Books,
         onClick: () => toggleInLibrary(m) },
       { label: libraryState.refreshingMangaId === m.id ? t('library.menu.refreshing') : t('library.menu.refreshManga'), icon: ArrowsClockwise,
-        disabled: libraryState.refreshingMangaId !== null, onClick: () => refreshSingleManga(m) },
+        disabled: libraryState.refreshingMangaId !== null, onClick: () => refreshTitle(m) },
       { label: t('library.menu.openInFileManager'), icon: ArrowSquareOut,
         disabled: !(m.downloadCount && m.downloadCount > 0), onClick: () => openMangaFolder(m) },
       { label: t('library.menu.deleteAllDownloads'), icon: Trash, danger: true,

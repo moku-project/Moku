@@ -52,6 +52,8 @@ class TrackerState {
 
   private loaded = false;
   private inFlight: Promise<void> | null = null;
+  // Bumped on reset and on forced loads, so an older answer never lands.
+  private gen = 0;
 
   get configured(): boolean  { return this.list.some(tr => tr.configured); }
   get anyLoggedIn(): boolean { return this.list.some(tr => tr.isLoggedIn); }
@@ -61,22 +63,36 @@ class TrackerState {
   }
 
   async load(force = false): Promise<void> {
-    if (this.inFlight) return this.inFlight;
+    if (this.inFlight && !force) return this.inFlight;
     if (!force && this.loaded) return;
+    const gen = ++this.gen;
     this.loading = true;
     this.error = null;
     this.inFlight = (async () => {
       try {
-        this.list = await tsunagu.trackers();
+        const list = await tsunagu.trackers();
+        if (gen !== this.gen) return;
+        this.list = list;
         this.loaded = true;
       } catch (e) {
-        this.error = errorMessage(e);
+        if (gen === this.gen) this.error = errorMessage(e);
       } finally {
-        this.loading = false;
-        this.inFlight = null;
+        if (gen === this.gen) {
+          this.loading = false;
+          this.inFlight = null;
+        }
       }
     })();
     return this.inFlight;
+  }
+
+  reset() {
+    this.gen++;
+    this.list = [];
+    this.loaded = false;
+    this.inFlight = null;
+    this.loading = false;
+    this.error = null;
   }
 
   patch(tracker: Tracker) {

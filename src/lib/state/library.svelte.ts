@@ -56,6 +56,7 @@ class LibraryState {
   viewMode              = $state<LibraryViewMode>("grid");
 
   filter = $state({ query: "" });
+  #nameMatches = $state<{ query: string; ids: Set<string> } | null>(null);
 
   selected   = $state(new Set<string>());
   selectMode = $state(false);
@@ -175,8 +176,12 @@ class LibraryState {
     const ct = settingsState.settings.contentTypeFilter;
     if (ct && ct !== "all") items = items.filter(m => m.contentType === ct);
 
-    const q = this.filter.query.trim().toLowerCase();
-    if (q) items = items.filter(m => m.title.toLowerCase().includes(q));
+    const q = this.filter.query.trim();
+    if (q) {
+      const lower = q.toLowerCase();
+      const byName = this.#nameMatches?.query === q ? this.#nameMatches.ids : null;
+      items = items.filter(m => m.title.toLowerCase().includes(lower) || byName?.has(m.id));
+    }
 
     const status = this.tabStatus[tab] ?? "ALL";
     if (status !== "ALL") {
@@ -247,6 +252,16 @@ class LibraryState {
   setTabTrackerStatus(tab: string, status: LibraryTrackerStatusFilter) {
     this.tabTrackerStatus = { ...this.tabTrackerStatus, [tab]: status };
     updateSettings({ libraryTabTrackerStatus: this.tabTrackerStatus });
+  }
+
+  // The title matches at once; other names follow when the server answers.
+  setQuery(query: string) {
+    this.filter.query = query;
+    const q = query.trim();
+    if (!q) { this.#nameMatches = null; return; }
+    tsunagu.libraryIdsMatching(q)
+      .then(ids => { if (this.filter.query.trim() === q) this.#nameMatches = { query: q, ids: new Set(ids) }; })
+      .catch(e => console.warn("library name search failed", e));
   }
 
   toggleTabFilter(tab: string, filter: LibraryContentFilter) {
@@ -406,6 +421,7 @@ export function resetLibrary(): void {
   libraryState.folderMembership = {};
   libraryState.membership = {};
   libraryState.resetTab();
+  libraryState.setQuery(libraryState.filter.query);
   libraryState.loading = false;
   libraryState.error = null;
 }
@@ -674,6 +690,22 @@ let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 export function scheduleLibraryReload() {
   if (reloadTimer) clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => { reloadTimer = null; void loadLibrary(true); }, 300);
+}
+
+export async function refreshTitle(m: Manga) {
+  if (libraryState.refreshingMangaId !== null) return;
+  libraryState.refreshingMangaId = m.id;
+  try {
+    await tsunagu.refreshMetadata(m.id);
+    await tsunagu.syncChapters(m.id);
+    cache.clear(CACHE_KEYS.MANGA(m.id));
+    await loadLibrary(true);
+    addToast({ kind: "success", title: t("library.toast.refreshed"), body: m.title });
+  } catch (e) {
+    errorToast(t("library.toast.refreshFailed"), e);
+  } finally {
+    libraryState.refreshingMangaId = null;
+  }
 }
 
 // The views update at once; the library catches up with the server after.

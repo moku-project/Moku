@@ -695,7 +695,7 @@
       "defaultBadge": "default",
       "categoryPlaceholder": "category",
       "keywordPlaceholder": "keyword",
-      "minTagWeight": "Minimum AniList tag weight",
+      "minTagWeight": "Minimum tag weight",
       "rescanLibrary": "Rescan library",
       "resetToDefaults": "Reset to defaults",
       "overridesTitle": "Source Overrides",
@@ -2020,7 +2020,7 @@
       "settingsTitle": "Settings",
       "settingsBody": "Reader and player options, content filtering, themes, server config and backups.",
       "trackingTitle": "Track your progress",
-      "trackingBody": "Connect AniList or MyAnimeList under Settings → Tracking to sync what you read and watch."
+      "trackingBody": "Connect a tracker under Settings → Tracking to sync what you read and watch."
     }
   },
   "home": {

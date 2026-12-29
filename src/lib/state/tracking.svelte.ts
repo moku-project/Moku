@@ -9,6 +9,7 @@ class TrackingState {
 	error   = $state<string | null>(null)
 
 	#loaded = false
+	#gen = 0
 
 	get allTrackers() { return trackerState.list }
 	get loadingAll()  { return this.loading || trackerState.loading }
@@ -16,6 +17,7 @@ class TrackingState {
 	async loadAll(force = false): Promise<void> {
 		if (this.loading) return
 		if (this.#loaded && !force) return
+		const gen = this.#gen
 		this.loading = true
 		this.error = null
 		try {
@@ -23,13 +25,22 @@ class TrackingState {
 				tsunagu.trackedMedia(),
 				trackerState.load(force),
 			])
+			if (gen !== this.#gen) return
 			this.media = media
 			this.#loaded = true
 		} catch (e) {
-			this.error = errorMessage(e)
+			if (gen === this.#gen) this.error = errorMessage(e)
 		} finally {
-			this.loading = false
+			if (gen === this.#gen) this.loading = false
 		}
+	}
+
+	reset() {
+		this.#gen++
+		this.media = []
+		this.#loaded = false
+		this.loading = false
+		this.error = null
 	}
 }
 

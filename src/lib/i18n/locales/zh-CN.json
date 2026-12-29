@@ -817,7 +817,7 @@
 			"settingsBody": "阅读器与播放器选项、内容过滤、主题、服务器配置与备份。",
 			"settingsTitle": "设置",
 			"stepCount": "{{current}} / {{total}}",
-			"trackingBody": "在 设置 → 追踪 中连接 AniList 或 MyAnimeList，同步你的阅读与观看进度。",
+			"trackingBody": "在 设置 → 追踪 中连接追踪服务，同步你的阅读与观看进度。",
 			"trackingTitle": "追踪你的进度"
 		},
 		"welcomeBody": "快速了解核心功能，或直接跳过开始使用。",
@@ -1445,7 +1445,7 @@
 			"levelUnrestricted": "不限制",
 			"levelUnrestrictedDesc": "显示全部",
 			"loadingSources": "正在加载源…",
-			"minTagWeight": "AniList 标签最低权重",
+			"minTagWeight": "标签最低权重",
 			"noRules": "暂无规则。",
 			"noSources": "未找到源，请检查服务器连接。",
 			"overridesTitle": "源覆盖",

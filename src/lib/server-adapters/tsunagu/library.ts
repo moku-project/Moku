@@ -94,6 +94,19 @@ export const library = {
 		return libraryPages('Library', { filter: contentType ? { contentType } : undefined })
 	},
 
+	// Matches any name a title goes by, in any script, so a romanised or native name finds it too.
+	async libraryIdsMatching(query: string): Promise<string[]> {
+		const search = (filter: object) => allLibraryPages<{ id: string }>(
+			`query LibraryNameSearch($filter: LibraryFilter, $limit: Int, $offset: Int) {
+				library(filter: $filter, limit: $limit, offset: $offset) { items { id } hasMore }
+			}`,
+			{ filter: { query, ...filter } },
+		)
+		// Only what the library shows: its titles and downloads left from titles removed from it.
+		const found = await Promise.all([search({ inLibrary: true }), search({ inLibrary: false, downloadedOnly: true })])
+		return found.flat().map(i => i.id)
+	},
+
 	orphanedDownloads(contentType?: ContentType): Promise<LibraryEntry[]> {
 		return libraryPages('OrphanedDownloads', {
 			filter: { ...(contentType ? { contentType } : {}), inLibrary: false, downloadedOnly: true },

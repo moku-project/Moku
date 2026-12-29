@@ -4,6 +4,7 @@
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { loadLibrary } from '#lib/state/library.svelte.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
+  import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
   import type { ContentLevel } from '#lib/types/settings.ts'
   import type { Extension, ContentFilterRule, FilterField, ContentBlockLevel } from '#lib/server-adapters/types.ts'
   import { extensionsState } from '#lib/state/extensions.svelte.ts'
@@ -71,8 +72,8 @@
 
   async function loadServerLevel() {
     try {
-      const all = await tsunagu.serverSettings()
-      serverLevel = all.find(s => s.key === 'content_filter_level')?.value ?? null
+      await serverSettingsState.load()
+      serverLevel = serverSettingsState.value('content_filter_level') ?? null
     } catch { serverLevel = null }
   }
 
@@ -82,7 +83,7 @@
     if (serverLevel === null) return
     levelBusy = true
     try {
-      const r = await tsunagu.updateServerSetting('content_filter_level', v)
+      const r = await serverSettingsState.update('content_filter_level', v)
       serverLevel = r.setting.value
       loadLibrary(true)
     } catch (e) {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Icon } from '#lib/types/index.ts'
-  import { tick, untrack } from 'svelte'
+  import { tick, untrack, type Component } from 'svelte'
   import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
   import { app } from '#lib/state/app.svelte.ts'
@@ -30,25 +30,29 @@
 
   interface Props { onclose?: () => void; onOpenThemeEditor?: (id?: string | null) => void }
   let { onclose, onOpenThemeEditor }: Props = $props()
+  let importKey = $state<string | null>(null)
 
-  type Tab = 'general'|'appearance'|'reader'|'player'|'library'|'automation'|'tracking'|'performance'|'keybinds'|'storage'|'content'|'sync'|'server'|'auth'|'about'
-  const TABS: { id: Tab; label: MessageKey; icon: Icon }[] = [
-    { id: 'general',     label: 'settings.shell.tabGeneral',     icon: Gear        },
-    { id: 'appearance',  label: 'settings.shell.tabAppearance',  icon: PaintBrush  },
-    { id: 'reader',      label: 'settings.shell.tabReader',      icon: Book        },
-    { id: 'player',      label: 'settings.shell.tabPlayer',      icon: FilmSlate   },
-    { id: 'library',     label: 'settings.shell.tabLibrary',     icon: Image       },
-    { id: 'automation',  label: 'settings.shell.tabAutomation',  icon: Robot       },
-    { id: 'tracking',    label: 'settings.shell.tabTracking',    icon: Broadcast   },
-    { id: 'performance', label: 'settings.shell.tabPerformance', icon: Sliders     },
-    { id: 'keybinds',    label: 'settings.shell.tabKeybinds',    icon: Keyboard    },
-    { id: 'storage',     label: 'settings.shell.tabStorage',     icon: HardDrives  },
-    { id: 'content',     label: 'settings.shell.tabContent',     icon: ShieldCheck },
-    { id: 'sync',        label: 'settings.shell.tabSync',        icon: ArrowsClockwise },
-    { id: 'server',      label: 'settings.shell.tabServer',      icon: Database    },
-    { id: 'auth',        label: 'settings.shell.tabAuth',        icon: LockKey     },
-    { id: 'about',       label: 'settings.shell.tabAbout',       icon: Info        },
-  ]
+  type Section = { component: Component<any>; props?: Record<string, unknown> }
+  const section = <P extends Record<string, any>>(component: Component<P>, props?: P): Section => ({ component, props })
+
+  const TABS = [
+    { id: 'general',     label: 'settings.shell.tabGeneral',     icon: Gear,            sections: [section(GeneralSettings)] },
+    { id: 'appearance',  label: 'settings.shell.tabAppearance',  icon: PaintBrush,      sections: [section(AppearanceSettings, { onOpenThemeEditor: (id?: string | null) => onOpenThemeEditor?.(id) })] },
+    { id: 'reader',      label: 'settings.shell.tabReader',      icon: Book,            sections: [section(ReaderSettings)] },
+    { id: 'player',      label: 'settings.shell.tabPlayer',      icon: FilmSlate,       sections: [section(PlayerSettings)] },
+    { id: 'library',     label: 'settings.shell.tabLibrary',     icon: Image,           sections: [section(LibrarySettings), section(FoldersSettings)] },
+    { id: 'automation',  label: 'settings.shell.tabAutomation',  icon: Robot,           sections: [section(AutomationSettings)] },
+    { id: 'tracking',    label: 'settings.shell.tabTracking',    icon: Broadcast,       sections: [section(TrackingSettings, { onImport: (key: string) => (importKey = key) })] },
+    { id: 'performance', label: 'settings.shell.tabPerformance', icon: Sliders,         sections: [section(PerformanceSettings)] },
+    { id: 'keybinds',    label: 'settings.shell.tabKeybinds',    icon: Keyboard,        sections: [section(KeybindsSettings)] },
+    { id: 'storage',     label: 'settings.shell.tabStorage',     icon: HardDrives,      sections: [section(StorageSettings)] },
+    { id: 'content',     label: 'settings.shell.tabContent',     icon: ShieldCheck,     sections: [section(ContentSettings)] },
+    { id: 'sync',        label: 'settings.shell.tabSync',        icon: ArrowsClockwise, sections: [section(SyncSettings)] },
+    { id: 'server',      label: 'settings.shell.tabServer',      icon: Database,        sections: [section(ServerSettings)] },
+    { id: 'auth',        label: 'settings.shell.tabAuth',        icon: LockKey,         sections: [section(AuthSettings)] },
+    { id: 'about',       label: 'settings.shell.tabAbout',       icon: Info,            sections: [section(AboutSettings), section(DevtoolsSettings)] },
+  ] as const satisfies readonly { id: string; label: MessageKey; icon: Icon; sections: Section[] }[]
+  type Tab = typeof TABS[number]['id']
 
   const anims = $derived(settingsState.settings.qolAnimations ?? true)
   let tab: Tab           = $state((TABS.some(x => x.id === app.settingsTab) ? app.settingsTab : 'general') as Tab)
@@ -58,7 +62,6 @@
   let contentBodyEl: HTMLDivElement
   let modalEl: HTMLDivElement
   let bugReporterOpen    = $state(false)
-  let importKey          = $state<string | null>(null)
   const activeTab        = $derived(TABS.find(x => x.id === tab))
 
   $effect(() => { tab; tick().then(() => contentBodyEl?.scrollTo({ top: 0 })) })
@@ -114,11 +117,7 @@
             class:slide-down={anims && tabSlideDir === 'down'}
             class:slide-up={anims && tabSlideDir === 'up'}>
             {#key tabIconKey}
-              {#each TABS as item}
-                {#if item.id === tab}
-                  <item.icon size={13} weight="light" />
-                {/if}
-              {/each}
+              {#if activeTab}<activeTab.icon size={13} weight="light" />{/if}
             {/key}
           </span>
           <p class="s-content-title">{activeTab ? t(activeTab.label) : ''}</p>
@@ -127,39 +126,9 @@
       </div>
 
       <div class="s-content-body" bind:this={contentBodyEl}>
-        {#if tab === 'general'}
-          <GeneralSettings />
-        {:else if tab === 'appearance'}
-          <AppearanceSettings {onOpenThemeEditor} />
-        {:else if tab === 'reader'}
-          <ReaderSettings />
-        {:else if tab === 'player'}
-          <PlayerSettings />
-        {:else if tab === 'library'}
-          <LibrarySettings />
-          <FoldersSettings />
-        {:else if tab === 'automation'}
-          <AutomationSettings />
-        {:else if tab === 'tracking'}
-          <TrackingSettings bind:importKey />
-        {:else if tab === 'performance'}
-          <PerformanceSettings />
-        {:else if tab === 'keybinds'}
-          <KeybindsSettings />
-        {:else if tab === 'storage'}
-          <StorageSettings />
-        {:else if tab === 'content'}
-          <ContentSettings />
-        {:else if tab === 'sync'}
-          <SyncSettings />
-        {:else if tab === 'server'}
-          <ServerSettings />
-        {:else if tab === 'auth'}
-          <AuthSettings />
-        {:else if tab === 'about'}
-          <AboutSettings />
-          <DevtoolsSettings />
-        {/if}
+        {#each activeTab?.sections ?? [] as { component: Body, props }}
+          <Body {...props} />
+        {/each}
       </div>
     </div>
 

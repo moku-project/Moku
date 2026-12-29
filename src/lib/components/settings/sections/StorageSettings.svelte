@@ -3,6 +3,7 @@
   import { untrack } from 'svelte'
   import { platformService } from '#lib/platform-service/index.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
+  import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
   import { settingsState, updateSettings, flushSettings, replaceStoredSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
   import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
@@ -302,9 +303,9 @@
 
   async function loadAutoBackupSettings() {
     try {
-      const all = await tsunagu.serverSettings()
-      autoBackupIntervalHours = Number(all.find(s => s.key === 'backup_interval_hours')?.value ?? 24)
-      autoBackupRetention     = Number(all.find(s => s.key === 'backup_retention_count')?.value ?? 7)
+      await serverSettingsState.load()
+      autoBackupIntervalHours = Number(serverSettingsState.value('backup_interval_hours') ?? 24)
+      autoBackupRetention     = Number(serverSettingsState.value('backup_retention_count') ?? 7)
     } catch { autoBackupIntervalHours = null; autoBackupRetention = null }
   }
 
@@ -312,7 +313,7 @@
     if (autoBackupBusy) return
     autoBackupBusy = true
     try {
-      const r = await tsunagu.updateServerSetting(key, String(value))
+      const r = await serverSettingsState.update(key, String(value))
       if (key === 'backup_interval_hours') autoBackupIntervalHours = Number(r.setting.value)
       else autoBackupRetention = Number(r.setting.value)
       if (r.restartRequired) autoBackupRestartNote = true
@@ -499,8 +500,8 @@
 
   async function loadMangaFormat() {
     try {
-      const all = await tsunagu.serverSettings()
-      const v = all.find(s => s.key === 'manga_download_format')?.value
+      await serverSettingsState.load()
+      const v = serverSettingsState.value('manga_download_format')
       if (v === 'cbz' || v === 'loose') mangaFormat = v
     } catch { /* keep default */ }
   }
@@ -509,7 +510,7 @@
     if (formatBusy || v === mangaFormat) return
     formatBusy = true
     try {
-      const r = await tsunagu.updateServerSetting('manga_download_format', v)
+      const r = await serverSettingsState.update('manga_download_format', v)
       mangaFormat = r.setting.value === 'cbz' ? 'cbz' : 'loose'
     } catch (e) {
       errorToast(t('settings.storage.formatToast'), e)

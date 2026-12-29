@@ -1,7 +1,7 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { eventToKeybind, keybindLabel } from '#lib/core/keybinds/keybindEngine.ts'
-  import { DEFAULT_KEYBINDS, KEYBIND_GROUPS, KEYBIND_LABELS } from '#lib/core/keybinds/defaultBinds.ts'
+  import { DEFAULT_KEYBINDS, KEYBIND_GROUPS, keybindName } from '#lib/core/keybinds/defaultBinds.ts'
   import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
 
@@ -49,7 +49,7 @@
         {@const isListening = listeningKey === k}
         {@const isDefault   = keybinds[k] === DEFAULT_KEYBINDS[k]}
         <div class="s-kb-row">
-          <span class="s-kb-label">{t(KEYBIND_LABELS[k])}</span>
+          <span class="s-kb-label">{t(keybindName(k))}</span>
           <div class="s-kb-right">
             <button class="s-kb-bind" class:listening={isListening} onclick={() => startListen(k)}>
               {isListening ? t('settings.keybinds.listening') : keybindLabel(keybinds[k])}

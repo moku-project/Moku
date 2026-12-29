@@ -8,8 +8,8 @@
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
 
-  interface Props { importKey?: string | null }
-  let { importKey = $bindable(null) }: Props = $props();
+  interface Props { onImport?: (trackerKey: string) => void }
+  let { onImport }: Props = $props();
 
   let drafts  = $state<Record<string, string>>({});
   let busy    = $state<Record<string, boolean>>({});
@@ -128,7 +128,7 @@
             {:else if tr.isLoggedIn}
               <div class="trk-actions">
                 {#if tr.supportsLibraryImport}
-                  <button class="s-btn s-btn-accent" onclick={() => (importKey = tr.key)}>
+                  <button class="s-btn s-btn-accent" onclick={() => onImport?.(tr.key)}>
                     <TrayArrowDown size={12} weight="light" /> {t("settings.tracking.importFrom", { name: tr.name })}
                   </button>
                 {/if}

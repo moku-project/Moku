@@ -49,7 +49,7 @@
   }
 
   const FallbackIcon = $derived(contentTypeIcon(contentType));
-
+  const fetchPriority = $derived(priority > 0 ? "high" : priority < 0 ? "low" : "auto");
 
   function coverKey(url: string): string | null {
     if (id != null) return String(id);
@@ -107,7 +107,7 @@
     <FallbackIcon size="34cqmin" weight="fill" />
   </div>
 {:else}
-  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : priority < 0 ? "low" : "auto"} onerror={handleError} use:reveal={resolved} {...rest} />
+  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={fetchPriority} onerror={handleError} use:reveal={resolved} {...rest} />
 {/if}
 
 <style>

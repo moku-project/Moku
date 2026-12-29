@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
+  import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
   import type { ServerSetting, CloudflareSolver, WebUIStatus, MetadataSource, MetadataDownload } from '#lib/server-adapters/types.ts'
   import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -92,7 +93,7 @@
     return parts.filter(Boolean).join(' · ')
   }
 
-  let settings  = $state<ServerSetting[]>([])
+  const settings = $derived(serverSettingsState.list)
   let loading   = $state(true)
   let error     = $state<string | null>(null)
   let busy      = $state<string | null>(null)
@@ -231,10 +232,10 @@
     loading = true
     error = null
     try {
-      settings = await tsunagu.serverSettings()
-      drafts = Object.fromEntries(settings.map(s => [s.key, s.value]))
-      if (settings.some(s => s.key === 'cloudflare_solver_mode')) loadCf()
-      if (settings.some(s => s.key === 'webui_enabled')) loadWebUI()
+      const list = await serverSettingsState.load()
+      drafts = Object.fromEntries(list.map(s => [s.key, s.value]))
+      if (list.some(s => s.key === 'cloudflare_solver_mode')) loadCf()
+      if (list.some(s => s.key === 'webui_enabled')) loadWebUI()
       loadSources()
     } catch (e) {
       error = errorMessage(e)
@@ -251,8 +252,7 @@
     busy = s.key
     rowErrors = { ...rowErrors, [s.key]: '' }
     try {
-      const res = await tsunagu.updateServerSetting(s.key, value)
-      settings = settings.map(x => x.key === s.key ? res.setting : x)
+      const res = await serverSettingsState.update(s.key, value)
       drafts = { ...drafts, [s.key]: res.setting.value }
       addToast({ kind: 'success', title: t('settings.server.savedToast'), body: labelFor(s.key) })
       if (s.key === 'cloudflare_solver_mode') loadCf()

@@ -146,27 +146,6 @@ export async function saveBookmarks(list: BookmarkEntry[]): Promise<void> {
   await platformService.saveStore('bookmarks', { list })
 }
 
-export async function loadBackups(): Promise<{ url: string; name: string }[]> {
-  const raw  = await platformService.loadStore('backups')
-  const data = (raw ?? {}) as Record<string, unknown>
-
-  if (!data.backupList) {
-    const legacy = evacuateLocalStorage('moku_backups')
-    if (legacy) {
-      const list = legacy as { url: string; name: string }[]
-      await saveBackups(list)
-      return list
-    }
-    return []
-  }
-
-  return data.backupList as { url: string; name: string }[]
-}
-
-export async function saveBackups(list: { url: string; name: string }[]): Promise<void> {
-  await platformService.saveStore('backups', { backupList: list })
-}
-
 export async function loadSourceChecks(): Promise<{ server: string; checks: Record<string, unknown> }> {
   const raw = (await platformService.loadStore('sourceChecks')) as { server?: unknown; checks?: unknown } | null
   const checks = raw?.checks && typeof raw.checks === 'object' ? raw.checks as Record<string, unknown> : {}

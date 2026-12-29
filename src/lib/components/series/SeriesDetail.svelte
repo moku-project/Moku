@@ -2,7 +2,7 @@
   import { untrack }      from 'svelte'
   import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-  import { shortDate, errorMessage } from '#lib/core/util.ts'
+  import { errorMessage } from '#lib/core/util.ts'
   import { goto }         from '$app/navigation'
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
@@ -10,10 +10,7 @@
   import SeasonGrid       from '#lib/components/series/SeasonGrid.svelte'
   import { toBrowseManga } from '#lib/core/browse.ts'
   import type { MenuEntry } from '#lib/components/shared/ui/ContextMenu.svelte'
-  import {
-    CheckCircle, Circle, ArrowFatLinesUp, ArrowFatLinesDown,
-    ArrowFatLineUp, ArrowFatLineDown, Download, Trash, DownloadSimple, CheckSquare, BookmarkSimple, Square, X, Stack, Check, Star,
-  } from 'phosphor-svelte'
+  import { chapterMenu, selectionMenu, type ChapterMenuActions } from '#lib/components/series/chapterMenu.ts'
 
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { downloadStore }             from '#lib/state/downloads.svelte.ts'
@@ -278,10 +275,6 @@
     seriesState.loadChapters(mediaId, true)
   }
 
-  function markRead(chapterId: string, isRead: boolean) {
-    return markBulk([chapterId], isRead)
-  }
-
   async function markBulk(ids: string[], isRead: boolean) {
     if (!mediaId) return
     try {
@@ -315,15 +308,6 @@
     clearSelection()
   }
 
-  const markAboveRead   = (i: number) => markBulk(sortedChapters.slice(0, i + 1).filter(c => !c.read).map(c => c.id), true)
-  const markBelowRead   = (i: number) => markBulk(sortedChapters.slice(i).filter(c => !c.read).map(c => c.id), true)
-  const markAboveUnread = (i: number) => markBulk(sortedChapters.slice(0, i + 1).filter(c => c.read).map(c => c.id), false)
-  const markBelowUnread = (i: number) => markBulk(sortedChapters.slice(i).filter(c => c.read).map(c => c.id), false)
-
-  async function deleteDownloaded(chapterId: string) {
-    await deleteChapterDownloads([chapterId])
-  }
-
   async function deleteAllDownloads() {
     const ids = chapters.filter(c => c.downloaded).map(c => c.id)
     if (!ids.length) return
@@ -354,81 +338,24 @@
     catch (e) { errorToast(t('series.detail.bookmarkFailed'), e) }
   }
 
-  function buildSelectionCtx(ch: Chapter): MenuEntry[] {
-    const anime = manga?.contentType === 'ANIME'
-    const sel = chapters.filter(c => selectedIds.has(c.id))
-    const ids = (keep: (c: Chapter) => boolean) => sel.filter(keep).map(c => c.id)
-    const unread = ids(c => !c.read), read = ids(c => c.read)
-    const unmarked = ids(c => !c.bookmarked), marked = ids(c => c.bookmarked)
-    const missing = ids(c => !c.downloaded), have = ids(c => c.downloaded)
-    const then = (run: () => Promise<void>) => () => { void run().then(clearSelection) }
-    const items: MenuEntry[] = []
-    if (unread.length) items.push({ label: t(anime ? 'series.menu.markCountWatched' : 'series.menu.markCountRead', { count: unread.length }), icon: CheckCircle, onClick: then(() => markBulk(unread, true)) })
-    if (read.length) items.push({ label: t(anime ? 'series.menu.markCountUnwatched' : 'series.menu.markCountUnread', { count: read.length }), icon: Circle, onClick: then(() => markBulk(read, false)) })
-    if (unmarked.length) items.push({ label: t('series.menu.bookmarkCount', { count: unmarked.length }), icon: BookmarkSimple, onClick: then(() => bookmark(unmarked, true)) })
-    if (marked.length) items.push({ label: t('series.menu.unbookmarkCount', { count: marked.length }), icon: BookmarkSimple, onClick: then(() => bookmark(marked, false)) })
-    if (!isLocal) {
-      items.push({ separator: true })
-      if (missing.length) items.push({ label: t('series.menu.downloadCount', { count: missing.length }), icon: Download, onClick: then(() => enqueueMultiple(missing)) })
-      if (have.length) items.push({ label: t('series.menu.deleteCount', { count: have.length }), icon: Trash, danger: true, onClick: then(() => deleteChapterDownloads(have)) })
-    }
-    items.push(
-      { separator: true },
-      { label: t('series.menu.deselect'), icon: Square, onClick: () => { const next = new Set(selectedIds); next.delete(ch.id); selectedIds = next } },
-      { label: t('series.actions.clearSelection'), icon: X, onClick: clearSelection },
-    )
-    return items
-  }
-
-  function versionLabel(v: Chapter): string {
-    return [v.scanlator || t('series.chapterList.noScanlator'), shortDate(v.uploadDate)].filter(Boolean).join(' · ')
+  const menuActions: ChapterMenuActions = {
+    markRead:        markBulk,
+    bookmark,
+    download:        enqueueMultiple,
+    downloadOne:     id => { if (mediaId) void downloadStore.enqueue(id, mediaId) },
+    deleteDownloads: deleteChapterDownloads,
+    select:          id => { selectedIds = new Set(selectedIds).add(id); selectAnchor = id },
+    deselect:        id => { const next = new Set(selectedIds); next.delete(id); selectedIds = next },
+    clearSelection,
+    open:            ch => { if (manga) seriesState.openReaderForChapter(ch, manga) },
+    preferScanlator: name => set('scanlatorFilter', [name, ...scanlatorFilter.filter(s => s !== name)]),
   }
 
   function buildCtxItems(ch: Chapter, versions: Chapter[] = [ch]): MenuEntry[] {
-    if (hasSelection) return buildSelectionCtx(ch)
-    const idx   = sortedChapters.findIndex(c => c.id === ch.id)
-    const above = sortedChapters.slice(0, idx + 1)
-    const below = sortedChapters.slice(idx)
-    const last  = sortedChapters.length - 1
-    const anime  = manga?.contentType === 'ANIME'
-    const items: MenuEntry[] = [
-      { label: ch.read ? t(anime ? 'series.menu.markUnwatched' : 'series.menu.markUnread') : t(anime ? 'series.menu.markWatched' : 'series.menu.markRead'), icon: ch.read ? Circle : CheckCircle, onClick: () => markRead(ch.id, !ch.read) },
-      { label: t(ch.bookmarked ? 'series.menu.removeBookmark' : 'series.menu.bookmark'), icon: BookmarkSimple, onClick: () => bookmark([ch.id], !ch.bookmarked) },
-      { label: t('series.menu.select'), icon: CheckSquare, onClick: () => { selectedIds = new Set(selectedIds).add(ch.id); selectAnchor = ch.id } },
-      { separator: true },
-      { label: t(anime ? 'series.menu.markAboveWatched' : 'series.menu.markAboveRead'),   icon: ArrowFatLinesUp,   onClick: () => markAboveRead(idx),   disabled: above.filter(c => !c.read).length === 0 },
-      { label: t(anime ? 'series.menu.markAboveUnwatched' : 'series.menu.markAboveUnread'), icon: ArrowFatLineUp,    onClick: () => markAboveUnread(idx), disabled: above.filter(c => c.read).length === 0 },
-      { separator: true },
-      { label: t(anime ? 'series.menu.markBelowWatched' : 'series.menu.markBelowRead'),   icon: ArrowFatLinesDown, onClick: () => markBelowRead(idx),   disabled: idx === last || below.filter(c => !c.read).length === 0 },
-      { label: t(anime ? 'series.menu.markBelowUnwatched' : 'series.menu.markBelowUnread'), icon: ArrowFatLineDown,  onClick: () => markBelowUnread(idx), disabled: idx === last || below.filter(c => c.read).length === 0 },
-    ]
-    // Copies of this chapter from other scanlators: open any of them, or prefer this one's scanlator from now on.
-    if (versions.length > 1) {
-      items.push(
-        { separator: true },
-        { label: t('series.menu.versions', { count: versions.length }), icon: Stack, onClick: () => {}, children: versions.map(v => ({
-          label: versionLabel(v), icon: v.id === ch.id ? Check : undefined,
-          onClick: () => { if (manga) seriesState.openReaderForChapter(v, manga) },
-        })) },
-      )
-      if (ch.scanlator && preferScanlators[0] !== ch.scanlator) {
-        const name = ch.scanlator
-        items.push({ label: t('series.menu.preferScanlator', { name }), icon: Star, onClick: () => set('scanlatorFilter', [name, ...scanlatorFilter.filter(s => s !== name)]) })
-      }
-    }
-    if (!isLocal && mediaId) {
-      const id = mediaId
-      const ahead = shownChapters.slice(Math.max(0, shownChapters.findIndex(c => c.id === ch.id)))
-      const missing = (list: Chapter[]) => list.filter(c => !c.downloaded).map(c => c.id)
-      items.push(
-        { separator: true },
-        { label: ch.downloaded ? t('series.menu.deleteDownload') : t('series.menu.download'), icon: ch.downloaded ? Trash : Download, danger: ch.downloaded, onClick: () => ch.downloaded ? deleteDownloaded(ch.id) : downloadStore.enqueue(ch.id, id) },
-        { separator: true },
-        { label: t('series.menu.downloadNext5'), icon: DownloadSimple, onClick: () => enqueueMultiple(missing(ahead.slice(0, 5))) },
-        { label: t('series.menu.downloadAllFromHere'),    icon: DownloadSimple, onClick: () => enqueueMultiple(missing(ahead)) },
-      )
-    }
-    return items
+    const ctx = { anime: manga?.contentType === 'ANIME', local: isLocal || !mediaId, sorted: sortedChapters, shown: shownChapters, preferred: preferScanlators[0] }
+    return hasSelection
+      ? selectionMenu(chapters.filter(c => selectedIds.has(c.id)), ch, ctx, menuActions)
+      : chapterMenu(ch, versions, ctx, menuActions)
   }
 
   function enqueueNext(n: number) {
@@ -562,7 +489,7 @@
           onClearSelection={clearSelection}
           startId={continueChapter?.chapter.id ?? null}
           onEnqueue={enqueue}
-          onDeleteDownload={deleteDownloaded}
+          onDeleteDownload={id => deleteChapterDownloads([id])}
           {buildCtxItems}
         />
       {/if}

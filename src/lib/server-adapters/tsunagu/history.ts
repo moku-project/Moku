@@ -1,4 +1,5 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
+import { serverBase } from '#lib/core/net/serverFetch.ts'
 import { authHeaders } from '#lib/state/auth.svelte.ts'
 import type { ReadSession, ReadingStats } from '#lib/types/history.ts'
 import type { ContentType } from '#lib/server-adapters/types.ts'
@@ -121,7 +122,7 @@ export const history = {
 	},
 
 	sendReadingSessionsOnExit(sessions: ReadSession[]): void {
-		const url = `${baseUrl()}/api/graphql`
+		const url = `${serverBase()}/api/graphql`
 		for (const s of sessions) {
 			try {
 				void fetch(url, {

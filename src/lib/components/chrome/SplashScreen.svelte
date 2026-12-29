@@ -219,9 +219,7 @@
   $effect(() => {
     if (mode !== 'locked' || !isTauri || !windowsHelloEnabled) return
     let cancelled = false
-    import('@tauri-apps/api/core').then(({ invoke }) =>
-      invoke<boolean>('windows_hello_available')
-    ).then(v => { if (!cancelled) helloAvailable = v }).catch(() => { if (!cancelled) helloAvailable = false })
+    platformService.biometricAvailable().then(v => { if (!cancelled) helloAvailable = v })
     return () => { cancelled = true }
   })
 
@@ -230,8 +228,7 @@
     helloBusy  = true
     helloError = false
     try {
-      const { invoke } = await import('@tauri-apps/api/core')
-      await invoke('windows_hello_authenticate', { reason: t('chrome.splash.helloReason') })
+      await platformService.authenticateBiometric(t('chrome.splash.helloReason'))
       triggerExit(onUnlock)
     } catch {
       helloError = true
@@ -489,20 +486,14 @@
     let stopResize: () => void = () => {}
 
     if (isTauri) {
-      let ro: ResizeObserver | undefined
       let unlistenFocus: (() => void) | undefined
-      // Set up after an await, so each step checks the splash wasn't closed in the meantime.
-      import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
-        if (destroyed) return
-        const win = getCurrentWindow()
-        const sync = () => Promise.all([win.innerSize(), win.scaleFactor()])
-          .then(([phys, scale]) => applySize(phys.width / scale, phys.height / scale, scale))
-        void sync()
-        ro = new ResizeObserver(() => void sync())
-        ro.observe(el)
-        win.onFocusChanged(() => void sync()).then(u => { if (destroyed) u(); else unlistenFocus = u })
-      })
-      stopResize = () => { ro?.disconnect(); unlistenFocus?.() }
+      // The size arrives after an await, so it is dropped once the splash has closed.
+      const sync = () => platformService.windowSize().then(s => { if (!destroyed) applySize(s.width, s.height, s.scale) })
+      void sync()
+      const ro = new ResizeObserver(() => void sync())
+      ro.observe(el)
+      platformService.onWindowFocus(() => void sync()).then(u => { if (destroyed) u(); else unlistenFocus = u })
+      stopResize = () => { ro.disconnect(); unlistenFocus?.() }
     } else {
       const sync = () => void applySize(el.clientWidth, el.clientHeight, window.devicePixelRatio || 1)
       const ro = new ResizeObserver(sync)

@@ -34,10 +34,7 @@ export function managesBackend(): boolean {
 export async function maybeStartBackend(): Promise<void> {
 	if (!managesBackend()) return
 	try {
-		const { invoke } = await import('@tauri-apps/api/core')
-		await invoke('start_backend')
-		// After a reload the server won't announce its address again.
-		const url = await invoke<string | null>('backend_url')
+		const url = await platformService.startBackend()
 		if (url) {
 			liveServerUrl = url
 			appState.serverUrl = url
@@ -61,11 +58,9 @@ let backendUnlisten: (() => void) | null = null
 export async function subscribeBackend(): Promise<void> {
 	if (appState.platform !== 'tauri' || backendUnlisten || isRemoteServer()) return
 	try {
-		const { listen } = await import('@tauri-apps/api/event')
-		backendUnlisten = await listen<{ kind: string; url?: string; version?: string; message?: string; log?: string }>(
-			'backend',
-			({ payload }) => {
-				if (payload.kind === 'ready' && payload.url) {
+		backendUnlisten = await platformService.onBackendEvent(
+			payload => {
+				if (payload.kind === 'ready') {
 					boot.failed = false
 					boot.errorMessage = ''
 					boot.errorLog = ''
@@ -74,8 +69,8 @@ export async function subscribeBackend(): Promise<void> {
 					startProbe(0)
 				} else if (payload.kind === 'failed' || payload.kind === 'crashed') {
 					boot.failed = true
-					boot.errorMessage = payload.message ?? (payload.kind === 'crashed' ? t('notices.boot.serverStopped') : t('notices.boot.serverFailedToStart'))
-					boot.errorLog = payload.log ?? ''
+					boot.errorMessage = payload.kind === 'failed' ? payload.message : t('notices.boot.serverStopped')
+					boot.errorLog = payload.log
 					appState.status = 'error'
 				}
 			},
@@ -268,18 +263,15 @@ export function retryBoot(): void {
 	boot.errorMessage = ''
 	boot.errorLog = ''
 	if (managesBackend()) {
-		import('@tauri-apps/api/core')
-			.then(({ invoke }) => invoke('restart_backend'))
-			.catch(() => {})
+		platformService.restartBackend().catch(() => {})
 	}
 	startProbe()
 }
 
 export async function openBackendDataDir(): Promise<void> {
 	try {
-		const { invoke } = await import('@tauri-apps/api/core')
-		const dir = await invoke<string | null>('backend_data_dir')
-		if (dir) await invoke('open_path', { path: dir })
+		const dir = await platformService.backendDataDir()
+		if (dir) await platformService.openPath(dir)
 	} catch {
 	}
 }

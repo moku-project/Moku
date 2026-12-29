@@ -10,6 +10,7 @@
   import type { ContentType } from "#lib/server-adapters/types.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
+  import { importLocalPaths } from "#lib/core/localImport.ts";
   import { isLocalServer }   from "#lib/core/filesystem.ts";
   import { addToast }        from "#lib/state/notifications.svelte.ts";
   import { settingsState }   from "#lib/state/settings.svelte.ts";
@@ -86,15 +87,10 @@
     if (!canImport) return;
     let cancelled = false;
     (async () => {
-      const { getCurrentWebview } = await import("@tauri-apps/api/webview");
-      const unlisten = await getCurrentWebview().onDragDropEvent((event) => {
+      const unlisten = await platformService.onFileDrop((event) => {
         if (cancelled) return;
-        if (event.payload.type === "over") { dragOver = true; return; }
-        if (event.payload.type === "leave") { dragOver = false; return; }
-        if (event.payload.type === "drop") {
-          dragOver = false;
-          void handleDrop(event.payload.paths);
-        }
+        dragOver = event.type === "over";
+        if (event.type === "drop") void handleDrop(event.paths);
       });
       if (cancelled) unlisten();
       else unlistenDrop = unlisten;
@@ -116,7 +112,6 @@
     importProgress = null;
     try {
       if (!mediaDir) mediaDir = (await tsunagu.storageInfo()).mediaDir ?? "";
-      const { importLocalPaths } = await import("#lib/core/localImport.ts");
       const { imported, errors } = await importLocalPaths(paths, mediaDir, (copied, total) => {
         importProgress = { copied, total };
       });

@@ -4,7 +4,7 @@
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
   import type { ServerSetting, CloudflareSolver, WebUIStatus, MetadataSource, MetadataDownload } from '#lib/server-adapters/types.ts'
-  import { baseUrl } from '#lib/server-adapters/tsunagu/gql.ts'
+  import { serverBase } from '#lib/core/net/serverFetch.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
@@ -327,7 +327,7 @@
               {webui.custom ? t('settings.server.webui.servingCustom') : t('settings.server.webui.serving', { version: webui.version ?? '' })}
               {#if !webui.custom && webui.latestVersion && webui.latestVersion !== webui.version} · {t('settings.server.webui.updateAvailable', { version: webui.latestVersion })}{/if}
             </span>
-            <a class="s-btn" href={`${baseUrl()}/`} target="_blank" rel="noreferrer">{t('settings.server.webui.open')}</a>
+            <a class="s-btn" href={`${serverBase()}/`} target="_blank" rel="noreferrer">{t('settings.server.webui.open')}</a>
             {#if !webui.custom}<button class="s-btn" disabled={webuiBusy} onclick={checkWebUI}>{t('settings.server.webui.checkForUpdates')}</button>{/if}
           {:else}
             <span class="s-desc">{t('settings.server.webui.waiting')}</span>

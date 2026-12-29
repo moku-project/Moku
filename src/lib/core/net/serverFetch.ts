@@ -1,7 +1,7 @@
 import { appState } from '#lib/state/app.svelte.ts'
 import { authHeaders, currentToken, handleUnauthorized } from '#lib/state/auth.svelte.ts'
 
-function serverBase(): string {
+export function serverBase(): string {
 	return appState.serverUrl.replace(/\/+$/, '')
 }
 

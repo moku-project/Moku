@@ -1,5 +1,5 @@
 import type {
-  PlatformAdapter, PlatformFeature, DiscordPresence, UpdateProgress,
+  PlatformAdapter, PlatformFeature, DiscordPresence, UpdateProgress, BackendEvent, FileDropEvent,
 } from '#lib/platform-adapters/types.ts'
 
 let adapter: PlatformAdapter | null = null
@@ -25,7 +25,8 @@ export const platformService = {
 
   storeCredential: (k: string, v: string)                  => get().storeCredential(k, v),
   getCredential:   (k: string)                             => get().getCredential(k),
-  authenticateBiometric: ()                                => get().authenticateBiometric(),
+  biometricAvailable:    ()                                => get().biometricAvailable(),
+  authenticateBiometric: (reason: string)                  => get().authenticateBiometric(reason),
 
   readFile:        (path: string)                          => get().readFile(path),
   writeFile:       (path: string, data: Uint8Array)        => get().writeFile(path, data),
@@ -45,8 +46,15 @@ export const platformService = {
   getStorageInfo:  (downloadsPath: string)                 => get().getStorageInfo(downloadsPath),
   getAutoBackupDir:()                                      => get().getAutoBackupDir(),
   listSystemFonts: ()                                      => get().listSystemFonts(),
+  readDir:         (path: string)                          => get().readDir(path),
+  copyIntoLibrary: (from: string, to: string)              => get().copyIntoLibrary(from, to),
+  joinPath:        (...parts: string[])                    => get().joinPath(...parts),
+  baseName:        (path: string)                          => get().baseName(path),
+  dirName:         (path: string)                          => get().dirName(path),
+  onFileDrop:      (cb: (e: FileDropEvent) => void)        => get().onFileDrop(cb),
 
   fetchImage:      (url: string, headers: Record<string, string>) => get().fetchImage(url, headers),
+  fetchExternal:   (url: string, init: RequestInit)        => get().fetchExternal(url, init),
 
   setTitle:         (title: string)                        => get().setTitle(title),
   minimize:         ()                                     => get().minimize(),
@@ -54,6 +62,19 @@ export const platformService = {
   close:            ()                                     => get().close(),
   toggleFullscreen: ()                                     => get().toggleFullscreen(),
   onFullscreenChange: (cb: (fullscreen: boolean) => void)  => get().onFullscreenChange(cb),
+  hideWindow:       ()                                     => get().hideWindow(),
+  windowSize:       ()                                     => get().windowSize(),
+  onWindowFocus:    (cb: () => void)                       => get().onWindowFocus(cb),
+  onCloseRequested: (cb: () => void)                       => get().onCloseRequested(cb),
+  onTrayQuit:       (cb: () => void)                       => get().onTrayQuit(cb),
+  isMac:            ()                                     => get().isMac(),
+
+  startBackend:     ()                                     => get().startBackend(),
+  restartBackend:   ()                                     => get().restartBackend(),
+  backendDataDir:   ()                                     => get().backendDataDir(),
+  getBackendLog:    ()                                     => get().getBackendLog(),
+  onBackendLog:     (cb: (line: string) => void)           => get().onBackendLog(cb),
+  onBackendEvent:   (cb: (e: BackendEvent) => void)        => get().onBackendEvent(cb),
 
   setDiscordPresence:   (p: DiscordPresence)               => get().setDiscordPresence(p),
   clearDiscordPresence: ()                                  => get().clearDiscordPresence(),

@@ -1,12 +1,8 @@
 import { gql as request, GraphQLError } from '#lib/graphql/client.ts'
-import { appState } from '#lib/state/app.svelte.ts'
-
-export function baseUrl(): string {
-	return appState.serverUrl.replace(/\/+$/, '')
-}
+import { serverBase } from '#lib/core/net/serverFetch.ts'
 
 export function gql<T>(query: string, variables?: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
-	return request<T>(query, variables, baseUrl(), signal)
+	return request<T>(query, variables, serverBase(), signal)
 }
 
 const LIBRARY_PAGE = 500
@@ -28,7 +24,7 @@ const rejected = new Set<string>()
 
 // Older servers reject newer fields and arguments; once one does, ask it the older way from then on.
 export async function withFallback<T>(feature: string, newer: () => Promise<T>, older: () => Promise<T>): Promise<T> {
-	const key = `${baseUrl()} ${feature}`
+	const key = `${serverBase()} ${feature}`
 	if (rejected.has(key)) return older()
 	try {
 		return await newer()
@@ -37,8 +33,4 @@ export async function withFallback<T>(feature: string, newer: () => Promise<T>, 
 		rejected.add(key)
 		return older()
 	}
-}
-
-export function absoluteServerUrl(url: string): string {
-	return url.startsWith('http') ? url : `${baseUrl()}${url}`
 }

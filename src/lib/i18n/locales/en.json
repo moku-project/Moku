@@ -2128,8 +2128,7 @@
       "away": "Away"
     },
     "boot": {
-      "serverStopped": "the server stopped",
-      "serverFailedToStart": "the server failed to start"
+      "serverStopped": "the server stopped"
     },
     "automation": {
       "saveSettingsFailed": "Couldn't save automation settings",

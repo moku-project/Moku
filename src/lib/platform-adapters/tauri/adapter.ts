@@ -1,8 +1,11 @@
 import { invoke }                                          from '@tauri-apps/api/core'
 import { getCurrentWindow }                                from '@tauri-apps/api/window'
+import { getCurrentWebview }                               from '@tauri-apps/api/webview'
 import { listen }                                          from '@tauri-apps/api/event'
+import { join, basename, dirname }                         from '@tauri-apps/api/path'
 import { open }                                            from '@tauri-apps/plugin-dialog'
-import { readFile, writeFile }                             from '@tauri-apps/plugin-fs'
+import { readFile, writeFile, readDir }                    from '@tauri-apps/plugin-fs'
+import { platform }                                        from '@tauri-apps/plugin-os'
 import { fetch as tauriFetch }                             from '@tauri-apps/plugin-http'
 import { open as openUrl }                                 from '@tauri-apps/plugin-shell'
 import { getVersion }                                      from '@tauri-apps/api/app'
@@ -12,7 +15,7 @@ import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
-  UpdateProgress,
+  UpdateProgress, BackendEvent, FileDropEvent, DirEntry, WindowSize,
 } from '#lib/platform-adapters/types.ts'
 
 const DISCORD_APP_ID = '1487894643613106298'
@@ -57,13 +60,12 @@ export class TauriAdapter implements PlatformAdapter {
     }
   }
 
-  async authenticateBiometric(): Promise<boolean> {
-    try {
-      await invoke('windows_hello_authenticate', { reason: 'Authenticate to access Moku' })
-      return true
-    } catch {
-      return false
-    }
+  async biometricAvailable(): Promise<boolean> {
+    return invoke<boolean>('windows_hello_available').catch(() => false)
+  }
+
+  async authenticateBiometric(reason: string): Promise<void> {
+    await invoke('windows_hello_authenticate', { reason })
   }
 
   async readFile(path: string): Promise<Uint8Array> {
@@ -179,10 +181,34 @@ export class TauriAdapter implements PlatformAdapter {
     return invoke('list_system_fonts')
   }
 
+  async readDir(path: string): Promise<DirEntry[]> {
+    return (await readDir(path)).map(e => ({ name: e.name, isDirectory: e.isDirectory }))
+  }
+
+  // Via Rust: the webview can't reach files nested in a dropped folder.
+  async copyIntoLibrary(from: string, to: string): Promise<void> {
+    await invoke('copy_into_library', { from, to })
+  }
+
+  joinPath(...parts: string[]): Promise<string> { return join(...parts) }
+  baseName(path: string): Promise<string>       { return basename(path) }
+  dirName(path: string): Promise<string>        { return dirname(path) }
+
+  async onFileDrop(cb: (e: FileDropEvent) => void): Promise<() => void> {
+    return getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === 'drop') cb({ type: 'drop', paths: payload.paths })
+      else if (payload.type === 'over' || payload.type === 'leave') cb({ type: payload.type })
+    })
+  }
+
   async fetchImage(url: string, headers: Record<string, string>): Promise<Blob> {
     const res = await tauriFetch(url, { method: 'GET', headers })
     if (!res.ok) throw new Error(`${res.status}`)
     return res.blob()
+  }
+
+  fetchExternal(url: string, init: RequestInit): Promise<Response> {
+    return tauriFetch(url, init)
   }
 
   async setTitle(title: string): Promise<void> {
@@ -217,6 +243,58 @@ export class TauriAdapter implements PlatformAdapter {
       timer = setTimeout(async () => cb(await win.isFullscreen()), 100)
     })
     return () => { clearTimeout(timer); unlisten() }
+  }
+
+  async hideWindow(): Promise<void> {
+    await getCurrentWindow().hide()
+  }
+
+  async windowSize(): Promise<WindowSize> {
+    const win = getCurrentWindow()
+    const [size, scale] = await Promise.all([win.innerSize(), win.scaleFactor()])
+    return { width: size.width / scale, height: size.height / scale, scale }
+  }
+
+  onWindowFocus(cb: () => void): Promise<() => void> {
+    return getCurrentWindow().onFocusChanged(cb)
+  }
+
+  onCloseRequested(cb: () => void): Promise<() => void> {
+    return getCurrentWindow().listen('tauri://close-requested', cb)
+  }
+
+  onTrayQuit(cb: () => void): Promise<() => void> {
+    return listen('tray-quit', cb)
+  }
+
+  isMac(): boolean {
+    return platform() === 'macos'
+  }
+
+  async startBackend(): Promise<string | null> {
+    await invoke('start_backend')
+    // After a reload the server won't announce its address again.
+    return invoke<string | null>('backend_url')
+  }
+
+  async restartBackend(): Promise<void> {
+    await invoke('restart_backend')
+  }
+
+  backendDataDir(): Promise<string | null> {
+    return invoke<string | null>('backend_data_dir')
+  }
+
+  getBackendLog(): Promise<string[]> {
+    return invoke<string[]>('get_backend_log')
+  }
+
+  onBackendLog(cb: (line: string) => void): Promise<() => void> {
+    return listen<string>('backend-log', e => cb(e.payload))
+  }
+
+  onBackendEvent(cb: (e: BackendEvent) => void): Promise<() => void> {
+    return listen<BackendEvent>('backend', e => cb(e.payload))
   }
 
   async setDiscordPresence(presence: DiscordPresence): Promise<void> {

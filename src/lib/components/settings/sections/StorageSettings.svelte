@@ -6,7 +6,7 @@
   import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
   import { settingsState, updateSettings, flushSettings, replaceStoredSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
-  import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
+  import { showExitCountdown } from '#lib/state/quit.svelte.ts'
   import { loadBackups, saveBackups, STORE_VERSION } from '#lib/core/persistence/persist.ts'
   import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
   import { historyState } from '#lib/state/history.svelte.ts'

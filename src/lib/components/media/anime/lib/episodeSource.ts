@@ -1,6 +1,5 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-import { baseUrl, absoluteServerUrl } from "#lib/server-adapters/tsunagu/gql.ts";
-import { serverFetch } from "#lib/core/net/serverFetch.ts";
+import { serverFetch, serverUrl } from "#lib/core/net/serverFetch.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import type { SkipMarker } from "#lib/server-adapters/types.ts";
 
@@ -36,7 +35,7 @@ export async function resolveEpisodeSource(chapterId: string): Promise<EpisodeSo
     if (!raw) return { unavailable: true };
 
     return {
-      url: absoluteServerUrl(raw),
+      url: serverUrl(raw),
       sources: dedupeByUrl(
         (vs?.sources ?? [])
           .filter((s) => s?.url)
@@ -44,12 +43,12 @@ export async function resolveEpisodeSource(chapterId: string): Promise<EpisodeSo
             label: s.label || (s.resolution ? `${s.resolution}p` : "Source"),
             resolution: s.resolution ?? 0,
             preferred: !!s.preferred,
-            url: absoluteServerUrl(s.url),
+            url: serverUrl(s.url),
           })),
       ).sort((a, b) => b.resolution - a.resolution),
       subtitles: (vs?.subtitles ?? [])
         .filter((s) => s?.url)
-        .map((s) => ({ lang: s.lang || "Sub", url: absoluteServerUrl(s.url) })),
+        .map((s) => ({ lang: s.lang || "Sub", url: serverUrl(s.url) })),
       skipMarkers: (vs?.skipMarkers ?? []).filter((m) => m && m.endMs > m.startMs),
     };
   } catch (e) {
@@ -80,7 +79,7 @@ export async function probeStream(mediaId: string, chapterId: string): Promise<P
   const ctl = new AbortController();
   const to  = setTimeout(() => ctl.abort(), 45_000);
   try {
-    const r = await serverFetch(`${baseUrl()}/content/${mediaId}/${chapterId}/video/probe`, { signal: ctl.signal });
+    const r = await serverFetch(tsunagu.contentUrl(mediaId, chapterId, "video", "probe"), { signal: ctl.signal });
     return (await r.json()) as ProbeResult;
   } catch {
     return null;

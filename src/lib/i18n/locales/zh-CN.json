@@ -677,7 +677,6 @@
 			"saveSettingsFailed": "自动化设置保存失败"
 		},
 		"boot": {
-			"serverFailedToStart": "服务器启动失败",
 			"serverStopped": "服务器已停止"
 		},
 		"cover": {

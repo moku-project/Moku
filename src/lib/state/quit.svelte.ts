@@ -1,5 +1,3 @@
-import { getCurrentWindow } from '@tauri-apps/api/window'
-import { listen } from '@tauri-apps/api/event'
 import { platformService } from '#lib/platform-service/index.ts'
 import { settingsState, updateSettings, flushSettings } from '#lib/state/settings.svelte.ts'
 import { historyState } from '#lib/state/history.svelte.ts'
@@ -19,6 +17,19 @@ export function beforeQuit(hook: QuitHook): () => void {
 
 export const closePrompt = $state({ open: false })
 
+let exitNotice = $state<{ title: string; body: string; done: () => void } | null>(null)
+
+export const exitCountdown = {
+  get current() { return exitNotice },
+}
+
+// Resolves when the countdown runs out or the user closes it, for the caller to quit Moku.
+export function showExitCountdown(title: string, body: string): Promise<void> {
+  return new Promise(resolve => {
+    exitNotice = { title, body, done: () => { exitNotice = null; resolve() } }
+  })
+}
+
 let quitting = false
 
 export async function quitApp(): Promise<void> {
@@ -31,7 +42,7 @@ export async function quitApp(): Promise<void> {
 
 export function requestClose() {
   const action = settingsState.settings.closeAction ?? 'ask'
-  if (action === 'tray') void getCurrentWindow().hide()
+  if (action === 'tray') void platformService.hideWindow()
   else if (action === 'quit') void quitApp()
   else closePrompt.open = true
 }
@@ -39,7 +50,7 @@ export function requestClose() {
 export function answerClose(choice: 'tray' | 'quit', remember: boolean) {
   closePrompt.open = false
   if (remember) updateSettings({ closeAction: choice })
-  if (choice === 'tray') void getCurrentWindow().hide()
+  if (choice === 'tray') void platformService.hideWindow()
   else void quitApp()
 }
 
@@ -48,8 +59,8 @@ export function listenForQuit(): () => void {
   let gone = false
   const unlisteners: (() => void)[] = []
   const keep = (unlisten: () => void) => { if (gone) unlisten(); else unlisteners.push(unlisten) }
-  void getCurrentWindow().listen('tauri://close-requested', requestClose).then(keep)
-  void listen('tray-quit', () => void quitApp()).then(keep)
+  void platformService.onCloseRequested(requestClose).then(keep)
+  void platformService.onTrayQuit(() => void quitApp()).then(keep)
   return () => {
     gone = true
     for (const unlisten of unlisteners) unlisten()

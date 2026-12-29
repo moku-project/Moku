@@ -20,7 +20,8 @@
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
 	import CloseDialog from '#lib/components/chrome/CloseDialog.svelte'
-	import { closePrompt, listenForQuit } from '#lib/state/quit.svelte.ts'
+	import ExitCountdown from '#lib/components/chrome/ExitCountdown.svelte'
+	import { closePrompt, exitCountdown, listenForQuit } from '#lib/state/quit.svelte.ts'
 	import { chromeState } from '#lib/state/chrome.svelte.ts'
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
@@ -62,9 +63,8 @@
 		if (pollUrgent) pollNow()
 	})
 
-	const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-
 	registerPlatformAdapter()
+	const isTauri = platformService.platform === 'tauri'
 
 	appState.status = 'booting' as AppStatus
 
@@ -390,6 +390,10 @@
 <AskDialog />
 {#if closePrompt.open}
 	<CloseDialog />
+{/if}
+{#if exitCountdown.current}
+	{@const notice = exitCountdown.current}
+	<ExitCountdown title={notice.title} body={notice.body} onDone={notice.done} />
 {/if}
 
 <style>

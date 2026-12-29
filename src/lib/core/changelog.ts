@@ -1,4 +1,4 @@
-import { externalFetch } from '#lib/core/net/externalFetch.ts'
+import { platformService } from '#lib/platform-service/index.ts'
 import { REPO } from '#lib/core/projectLinks.ts'
 
 export interface ChangelogSection {
@@ -84,7 +84,7 @@ interface GithubReleaseResponse {
 
 export async function fetchChangelogForVersion(version: string): Promise<ChangelogEntry | null> {
   const tag = version.replace(/^v/i, '')
-  const res = await externalFetch(`${RELEASES_API_BASE}/v${tag}`, {
+  const res = await platformService.fetchExternal(`${RELEASES_API_BASE}/v${tag}`, {
     headers: { Accept: 'application/vnd.github+json' },
   })
   if (!res.ok) return null

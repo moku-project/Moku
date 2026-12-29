@@ -1,8 +1,9 @@
-import { gql, baseUrl } from './gql'
+import { gql } from './gql'
+import { serverBase } from '#lib/core/net/serverFetch.ts'
 
 export const auth = {
 	async login(password: string): Promise<{ token: string; expiresAt: string }> {
-		const res = await fetch(`${baseUrl()}/api/auth/login`, {
+		const res = await fetch(`${serverBase()}/api/auth/login`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ password }),

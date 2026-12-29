@@ -12,7 +12,7 @@ import {
 } from "#lib/core/downloadQueue.ts";
 import { startAutoRetry, type AutoRetryHandle } from "#lib/core/autoRetry.ts";
 import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
-import { confirmStorageOverrun }                 from "#lib/core/ui/storageWarning.ts";
+import { askConfirm }                            from "#lib/state/ask.svelte.ts";
 
 const FULL_FETCH_IDLE_MS = 10_000;
 const HISTORY_PAGE = 300;
@@ -44,6 +44,7 @@ class DownloadStore {
   private lastSample:   SpeedSample | null = null;
   private prevQueue:    Download[] = [];
   private autoRetryHnd: AutoRetryHandle | null = null;
+  private overrunAnswer: Promise<boolean> | null = null;
 
   get isRunning()        { return isRunning(this.downloaderStatusVal); }
   get isBusy()           { const s = this.downloaderStatusVal; return this.isRunning && !!s && (s.downloadingCount > 0 || s.queuedCount > 0); }
@@ -86,7 +87,12 @@ class DownloadStore {
   private async guardStorage(queueAfter: Download[]): Promise<boolean> {
     if (this.freeBytes === null) return true;
     if (estimateQueueBytes(queueAfter) <= this.freeBytes * 0.95) return true;
-    return confirmStorageOverrun();
+    // A second request while the question is open gets the same answer.
+    return this.overrunAnswer ??= askConfirm({
+      title:  t("downloads.storageDialog.title"),
+      body:   t("downloads.storageDialog.message"),
+      action: t("downloads.storageDialog.confirm"),
+    }).finally(() => { this.overrunAnswer = null; });
   }
 
   detectTransitions(next: Download[], done: Download[]) {

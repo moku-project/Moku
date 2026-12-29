@@ -80,10 +80,7 @@
   $effect(() => {
     if (!isTauri) return
     let cancelled = false
-    import('@tauri-apps/api/core')
-      .then(({ invoke }) => invoke<boolean>('windows_hello_available'))
-      .then(v => { if (!cancelled) helloAvailable = v })
-      .catch(() => { if (!cancelled) helloAvailable = false })
+    platformService.biometricAvailable().then(v => { if (!cancelled) helloAvailable = v })
     return () => { cancelled = true }
   })
 </script>

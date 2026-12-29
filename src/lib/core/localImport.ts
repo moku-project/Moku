@@ -1,11 +1,9 @@
-import { join, basename, dirname } from '@tauri-apps/api/path'
-import { readDir, mkdir, type DirEntry } from '@tauri-apps/plugin-fs'
-import { invoke } from '@tauri-apps/api/core'
+import { platformService } from '#lib/platform-service/index.ts'
+import type { DirEntry } from '#lib/platform-adapters/types.ts'
 import { t } from '#lib/i18n/index.svelte.ts'
 import { errorMessage } from '#lib/core/util.ts'
 
-// Via Rust: the webview can't reach files nested in a dropped folder.
-const copyFile = (from: string, to: string) => invoke<void>('copy_into_library', { from, to })
+const { readDir, joinPath, baseName, dirName, copyIntoLibrary, createDirectory } = platformService
 
 const imageExts   = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.bmp'])
 const archiveExts = new Set(['.cbz', '.zip', '.cbr', '.rar', '.cb7', '.7z', '.cbt', '.tar', '.pdf'])
@@ -45,7 +43,7 @@ async function detectSeriesKind(path: string, entries: DirEntry[]): Promise<Cont
       if (textExts.has(ext) || bookExts.has(ext)) return 'novel'
       continue
     }
-    const sub = await readDir(await join(path, e.name)).catch(() => null)
+    const sub = await readDir(await joinPath(path, e.name)).catch(() => null)
     if (!sub) continue
     const kind = detectUnitKind(sub)
     if (kind) return kind
@@ -60,18 +58,18 @@ async function countFiles(path: string): Promise<number> {
   if (!entries) return 1 // a plain file, not a directory
   let n = 0
   for (const entry of entries) {
-    n += entry.isDirectory ? await countFiles(await join(path, entry.name)) : 1
+    n += entry.isDirectory ? await countFiles(await joinPath(path, entry.name)) : 1
   }
   return n
 }
 
 async function copyDirRecursive(src: string, dest: string, tick: () => void): Promise<void> {
-  await mkdir(dest, { recursive: true })
+  await createDirectory(dest)
   for (const entry of await readDir(src)) {
-    const s = await join(src, entry.name)
-    const d = await join(dest, entry.name)
+    const s = await joinPath(src, entry.name)
+    const d = await joinPath(dest, entry.name)
     if (entry.isDirectory) await copyDirRecursive(s, d, tick)
-    else { await copyFile(s, d); tick() }
+    else { await copyIntoLibrary(s, d); tick() }
   }
 }
 
@@ -81,30 +79,30 @@ export interface ImportResult {
 }
 
 async function seriesTitleFor(path: string, name: string, isSibling: (ext: string) => boolean): Promise<string> {
-  const parent = await dirname(path)
+  const parent = await dirName(path)
   const siblings = await readDir(parent).catch(() => null)
   const hasSiblingChapters = siblings?.some(e => !e.isDirectory && e.name !== name && isSibling(extOf(e.name))) ?? false
-  return hasSiblingChapters ? await basename(parent) : stripExt(name)
+  return hasSiblingChapters ? await baseName(parent) : stripExt(name)
 }
 
 async function importOnePath(path: string, mediaDir: string, tick: () => void): Promise<string> {
-  const name = await basename(path)
+  const name = await baseName(path)
   const ext = extOf(name)
 
   if (archiveExts.has(ext)) {
     const title = await seriesTitleFor(path, name, e => archiveExts.has(e))
-    const destDir = await join(mediaDir, 'local', 'manga', title)
-    await mkdir(destDir, { recursive: true })
-    await copyFile(path, await join(destDir, name))
+    const destDir = await joinPath(mediaDir, 'local', 'manga', title)
+    await createDirectory(destDir)
+    await copyIntoLibrary(path, await joinPath(destDir, name))
     tick()
     return title
   }
   if (bookExts.has(ext)) {
     // A book file is a whole title by itself - its own name is the title.
     const title = stripExt(name)
-    const destDir = await join(mediaDir, 'local', kindDirName.novel, title)
-    await mkdir(destDir, { recursive: true })
-    await copyFile(path, await join(destDir, name))
+    const destDir = await joinPath(mediaDir, 'local', kindDirName.novel, title)
+    await createDirectory(destDir)
+    await copyIntoLibrary(path, await joinPath(destDir, name))
     tick()
     return title
   }
@@ -112,9 +110,9 @@ async function importOnePath(path: string, mediaDir: string, tick: () => void): 
     const kind: ContentKind = videoExts.has(ext) ? 'anime' : 'novel'
     const isSibling = videoExts.has(ext) ? (e: string) => videoExts.has(e) : (e: string) => textExts.has(e)
     const title = await seriesTitleFor(path, name, isSibling)
-    const destDir = await join(mediaDir, 'local', kindDirName[kind], title, stripExt(name))
-    await mkdir(destDir, { recursive: true })
-    await copyFile(path, await join(destDir, name))
+    const destDir = await joinPath(mediaDir, 'local', kindDirName[kind], title, stripExt(name))
+    await createDirectory(destDir)
+    await copyIntoLibrary(path, await joinPath(destDir, name))
     tick()
     return title
   }
@@ -126,16 +124,16 @@ async function importOnePath(path: string, mediaDir: string, tick: () => void): 
 
   const unitKind = detectUnitKind(entries)
   if (unitKind) {
-    const parent = await dirname(path)
+    const parent = await dirName(path)
     const siblingDirs = await readDir(parent).catch(() => null)
     const hasSiblingChapters = siblingDirs?.some(e => e.isDirectory && e.name !== name) ?? false
-    const title = hasSiblingChapters ? await basename(parent) : name
-    await copyDirRecursive(path, await join(mediaDir, 'local', kindDirName[unitKind], title, name), tick)
+    const title = hasSiblingChapters ? await baseName(parent) : name
+    await copyDirRecursive(path, await joinPath(mediaDir, 'local', kindDirName[unitKind], title, name), tick)
     return title
   }
 
   const seriesKind = await detectSeriesKind(path, entries)
-  await copyDirRecursive(path, await join(mediaDir, 'local', kindDirName[seriesKind], name), tick)
+  await copyDirRecursive(path, await joinPath(mediaDir, 'local', kindDirName[seriesKind], name), tick)
   return name
 }
 

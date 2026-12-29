@@ -1,7 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte'
-  import { getCurrentWindow } from '@tauri-apps/api/window'
-  import { platform } from '@tauri-apps/plugin-os'
+  import { platformService } from '#lib/platform-service/index.ts'
   import { chromeState } from '#lib/state/chrome.svelte.ts'
   import { readerState } from '#lib/state/mangaReader.svelte.ts'
   import { mediaViewState } from '#lib/state/mediaView.svelte.ts'
@@ -14,9 +13,7 @@
 
   let { forceOverlay = false }: Props = $props()
 
-  const win   = getCurrentWindow()
-  const os    = platform()
-  const isMac = os === 'macos'
+  const isMac = platformService.isMac()
 
   let revealed = $state(false)
   let hideTimer: ReturnType<typeof setTimeout> | null = null
@@ -80,10 +77,10 @@
     <span class="title" data-tauri-drag-region>Moku</span>
     {#if !isMac}
       <div class="controls">
-        <button onclick={() => win.minimize()} title={t('chrome.titleBar.minimize')} aria-label={t('chrome.titleBar.minimize')}>
+        <button onclick={() => platformService.minimize()} title={t('chrome.titleBar.minimize')} aria-label={t('chrome.titleBar.minimize')}>
           <svg width="10" height="1" viewBox="0 0 10 1"><line x1="0" y1="0.5" x2="10" y2="0.5" stroke="currentColor" stroke-width="1.5" /></svg>
         </button>
-        <button onclick={() => overlay && isFullscreen ? win.setFullscreen(false) : win.toggleMaximize()}
+        <button onclick={() => overlay && isFullscreen ? platformService.toggleFullscreen() : platformService.maximize()}
           title={overlay && isFullscreen ? t('chrome.titleBar.exitFullscreen') : t('chrome.titleBar.maximize')}
           aria-label={overlay && isFullscreen ? t('chrome.titleBar.exitFullscreen') : t('chrome.titleBar.maximize')}>
           {#if overlay && isFullscreen}

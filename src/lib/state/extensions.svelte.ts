@@ -1,5 +1,5 @@
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
-import { baseUrl } from "#lib/server-adapters/tsunagu/gql.ts";
+import { serverBase } from "#lib/core/net/serverFetch.ts";
 import type { Extension } from "#lib/server-adapters/types.ts";
 import { errorMessage } from "#lib/core/util.ts";
 
@@ -11,7 +11,7 @@ class ExtensionsState {
   #pending: Promise<void> | null = null;
 
   load(force = false): Promise<void> {
-    const server = baseUrl();
+    const server = serverBase();
     if (!force && this.#server === server) return this.#pending ?? Promise.resolve();
     this.#server = server;
     this.loading = true;

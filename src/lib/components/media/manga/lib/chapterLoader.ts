@@ -1,7 +1,8 @@
 import { readerState }                                          from "#lib/state/mangaReader.svelte.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import { seriesState }                          from "#lib/state/series.svelte.ts";
-import { absoluteServerUrl }                                   from "#lib/server-adapters/tsunagu/gql.ts";
+import { tsunagu }                                              from "#lib/server-adapters/tsunagu/index.ts";
+import { serverUrl }                                           from "#lib/core/net/serverFetch.ts";
 import { fetchPages, buildPageGroups }                          from "./pageLoader";
 import { cancelQueuedFetches, revokeBlobUrl, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
 import { clearResolvedUrlCache, clearPageCache, measureAspect, isDegenerateAspect, cancelMeasureQueue } from "#lib/core/cache/pageCache.ts";
@@ -33,14 +34,14 @@ export async function getPagesForChapter(
   const contentPages = (count: number) => {
     const segment = chapter?.pdfSource ? "pdfpage" : "pages";
     return Array.from({ length: count }, (_, i) =>
-      absoluteServerUrl(`/content/${mangaId}/${chapterId}/${segment}/${i + 1}`));
+      tsunagu.contentUrl(mangaId, chapterId, segment, i + 1));
   };
 
   if (chapter?.downloaded && chapter.pageCount && chapter.pageCount > 0) {
     return contentPages(chapter.pageCount);
   }
   if (chapter?.pages && chapter.pages.length > 0) {
-    return chapter.pages.map(absoluteServerUrl);
+    return chapter.pages.map(serverUrl);
   }
   if (chapter?.pageCount && chapter.pageCount > 0) {
     return contentPages(chapter.pageCount);

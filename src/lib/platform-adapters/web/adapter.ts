@@ -3,10 +3,12 @@ import type {
   PlatformAdapter, PlatformFeature, Platform,
   DiscordPresence,
   AppUpdateInfo, StorageInfo, ReleaseInfo,
-  UpdateProgress,
+  UpdateProgress, BackendEvent, FileDropEvent, DirEntry, WindowSize,
 } from '#lib/platform-adapters/types.ts'
 
 declare const __APP_VERSION__: string
+
+const desktopOnly = (what: string) => Promise.reject(new Error(`${what} needs the desktop app`))
 
 function pickBrowserFile(accept: string): Promise<File | null> {
   return new Promise((resolve) => {
@@ -61,9 +63,8 @@ export class WebAdapter implements PlatformAdapter {
     return localStorage.getItem(`moku:cred:${key}`)
   }
 
-  async authenticateBiometric(): Promise<boolean> {
-    return false
-  }
+  async biometricAvailable(): Promise<boolean> { return false }
+  authenticateBiometric(_reason: string): Promise<void> { return desktopOnly('Biometric unlock') }
 
   async readFile(_path: string): Promise<Uint8Array> { return new Uint8Array() }
   async writeFile(_path: string, _data: Uint8Array): Promise<void> {}
@@ -96,6 +97,12 @@ export class WebAdapter implements PlatformAdapter {
   }
   async getAutoBackupDir(): Promise<string> { return '' }
   async listSystemFonts(): Promise<string[]> { return [] }
+  readDir(_path: string): Promise<DirEntry[]> { return desktopOnly('Reading folders') }
+  copyIntoLibrary(_from: string, _to: string): Promise<void> { return desktopOnly('Importing files') }
+  joinPath(..._parts: string[]): Promise<string> { return desktopOnly('File paths') }
+  baseName(_path: string): Promise<string> { return desktopOnly('File paths') }
+  dirName(_path: string): Promise<string> { return desktopOnly('File paths') }
+  async onFileDrop(_cb: (e: FileDropEvent) => void): Promise<() => void> { return () => {} }
 
   async fetchImage(url: string, headers: Record<string, string>): Promise<Blob> {
     const res = await serverFetch(url, { method: 'GET', headers })
@@ -103,7 +110,9 @@ export class WebAdapter implements PlatformAdapter {
     return res.blob()
   }
 
-
+  fetchExternal(url: string, init: RequestInit): Promise<Response> {
+    return fetch(url, init)
+  }
 
   async setTitle(title: string): Promise<void> { document.title = title }
   async minimize(): Promise<void> {}
@@ -122,6 +131,25 @@ export class WebAdapter implements PlatformAdapter {
     document.addEventListener('fullscreenchange', report)
     return () => document.removeEventListener('fullscreenchange', report)
   }
+  async hideWindow(): Promise<void> {}
+  async windowSize(): Promise<WindowSize> {
+    return { width: window.innerWidth, height: window.innerHeight, scale: window.devicePixelRatio || 1 }
+  }
+  async onWindowFocus(cb: () => void): Promise<() => void> {
+    window.addEventListener('focus', cb)
+    return () => window.removeEventListener('focus', cb)
+  }
+  async onCloseRequested(_cb: () => void): Promise<() => void> { return () => {} }
+  async onTrayQuit(_cb: () => void): Promise<() => void> { return () => {} }
+  isMac(): boolean { return navigator.userAgent.includes('Mac') }
+
+  // A browser connects to a server it doesn't run.
+  async startBackend(): Promise<string | null> { return null }
+  async restartBackend(): Promise<void> {}
+  async backendDataDir(): Promise<string | null> { return null }
+  async getBackendLog(): Promise<string[]> { return [] }
+  async onBackendLog(_cb: (line: string) => void): Promise<() => void> { return () => {} }
+  async onBackendEvent(_cb: (e: BackendEvent) => void): Promise<() => void> { return () => {} }
 
   async setDiscordPresence(_presence: DiscordPresence): Promise<void> {}
   async clearDiscordPresence(): Promise<void> {}

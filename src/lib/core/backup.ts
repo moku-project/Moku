@@ -5,7 +5,7 @@ import {
 import { t } from "#lib/i18n/index.svelte.ts";
 import { flushSettings, replaceStoredSettings } from "#lib/state/settings.svelte.ts";
 import { platformService } from "#lib/platform-service/index.ts";
-import { showExitCountdown } from "#lib/core/ui/exitCountdown.ts";
+import { showExitCountdown } from "#lib/state/quit.svelte.ts";
 
 // History, stats and resume points live on the server and are backed up with it, so only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {

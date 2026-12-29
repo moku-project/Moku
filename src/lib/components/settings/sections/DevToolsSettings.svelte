@@ -5,8 +5,7 @@
 	import { settingsState } from '#lib/state/settings.svelte.ts'
 	import { cache } from '#lib/core/cache/queryCache.ts'
 	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
-	import { invoke } from '@tauri-apps/api/core'
-	import { getVersion } from '@tauri-apps/api/app'
+	import { platformService } from '#lib/platform-service/index.ts'
 	import { devTestChangelog } from '#lib/state/app.svelte.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
 	import { timeAgo, errorMessage } from '#lib/core/util.ts'
@@ -23,9 +22,9 @@
 	let changelogTestError   = $state('')
 
 	$effect(() => {
-		getVersion().then(v => appVersion = v).catch(() => {})
+		platformService.getVersion().then(v => appVersion = v).catch(() => {})
 		refreshPerfMetrics()
-		invoke<boolean>('windows_hello_available').then(v => helloAvailable = v).catch(() => helloAvailable = false)
+		platformService.biometricAvailable().then(v => helloAvailable = v)
 	})
 
 	function refreshPerfMetrics() {
@@ -84,7 +83,7 @@
 	async function testWindowsHello() {
 		helloBusy = true
 		try {
-			await invoke('windows_hello_authenticate', { reason: t('settings.devtools.helloReason') })
+			await platformService.authenticateBiometric(t('settings.devtools.helloReason'))
 			addToast({ kind: 'success', title: 'Windows Hello', body: t('settings.devtools.helloVerified') })
 		} catch (e) {
 			errorToast('Windows Hello', e)

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
 	import { t } from '#lib/i18n/index.svelte.ts'
+	import { platformService } from '#lib/platform-service/index.ts'
 	import { Terminal, ArrowLineDown, Copy, Check, Broom, X } from 'phosphor-svelte'
 
 	let { onClose }: { onClose: () => void } = $props()
@@ -32,12 +33,10 @@
 
 		;(async () => {
 			try {
-				const { invoke } = await import('@tauri-apps/api/core')
-				const { listen } = await import('@tauri-apps/api/event')
-				lines = await invoke<string[]>('get_backend_log').catch(() => [])
+				lines = await platformService.getBackendLog().catch(() => [])
 				queueMicrotask(scrollDown)
-				const un = await listen<string>('backend-log', ({ payload }) => {
-					lines = [...lines, payload].slice(-8000)
+				const un = await platformService.onBackendLog(line => {
+					lines = [...lines, line].slice(-8000)
 					queueMicrotask(scrollDown)
 				})
 				if (disposed) un()

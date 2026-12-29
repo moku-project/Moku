@@ -2,7 +2,7 @@
   import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { untrack }             from "svelte";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
-  import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
+  import { dedupeMangaByTitle } from "#lib/core/titles.ts";
   import { COMMON_GENRES, type TagMode, coverFirst, typeOf } from "#lib/components/browse/lib/searchFilter.ts";
   import { browseTag, browseScroll } from "#lib/components/browse/lib/browseState.svelte.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
@@ -37,7 +37,7 @@
   });
 
   const tag_mergedResults = $derived(coverFirst(dedupeMangaByTitle(
-    dedupeMangaById([...T.stored, ...T.fanOut]),
+    T.shown,
     settingsState.settings.mangaLinks,
   )));
 

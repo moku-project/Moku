@@ -19,6 +19,8 @@ export type KeywordManga = Manga & { _sourceName?: string };
 
 const idle = (): PagerState => ({ loading: false, loadingMore: false, hasMore: false });
 const sourcesKey = (sources: Source[]) => sources.map((s) => s.id).join();
+// Filtered as read, not as fetched, so a content filter change applies to results kept from before it.
+const visible = <T extends Manga>(list: T[]): T[] => list.filter((m) => !shouldHideNsfw(m, settingsState.settings));
 
 // Nothing renders from these, so they stay plain.
 export const browseScroll: Record<"popular" | "keyword" | "source" | "tag", GridAnchor> = { popular: null, keyword: null, source: null, tag: null };
@@ -29,7 +31,7 @@ const POPULAR_PAGES   = 3;
 class PopularResults {
   raw    = $state<Manga[]>([]);
   paging = $state<PagerState>(idle());
-  results   = $derived(coverFirst(this.raw));
+  results   = $derived(coverFirst(visible(this.raw)));
   loading   = $derived(this.paging.loading || this.paging.loadingMore);
   exhausted = $derived(!this.paging.hasMore || this.raw.length >= POPULAR_CEILING);
   #seenIds    = new Set<string>();
@@ -52,7 +54,6 @@ class PopularResults {
     if (this.raw.length >= POPULAR_CEILING) return;
     const toAdd: Manga[] = [];
     for (const m of incoming) {
-      if (shouldHideNsfw(m, settingsState.settings)) continue;
       if (this.#seenIds.has(m.id)) continue;
       const key = normalizeTitle(m.title);
       if (key && this.#seenTitles.has(key)) continue;
@@ -83,12 +84,19 @@ class PopularResults {
   more() {
     if (!this.exhausted) void this.#pager.more();
   }
+
+  reset() {
+    this.#pager.cancel();
+    this.raw = [];
+    this.#contentType = null;
+  }
 }
 
 class KeywordResults {
   localQuery    = $state("");
   selectedLangs = $state<Set<string>>(new Set());
   items   = $state<KeywordManga[]>([]);
+  shown   = $derived(visible(this.items));
   started = $state(false);
   paging  = $state<PagerState>(idle());
   langsKey = "";
@@ -102,8 +110,7 @@ class KeywordResults {
     },
     key: (m) => m.id,
     onItems: (items, src) => {
-      const shown = items.filter((m) => !shouldHideNsfw(m, settingsState.settings));
-      this.items = [...this.items, ...shown.map((m) => ({ ...m, _sourceName: src.displayName }))];
+      this.items = [...this.items, ...items.map((m) => ({ ...m, _sourceName: src.displayName }))];
     },
     onChange: (s) => { this.paging = s; },
     concurrency: Infinity,
@@ -134,6 +141,12 @@ class KeywordResults {
     this.started = false;
     browseScroll.keyword = null;
   }
+
+  reset() {
+    this.clear();
+    this.localQuery = "";
+    this.langsKey = "";
+  }
 }
 
 type SourceRequest = { type: "POPULAR" | "SEARCH"; q: string };
@@ -141,7 +154,8 @@ type SourceRequest = { type: "POPULAR" | "SEARCH"; q: string };
 class SourceResults {
   selectedLang = $state(LANG_ALL);
   activeSource = $state<Source | null>(null);
-  results      = $state<Manga[]>([]);
+  found        = $state<Manga[]>([]);
+  results      = $derived(visible(this.found));
   query        = $state("");
   submitted    = $state("");
   error        = $state<string | null>(null);
@@ -165,8 +179,7 @@ class SourceResults {
     },
     key: (m) => m.id,
     onItems: (items) => {
-      const incoming = items.filter((m) => !shouldHideNsfw(m, settingsState.settings));
-      this.results = coverFirst(dedupeMangaById([...this.results, ...incoming]));
+      this.found = coverFirst(dedupeMangaById([...this.found, ...items]));
     },
     onChange: (s) => { this.paging = s; },
     onError: (e, _src, page) => {
@@ -177,7 +190,7 @@ class SourceResults {
 
   fetch(src: Source, type: SourceRequest["type"], q = "") {
     this.#request = { type, q };
-    this.results = [];
+    this.found = [];
     this.error = null;
     this.moreFailed = false;
     browseScroll.source = null;
@@ -219,7 +232,15 @@ class SourceResults {
     this.activeSource = null;
     this.query = "";
     this.submitted = "";
-    this.results = [];
+    this.found = [];
+  }
+
+  reset() {
+    this.deselect();
+    this.error = null;
+    this.moreFailed = false;
+    this.preselected = null;
+    this.langInitialized = false;
   }
 }
 
@@ -248,6 +269,7 @@ class TagResults {
   sourcesHaveMore = $derived(this.paging.hasMore && this.fanOut.length < TAG_SEARCH_LIMIT);
   hasMore         = $derived(this.storedHasMore || this.sourcesHaveMore);
   loading         = $derived(this.storedLoading && this.stored.length === 0 || this.paging.loading);
+  shown           = $derived(visible(dedupeMangaById([...this.stored, ...this.fanOut])));
   #run = { tags: [] as string[], mode: "AND" as TagMode, statuses: [] as string[], contentType: undefined as ContentType | undefined };
   #runKey: string | null = null;
   #storedOffset = 0;
@@ -263,7 +285,7 @@ class TagResults {
       const { tags, mode, statuses } = this.#run;
       const toAdd: Manga[] = [];
       for (const m of items) {
-        if (shouldHideNsfw(m, settingsState.settings) || !matchesStatus(m, statuses)) continue;
+        if (!matchesStatus(m, statuses)) continue;
         // The source filtered by these genres, so a title listing none is trusted.
         if ((m.genre ?? []).length > 0 && !matchesTagMode(m, tags, mode)) continue;
         if (this.#seenIds.has(m.id)) continue;
@@ -287,7 +309,7 @@ class TagResults {
     try {
       const page = await tsunagu.titlesByGenre({ genres: tags, matchAll: mode === "AND", statuses, contentType }, offset, STORED_PAGE);
       if (run !== this.#storedRun) return;
-      const items = page.items.map(storedToManga).filter((m) => !shouldHideNsfw(m, settingsState.settings));
+      const items = page.items.map(storedToManga);
       this.stored = offset === 0 ? items : [...this.stored, ...items];
       this.#storedOffset = offset + page.items.length;
       this.storedHasMore = page.hasMore;
@@ -323,9 +345,28 @@ class TagResults {
     if (this.storedHasMore && !this.storedLoading) void this.#loadStored(this.#storedOffset);
     if (this.sourcesHaveMore) void this.#pager.more();
   }
+
+  reset() {
+    this.#runKey = null;
+    this.#storedRun++;
+    this.#pager.cancel();
+    this.stored = [];
+    this.storedHasMore = false;
+    this.storedLoading = false;
+    this.fanOut = [];
+  }
 }
 
 export const browsePopular = new PopularResults();
 export const browseKeyword = new KeywordResults();
 export const browseSource  = new SourceResults();
 export const browseTag     = new TagResults();
+
+// Another server's results carry its ids, so nothing kept here survives a server switch.
+export function resetBrowse() {
+  browsePopular.reset();
+  browseKeyword.reset();
+  browseSource.reset();
+  browseTag.reset();
+  for (const k of Object.keys(browseScroll) as (keyof typeof browseScroll)[]) browseScroll[k] = null;
+}

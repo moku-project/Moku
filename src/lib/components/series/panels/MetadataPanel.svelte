@@ -40,11 +40,13 @@
   let searched  = $state(false);
   let searchRun = 0;
 
-  async function load() {
+  async function load(): Promise<boolean> {
     try {
       providers = await tsunagu.metadataProviders(manga.id);
+      return true;
     } catch (e) {
       errorToast(t("series.metadata.loadFailed"), e);
+      return false;
     } finally {
       loading = false;
     }
@@ -60,7 +62,8 @@
     busy = key;
     try {
       await work();
-      await load();
+      // The change went through, but showing it as done would leave the old match on screen.
+      if (!(await load())) return true;
       onChanged(providers.find(p => p.provider === "anilist")?.match ?? null);
       if (done) addToast({ kind: "success", title: done });
       return true;

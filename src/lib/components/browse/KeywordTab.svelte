@@ -105,12 +105,12 @@
   const kw_visibleCount = $derived(kw_visibleSources.length);
   const kw_anyLoading   = $derived(kw.paging.loading);
   const kw_allDone      = $derived(kw.started && !kw.paging.loading);
-  const kw_hasResults   = $derived(kw.items.length > 0);
+  const kw_hasResults   = $derived(kw.shown.length > 0);
   const kw_searchingParts = $derived(tSplit("browse.keyword.searchingSources", "count", { count: kw_visibleCount }));
 
   const kw_flatResults = $derived.by(() => {
     const deduped = dedupeMangaByTitle(
-      dedupeMangaById(kw.items),
+      dedupeMangaById(kw.shown),
       settingsState.settings.mangaLinks,
     ) as KeywordManga[];
     return coverFirst(deduped);

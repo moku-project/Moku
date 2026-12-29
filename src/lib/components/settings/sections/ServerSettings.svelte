@@ -183,10 +183,22 @@
     }
   }
 
+  // Bumped by every switch or update, so a poll that started before one doesn't undo it.
+  let actions = 0
+  const downloading = $derived(sources.some(s => s.download?.running))
+
+  async function poll() {
+    const started = actions
+    try {
+      const next = await tsunagu.metadataSources()
+      if (started === actions) sources = next
+    } catch {}
+  }
+
   $effect(() => {
-    if (!sources.some(s => s.download?.running)) return
-    const timer = setTimeout(loadSources, 2000)
-    return () => clearTimeout(timer)
+    if (!downloading) return
+    const timer = setInterval(poll, 2000)
+    return () => clearInterval(timer)
   })
 
   function replace(next: MetadataSource) {
@@ -196,6 +208,7 @@
   async function sourceAction(src: MetadataSource, action: () => Promise<MetadataSource>, failed: MessageKey) {
     if (sourceBusy) return
     sourceBusy = src.key
+    actions++
     try {
       replace(await action())
     } catch (e) {

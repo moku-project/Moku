@@ -155,17 +155,19 @@ async function onServerConnected() {
 }
 
 async function resetForServer() {
-	const [{ cache }, { seriesState }, lib, pages, { downloadStore }] = await Promise.all([
+	const [{ cache }, { seriesState }, lib, pages, { downloadStore }, { resetBrowse }] = await Promise.all([
 		import('#lib/core/cache/queryCache.ts'),
 		import('#lib/state/series.svelte.ts'),
 		import('#lib/state/library.svelte.ts'),
 		import('#lib/core/cache/pageCache.ts'),
 		import('#lib/state/downloads.svelte.ts'),
+		import('#lib/components/browse/lib/browseState.svelte.ts'),
 	])
 	cache.clearAll()
 	seriesState.reset()
 	pages.resetForServer()
 	downloadStore.resetForServer()
+	resetBrowse()
 	lib.resetLibrary()
 	lib.loadLibrary(true).catch(() => {})
 }

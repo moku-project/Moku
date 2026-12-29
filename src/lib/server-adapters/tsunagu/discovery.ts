@@ -86,16 +86,18 @@ export const discovery = {
 
 	// The seasons of a series, each a title of its own; empty unless its source splits it into seasons.
 	async seasons(mediaId: string, signal?: AbortSignal): Promise<SeasonResult[]> {
-		const data = await gql<{ media: { seasons: SeasonResult[] } | null }>(
-			`query Seasons($id: ID!) {
-				media(id: $id) {
-					seasons { id extensionId externalId title thumbnailUrl inLibrary status genres metadata { coverUrl } }
-				}
-			}`,
-			{ id: mediaId },
-			signal
-		)
-		return data.media?.seasons ?? []
+		return withFallback('seasons', async () => {
+			const data = await gql<{ media: { seasons: SeasonResult[] } | null }>(
+				`query Seasons($id: ID!) {
+					media(id: $id) {
+						seasons { id extensionId externalId title thumbnailUrl inLibrary status genres metadata { coverUrl } }
+					}
+				}`,
+				{ id: mediaId },
+				signal
+			)
+			return data.media?.seasons ?? []
+		}, async () => [])
 	},
 
 	async popularManga(extensionId: string, page?: number, signal?: AbortSignal): Promise<SearchResponse> {

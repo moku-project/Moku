@@ -308,14 +308,7 @@
     if (containerEl) containerEl.style.cursor = dragging ? "grabbing" : "";
   }
 
-  export function onMouseDown(e: MouseEvent) {
-    if ((e.target as Element).closest(".bar")) return;
-    if (e.button === 1) {
-      e.preventDefault();
-      if (midScrollActive) stopMidScroll();
-      else { settingsState.settings.autoScroll = false; startMidScroll(e.clientY); }
-      return;
-    }
+  function startDrag(e: MouseEvent) {
     stripDragging    = true;
     stripDragMoved   = false;
     stripDragStartX  = e.clientX;
@@ -324,53 +317,38 @@
     stripScrollStart = containerEl?.scrollTop ?? 0;
     setDragCursor(true);
     pauseAutoScroll();
+  }
+
+  export function onPointerMove(e: MouseEvent) {
+    if (!stripDragging) return;
+    const dx = e.clientX - stripDragStartX;
+    const dy = e.clientY - stripDragStartY;
+    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
+    if (containerEl) {
+      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
+      containerEl.scrollTop = stripScrollStart - dy;
+    }
+  }
+
+  export function endDrag() {
+    stripDragging = false;
+    setDragCursor(false);
+  }
+
+  // The middle button toggles auto-scroll that follows the cursor; the left one drags the strip.
+  export function onMouseDown(e: MouseEvent) {
     e.preventDefault();
+    if (e.button !== 1) return startDrag(e);
+    if (midScrollActive) stopMidScroll();
+    else { settingsState.settings.autoScroll = false; startMidScroll(e.clientY); }
   }
 
   export function onMouseMove(e: MouseEvent) {
     midScrollCurrentY = e.clientY;
-    if (!stripDragging) return;
-    const dx = e.clientX - stripDragStartX;
-    const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) {
-      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
-      containerEl.scrollTop = stripScrollStart - dy;
-    }
+    onPointerMove(e);
   }
 
-  export function onMouseUp() {
-    stripDragging = false;
-    setDragCursor(false);
-  }
-
-  export function onPointerDown(e: PointerEvent) {
-    if ((e.target as Element).closest(".bar")) return;
-    stripDragging    = true;
-    stripDragMoved   = false;
-    stripDragStartX  = e.clientX;
-    stripDragStartY  = e.clientY;
-    stripScrollStartX = containerEl?.scrollLeft ?? 0;
-    stripScrollStart = containerEl?.scrollTop ?? 0;
-    setDragCursor(true);
-    pauseAutoScroll();
-  }
-
-  export function onPointerMove(e: PointerEvent) {
-    if (!stripDragging) return;
-    const dx = e.clientX - stripDragStartX;
-    const dy = e.clientY - stripDragStartY;
-    if (!stripDragMoved && Math.abs(dx) + Math.abs(dy) > 4) stripDragMoved = true;
-    if (containerEl) {
-      if (containerEl.scrollWidth > containerEl.clientWidth + 1) containerEl.scrollLeft = stripScrollStartX - dx;
-      containerEl.scrollTop = stripScrollStart - dy;
-    }
-  }
-
-  export function onPointerUp() {
-    stripDragging = false;
-    setDragCursor(false);
-  }
+  export const onPointerDown = startDrag;
 
   export function consumeTap(): boolean {
     if (stripDragMoved) { stripDragMoved = false; return true; }

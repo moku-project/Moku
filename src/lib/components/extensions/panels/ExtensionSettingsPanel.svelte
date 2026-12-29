@@ -133,6 +133,24 @@
   }
 </script>
 
+{#snippet prefText(pref: SourcePreference, summary: string | null)}
+  <div class="pref-text">
+    <span class="pref-title">{pref.title}</span>
+    {#if summary}<span class="pref-summary">{summary}</span>{/if}
+  </div>
+{/snippet}
+
+{#snippet prefHead(pref: SourcePreference, summary: string | null)}
+  <div class="pref-head">
+    {@render prefText(pref, summary)}
+    {#if !isDefault(pref)}
+      <button class="reset-btn" title={t("extensions.sourceSettings.resetToDefault")} onclick={() => resetPref(pref)}>
+        <ArrowCounterClockwise size={11} weight="bold" />
+      </button>
+    {/if}
+  </div>
+{/snippet}
+
 <Modal onClose={dismiss} leaving={closing}>
   <div class="panel" class:panel-out={closing} role="dialog" aria-modal="true" aria-label={extensionName} tabindex="-1" onkeydown={onKeydown}>
 
@@ -205,10 +223,7 @@
               {#if pref.type === "SWITCH"}
                 {@const checked = pref.currentValue === "true"}
                 <li class="pref-row">
-                  <div class="pref-text">
-                    <span class="pref-title">{pref.title}</span>
-                    {#if summary}<span class="pref-summary">{summary}</span>{/if}
-                  </div>
+                  {@render prefText(pref, summary)}
                   <button
                     class="toggle" class:toggle-on={checked}
                     disabled={isSaving}
@@ -225,17 +240,7 @@
 
               {:else if pref.type === "LIST"}
                 <li class="pref-row pref-col">
-                  <div class="pref-head">
-                    <div class="pref-text">
-                      <span class="pref-title">{pref.title}</span>
-                      {#if summary}<span class="pref-summary">{summary}</span>{/if}
-                    </div>
-                    {#if !isDefault(pref)}
-                      <button class="reset-btn" title={t("extensions.sourceSettings.resetToDefault")} onclick={() => resetPref(pref)}>
-                        <ArrowCounterClockwise size={11} weight="bold" />
-                      </button>
-                    {/if}
-                  </div>
+                  {@render prefHead(pref, summary)}
                   <div class="select-wrap">
                     <button
                       class="select-btn" class:select-open={listOpen === pref.key}
@@ -269,10 +274,7 @@
               {:else if pref.type === "EDIT_TEXT"}
                 {#if editKey === pref.key}
                   <li class="pref-row pref-col edit-active">
-                    <div class="pref-text">
-                      <span class="pref-title">{pref.title}</span>
-                      {#if summary}<span class="pref-summary">{summary}</span>{/if}
-                    </div>
+                    {@render prefText(pref, summary)}
                     <div class="edit-row">
                       <input class="edit-input" bind:value={editValue} disabled={isSaving} {@attach (el) => el.focus()}
                         onkeydown={(e) => { if (e.key === "Enter") submitEdit(pref.key); if (e.key === "Escape") { e.stopPropagation(); editKey = null; } }} />
@@ -285,10 +287,7 @@
                 {:else}
                   <li>
                     <button class="pref-row pref-row-btn" onclick={() => openEdit(pref)}>
-                      <div class="pref-text">
-                        <span class="pref-title">{pref.title}</span>
-                        {#if summary}<span class="pref-summary">{summary}</span>{/if}
-                      </div>
+                      {@render prefText(pref, summary)}
                       <span class="pref-value-hint">{pref.currentValue || "—"}</span>
                     </button>
                   </li>
@@ -297,17 +296,7 @@
               {:else if pref.type === "MULTI_SELECT"}
                 {@const selected = parseMulti(pref.currentValue)}
                 <li class="pref-row pref-col">
-                  <div class="pref-head">
-                    <div class="pref-text">
-                      <span class="pref-title">{pref.title}</span>
-                      {#if summary}<span class="pref-summary">{summary}</span>{/if}
-                    </div>
-                    {#if !isDefault(pref)}
-                      <button class="reset-btn" title={t("extensions.sourceSettings.resetToDefault")} onclick={() => resetPref(pref)}>
-                        <ArrowCounterClockwise size={11} weight="bold" />
-                      </button>
-                    {/if}
-                  </div>
+                  {@render prefHead(pref, summary)}
                   <div class="multi-list">
                     {#each pref.entries as entry, j}
                       {@const val = pref.entryValues[j] ?? entry}

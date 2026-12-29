@@ -5,10 +5,9 @@ const SWIPE_MIN_DIST = 50;
 export interface StripGestureTarget {
   onMouseDown(e: MouseEvent): void;
   onMouseMove(e: MouseEvent): void;
-  onMouseUp(): void;
   onPointerDown(e: PointerEvent): void;
   onPointerMove(e: PointerEvent): void;
-  onPointerUp(): void;
+  endDrag(): void;
   onWheel(e: WheelEvent): void;
   consumeTap(): boolean;
 }
@@ -155,8 +154,9 @@ export function createPageGestures(opts: PageGestureOpts) {
   }
 
   function onInspectMouseDown(e: MouseEvent) {
-    if (e.button !== 0 || (e.target as Element).closest(".bar")) return;
+    if (e.button > 1 || (e.target as Element).closest(".bar")) return;
     if (opts.isLongstrip()) { opts.getStrip()?.onMouseDown(e); return; }
+    if (e.button !== 0) return;
     if (opts.getZoom() !== 1) startPan(e);
     else startScrollDrag(e);
   }
@@ -168,7 +168,7 @@ export function createPageGestures(opts: PageGestureOpts) {
   }
 
   function onInspectMouseUp() {
-    if (opts.isLongstrip()) { opts.getStrip()?.onMouseUp(); return; }
+    if (opts.isLongstrip()) { opts.getStrip()?.endDrag(); return; }
     dragging = false;
     if (scrolling) {
       scrolling = false;
@@ -201,7 +201,7 @@ export function createPageGestures(opts: PageGestureOpts) {
   function onPointerUp(e: PointerEvent) {
     const pinch = opts.getPinch();
     pinch?.onPointerUp(e);
-    if (opts.isLongstrip()) { opts.getStrip()?.onPointerUp(); return; }
+    if (opts.isLongstrip()) { opts.getStrip()?.endDrag(); return; }
     dragging = false;
     if (!swipeActive) return;
     swipeActive = false;

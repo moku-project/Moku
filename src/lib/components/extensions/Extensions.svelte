@@ -269,6 +269,18 @@
     else addToast({ kind: "error", title: t("extensions.toast.someUpdated"), body: t("extensions.toast.someUpdatedBody", { updated, total: pending.length }) });
   }
 
+  async function installed(name: string) {
+    installSuccess = true;
+    await refreshAfterMutate();
+    addToast({ kind: "download", title: t("extensions.toast.installed"), body: name });
+    setTimeout(() => { panel = null; installSuccess = false; }, 1500);
+  }
+
+  function installFailed(e: unknown) {
+    installError = e instanceof Error ? e.message : t("extensions.toast.installFailed");
+    addToast({ kind: "error", title: t("extensions.toast.installFailed"), body: installError });
+  }
+
   async function installExternal() {
     const url = externalUrl.trim();
     const err = validateUrl(url, ".apk");
@@ -276,14 +288,10 @@
     installing = true; installError = null; installSuccess = false;
     try {
       await tsunagu.installExternalExtension(url);
-      installSuccess = true; externalUrl = "";
-      await refreshAfterMutate();
-      addToast({ kind: "download", title: t("extensions.toast.installed"), body: url.split("/").pop() ?? url });
-      setTimeout(() => { panel = null; installSuccess = false; }, 1500);
-    } catch (e) {
-      installError = e instanceof Error ? e.message : t("extensions.toast.installFailed");
-      addToast({ kind: "error", title: t("extensions.toast.installFailed"), body: installError });
-    } finally { installing = false; }
+      externalUrl = "";
+      await installed(url.split("/").pop() ?? url);
+    } catch (e) { installFailed(e); }
+    finally { installing = false; }
   }
 
   async function installFile() {
@@ -294,14 +302,9 @@
       if (!file) return;
       installing = true;
       const ext = await tsunagu.installExtensionFile(file.name, file.bytes);
-      installSuccess = true;
-      await refreshAfterMutate();
-      addToast({ kind: "download", title: t("extensions.toast.installed"), body: ext.name || file.name });
-      setTimeout(() => { panel = null; installSuccess = false; }, 1500);
-    } catch (e) {
-      installError = e instanceof Error ? e.message : t("extensions.toast.installFailed");
-      addToast({ kind: "error", title: t("extensions.toast.installFailed"), body: installError });
-    } finally { installing = false; }
+      await installed(ext.name || file.name);
+    } catch (e) { installFailed(e); }
+    finally { installing = false; }
   }
 
   function openPanel(p: Panel) {

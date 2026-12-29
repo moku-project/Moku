@@ -74,39 +74,24 @@
       </div>
 
       <div class="bento">
-        <div class="col-half">
-          {#each columns.left as section (section.heading)}
-            {@const Icon = iconFor(section.heading)}
-            <div class="tile">
-              <div class="tile-header">
-                <Icon size={15} weight="bold" />
-                <p class="tile-heading">{section.heading}</p>
+        {#each [columns.left, columns.right] as column}
+          <div class="col-half">
+            {#each column as section (section.heading)}
+              {@const Icon = iconFor(section.heading)}
+              <div class="tile">
+                <div class="tile-header">
+                  <Icon size={15} weight="bold" />
+                  <p class="tile-heading">{section.heading}</p>
+                </div>
+                <div class="chips">
+                  {#each section.items as item}
+                    <div class="chip">{@html renderInline(item)}</div>
+                  {/each}
+                </div>
               </div>
-              <div class="chips">
-                {#each section.items as item}
-                  <div class="chip">{@html renderInline(item)}</div>
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
-
-        <div class="col-half">
-          {#each columns.right as section (section.heading)}
-            {@const Icon = iconFor(section.heading)}
-            <div class="tile">
-              <div class="tile-header">
-                <Icon size={15} weight="bold" />
-                <p class="tile-heading">{section.heading}</p>
-              </div>
-              <div class="chips">
-                {#each section.items as item}
-                  <div class="chip">{@html renderInline(item)}</div>
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
+            {/each}
+          </div>
+        {/each}
       </div>
 
       <div class="footer">

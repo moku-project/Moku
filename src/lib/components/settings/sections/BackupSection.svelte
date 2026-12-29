@@ -11,12 +11,13 @@
   import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit } from '#lib/i18n/index.svelte.ts'
   import { formatBytes, dateTime, errorMessage } from '#lib/core/util.ts'
+  import type { DatabaseBackup } from '#lib/server-adapters/types.ts'
 
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
   const supportsFilesystem = platformService.isSupported('filesystem')
   let backupSectionOpen = $state(false)
 
-  let dbBackups        = $state<import('#lib/server-adapters/types.ts').DatabaseBackup[]>([])
+  let dbBackups        = $state<DatabaseBackup[]>([])
   let dbBackupsErr     = $state<string | null>(null)
   let backingUp        = $state(false)
   let deletingBk       = $state<string | null>(null)
@@ -199,6 +200,32 @@
   $effect(() => { untrack(() => { loadDbBackups(); loadAutoBackupSettings() }) })
 </script>
 
+{#snippet backupRow(b: DatabaseBackup, restorable: boolean)}
+  <div class="s-row">
+    <div class="s-row-info">
+      <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
+      <span class="s-desc">{formatBytes(b.bytes)} · {dateTime(b.createdAt)}</span>
+    </div>
+    <div class="s-btn-row">
+      {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
+      {#if restorable}
+        <button class="s-btn" class:s-btn-danger={confirmRestore === b.name} disabled={!!restoringBk}
+          title={t('settings.storage.restoreHint')}
+          onclick={() => restoreDbBackup(b.name)} onblur={() => { if (confirmRestore === b.name) confirmRestore = null }}>
+          {restoringBk === b.name ? '…' : confirmRestore === b.name ? t('settings.storage.restoreConfirm') : t('settings.storage.restore')}
+        </button>
+      {:else}
+        <button class="s-btn s-btn-accent" disabled={importingMihon === b.name} onclick={() => importMihon(b.name)}>
+          {importingMihon === b.name ? t('settings.storage.importing') : t('settings.storage.import')}
+        </button>
+      {/if}
+      <button class="s-btn s-btn-danger" disabled={deletingBk === b.name} onclick={() => deleteDbBackup(b.name)}>
+        {deletingBk === b.name ? '…' : t('common.delete')}
+      </button>
+    </div>
+  </div>
+{/snippet}
+
   <div class="s-section">
     <button class="s-collapsible-trigger" onclick={() => backupSectionOpen = !backupSectionOpen}>
       <span class="s-label">{t('settings.storage.backupTitle')}</span>
@@ -261,23 +288,7 @@
         {#if dbBackupsErr}<div class="s-banner s-banner-error">{dbBackupsErr}</div>{/if}
 
         {#each dbBackups.filter(b => b.kind === 'sqlite') as b (b.name)}
-          <div class="s-row">
-            <div class="s-row-info">
-              <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{formatBytes(b.bytes)} · {dateTime(b.createdAt)}</span>
-            </div>
-            <div class="s-btn-row">
-              {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
-              <button class="s-btn" class:s-btn-danger={confirmRestore === b.name} disabled={!!restoringBk}
-                title={t('settings.storage.restoreHint')}
-                onclick={() => restoreDbBackup(b.name)} onblur={() => { if (confirmRestore === b.name) confirmRestore = null }}>
-                {restoringBk === b.name ? '…' : confirmRestore === b.name ? t('settings.storage.restoreConfirm') : t('settings.storage.restore')}
-              </button>
-              <button class="s-btn s-btn-danger" disabled={deletingBk === b.name} onclick={() => deleteDbBackup(b.name)}>
-                {deletingBk === b.name ? '…' : t('common.delete')}
-              </button>
-            </div>
-          </div>
+          {@render backupRow(b, true)}
         {/each}
 
         {#if restoreStaged}
@@ -305,21 +316,7 @@
         </div>
 
         {#each dbBackups.filter(b => b.kind === 'mihon') as b (b.name)}
-          <div class="s-row">
-            <div class="s-row-info">
-              <span class="s-label mono" style="font-family:monospace;font-size:var(--text-xs)">{b.name}</span>
-              <span class="s-desc">{formatBytes(b.bytes)} · {dateTime(b.createdAt)}</span>
-            </div>
-            <div class="s-btn-row">
-              {#if supportsFilesystem}<button class="s-btn" onclick={() => revealFile(b.path)}>{t('settings.storage.reveal')}</button>{/if}
-              <button class="s-btn s-btn-accent" disabled={importingMihon === b.name} onclick={() => importMihon(b.name)}>
-                {importingMihon === b.name ? t('settings.storage.importing') : t('settings.storage.import')}
-              </button>
-              <button class="s-btn s-btn-danger" disabled={deletingBk === b.name} onclick={() => deleteDbBackup(b.name)}>
-                {deletingBk === b.name ? '…' : t('common.delete')}
-              </button>
-            </div>
-          </div>
+          {@render backupRow(b, false)}
         {/each}
 
         <p class="s-subsection-title">{t('settings.storage.appDataTitle')}</p>

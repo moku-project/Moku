@@ -28,6 +28,19 @@
   const themeLabel = (id: string, fallback: MessageKey) => themeOptions.find(o => o.value === id)?.label ?? t(fallback)
 </script>
 
+{#snippet preview([bg, sidebar, accent, text]: string[])}
+  <div class="s-theme-preview">
+    <div class="s-theme-preview-bg" style="background:{bg}">
+      <div class="s-theme-preview-sidebar" style="background:{sidebar}"></div>
+      <div class="s-theme-preview-content">
+        <div class="s-theme-preview-accent" style="background:{accent}"></div>
+        <div class="s-theme-preview-text" style="background:{text}55"></div>
+        <div class="s-theme-preview-text" style="background:{text}33;width:60%"></div>
+      </div>
+    </div>
+  </div>
+{/snippet}
+
 <div class="s-panel">
 
   <div class="s-section">
@@ -54,16 +67,7 @@
         {@const active = (settingsState.settings.theme ?? 'dark') === theme.id}
         <div class="s-theme-card" class:active>
           <button class="s-theme-card" style="border:none;padding:0;width:100%;display:block" onclick={() => updateSettings({ theme: theme.id })} title={t(theme.description)}>
-            <div class="s-theme-preview">
-              <div class="s-theme-preview-bg" style="background:{theme.swatches[0]}">
-                <div class="s-theme-preview-sidebar" style="background:{theme.swatches[1]}"></div>
-                <div class="s-theme-preview-content">
-                  <div class="s-theme-preview-accent" style="background:{theme.swatches[2]}"></div>
-                  <div class="s-theme-preview-text" style="background:{theme.swatches[3]}55"></div>
-                  <div class="s-theme-preview-text" style="background:{theme.swatches[3]}33;width:60%"></div>
-                </div>
-              </div>
-            </div>
+            {@render preview(theme.swatches)}
             <div class="s-theme-info">
               <span class="s-theme-name">{t(theme.label)}</span>
               <span class="s-theme-desc">{t(theme.description)}</span>
@@ -84,16 +88,7 @@
           </div>
           <button style="border:none;padding:0;width:100%;display:block;background:none;cursor:pointer"
             onclick={() => updateSettings({ theme: custom.id })} title={t('settings.appearance.applyTheme', { name: custom.name })}>
-            <div class="s-theme-preview">
-              <div class="s-theme-preview-bg" style="background:{custom.tokens['bg-base']}">
-                <div class="s-theme-preview-sidebar" style="background:{custom.tokens['bg-surface']}"></div>
-                <div class="s-theme-preview-content">
-                  <div class="s-theme-preview-accent" style="background:{custom.tokens['accent']}"></div>
-                  <div class="s-theme-preview-text" style="background:{custom.tokens['text-primary']}55"></div>
-                  <div class="s-theme-preview-text" style="background:{custom.tokens['text-primary']}33;width:60%"></div>
-                </div>
-              </div>
-            </div>
+            {@render preview([custom.tokens['bg-base'], custom.tokens['bg-surface'], custom.tokens['accent'], custom.tokens['text-primary']])}
             <div class="s-theme-info">
               <span class="s-theme-name">{custom.name}</span>
               <span class="s-theme-desc" style="color:var(--accent-fg)">{t('settings.appearance.custom')}</span>

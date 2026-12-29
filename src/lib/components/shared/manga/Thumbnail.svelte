@@ -17,7 +17,7 @@
     loading     = "lazy",
     // "async" paints cached covers blank for a frame.
     decoding    = "auto",
-    // Above zero: one of the first covers on screen, fetched ahead of the rest.
+    // Above zero: on screen, fetched ahead of the rest; below zero: off screen, fetched after them.
     priority    = 0,
     contentType = undefined,
     // Widest the cover is shown, in CSS px; the server then sends a resized copy instead of the full image.
@@ -80,6 +80,28 @@
   const resolved = $derived(plainUrl || undefined);
 
   const showFallback = $derived(!!contentType && (!resolved || broke));
+
+  // A cover still loading at the first paint fades in once decoded; one already cached shows at once.
+  function reveal(img: HTMLImageElement, _src: string | undefined) {
+    let run = 0;
+    let frame = 0;
+    function arm() {
+      const id = ++run;
+      cancelAnimationFrame(frame);
+      img.classList.remove("cover-loading", "cover-in");
+      if (img.complete) return;
+      let settled = false;
+      frame = requestAnimationFrame(() => { if (!settled && id === run) img.classList.add("cover-loading"); });
+      img.decode().catch(() => {}).then(() => {
+        if (id !== run) return;
+        settled = true;
+        cancelAnimationFrame(frame);
+        if (img.classList.contains("cover-loading")) img.classList.replace("cover-loading", "cover-in");
+      });
+    }
+    arm();
+    return { update: arm, destroy() { run++; cancelAnimationFrame(frame); } };
+  }
 </script>
 
 {#if showFallback}
@@ -87,7 +109,7 @@
     <FallbackIcon size="34cqmin" weight="fill" />
   </div>
 {:else}
-  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : "auto"} onerror={handleError} {...rest} />
+  <img src={resolved} {alt} class={cls} {loading} {decoding} fetchpriority={priority > 0 ? "high" : priority < 0 ? "low" : "auto"} onerror={handleError} use:reveal={resolved} {...rest} />
 {/if}
 
 <style>
@@ -98,6 +120,9 @@
     background: var(--bg-raised);
     color: var(--text-faint);
   }
+
+  img:global(.cover-loading) { opacity: 0; }
+  img:global(.cover-in) { animation: fadeIn var(--t-slow) backwards; }
 
   :global(:is(img, div).cover) {
     display: block;

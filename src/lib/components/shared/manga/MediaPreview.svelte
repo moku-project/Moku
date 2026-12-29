@@ -4,11 +4,11 @@
   import { untrack } from "svelte";
   import {
     BookmarkSimple, ArrowSquareOut, Play, CircleNotch,
-    Books, CaretDown, FolderSimplePlus, Folder, LinkSimpleHorizontalBreak, Image,
+    Books, CaretDown, FolderSimplePlus, Folder, LinkSimpleHorizontalBreak, Database,
   } from "phosphor-svelte";
   import Thumbnail        from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon    from "#lib/components/extensions/ExtensionIcon.svelte";
-  import CoverPickerPanel from "#lib/components/series/panels/CoverPickerPanel.svelte";
+  import MetadataPanel    from "#lib/components/series/panels/MetadataPanel.svelte";
   import SeriesLinkPanel  from "#lib/components/shared/manga/SeriesLinkPanel.svelte";
   import { pickResume, chaptersAscending } from "#lib/core/chapterList.ts";
   import { goto }         from "$app/navigation";
@@ -41,12 +41,13 @@
   let fetchError: MessageKey | null = $state(null);
 
   let linkPickerOpen           = $state(false);
-  let coverPickerOpen          = $state(false);
+  let metadataOpen             = $state(false);
 
   const displayManga    = $derived(manga ?? seriesState.previewManga);
   const mangaId         = $derived(seriesState.previewManga?.id ?? null);
   const linkedIds       = $derived(mangaId ? linksOf(mangaId) : []);
-  const hasCoverOverride = $derived(!!(mangaId && seriesState.prefsFor(mangaId).coverUrl));
+  const hasMetadata     = $derived(!!(displayManga?.metadata || (mangaId && seriesState.prefsFor(mangaId).coverUrl)));
+  function reloadPreview() { if (mangaId) cache.clear(CACHE_KEYS.MANGA(mangaId)); void loadLibrary(true); }
   const chapters        = $derived(mangaId != null ? seriesState.chaptersFor(mangaId) : []);
   const loadingChapters = $derived(mangaId != null ? seriesState.isLoadingChapters(mangaId) : false);
   const totalCount      = $derived(chapters.length);
@@ -291,13 +292,13 @@
 
         <button
           class="action-btn"
-          class:active={hasCoverOverride}
-          onclick={() => coverPickerOpen = true}
+          class:active={hasMetadata}
+          onclick={() => metadataOpen = true}
         >
           <span class="action-icon">
-            <Image size={13} weight={hasCoverOverride ? "fill" : "light"} />
+            <Database size={13} weight={hasMetadata ? "fill" : "light"} />
           </span>
-          <span class="action-label">{t("series.header.coverImage")}</span>
+          <span class="action-label">{t("series.header.metadata")}</span>
         </button>
       </div>
     </div>
@@ -484,11 +485,12 @@
   />
 {/if}
 
-{#if coverPickerOpen && seriesState.previewManga}
-  <CoverPickerPanel
+{#if metadataOpen && seriesState.previewManga}
+  <MetadataPanel
     manga={displayManga ?? seriesState.previewManga}
-    onApplied={() => { if (mangaId) cache.clear(CACHE_KEYS.MANGA(mangaId)); void loadLibrary(true); }}
-    onClose={() => { coverPickerOpen = false; }}
+    onChanged={reloadPreview}
+    onCoverApplied={reloadPreview}
+    onClose={() => { metadataOpen = false; }}
   />
 {/if}
 
@@ -499,11 +501,11 @@
     display: flex;
     flex-direction: row;
     background: var(--bg-surface);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-xl);
     overflow: hidden;
     box-shadow: 0 0 0 1px var(--border-dim), 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.16s ease both;
+    animation: scaleIn 0.16s ease backwards;
   }
 
   .cover-col {
@@ -520,7 +522,7 @@
     width: 100%; aspect-ratio: 2/3;
     object-fit: cover;
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     display: block;
   }
   .cover-spinner {
@@ -537,13 +539,13 @@
     width: 100%; padding: 7px var(--sp-3);
     border-radius: var(--radius-md);
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    border: 1px solid var(--border-strong); background: none; color: var(--text-muted);
+    border: 2px solid var(--edge-strong); background: none; color: var(--text-muted);
     cursor: pointer; text-align: left;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .action-btn:hover:not(:disabled) { color: var(--accent-fg); border-color: var(--accent); background: var(--accent-muted); }
+  .action-btn:hover:not(:disabled) { color: var(--accent-fg); border-color: var(--edge-accent); background: var(--accent-muted); }
   .action-btn:disabled             { opacity: 0.4; cursor: default; }
-  .action-btn.active               { background: var(--accent-muted); border-color: var(--accent-dim); color: var(--accent-fg); }
+  .action-btn.active               { background: var(--accent-muted); border-color: var(--edge-accent-dim); color: var(--accent-fg); }
   .action-icon  { display: flex; align-items: center; justify-content: center; width: 16px; flex-shrink: 0; }
   .action-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
@@ -551,12 +553,12 @@
   .folder-menu {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
     background: var(--bg-raised);
-    border: 1px solid var(--border-base); border-radius: var(--radius-md);
+    border: 2px solid var(--edge-base); border-radius: var(--radius-md);
     padding: var(--sp-1);
     display: flex; flex-direction: column; gap: 1px;
     box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     z-index: 10;
-    animation: scaleIn 0.1s ease both;
+    animation: scaleIn 0.1s ease backwards;
     transform-origin: top center;
   }
   .folder-empty { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); padding: var(--sp-2) var(--sp-3); }
@@ -580,21 +582,21 @@
   .folder-input {
     flex: 1; min-width: 0;
     background: var(--bg-overlay);
-    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    border: 2px solid var(--edge-strong); border-radius: var(--radius-sm);
     padding: 4px 8px; color: var(--text-secondary);
     font-family: var(--font-ui); font-size: var(--text-xs);
     outline: none;
   }
-  .folder-input:focus { border-color: var(--border-focus); }
+  .folder-input:focus { border-color: var(--edge-focus); }
   .folder-ok {
     font-family: var(--font-ui); font-size: var(--text-xs);
     padding: 4px 8px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong); background: none; color: var(--text-muted);
+    border: 2px solid var(--edge-strong); background: none; color: var(--text-muted);
     cursor: pointer; flex-shrink: 0;
     transition: color var(--t-base);
   }
   .folder-ok:disabled             { opacity: 0.4; cursor: default; }
-  .folder-ok:not(:disabled):hover { color: var(--accent-fg); border-color: var(--accent); }
+  .folder-ok:not(:disabled):hover { color: var(--accent-fg); border-color: var(--edge-accent); }
   .folder-new {
     padding: 6px var(--sp-3); border-radius: var(--radius-sm);
     font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint);
@@ -631,7 +633,7 @@
   .error-banner {
     font-family: var(--font-ui); font-size: var(--text-xs);
     color: #f59e0b; background: rgba(245,158,11,0.1);
-    border: 1px solid rgba(245,158,11,0.25); border-radius: var(--radius-sm);
+    border: 2px solid rgba(245,158,11,0.15); border-radius: var(--radius-sm);
     padding: 6px var(--sp-3);
   }
   .sk-row   { display: flex; gap: var(--sp-2); align-items: center; }
@@ -644,15 +646,15 @@
     font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     padding: 3px 8px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim); background: var(--bg-raised); color: var(--text-faint);
+    border: 2px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-faint);
   }
   .badge-src { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: var(--tracking-normal); }
   :where(.badge-src) :global(.badge-src-icon) { width: 11px; height: 11px; border-radius: 2px; object-fit: contain; }
-  .badge-green  { background: rgba(34,197,94,0.12);  border-color: rgba(34,197,94,0.3);  color: #22c55e; }
-  .badge-accent { background: var(--accent-muted);   border-color: var(--accent-dim);    color: var(--accent-fg); }
-  .badge-unread { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); color: #f59e0b; }
+  .badge-green  { background: rgba(34,197,94,0.12);  border-color: rgba(34,197,94,0.18);  color: #22c55e; }
+  .badge-accent { background: var(--accent-muted);   border-color: var(--edge-accent-dim);    color: var(--accent-fg); }
+  .badge-unread { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.18); color: #f59e0b; }
 
-  .chapter-box           { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); }
+  .chapter-box           { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md); }
   .chapter-loading       { display: flex; align-items: center; gap: var(--sp-2); }
   .chapter-loading-label { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .chapter-meta          { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
@@ -661,11 +663,11 @@
     display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0;
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     padding: 3px 10px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim); background: none; color: var(--text-faint);
+    border: 2px solid var(--edge-dim); background: none; color: var(--text-faint);
     cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base);
   }
-  .dl-all-btn:hover:not(:disabled) { color: var(--text-muted); border-color: var(--border-strong); }
+  .dl-all-btn:hover:not(:disabled) { color: var(--text-muted); border-color: var(--edge-strong); }
   .dl-all-btn:disabled             { opacity: 0.5; cursor: default; }
   .progress-track { height: 3px; background: var(--bg-overlay); border-radius: var(--radius-full); overflow: hidden; }
   .progress-fill  { height: 100%; background: var(--accent); border-radius: var(--radius-full); transform-origin: left center; transition: transform 0.3s ease; }
@@ -673,7 +675,7 @@
     display: flex; align-items: center; gap: var(--sp-2); align-self: flex-start;
     padding: 8px var(--sp-4); border-radius: var(--radius-md);
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);
+    background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg);
     cursor: pointer;
     transition: filter var(--t-base);
   }
@@ -694,11 +696,11 @@
   .genre-tag {
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     padding: 3px 8px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim); background: var(--bg-raised); color: var(--text-faint);
+    border: 2px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-faint);
     cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .genre-tag:hover { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+  .genre-tag:hover { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
 
   .meta-table { display: flex; flex-direction: column; gap: 1px; border-top: 1px solid var(--border-dim); padding-top: var(--sp-3); }
   .meta-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--sp-4); }

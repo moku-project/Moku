@@ -132,7 +132,7 @@
   </div>
 {/if}
 
-{#snippet listRow(m: Manga, _: number, tabindex: number)}
+{#snippet listRow(m: Manga, _i: number, tabindex: number, _w: number, onScreen: boolean)}
   {@const isSelected  = selected.has(m.id)}
   {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
@@ -145,7 +145,7 @@
     use:holdForMenu
   >
     <div class="thumb" class:cover-contain={!cropCovers}>
-      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading="eager" />
+      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="thumb-img" width={40} id={m.id} contentType={m.contentType} loading="eager" priority={onScreen ? 1 : -1} />
     </div>
     <div class="info">
       <span class="row-title">{m.title}</span>
@@ -176,7 +176,7 @@
   </div>
 {/snippet}
 
-{#snippet gridCard(m: Manga, _: number, tabindex: number, width: number)}
+{#snippet gridCard(m: Manga, _i: number, tabindex: number, width: number, onScreen: boolean)}
   {@const isSelected  = selected.has(m.id)}
   {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
@@ -190,7 +190,7 @@
     use:holdForMenu
   >
     <div class="cover-wrap" class:cover-contain={!cropCovers}>
-      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" />
+      <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" priority={onScreen ? 1 : -1} />
       {#if showTypeTag && m.contentType}
         <span class="type-tag" title={m.contentType}>
           {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />

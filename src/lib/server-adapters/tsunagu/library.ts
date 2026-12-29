@@ -1,6 +1,6 @@
 import { gql, allLibraryPages, isValidationError, withFallback } from './gql'
 import { EXTENSION_FIELDS, CHAPTER_FIELDS, FOLDER_FIELDS, TRACK_LINK_FIELDS } from './fields'
-import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, DuplicateTitle } from '#lib/server-adapters/types.ts'
+import type { ContentType, LibraryEntry, Chapter, MediaMetadata, MetadataCandidate, MetadataProviderState, DuplicateTitle } from '#lib/server-adapters/types.ts'
 
 const SOURCE_FIELDS = `id kind extensionId extensionName packageName externalId title coverUrl active priority chapterCount available extensionRemovedAt chaptersSyncedAt addedAt`
 
@@ -298,49 +298,70 @@ export const library = {
 		return data.refetchMediaCover
 	},
 
-	async searchMetadata(query: string, contentType?: ContentType | null): Promise<MetadataCandidate[]> {
+	async searchMetadata(query: string, contentType?: ContentType | null, provider?: string): Promise<MetadataCandidate[]> {
 		const data = await gql<{ searchMetadata: MetadataCandidate[] }>(
-			`query SearchMetadata($query: String!, $contentType: ContentType!) {
-				searchMetadata(query: $query, contentType: $contentType) {
+			`query SearchMetadata($query: String!, $contentType: ContentType!, $provider: String) {
+				searchMetadata(query: $query, contentType: $contentType, provider: $provider) {
 					provider providerId title url coverUrl description status genres startYear
 				}
 			}`,
-			{ query, contentType: contentType ?? 'MANGA' }
+			{ query, contentType: contentType ?? 'MANGA', provider }
 		)
 		return data.searchMetadata
 	},
 
-	async applyMetadataMatch(mediaId: string, providerId: string, provider: string): Promise<MediaMetadata | null> {
-		const data = await gql<{ applyMetadataMatch: { metadata: MediaMetadata | null } }>(
+	metadataProviders(mediaId: string): Promise<MetadataProviderState[]> {
+		return withFallback('metadataProviders',
+			async () => {
+				const data = await gql<{ media: { metadataProviders: MetadataProviderState[] } | null }>(
+					`query MetadataProviders($id: ID!) {
+						media(id: $id) { metadataProviders { provider label searchable dismissed match { ${METADATA_FIELDS} title } } }
+					}`,
+					{ id: mediaId }
+				)
+				return data.media?.metadataProviders ?? []
+			},
+			async () => {
+				const data = await gql<{ media: { metadata: MediaMetadata | null } | null }>(
+					`query Metadata($id: ID!) { media(id: $id) { metadata { ${METADATA_FIELDS} } } }`,
+					{ id: mediaId }
+				)
+				return [{ provider: 'anilist', label: 'AniList', searchable: true, match: data.media?.metadata ?? null, dismissed: false }]
+			},
+		)
+	},
+
+	async applyMetadataMatch(mediaId: string, candidate: Pick<MetadataCandidate, 'provider' | 'providerId'>): Promise<void> {
+		await gql(
 			`mutation ApplyMetadataMatch($mediaId: ID!, $providerId: String!, $provider: String) {
-				applyMetadataMatch(mediaId: $mediaId, providerId: $providerId, provider: $provider) {
-					id metadata { ${METADATA_FIELDS} }
-				}
+				applyMetadataMatch(mediaId: $mediaId, providerId: $providerId, provider: $provider) { id }
 			}`,
-			{ mediaId, providerId, provider }
+			{ mediaId, providerId: candidate.providerId, provider: candidate.provider }
 		)
-		return data.applyMetadataMatch.metadata
 	},
 
-	async refreshMetadataMatch(mediaId: string): Promise<MediaMetadata | null> {
-		const data = await gql<{ refreshMetadataMatch: { metadata: MediaMetadata | null } }>(
-			`mutation RefreshMetadataMatch($mediaId: ID!) {
-				refreshMetadataMatch(mediaId: $mediaId) {
-					id metadata { ${METADATA_FIELDS} }
-				}
-			}`,
-			{ mediaId }
+	async refreshMetadataMatch(mediaId: string, provider: string): Promise<void> {
+		await withFallback('metadataProviders',
+			() => gql(`mutation RefreshMetadataMatch($mediaId: ID!, $provider: String) {
+				refreshMetadataMatch(mediaId: $mediaId, provider: $provider) { id }
+			}`, { mediaId, provider }),
+			() => gql(`mutation RefreshMetadataMatch($mediaId: ID!) { refreshMetadataMatch(mediaId: $mediaId) { id } }`, { mediaId }),
 		)
-		return data.refreshMetadataMatch.metadata
 	},
 
-	async unlinkMetadata(mediaId: string): Promise<boolean> {
-		const data = await gql<{ unlinkMetadata: boolean }>(
-			`mutation UnlinkMetadata($mediaId: ID!) {
-				unlinkMetadata(mediaId: $mediaId)
-			}`,
-			{ mediaId }
+	async unlinkMetadata(mediaId: string, provider: string): Promise<void> {
+		await withFallback('metadataProviders',
+			() => gql(`mutation UnlinkMetadata($mediaId: ID!, $provider: String) {
+				unlinkMetadata(mediaId: $mediaId, provider: $provider)
+			}`, { mediaId, provider }),
+			() => gql(`mutation UnlinkMetadata($mediaId: ID!) { unlinkMetadata(mediaId: $mediaId) }`, { mediaId }),
 		)
-		return !!data.unlinkMetadata
+	},
+
+	async allowAutoMetadata(mediaId: string, provider: string): Promise<void> {
+		await gql(
+			`mutation AllowAutoMetadata($mediaId: ID!, $provider: String!) { allowAutoMetadata(mediaId: $mediaId, provider: $provider) }`,
+			{ mediaId, provider }
+		)
 	},
 }

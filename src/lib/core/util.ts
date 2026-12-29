@@ -83,6 +83,13 @@ export function shortDate(v: string | number | Date | null | undefined): string 
   return d.toLocaleDateString(currentLocale(), { month: "short", day: "numeric", ...year });
 }
 
+// The time for a moment today, else shortDate.
+export function dateOrTime(v: string | number | Date): string {
+  const d = toDate(v);
+  if (d.toDateString() !== new Date().toDateString()) return shortDate(d);
+  return d.toLocaleTimeString(currentLocale(), { timeStyle: "short" });
+}
+
 export function dateTime(v: string | number | Date): string {
   return toDate(v).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" });
 }

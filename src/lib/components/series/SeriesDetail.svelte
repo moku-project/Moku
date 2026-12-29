@@ -34,9 +34,8 @@
   import type { Manga, Chapter } from '#lib/types/index.ts'
   import type { Folder, TrackLink } from '#lib/server-adapters/types.ts'
   import AutomationPanel  from '#lib/components/series/panels/AutomationPanel.svelte'
-  import CoverPickerPanel from '#lib/components/series/panels/CoverPickerPanel.svelte'
+  import MetadataPanel    from '#lib/components/series/panels/MetadataPanel.svelte'
   import TrackerPanel     from '#lib/components/series/panels/TrackerPanel.svelte'
-  import MetadataMatchPanel from '#lib/components/series/panels/MetadataMatchPanel.svelte'
   import MigrateModal     from '#lib/components/shared/manga/MigrateModal.svelte'
   import SeriesLinkPanel  from '#lib/components/shared/manga/SeriesLinkPanel.svelte'
   import SourcesPanel     from '#lib/components/series/panels/SourcesPanel.svelte'
@@ -66,7 +65,6 @@
   let addSourceOpen:   boolean      = $state(false)
   let autoOpen:        boolean      = $state(false)
   let linkPickerOpen:  boolean      = $state(false)
-  let coverPickerOpen: boolean      = $state(false)
   let trackLinks:      TrackLink[]  = $state([])
   let trackerOpen:     boolean      = $state(false)
   let metadataOpen:    boolean      = $state(false)
@@ -488,7 +486,6 @@
     onTrackerOpen={() => trackerOpen = true}
     onMetadataOpen={() => metadataOpen = true}
     onLinkPickerOpen={() => linkPickerOpen = true}
-    onCoverPickerOpen={() => coverPickerOpen = true}
     onGenreClick={(genre) => goto(`/browse?genre=${encodeURIComponent(genre)}`)}
   />
 
@@ -589,11 +586,11 @@
 
 
 {#if metadataOpen && manga}
-  <MetadataMatchPanel
+  <MetadataPanel
     {manga}
-    mediaId={manga.id}
-    metadata={manga.metadata ?? null}
+    sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
     onChanged={(m) => { if (manga) manga.metadata = m; refreshTitle() }}
+    onCoverApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}
     onClose={() => metadataOpen = false}
   />
 {/if}
@@ -601,16 +598,6 @@
 {#if linkPickerOpen && manga}
   <SeriesLinkPanel {manga} onClose={() => linkPickerOpen = false}
     merge={manga.sources ? titleMerge(manga.id) : undefined} />
-{/if}
-
-{#if coverPickerOpen && manga}
-  <CoverPickerPanel
-    {manga}
-    anilistCoverUrl={manga.metadata?.coverUrl ?? null}
-    sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
-    onApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}
-    onClose={() => coverPickerOpen = false}
-  />
 {/if}
 
 {#if migrateOpen && manga}
@@ -645,10 +632,10 @@
 {/if}
 
 <style>
-  .root { display: flex; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .root { display: flex; height: 100%; overflow: hidden; animation: screenIn 0.24s var(--ease-out) backwards; }
   .list-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .filter-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); font-size: var(--text-sm); color: var(--text-faint); }
-  .filter-empty-clear { font-size: var(--text-xs); color: var(--text-muted); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-dim); transition: color var(--t-base), border-color var(--t-base); }
-  .filter-empty-clear:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .filter-empty-clear { font-size: var(--text-xs); color: var(--text-muted); padding: 4px 10px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); transition: color var(--t-base), border-color var(--t-base); }
+  .filter-empty-clear:hover { color: var(--text-primary); border-color: var(--edge-strong); }
   @keyframes drawerIn { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: translateX(0) } }
 </style>

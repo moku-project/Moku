@@ -194,6 +194,18 @@ export interface SearchResponse {
 	hasNextPage: boolean
 }
 
+// A title Tsunagu already has, from the library or an earlier search.
+export interface StoredTitle extends SeasonResult {
+	contentType: ContentType
+	source: { id: string; name: string; displayName: string; isNsfw: boolean } | null
+}
+
+export interface StoredTitlePage {
+	items: StoredTitle[]
+	total: number
+	hasMore: boolean
+}
+
 export interface MangaInfo {
 	id:            string
 	extensionId:   string | null
@@ -408,6 +420,16 @@ export interface MediaMetadata {
 	confidence: number | null
 	locked: boolean
 	matchedAt: string | null
+	title?: string
+}
+
+export interface MetadataProviderState {
+	provider: string
+	label: string
+	// Titles can be searched for and matched to it by hand, and their match fetched again.
+	searchable: boolean
+	match: MediaMetadata | null
+	dismissed: boolean
 }
 
 export interface MetadataCandidate {
@@ -529,4 +551,28 @@ export interface WebUIStatus {
 	updating: boolean
 	lastCheckedAt: string | null
 	error: string | null
+}
+
+// Somewhere titles' details, genres and tags come from, in the order their details win.
+export interface MetadataSource {
+	key: string
+	label: string
+	site: string
+	credit: string | null
+	creditUrl: string | null
+	covers: ContentType[]
+	searchable: boolean
+	optional: boolean
+	enabled: boolean
+	download: MetadataDownload | null
+}
+
+export interface MetadataDownload {
+	running: boolean
+	everyDays: number
+	lastImportedAt: string | null
+	nextRunAt: string
+	matched: number
+	error: string | null
+	skipped: boolean
 }

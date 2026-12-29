@@ -516,7 +516,10 @@
       "changelog": "Changelog",
       "downloading": "Downloading…",
       "openOnGitHub": "Open on GitHub",
-      "linksTitle": "Links"
+      "linksTitle": "Links",
+      "dataSourcesTitle": "Data sources",
+      "sourceCovers": "Details for {{kinds}}.",
+      "sourceLicense": "Licensed {{license}}."
     },
     "devtools": {
       "secondsAgo": "{{n}}s ago",
@@ -561,7 +564,7 @@
         "cloudflareSolverMode": "Cloudflare solver",
         "cloudflareSolverUrl": "Solver URL",
         "novelEnabled": "Novel support",
-        "metadataBackfill": "Metadata backfill",
+        "metadataBackfill": "Match in the background",
         "idleTimeoutMinutes": "Update idle timeout",
         "trackerPollHours": "Tracker poll interval",
         "publicUrl": "Public URL",
@@ -593,7 +596,9 @@
         "webuiEnabled": "Serve the WebUI",
         "webuiAutoUpdate": "Keep it updated",
         "webuiDir": "Custom WebUI folder",
-        "webuiReleaseRepo": "WebUI release repo"
+        "webuiReleaseRepo": "WebUI release repo",
+        "sourceDetailsFetch": "Fetch details for browsed titles",
+        "metadataImportMetered": "Download on metered connections"
       },
       "groups": {
         "cloudflare": "Cloudflare",
@@ -602,7 +607,8 @@
         "directories": "Directories",
         "sandbox": "Sandbox",
         "diagnostics": "Diagnostics",
-        "webui": "WebUI"
+        "webui": "WebUI",
+        "metadata": "Metadata"
       },
       "solverModes": {
         "disabled": "Disabled",
@@ -614,8 +620,10 @@
         "cloudflareSolverUrl": "Only used in External mode.",
         "idleTimeoutMinutes": "0 disables the idle timeout.",
         "trackerPollHours": "0 disables background tracker polling.",
-        "metadataBackfill": "Re-scans the library for missing metadata on startup.",
-        "webuiEnabled": "Lets any browser use this server at its address. Tsunagu downloads the Moku WebUI and keeps it up to date."
+        "metadataBackfill": "Looks up titles that have no match yet: the library first, then browsed anime slowly, so their genres and tags fill in.",
+        "webuiEnabled": "Lets any browser use this server at its address. Tsunagu downloads the Moku WebUI and keeps it up to date.",
+        "sourceDetailsFetch": "Gets genres and descriptions for titles a source lists but nobody has opened. Paced per source.",
+        "metadataImportMetered": "Lets source databases download on phone hotspots and capped plans."
       },
       "pinnedInToml": "Pinned in tsunagu.toml",
       "restartToApply": "Restart the server to apply",
@@ -639,6 +647,25 @@
         "upToDate": "The WebUI is up to date",
         "updated": "Updated the WebUI to {{version}}",
         "failedTitle": "WebUI update failed"
+      },
+      "sources": {
+        "lookup": "Looks up {{kinds}} as you add them.",
+        "lookupAndDownload": "Looks up {{kinds}} as you add them, and downloads its database every {{days}} days to match the rest.",
+        "download": "Downloads its database every {{days}} days to match {{kinds}}.",
+        "kinds": { "MANGA": "comics", "NOVEL": "novels", "ANIME": "anime" },
+        "running": "Downloading and matching…",
+        "updated_one": "Updated {{when}} · {{count}} title matched",
+        "updated_other": "Updated {{when}} · {{count}} titles matched",
+        "never": "Not downloaded yet",
+        "next": "next {{when}}",
+        "skipped": "Skipped: {{reason}}",
+        "failedReason": "Failed: {{reason}}",
+        "retry": "tries again {{when}}",
+        "updateNow": "Update now",
+        "updateAnyway": "Update anyway",
+        "failed": "Couldn't start the {{name}} download",
+        "toggleFailed": "Couldn't switch {{name}}",
+        "loadFailed": "Couldn't load the metadata sources"
       }
     },
     "content": {
@@ -1383,15 +1410,8 @@
       "setFailed": "Couldn't set cover",
       "refetched": "Cover refetched from source",
       "refetchFailed": "Couldn't refetch cover",
-      "dialogLabel": "Choose cover image",
-      "previous": "Previous",
-      "coverN": "Cover {{n}}",
       "refetchHint": "Corrupted or mismatched cover? Re-download it from the source.",
-      "refetching": "Refetching…",
-      "refetch": "Refetch from source",
-      "saving": "Saving…",
-      "resetToSource": "Reset to source cover",
-      "useThis": "Use this cover"
+      "refetch": "Refetch from source"
     },
     "detail": {
       "loadFailed": "Could not load series",
@@ -1482,7 +1502,6 @@
       "switchSource": "Switch Source",
       "seriesLink": "Series Link",
       "seriesLinkCount": "Series Link ({{count}})",
-      "coverImage": "Cover Image",
       "metadata": "Metadata",
       "automation": "Automation",
       "tracking": "Tracking",
@@ -1494,15 +1513,7 @@
       "mergeTitles": "Merge titles"
     },
     "metadataMatch": {
-      "linkedToast": "Metadata linked",
-      "refreshedToast": "Metadata refreshed",
-      "unlinkedToast": "Metadata unlinked",
-      "title": "Metadata Match",
-      "confidence": "{{percent}}% match",
-      "locked": "locked",
       "unlink": "Unlink",
-      "noneLinked": "No metadata provider linked.",
-      "searchPlaceholder": "Search AniList…",
       "linked": "Linked",
       "link": "Link",
       "noResults": "No results."
@@ -1570,6 +1581,29 @@
       "splitDone": "Split into its own title",
       "splitDoneBody": "It's in your library as a separate title.",
       "merged": "Titles merged"
+    },
+    "metadata": {
+      "cover": "Cover",
+      "customCover": "Custom cover",
+      "sourceCover": "From the source",
+      "changeCover": "Change",
+      "loadFailed": "Couldn't load metadata",
+      "failed": "Couldn't update metadata",
+      "searchFailed": "Search failed",
+      "refreshed": "Metadata refreshed",
+      "matched": "Matched on {{name}}",
+      "pickedByYou": "Picked by you",
+      "automatic": "Matched automatically",
+      "automaticSure": "Matched automatically · {{percent}}% sure",
+      "openOn": "Open on {{name}}",
+      "change": "Pick a different match",
+      "notMatched": "Not matched",
+      "downloadHint": "Matched the next time {{name}}'s database downloads.",
+      "unlinkedByYou": "Unlinked",
+      "unlinkedHint": "Won't be matched automatically until you pick a match.",
+      "allowAutomatic": "Match automatically",
+      "findMatch": "Find match",
+      "searchOn": "Search {{name}}…"
     }
   },
   "shared": {
@@ -1862,7 +1896,7 @@
       "modeOr": "OR",
       "clearAll": "Clear all",
       "resultCount": "{{shown}} results",
-      "caching": "· caching…",
+      "storedFailed": "Couldn't load saved titles in these genres",
       "noResultsHintAnd": "Try OR mode or fewer tags.",
       "noResultsHint": "Try a different genre or status."
     },

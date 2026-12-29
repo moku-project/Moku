@@ -3,7 +3,7 @@
   import {
     ArrowLeft, BookmarkSimple, ArrowSquareOut, Play, CaretDown,
     ArrowsClockwise, LinkSimpleHorizontalBreak,
-    Gear, Trash, Image, Broadcast, Database,
+    Gear, Trash, Broadcast, Database,
   } from 'phosphor-svelte'
   import { goto }          from '$app/navigation'
   import { page }          from '$app/state'
@@ -47,7 +47,6 @@
     onTrackerOpen:    () => void
     onMetadataOpen:   () => void
     onLinkPickerOpen: () => void
-    onCoverPickerOpen:() => void
     onGenreClick:     (genre: string) => void
     isLocal?:         boolean
   }
@@ -58,7 +57,7 @@
     linkedIds,
     mangaFolders, inLibrary, togglingLibrary, trackLinkCount = 0,
     onRead, onToggleLibrary, onDeleteAll, onMigrateOpen, onSourcesOpen,
-    onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen, onCoverPickerOpen,
+    onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen,
     onGenreClick, isLocal = false,
   }: Props = $props()
 
@@ -73,8 +72,8 @@
     manga?.sourceName || manga?.source?.displayName || manga?.source?.name || null
   )
 
-  const hasCoverOverride = $derived(
-    !!(manga && seriesState.prefsFor(manga.id).coverUrl)
+  const hasMetadata = $derived(
+    !!(manga?.metadata || (manga && seriesState.prefsFor(manga.id).coverUrl))
   )
 
   const altTitles = $derived.by((): string[] => {
@@ -229,11 +228,8 @@
               {#if manga?.sources}{t('series.header.mergeTitles')}
               {:else}{linkedIds.length > 0 ? t('series.header.seriesLinkCount', { count: linkedIds.length }) : t('series.header.seriesLink')}{/if}
             </button>
-            <button class="detail-action-btn" class:detail-action-active={hasCoverOverride} onclick={onCoverPickerOpen}>
-              <Image size={12} weight={hasCoverOverride ? 'fill' : 'light'} /> {t('series.header.coverImage')}
-            </button>
-            <button class="detail-action-btn" class:detail-action-active={!!manga?.metadata} onclick={onMetadataOpen}>
-              <Database size={12} weight={manga?.metadata ? 'fill' : 'light'} /> {t('series.header.metadata')}
+            <button class="detail-action-btn" class:detail-action-active={hasMetadata} onclick={onMetadataOpen}>
+              <Database size={12} weight={hasMetadata ? 'fill' : 'light'} /> {t('series.header.metadata')}
             </button>
             {#if inLibrary && !isLocal}
               <button class="detail-action-btn" class:detail-action-active={hasAnyAutomation} onclick={onAutoOpen}>
@@ -277,7 +273,7 @@
   .cover-wrap {
     width: 100%; aspect-ratio: 2/3; border-radius: var(--radius-md);
     overflow: hidden; background: var(--bg-raised);
-    border: 1px solid var(--border-dim); flex-shrink: 0;
+    border: 2px solid var(--edge-dim); flex-shrink: 0;
     position: relative;
   }
   .cover-btn {
@@ -342,18 +338,18 @@
   .genres { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
   .genre {
     font-size: var(--text-2xs); font-family: var(--font-ui); color: var(--text-faint);
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-sm); padding: 1px 6px; letter-spacing: var(--tracking-wide);
     cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .genre:hover { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+  .genre:hover { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
   .genre-toggle {
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint);
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-sm); padding: 1px 6px; letter-spacing: var(--tracking-wide);
     cursor: pointer; transition: color var(--t-base), border-color var(--t-base);
   }
-  .genre-toggle:hover { color: var(--accent-fg); border-color: var(--accent-dim); }
+  .genre-toggle:hover { color: var(--accent-fg); border-color: var(--edge-accent-dim); }
 
   .desc-wrap { display: flex; flex-direction: column; gap: var(--sp-1); }
   .desc {
@@ -371,7 +367,7 @@
   .read-btn {
     display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
     width: 100%; padding: 9px var(--sp-3); border-radius: var(--radius-md);
-    background: var(--accent); border: 1px solid var(--accent);
+    background: var(--accent); border: 2px solid var(--edge-accent);
     color: var(--accent-contrast, #fff); font-size: var(--text-xs); font-family: var(--font-ui);
     letter-spacing: var(--tracking-wide); cursor: pointer; transition: opacity var(--t-base);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -382,21 +378,21 @@
   .library-btn {
     display: flex; align-items: center; gap: var(--sp-2);
     font-size: var(--text-xs); font-family: var(--font-ui); letter-spacing: var(--tracking-wide);
-    padding: 5px 10px; border-radius: var(--radius-md); border: 1px solid var(--border-strong);
+    padding: 5px 10px; border-radius: var(--radius-md); border: 2px solid var(--edge-strong);
     color: var(--text-muted); background: var(--bg-raised);
     transition: border-color var(--t-base), color var(--t-base), background var(--t-base); flex: 1;
   }
-  .library-btn:hover { border-color: var(--accent); color: var(--accent-fg); }
-  .library-btn.active { background: var(--accent-muted); border-color: var(--accent-dim); color: var(--accent-fg); }
+  .library-btn:hover { border-color: var(--edge-accent); color: var(--accent-fg); }
+  .library-btn.active { background: var(--accent-muted); border-color: var(--edge-accent-dim); color: var(--accent-fg); }
   .library-btn:disabled { opacity: 0.4; cursor: default; }
 
   .external-link {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim); color: var(--text-faint); flex-shrink: 0;
+    border: 2px solid var(--edge-dim); color: var(--text-faint); flex-shrink: 0;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .external-link:hover { color: var(--text-muted); border-color: var(--border-strong); }
+  .external-link:hover { color: var(--text-muted); border-color: var(--edge-strong); }
 
   .progress-section { display: flex; flex-direction: column; gap: var(--sp-1); }
   .progress-header { display: flex; justify-content: space-between; align-items: center; }
@@ -419,10 +415,10 @@
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;
     padding: 6px var(--sp-2); border-radius: var(--radius-md);
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    color: var(--text-faint); background: none; border: 1px solid var(--border-dim); cursor: pointer;
+    color: var(--text-faint); background: none; border: 2px solid var(--edge-dim); cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .detail-action-btn:hover { color: var(--text-muted); border-color: var(--border-strong); background: var(--bg-raised); }
+  .detail-action-btn:hover { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
   .detail-action-active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
   .detail-action-active:hover { color: var(--accent-fg); border-color: var(--accent); }
   .detail-action-danger { color: var(--color-error); }

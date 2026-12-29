@@ -9,6 +9,9 @@ export interface Layout {
   height:    number
 }
 
+// An item by key and how far its row starts from the top of the viewport.
+export type GridAnchor = { key: string; offset: number } | null
+
 export function columnsFor(width: number, minItemWidth: number, gap: number): number {
   if (!(width > 0) || !(minItemWidth > 0)) return 1
   return Math.max(1, Math.floor((width + gap) / (minItemWidth + gap)))

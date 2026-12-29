@@ -1,12 +1,18 @@
 import type { Manga } from "#lib/types/index.ts";
-import type { SearchResult, Extension, FilterNode, FilterInput } from "#lib/server-adapters/types.ts";
+import type { ContentType, SearchResult, StoredTitle, Extension, FilterNode, FilterInput } from "#lib/server-adapters/types.ts";
 import type { Source } from "#lib/types/index.ts";
-import { shouldHideNsfw, type ContentFilterSettings } from "#lib/core/contentFilter.ts";
+import type { ContentTypeFilter } from "#lib/types/settings.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
+import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 
 export const INITIAL_PAGES = 3;
 export const MAX_SOURCES   = 12;
+
+// The type to ask the server for, or every type.
+export function typeOf(filter: ContentTypeFilter): ContentType | undefined {
+  return filter === "all" ? undefined : filter;
+}
 
 export function parseTags(f: string): string[] {
   return f.split("+").map((x) => x.trim()).filter(Boolean);
@@ -23,18 +29,6 @@ export function matchesAllTags(m: { genre?: string[] }, tags: string[]): boolean
 }
 
 export type TagMode = "AND" | "OR";
-
-export interface CachedManga {
-  id:            string;
-  title:         string;
-  thumbnailUrl:  string;
-  inLibrary:     boolean;
-  status:        string;
-  genre:         string[];
-  lowerGenres:   string[];
-  sourceId:      string;
-  genreEnriched: boolean;
-}
 
 export const COMMON_GENRES = [
   "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Romance",
@@ -82,48 +76,6 @@ export function buildGenreFilterInputs(
   return { inputs: walk(nodes), matched };
 }
 
-export function filterSourceCache(
-  sourceCache: Map<string, CachedManga>,
-  tags:        string[],
-  mode:        TagMode,
-  statuses:    string[],
-  settings:    ContentFilterSettings,
-): CachedManga[] {
-  return [...sourceCache.values()].filter((m) => {
-    if (shouldHideNsfw(m, settings)) return false;
-
-    const statusMatch = statuses.length === 0 || statuses.includes(m.status);
-
-    let genreMatch = true;
-    if (tags.length > 0) {
-      const lower = m.lowerGenres;
-      genreMatch = mode === "AND"
-        ? tags.every((tag) => lower.some((g) => g.includes(tag.toLowerCase())))
-        : tags.some((tag)  => lower.some((g) => g.includes(tag.toLowerCase())));
-    }
-
-    return statusMatch && genreMatch;
-  });
-}
-
-export function toCachedManga(
-  m:     { id: string; title: string; thumbnailUrl: string | null; inLibrary: boolean; genres?: string[]; status?: string | null },
-  srcId: string,
-): CachedManga {
-  const genre = m.genres ?? [];
-  return {
-    id:            m.id,
-    title:         m.title,
-    thumbnailUrl:  m.thumbnailUrl ?? "",
-    inLibrary:     m.inLibrary,
-    status:        m.status ?? "UNKNOWN",
-    genre,
-    lowerGenres:   genre.map((g) => g.toLowerCase()),
-    sourceId:      srcId,
-    genreEnriched: genre.length > 0,
-  };
-}
-
 export function toBrowseManga(
   r: SearchResult,
   extensionId: string,
@@ -142,6 +94,27 @@ export function toBrowseManga(
     sourceEntryId:  r.externalId,
     extensionId,
     metadata:       r.metadata?.coverUrl ? { coverUrl: r.metadata.coverUrl } : undefined,
+  };
+}
+
+export function storedToManga(s: StoredTitle): Manga {
+  return { ...toBrowseManga(s, s.extensionId ?? "", undefined, s.contentType), source: s.source };
+}
+
+// Each searcher keeps the filter lists it loaded; a list that fails to load isn't kept, so the next search asks again.
+export function genreSourceSearch() {
+  const filters = new Map<string, FilterNode[]>();
+  return async (src: Source, genres: string[], page: number, signal?: AbortSignal): Promise<{ items: Manga[]; hasNextPage: boolean }> => {
+    let nodes = filters.get(src.id);
+    if (!nodes) {
+      nodes = await tsunagu.filterOptions(src.id);
+      filters.set(src.id, nodes);
+    }
+    const built = buildGenreFilterInputs(nodes, genres);
+    // Without filters for these genres, a text search would bring back titles that don't have them.
+    if (built.matched === 0) return { items: [], hasNextPage: false };
+    const r = await tsunagu.search(src.id, "", page, built.inputs, signal);
+    return { items: r.results.map((x) => toBrowseManga(x, src.id, undefined, src.contentType)), hasNextPage: r.hasNextPage };
   };
 }
 

@@ -1,6 +1,14 @@
 import { gql, withFallback } from './gql'
 import { CHAPTER_FIELDS } from './fields'
-import type { SearchResponse, SeasonResult, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
+import type { ContentType, SearchResponse, SeasonResult, StoredTitlePage, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
+
+export interface GenreQuery {
+	genres: string[]
+	matchAll: boolean
+	statuses: string[]
+	// Unset for every type.
+	contentType?: ContentType
+}
 
 const FILTER_NODE_FRAGMENT = `
 	fragment FilterNodeFields on FilterNode {
@@ -57,6 +65,23 @@ export const discovery = {
 			signal
 		)
 		return data.search
+	},
+
+	// Titles Tsunagu has stored with these genres, library first; older servers have none to give.
+	async titlesByGenre({ genres, matchAll, statuses, contentType }: GenreQuery, offset = 0, limit = 100, signal?: AbortSignal): Promise<StoredTitlePage> {
+		return withFallback('titlesByGenre', async () => {
+			const data = await gql<{ titlesByGenre: StoredTitlePage }>(
+				`query TitlesByGenre($genres: [String!]!, $matchAll: Boolean, $statuses: [String!], $contentType: ContentType, $limit: Int, $offset: Int) {
+					titlesByGenre(genres: $genres, matchAll: $matchAll, statuses: $statuses, contentType: $contentType, limit: $limit, offset: $offset) {
+						total hasMore
+						items { id extensionId externalId contentType title thumbnailUrl inLibrary status genres metadata { coverUrl } source { id name displayName isNsfw } }
+					}
+				}`,
+				{ genres, matchAll, statuses, contentType, limit, offset },
+				signal
+			)
+			return data.titlesByGenre
+		}, async () => ({ items: [], total: 0, hasMore: false }))
 	},
 
 	// The seasons of a series, each a title of its own; empty unless its source splits it into seasons.

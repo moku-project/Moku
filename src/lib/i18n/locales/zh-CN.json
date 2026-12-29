@@ -75,7 +75,7 @@
 			"unreachable": "无法访问该源站点。站点可能已下线、屏蔽请求或触发限流。"
 		},
 		"tag": {
-			"caching": " · 缓存中…",
+			"storedFailed": "无法加载这些类型中已保存的作品",
 			"clearAll": "全部清除",
 			"emptyHint": "选择状态或类型以查找匹配的漫画。",
 			"emptyTitle": "按标签浏览",
@@ -1094,18 +1094,11 @@
 			"versions_other": "{{count}} 个版本"
 		},
 		"coverPicker": {
-			"coverN": "封面 {{n}}",
-			"dialogLabel": "选择封面图片",
-			"previous": "上一个",
 			"refetch": "从源重新获取",
 			"refetchFailed": "重新获取封面失败",
 			"refetchHint": "封面损坏或不匹配？从源重新下载。",
 			"refetched": "已从源重新获取封面",
-			"refetching": "重新获取中…",
-			"resetToSource": "重置为源封面",
-			"saving": "保存中…",
-			"setFailed": "设置封面失败",
-			"useThis": "使用此封面"
+			"setFailed": "设置封面失败"
 		},
 		"detail": {
 			"addFailed": "加入书库失败",
@@ -1136,7 +1129,6 @@
 			"chapterFallback": "章",
 			"chapterRef": "第 {{number}} 章",
 			"continueAt": "继续 · {{ref}}",
-			"coverImage": "封面图片",
 			"deleteDownloads": "删除下载（{{count}}）",
 			"deleting": "删除中…",
 			"episodeRef": "第 {{number}} 集",
@@ -1195,18 +1187,10 @@
 			"versions_other": "{{count}} 个版本"
 		},
 		"metadataMatch": {
-			"confidence": "{{percent}}% 匹配",
 			"link": "关联",
 			"linked": "已关联",
-			"linkedToast": "元数据已关联",
-			"locked": "已锁定",
 			"noResults": "无结果。",
-			"noneLinked": "未关联元数据提供方。",
-			"refreshedToast": "元数据已刷新",
-			"searchPlaceholder": "搜索 AniList…",
-			"title": "元数据匹配",
-			"unlink": "取消关联",
-			"unlinkedToast": "元数据已取消关联"
+			"unlink": "取消关联"
 		},
 		"route": {
 			"goBack": "返回"

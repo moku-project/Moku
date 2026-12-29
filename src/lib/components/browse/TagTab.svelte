@@ -1,157 +1,63 @@
 <script lang="ts">
   import { cardScale } from "#lib/core/ui/cardSize.ts";
-  import { onDestroy, untrack }  from "svelte";
-  import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
+  import { untrack }             from "svelte";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
-  import { shouldHideNsfw, shouldHideSource } from "#lib/core/contentFilter.ts";
-  import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
-  import { filterSourceCache, buildGenreFilterInputs, matchesTagMode, matchesStatus, COMMON_GENRES, toBrowseManga, type TagMode, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
+  import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
+  import { COMMON_GENRES, type TagMode, coverFirst, typeOf } from "#lib/components/browse/lib/searchFilter.ts";
+  import { browseTag, browseScroll } from "#lib/components/browse/lib/browseState.svelte.ts";
   import BrowseCard              from "#lib/components/browse/BrowseCard.svelte";
   import VirtualGrid             from "#lib/components/shared/ui/VirtualGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
-  import type { FilterNode }     from "#lib/server-adapters/types.ts";
-  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
   import { t }                   from "#lib/i18n/index.svelte.ts";
   import { SERIES_STATUSES, seriesStatusLabel } from "#lib/core/util.ts";
 
   interface Props {
-    allSources:           Source[];
-    sourceCache:          Map<string, CachedManga>;
-    sourceCacheReady:     boolean;
-    sourceCacheLoading:   boolean;
-    onPreview:            (m: Manga) => void;
+    allSources: Source[];
+    onPreview:  (m: Manga) => void;
   }
-  let {
-    allSources, sourceCache,
-    sourceCacheReady, sourceCacheLoading,
-    onPreview,
-  }: Props = $props();
+  let { allSources, onPreview }: Props = $props();
 
-  const SEARCH_LIMIT   = 300;
-  const PAGES_PER_PASS  = 2;
-
-  let tag_activeTags:     string[] = $state([]);
-  let tag_activeStatuses: string[] = $state([]);
-  let tag_tagMode:        TagMode  = $state("AND");
-  let tag_tagFilter                = $state("");
+  const T = browseTag;
+  let tag_tagFilter = $state("");
 
   const tag_filteredGenres   = $derived.by(() => {
     const q = tag_tagFilter.trim().toLowerCase();
     return q ? COMMON_GENRES.filter((g) => g.toLowerCase().includes(q)) : [...COMMON_GENRES];
   });
-  const tag_hasActiveFilters = $derived(tag_activeTags.length > 0 || tag_activeStatuses.length > 0);
-
-  let tag_fanOut: Manga[] = $state([]);
-  let tag_paging: PagerState = $state({ loading: false, loadingMore: false, hasMore: false });
-  const tag_hasMore = $derived(tag_paging.hasMore && tag_fanOut.length < SEARCH_LIMIT);
-  let tag_run = { tags: [] as string[], mode: "AND" as TagMode, statuses: [] as string[] };
-  let tag_seenIds    = new Set<string>();
-  let tag_seenTitles = new Set<string>();
-  // Whether a source searched by its own genre filters, so titles listing no genres can be trusted.
-  const tag_byFilters = new Map<string, boolean>();
-
-  const filterNodeCache = new Map<string, FilterNode[]>();
-
-  // Throws when the filters don't load, and the failure isn't cached, so the next search asks again.
-  async function getFilterNodes(sourceId: string): Promise<FilterNode[]> {
-    const cached = filterNodeCache.get(sourceId);
-    if (cached) return cached;
-    const nodes = await tsunagu.filterOptions(sourceId);
-    filterNodeCache.set(sourceId, nodes);
-    return nodes;
-  }
-
-  const tag_pager = new SourcePager<Source, Manga>({
-    fetch: async (src, page, signal) => {
-      const { tags } = tag_run;
-      // A source whose filters don't load is skipped: searching the tag as text would bring back titles without it.
-      const built = tags.length ? buildGenreFilterInputs(await getFilterNodes(src.id), tags) : { inputs: [], matched: 0 };
-      tag_byFilters.set(src.id, built.matched > 0);
-      const result = tags.length && built.matched > 0 ? await tsunagu.search(src.id, "", page, built.inputs, signal)
-        : tags.length ? await tsunagu.search(src.id, tags[0], page, undefined, signal)
-        : await tsunagu.popularManga(src.id, page, signal);
-      return { items: result.results.map((r) => toBrowseManga(r, src.id, undefined, src.contentType)), hasNextPage: result.hasNextPage };
-    },
-    key: (m) => m.id,
-    onItems: (items, src) => {
-      const { tags, mode, statuses } = tag_run;
-      const toAdd: Manga[] = [];
-      for (const m of items) {
-        if (shouldHideNsfw(m, settingsState.settings) || !matchesStatus(m, statuses)) continue;
-        if (tags.length && ((m.genre ?? []).length === 0 ? !tag_byFilters.get(src.id) : !matchesTagMode(m, tags, mode))) continue;
-        if (tag_seenIds.has(m.id)) continue;
-        const key = normalizeTitle(m.title);
-        if (key && tag_seenTitles.has(key)) continue;
-        tag_seenIds.add(m.id);
-        if (key) tag_seenTitles.add(key);
-        toAdd.push(m);
-      }
-      if (toAdd.length) tag_fanOut = [...tag_fanOut, ...toAdd].slice(0, SEARCH_LIMIT);
-    },
-    onChange: (s) => { tag_paging = s; },
-    firstPages: PAGES_PER_PASS,
-    morePages:  PAGES_PER_PASS,
-  });
+  const tag_hasActiveFilters = $derived(T.activeTags.length > 0 || T.activeStatuses.length > 0);
 
   $effect(() => {
-    const tags     = tag_activeTags;
-    const mode     = tag_tagMode;
-    const statuses = tag_activeStatuses;
-    void allSources.length;
-    untrack(() => runTagSearch(tags, mode, statuses));
+    const tags     = T.activeTags;
+    const mode     = T.tagMode;
+    const statuses = T.activeStatuses;
+    const type     = typeOf(settingsState.settings.contentTypeFilter);
+    const sources  = allSources;
+    void sources.length;
+    untrack(() => T.run(tags, mode, statuses, type, sources));
   });
 
-  function runTagSearch(tags: string[], mode: TagMode, statuses: string[]) {
-    tag_fanOut = [];
-    tag_seenIds = new Set();
-    tag_seenTitles = new Set();
-    if (tags.length === 0 && statuses.length === 0) { tag_pager.cancel(); return; }
-    tag_run = { tags, mode, statuses };
-    tag_pager.start(allSources.filter((s) => !shouldHideSource(s, settingsState.settings)));
-  }
-
-  function tagLoadMore() {
-    if (tag_hasMore) tag_pager.more();
-  }
-
-  const tag_cacheFiltered = $derived.by(() => {
-    if (!tag_hasActiveFilters) return [] as CachedManga[];
-    return filterSourceCache(sourceCache, tag_activeTags, tag_tagMode, tag_activeStatuses, settingsState.settings);
-  });
-
-  const tag_fanOutIds = $derived(new Set(tag_fanOut.map((m) => m.id)));
-
-  const tag_mergedResults = $derived.by(() => {
-    const cacheMapped: Manga[] = tag_cacheFiltered
-      .filter((m) => !tag_fanOutIds.has(m.id))
-      .map((m) => ({ id: m.id, title: m.title, thumbnailUrl: m.thumbnailUrl, inLibrary: m.inLibrary, genre: m.genre, status: m.status } as Manga));
-    return coverFirst(dedupeMangaByTitle(
-      dedupeMangaById([...tag_fanOut, ...cacheMapped]),
-      settingsState.settings.mangaLinks,
-    ));
-  });
+  const tag_mergedResults = $derived(coverFirst(dedupeMangaByTitle(
+    dedupeMangaById([...T.stored, ...T.fanOut]),
+    settingsState.settings.mangaLinks,
+  )));
 
   const tag_totalVisible = $derived(tag_mergedResults.length);
 
   function tagToggleTag(tag: string) {
-    tag_activeTags = tag_activeTags.includes(tag)
-      ? tag_activeTags.filter((x) => x !== tag)
-      : [...tag_activeTags, tag];
+    T.activeTags = T.activeTags.includes(tag)
+      ? T.activeTags.filter((x) => x !== tag)
+      : [...T.activeTags, tag];
   }
 
   function tagToggleStatus(status: string) {
-    tag_activeStatuses = tag_activeStatuses.includes(status)
-      ? tag_activeStatuses.filter((s) => s !== status)
-      : [...tag_activeStatuses, status];
+    T.activeStatuses = T.activeStatuses.includes(status)
+      ? T.activeStatuses.filter((s) => s !== status)
+      : [...T.activeStatuses, status];
   }
 
   function modeLabel(mode: TagMode): string {
     return mode === "AND" ? t("browse.tag.modeAnd") : t("browse.tag.modeOr");
   }
-
-  onDestroy(() => {
-    tag_pager.cancel();
-  });
 </script>
 
 <div class="splitRoot">
@@ -169,16 +75,16 @@
     <div class="splitList">
       <div class="splitSectionLabel">{t("browse.tag.status")}</div>
       {#each SERIES_STATUSES as value (value)}
-        <button class="splitItem" class:splitItemActive={tag_activeStatuses.includes(value)} onclick={() => tagToggleStatus(value)}>
+        <button class="splitItem" class:splitItemActive={T.activeStatuses.includes(value)} onclick={() => tagToggleStatus(value)}>
           <span class="splitItemLabel">{seriesStatusLabel(value)}</span>
-          {#if tag_activeStatuses.includes(value)}<span class="tagCheckMark">✓</span>{/if}
+          {#if T.activeStatuses.includes(value)}<span class="tagCheckMark">✓</span>{/if}
         </button>
       {/each}
       <div class="splitSectionLabel splitSectionLabelSpaced">{t("browse.tag.genre")}</div>
       {#each tag_filteredGenres as tag (tag)}
-        <button class="splitItem" class:splitItemActive={tag_activeTags.includes(tag)} onclick={() => tagToggleTag(tag)}>
+        <button class="splitItem" class:splitItemActive={T.activeTags.includes(tag)} onclick={() => tagToggleTag(tag)}>
           <span class="splitItemLabel">{tag}</span>
-          {#if tag_activeTags.includes(tag)}<span class="tagCheckMark">✓</span>{/if}
+          {#if T.activeTags.includes(tag)}<span class="tagCheckMark">✓</span>{/if}
         </button>
       {/each}
       {#if tag_filteredGenres.length === 0}
@@ -200,13 +106,13 @@
 
       <div class="tagActiveBar">
         <div class="tagPillRow">
-          {#each tag_activeStatuses as status (status)}
+          {#each T.activeStatuses as status (status)}
             <span class="tagPill tagPillStatus">
               {seriesStatusLabel(status)}
               <button class="tagPillRemove" title={t("browse.tag.removeFilter", { name: status })} onclick={() => tagToggleStatus(status)}>×</button>
             </span>
           {/each}
-          {#each tag_activeTags as tag (tag)}
+          {#each T.activeTags as tag (tag)}
             <span class="tagPill">
               {tag}
               <button class="tagPillRemove" title={t("browse.tag.removeFilter", { name: tag })} onclick={() => tagToggleTag(tag)}>×</button>
@@ -214,42 +120,39 @@
           {/each}
         </div>
         <div class="tagBarRight">
-          {#if tag_activeTags.length > 1}
+          {#if T.activeTags.length > 1}
             <div class="tagModeToggle">
-              <button class="tagModeBtn" class:tagModeBtnActive={tag_tagMode === "AND"} title={t("browse.tag.matchAll")} onclick={() => (tag_tagMode = "AND")}>{t("browse.tag.modeAnd")}</button>
-              <button class="tagModeBtn" class:tagModeBtnActive={tag_tagMode === "OR"}  title={t("browse.tag.matchAny")}  onclick={() => (tag_tagMode = "OR")}>{t("browse.tag.modeOr")}</button>
+              <button class="tagModeBtn" class:tagModeBtnActive={T.tagMode === "AND"} title={t("browse.tag.matchAll")} onclick={() => (T.tagMode = "AND")}>{t("browse.tag.modeAnd")}</button>
+              <button class="tagModeBtn" class:tagModeBtnActive={T.tagMode === "OR"}  title={t("browse.tag.matchAny")}  onclick={() => (T.tagMode = "OR")}>{t("browse.tag.modeOr")}</button>
             </div>
           {/if}
-          <button class="tagClearAll" onclick={() => { tag_activeTags = []; tag_activeStatuses = []; }}>{t("browse.tag.clearAll")}</button>
+          <button class="tagClearAll" onclick={() => { T.activeTags = []; T.activeStatuses = []; }}>{t("browse.tag.clearAll")}</button>
         </div>
       </div>
 
       <div class="splitContentHeader">
         <span class="splitContentTitle">
-          {#if tag_activeStatuses.length > 0 && tag_activeTags.length === 0}
-            {tag_activeStatuses.map(seriesStatusLabel).join(" · ")}
-          {:else if tag_activeTags.length === 1 && tag_activeStatuses.length === 0}
-            {tag_activeTags[0]}
+          {#if T.activeStatuses.length > 0 && T.activeTags.length === 0}
+            {T.activeStatuses.map(seriesStatusLabel).join(" · ")}
+          {:else if T.activeTags.length === 1 && T.activeStatuses.length === 0}
+            {T.activeTags[0]}
           {:else}
-            {[...tag_activeStatuses.map(seriesStatusLabel), ...tag_activeTags].join(` ${modeLabel(tag_tagMode)} `)}
+            {[...T.activeStatuses.map(seriesStatusLabel), ...T.activeTags].join(` ${modeLabel(T.tagMode)} `)}
           {/if}
         </span>
-        {#if tag_paging.loading}
+        {#if T.loading}
           <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" class="anim-spin" style="color:var(--text-faint)" aria-hidden="true">
             <path d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>
           </svg>
         {:else}
           <span class="splitResultCount">
-            {t("browse.tag.resultCount", { shown: `${tag_totalVisible}${tag_hasMore ? "+" : ""}` })}
-            {#if sourceCacheLoading}
-              {t("browse.tag.caching")}
-            {/if}
+            {t("browse.tag.resultCount", { shown: `${tag_totalVisible}${T.hasMore ? "+" : ""}` })}
           </span>
         {/if}
       </div>
 
-      {#if tag_paging.loading && tag_mergedResults.length === 0}
-        <div class="tagGrid">
+      {#if T.loading && tag_mergedResults.length === 0}
+        <div class="tagGrid" style:--card-min="{110 * cardScale(settingsState.settings.libraryCardSize)}px">
           {#each Array(48) as _, i (i)}
             <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>
           {/each}
@@ -262,21 +165,23 @@
           key={(m) => m.id}
           minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}
           estimateHeight={(w) => w * 1.5 + 44}
-          resetKey={`${tag_activeTags.join()}|${tag_activeStatuses.join()}|${tag_tagMode}`}
+          resetKey={`${T.activeTags.join()}|${T.activeStatuses.join()}|${T.tagMode}`}
+          initialAnchor={browseScroll.tag}
+          onAnchorChange={(a) => browseScroll.tag = a}
         >
-          {#snippet item(m, i, tabindex, width)}
-            <BrowseCard manga={m} index={i} {tabindex} coverWidth={width} onclick={() => onPreview(m)} />
+          {#snippet item(m, _i, tabindex, width, onScreen)}
+            <BrowseCard manga={m} {tabindex} coverWidth={width} {onScreen} onclick={() => onPreview(m)} />
           {/snippet}
           {#snippet footer(cols)}
-            {#if tag_paging.loadingMore}
+            {#if T.paging.loadingMore || (T.storedLoading && T.stored.length > 0)}
               <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
                 {#each Array(cols) as _, i (i)}
                   <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>
                 {/each}
               </div>
-            {:else if tag_hasMore}
+            {:else if T.hasMore}
               <div class="loadMoreRow">
-                <button class="loadMoreBtn" onclick={tagLoadMore}>{t("browse.common.loadMore")}</button>
+                <button class="loadMoreBtn" onclick={() => T.loadMore()}>{t("browse.common.loadMore")}</button>
               </div>
             {/if}
           {/snippet}
@@ -285,7 +190,7 @@
         <div class="empty">
           <p class="emptyText">{t("browse.common.noResults")}</p>
           <p class="emptyHint">
-            {#if tag_activeTags.length > 1 && tag_tagMode === "AND"}{t("browse.tag.noResultsHintAnd")}
+            {#if T.activeTags.length > 1 && T.tagMode === "AND"}{t("browse.tag.noResultsHintAnd")}
             {:else}{t("browse.tag.noResultsHint")}
             {/if}
           </p>
@@ -306,24 +211,24 @@
   .splitSectionLabelSpaced { margin-top: var(--sp-2); border-top: 1px solid var(--border-dim); padding-top: var(--sp-3); }
   .tagActiveBar         { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; flex-wrap: wrap; }
   .tagPillRow           { display: flex; flex-wrap: wrap; gap: var(--sp-1); flex: 1; min-width: 0; }
-  .tagPill              { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; background: var(--accent-muted); border: 1px solid var(--accent-dim); border-radius: var(--radius-sm); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); }
+  .tagPill              { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); border-radius: var(--radius-sm); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); }
   .tagPillStatus        { background: color-mix(in srgb, var(--color-info, #4a90d9) 12%, transparent); border-color: color-mix(in srgb, var(--color-info, #4a90d9) 30%, transparent); color: var(--color-info, #4a90d9); }
   .tagPillRemove        { color: currentColor; opacity: 0.6; font-size: 13px; line-height: 1; background: none; border: none; cursor: pointer; padding: 0; transition: opacity var(--t-base); }
   .tagPillRemove:hover  { opacity: 1; }
   .tagBarRight          { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .tagModeToggle        { display: flex; border: 1px solid var(--border-dim); border-radius: var(--radius-md); overflow: hidden; }
+  .tagModeToggle        { display: flex; border: 2px solid var(--edge-dim); border-radius: var(--radius-md); overflow: hidden; }
   .tagModeBtn           { display: flex; align-items: center; gap: 4px; padding: 4px 8px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: none; border: none; border-right: 1px solid var(--border-dim); cursor: pointer; transition: color var(--t-base), background var(--t-base); }
   .tagModeBtn:last-child { border-right: none; }
   .tagModeBtn:hover     { color: var(--text-muted); background: var(--bg-raised); }
   .tagModeBtnActive     { color: var(--accent-fg); background: var(--accent-muted); }
   .tagModeBtnActive:hover { color: var(--accent-fg); background: var(--accent-muted); }
-  .tagClearAll          { display: flex; align-items: center; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); padding: 4px 8px; border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: none; cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
-  .tagClearAll:hover    { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 40%, transparent); background: var(--color-error-bg, color-mix(in srgb, var(--color-error) 8%, transparent)); }
+  .tagClearAll          { display: flex; align-items: center; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); padding: 4px 8px; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: none; cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .tagClearAll:hover    { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 24%, transparent); background: var(--color-error-bg, color-mix(in srgb, var(--color-error) 8%, transparent)); }
   .tagCheckMark         { font-size: var(--text-xs); color: var(--accent-fg); margin-left: auto; }
   .skRow                { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
   .loadMoreRow          { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-2); }
-  .loadMoreBtn          { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: none; border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: 6px 20px; cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
-  .loadMoreBtn:hover    { color: var(--text-muted); border-color: var(--border-strong); background: var(--bg-raised); }
+  .loadMoreBtn          { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-faint); background: none; border: 2px solid var(--edge-dim); border-radius: var(--radius-md); padding: 6px 20px; cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .loadMoreBtn:hover    { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
   .skeleton             { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
   .skCover              { aspect-ratio: 2/3; width: 100%; border-radius: var(--radius-md); }

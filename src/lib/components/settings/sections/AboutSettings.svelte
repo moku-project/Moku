@@ -5,6 +5,8 @@
   import { flushSettings } from '#lib/state/settings.svelte.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { ReleaseInfo } from '#lib/platform-adapters/types.ts'
+  import type { MetadataSource } from '#lib/server-adapters/types.ts'
+  import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { formatBytes, shortDate, dateTime, errorMessage } from '#lib/core/util.ts'
 
@@ -28,6 +30,7 @@
   let releasesLoaded  = false
 
   let serverInfo = $state<AboutServer | null>(null)
+  let sources    = $state<MetadataSource[]>([])
 
   $effect(() => {
     platformService.getVersion().then(v => appVersion = v).catch(() => appVersion = 'unknown')
@@ -65,6 +68,9 @@
   async function loadServerInfo() {
     try {
       serverInfo = await tsunagu.about()
+    } catch {}
+    try {
+      sources = await tsunagu.metadataSources()
     } catch {}
   }
 
@@ -258,6 +264,28 @@
             {/each}
           </div>
         {/if}
+      </div>
+    </div>
+  {/if}
+
+  {#if sources.length > 0}
+    <div class="s-section">
+      <p class="s-section-title">{t('settings.about.dataSourcesTitle')}</p>
+      <div class="s-section-body">
+        {#each sources as src (src.key)}
+          <div class="s-row">
+            <div class="s-row-info">
+              <span class="s-label">{src.label}</span>
+              <span class="s-desc">
+                {t('settings.about.sourceCovers', { kinds: kindList(src.covers) })}
+                {#if src.credit}
+                  {#if src.creditUrl}<a href={src.creditUrl} target="_blank" rel="noreferrer">{t('settings.about.sourceLicense', { license: src.credit })}</a>{:else}{t('settings.about.sourceLicense', { license: src.credit })}{/if}
+                {/if}
+              </span>
+            </div>
+            <a href={src.site} target="_blank" rel="noreferrer" class="s-label" style="color:var(--accent-fg);text-decoration:none">{new URL(src.site).host} →</a>
+          </div>
+        {/each}
       </div>
     </div>
   {/if}

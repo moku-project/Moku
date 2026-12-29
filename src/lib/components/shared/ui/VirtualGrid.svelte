@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
   import { tick, untrack, type Snippet } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
-  import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows } from '#lib/core/grid/layout.ts'
+  import { anchorAt, columnsFor, computeLayout, itemTop, moveIndex, visibleRows, type GridAnchor } from '#lib/core/grid/layout.ts'
   import { matchesItemKeybind } from '#lib/core/keybinds/keybindEngine.ts'
   import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import { settingsState } from '#lib/state/settings.svelte.ts'
@@ -9,8 +9,8 @@
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:          T[]
     key:            (item: T) => string
-    // Given the item, its index, its tabindex (the grid is one tab stop) and its width.
-    item:           Snippet<[T, number, number, number]>
+    // Given the item, its index, its tabindex (the grid is one tab stop), its width, and whether it's on screen rather than in the overscan.
+    item:           Snippet<[T, number, number, number, boolean]>
     footer?:        Snippet<[number]>
     // A grid sets minItemWidth; a list sets columns: 1.
     minItemWidth?:  number
@@ -30,11 +30,15 @@
     onExtend?:      (order: string[], from: string, to: string) => void
     // Where Tab lands until the grid has had focus, such as the chapter to continue from.
     startIndex?:    number | null
+    // Where the grid was scrolled when last shown, restored on mount; onAnchorChange reports it as it scrolls.
+    initialAnchor?: GridAnchor
+    onAnchorChange?: (anchor: GridAnchor) => void
   }
 
   let {
     items, key, item, footer, minItemWidth, columns, estimateHeight,
     overscan = 600, onEndReached, loading = false, resetKey, label, isSelected, onExtend, startIndex = null,
+    initialAnchor = null, onAnchorChange,
     onscroll: onUserScroll, class: className = '', ...rest
   }: Props = $props()
 
@@ -52,7 +56,7 @@
   let touched     = $state(false)
 
   // The item at the top of the viewport, kept in place when the items or the layout change.
-  let anchor: { key: string; offset: number } | null = null
+  let anchor: GridAnchor = untrack(() => initialAnchor)
 
   const cols = $derived(columns ?? columnsFor(width, minItemWidth ?? 0, gap))
   const itemWidth = $derived(Math.max(0, (width - gap * (cols - 1)) / cols))
@@ -61,6 +65,9 @@
 
   const range = $derived(visibleRows(layout, scrollTop, viewport, overscan))
   const inView = $derived(visibleRows(layout, scrollTop, viewport))
+  // Primitives, so cells only rerender when a row enters or leaves the screen, not on every scroll event.
+  const firstInView = $derived(inView.first)
+  const lastInView = $derived(inView.last)
   const activeIndex = $derived(Math.min(active, items.length - 1))
   const activeRow = $derived(Math.floor(activeIndex / cols))
   const start = $derived(!touched && startIndex != null && startIndex < items.length ? startIndex : null)
@@ -95,6 +102,7 @@
     scrollTop = root.scrollTop - offsetTop()
     const a = scrollTop > 0 ? anchorAt(layout, scrollTop) : null
     anchor = a ? { key: key(items[a.index]), offset: a.offset } : null
+    onAnchorChange?.(anchor)
   }
 
   export function scrollToIndex(i: number) {
@@ -171,8 +179,8 @@
       width = c.clientWidth
       gap = parseFloat(getComputedStyle(c).rowGap) || 0
     })
+    // Not the canvas: its height follows the layout, so watching it loops on every row measurement.
     ro.observe(r)
-    ro.observe(c)
     return () => ro.disconnect()
   })
 
@@ -202,10 +210,15 @@
     if (scrollTop + viewport >= layout.height - overscan) untrack(onEndReached)
   })
 
+  // Not on mount, which would drop initialAnchor.
+  let lastResetKey = untrack(() => resetKey)
   $effect(() => {
-    resetKey
+    const k = resetKey
+    if (Object.is(k, lastResetKey)) return
+    lastResetKey = k
     untrack(() => {
       anchor = null
+      onAnchorChange?.(null)
       active = 0
       if (root) root.scrollTop = 0
       scrollTop = 0
@@ -216,7 +229,7 @@
     const l = layout
     const idx = indexByKey
     untrack(() => {
-      if (!root || !anchor) return
+      if (!root || !anchor || width === 0) return
       const i = idx.get(anchor.key)
       const top = i == null ? null : itemTop(l, i)
       if (top == null) return
@@ -260,7 +273,7 @@
       >
         {#each items.slice(r * cols, (r + 1) * cols) as it, j (key(it))}
           {@const i = r * cols + j}
-          <div class="vg-cell" role="gridcell" aria-colindex={j + 1} aria-selected={isSelected ? isSelected(it) : undefined} data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1, itemWidth)}</div>
+          <div class="vg-cell" role="gridcell" aria-colindex={j + 1} aria-selected={isSelected ? isSelected(it) : undefined} data-vg-index={i}>{@render item(it, i, i === tabStop ? 0 : -1, itemWidth, r >= firstInView && r <= lastInView)}</div>
         {/each}
       </div>
     {/each}
@@ -269,8 +282,8 @@
 </div>
 
 <style>
-  /* Positioned so the canvas's offsetTop is measured from here. */
-  .vg { overflow-y: auto; position: relative; }
+  /* Positioned so the canvas's offsetTop is measured from here; the stable gutter keeps the columns fixed when the scrollbar appears. */
+  .vg { overflow-y: auto; position: relative; scrollbar-gutter: stable; }
   .vg-canvas { position: relative; row-gap: var(--vg-gap, 0px); }
   /* Cards moving under the pointer while scrolling don't each run their hover effects. */
   .vg-scrolling .vg-canvas { pointer-events: none; }

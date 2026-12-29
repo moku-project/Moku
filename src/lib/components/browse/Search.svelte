@@ -1,16 +1,13 @@
 <script lang="ts">
-  import { onDestroy, untrack } from "svelte";
+  import { untrack }            from "svelte";
   import { page }               from "$app/state";
   import { goto }               from "$app/navigation";
-  import { tsunagu }            from "#lib/server-adapters/tsunagu/index.ts";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import { seriesState }    from "#lib/state/series.svelte.ts";
-  import { toCachedManga, toBrowseManga, toSource, type CachedManga, coverFirst } from "#lib/components/browse/lib/searchFilter.ts";
-  import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
-  import { shouldHideNsfw } from "#lib/core/contentFilter.ts";
-  import type { Manga, Source } from "#lib/types/index.ts";
+  import { toSource }           from "#lib/components/browse/lib/searchFilter.ts";
+  import { browsePopular }      from "#lib/components/browse/lib/browseState.svelte.ts";
+  import type { Source } from "#lib/types/index.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
-  import { normalizeTitle }     from "#lib/core/titles.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   import KeywordTab from "#lib/components/browse/KeywordTab.svelte";
@@ -46,8 +43,6 @@
 
   let pendingPrefill = $state("");
 
-  const SEARCH_PAGES        = 3;
-  const POPULAR_CACHE_PAGES = 3;
 
   extensionsState.load();
   const allSourcesRaw = $derived(extensionsState.installed.map(toSource));
@@ -74,91 +69,9 @@
   const availableLangs   = $derived(Array.from(new Set<string>(allSources.map((s) => s.lang))).sort());
   const hasMultipleLangs = $derived(availableLangs.length > 1);
 
-  const POPULAR_CEILING = 3000;
-  const idle: PagerState = { loading: false, loadingMore: false, hasMore: false };
-
-  async function popularPage(src: Source, page: number, signal: AbortSignal) {
-    const r = await tsunagu.popularManga(src.id, page, signal);
-    return { items: r.results.map((x) => toBrowseManga(x, src.id, undefined, src.contentType)), hasNextPage: r.hasNextPage };
-  }
-
-  let popular_raw: Manga[] = $state([]);
-  let popular_paging: PagerState = $state(idle);
-  let popular_seenIds    = new Set<string>();
-  let popular_seenTitles = new Set<string>();
-
-  const popular_results   = $derived(coverFirst(popular_raw));
-  const popular_loading   = $derived(popular_paging.loading || popular_paging.loadingMore);
-  const popular_exhausted = $derived(!popular_paging.hasMore || popular_raw.length >= POPULAR_CEILING);
-
-  function popular_push(incoming: Manga[]) {
-    if (popular_raw.length >= POPULAR_CEILING) return;
-    const toAdd: Manga[] = [];
-    for (const m of incoming) {
-      if (shouldHideNsfw(m, settingsState.settings)) continue;
-      if (popular_seenIds.has(m.id)) continue;
-      const key = normalizeTitle(m.title);
-      if (key && popular_seenTitles.has(key)) continue;
-      popular_seenIds.add(m.id);
-      if (key) popular_seenTitles.add(key);
-      toAdd.push(m);
-    }
-    if (toAdd.length) popular_raw = [...popular_raw, ...toAdd];
-  }
-
-  const popular_pager = new SourcePager<Source, Manga>({
-    fetch: popularPage,
-    key: (m) => m.id,
-    onItems: popular_push,
-    onChange: (s) => { popular_paging = s; },
-    firstPages: SEARCH_PAGES,
-    morePages:  SEARCH_PAGES,
-  });
-
-  function popularStart(sources: Source[]) {
-    if (popular_raw.length > 0) return;
-    popular_seenIds.clear();
-    popular_seenTitles.clear();
-    popular_pager.start(sources);
-  }
-
-  function popularLoadMore() {
-    if (!popular_exhausted) popular_pager.more();
-  }
-
-  const sourceCache    = new Map<string, CachedManga>();
-  let sourceCacheReady = $state(false);
-  let sourceCachePaging: PagerState = $state(idle);
-  let sourceCacheRun   = 0;
-
-  const sourceCachePager = new SourcePager<Source, Manga>({
-    fetch: popularPage,
-    key: (m) => m.id,
-    onItems: (items, src) => { for (const m of items) if (!sourceCache.has(m.id)) sourceCache.set(m.id, toCachedManga(m as any, src.id)); },
-    onChange: (s) => { sourceCachePaging = s; },
-    firstPages: POPULAR_CACHE_PAGES,
-  });
-
-  function startSourceCacheBuild() {
-    if (sourceCachePaging.loading || sourceCacheReady) return;
-    const run = ++sourceCacheRun;
-    sourceCache.clear();
-    sourceCachePager.start(allSources).then(() => { if (run === sourceCacheRun) sourceCacheReady = true; });
-  }
-
-  let prevContentType = untrack(() => contentTypeFilter);
   $effect(() => {
     const ct = contentTypeFilter;
-    if (ct === prevContentType) return;
-    prevContentType = ct;
-    untrack(() => {
-      popular_pager.cancel();
-      popular_raw = [];
-      sourceCacheRun++;
-      sourceCachePager.cancel();
-      sourceCache.clear();
-      sourceCacheReady = false;
-    });
+    untrack(() => browsePopular.syncContentType(ct));
   });
 
   $effect(() => {
@@ -167,14 +80,8 @@
     const sources = allSources;
     if (!sources.length) return;
     untrack(() => {
-      if (tab === "keyword") popularStart(sources);
-      else if (tab === "tag") startSourceCacheBuild();
+      if (tab === "keyword") browsePopular.start(sources);
     });
-  });
-
-  onDestroy(() => {
-    popular_pager.cancel();
-    sourceCachePager.cancel();
   });
 </script>
 
@@ -211,10 +118,9 @@
       {hasMultipleLangs}
       loadingSources={extensionsState.loading}
       {pendingPrefill}
-      popularResults={popular_results}
-      popularLoading={popular_loading}
-      onPopularLoadMore={popularLoadMore}
-      {sourceCache}
+      popularResults={browsePopular.results}
+      popularLoading={browsePopular.loading}
+      onPopularLoadMore={() => browsePopular.more()}
       query={urlQuery}
       onQueryChange={setQuery}
       onPrefillConsumed={() => { pendingPrefill = ""; }}
@@ -223,9 +129,6 @@
   {:else if urlTab === "tag"}
     <TagTab
       {allSources}
-      {sourceCache}
-      {sourceCacheReady}
-      sourceCacheLoading={sourceCachePaging.loading}
       onPreview={(m) => { seriesState.previewManga = m }}
     />
   {:else}
@@ -241,7 +144,7 @@
 </div>
 
 <style>
-  .root   { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .root   { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s var(--ease-out) backwards; }
   .header { position: relative; z-index: var(--z-header); display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-6); flex-shrink: 0; border-bottom: 1px solid var(--border-dim); }
   .heading { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; flex-shrink: 0; margin-right: auto; }
 </style>

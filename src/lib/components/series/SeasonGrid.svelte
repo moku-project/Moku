@@ -22,8 +22,8 @@
 </div>
 <div class="scroll">
   <div class="grid" style:--card-min="{width}px">
-    {#each seasons as season, i (season.id)}
-      <BrowseCard manga={season} index={i} tabindex={0} coverWidth={width} onclick={() => goto(seriesHref(season))} />
+    {#each seasons as season (season.id)}
+      <BrowseCard manga={season} tabindex={0} coverWidth={width} onclick={() => goto(seriesHref(season))} />
     {/each}
   </div>
 </div>
@@ -34,11 +34,11 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim); color: var(--text-muted);
+    border: 2px solid var(--edge-dim); color: var(--text-muted);
     background: none; cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .icon-btn:hover:not(:disabled) { color: var(--text-secondary); border-color: var(--border-strong); background: var(--bg-raised); }
+  .icon-btn:hover:not(:disabled) { color: var(--text-secondary); border-color: var(--edge-strong); background: var(--bg-raised); }
   .icon-btn:disabled { opacity: 0.3; cursor: default; }
   .scroll { flex: 1; overflow-y: auto; padding: var(--sp-4); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: var(--sp-4); }

@@ -524,14 +524,14 @@
   .sy-dot.on { background: var(--color-success); opacity: 1; }
   .sy-code {
     font-family: monospace; font-size: var(--text-lg); letter-spacing: 0.18em;
-    color: var(--accent-fg); background: var(--accent-muted); border: 1px solid var(--accent-dim);
+    color: var(--accent-fg); background: var(--accent-muted); border: 2px solid var(--edge-accent-dim);
     border-radius: var(--radius-md); padding: 6px 14px; user-select: all;
   }
   .sy-dialog {
     width: min(340px, calc(100vw - 32px));
-    background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-2xl);
+    background: var(--bg-surface); border: 2px solid var(--edge-base); border-radius: var(--radius-2xl);
     box-shadow: 0 0 0 1px var(--border-dim), 0 32px 80px rgba(0, 0, 0, 0.7);
-    overflow: hidden; animation: sy-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    overflow: hidden; animation: sy-pop 0.2s var(--ease-out) backwards;
   }
   .sy-dialog-head {
     display: flex; align-items: center; justify-content: space-between;
@@ -550,7 +550,7 @@
   .sy-preview {
     margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 1em);
     display: grid; gap: 4px; font-size: var(--text-sm); color: var(--text-secondary);
-    background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+    background: var(--bg-surface); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
   }
   .sy-preview b { color: var(--text-primary); font-weight: 600; }
   .sy-meta { font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin-left: 6px; }

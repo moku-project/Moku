@@ -139,7 +139,7 @@
     top: 0;
     left: 50%;
     z-index: 0;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.22s var(--ease-out);
   }
 
   .tab {

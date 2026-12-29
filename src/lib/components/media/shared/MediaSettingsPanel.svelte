@@ -62,7 +62,7 @@
     flex-direction: column;
     border-radius: var(--radius-lg);
     background: var(--frost-bg);
-    border: 1px solid var(--frost-border);
+    border: 2px solid var(--edge-frost);
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
@@ -132,14 +132,14 @@
   :global(.msp-badge) {
     font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
     text-transform: uppercase; color: var(--text-muted);
-    border: 1px solid var(--frost-border); border-radius: 3px;
+    border: 2px solid var(--edge-frost); border-radius: 3px;
     padding: 1px 4px; margin-left: 6px; vertical-align: middle;
   }
 
   :global(.msp-seg) {
     display: flex; gap: 3px; padding: 3px;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 1px solid var(--frost-border); border-radius: var(--radius-md);
+    border: 2px solid var(--edge-frost); border-radius: var(--radius-md);
   }
   :global(.msp-seg-btn) {
     flex: 1; padding: 5px 8px; border-radius: var(--radius-sm);
@@ -156,7 +156,7 @@
     display: flex; flex-direction: column; align-items: center; gap: 5px;
     min-width: 0;
     padding: 9px 4px; border-radius: var(--radius-md);
-    border: 1px solid var(--frost-border); background: none;
+    border: 2px solid var(--edge-frost); background: none;
     color: var(--text-muted); cursor: pointer;
     transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
   }
@@ -178,14 +178,14 @@
   :global(.msp-toggle-knob) {
     position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
     border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: left var(--t-base);
+    transition: transform var(--t-base);
   }
-  :global(.msp-toggle.on .msp-toggle-knob) { left: 17px; }
+  :global(.msp-toggle.on .msp-toggle-knob) { transform: translateX(15px); }
 
   :global(.msp-stepper) { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
   :global(.msp-stepper button) {
     width: 24px; height: 24px; border-radius: var(--radius-sm);
-    border: 1px solid var(--frost-border);
+    border: 2px solid var(--edge-frost);
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
     color: var(--text-muted); font-size: var(--text-base); line-height: 1; cursor: pointer;
     transition: color var(--t-fast), border-color var(--t-fast);

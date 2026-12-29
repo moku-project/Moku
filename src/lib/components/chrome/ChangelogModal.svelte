@@ -128,18 +128,18 @@
     width:min(760px, 100%);
     height:min(540px, calc(100vh - 64px));
     background:var(--bg-surface);
-    border:1px solid var(--border-base);
+    border:2px solid var(--edge-base);
     border-radius:var(--radius-xl);
     padding:var(--sp-5) var(--sp-6) var(--sp-6);
     display:flex; flex-direction:column; gap:var(--sp-4);
     box-shadow:0 32px 80px rgba(0,0,0,0.75);
-    animation:cardIn 0.38s cubic-bezier(0.22,1,0.36,1) 0.06s both;
+    animation: cardIn 0.38s var(--ease-out) 0.06s backwards;
   }
 
   .close {
     position:absolute; top:14px; right:14px;
     width:26px; height:26px; display:flex; align-items:center; justify-content:center;
-    border-radius:var(--radius-md); background:transparent; border:1px solid transparent;
+    border-radius:var(--radius-md); background:transparent; border:2px solid transparent;
     color:var(--text-faint); cursor:pointer; transition:background var(--t-base), color var(--t-base);
   }
   .close:hover { background:var(--bg-raised); color:var(--text-primary); }
@@ -164,7 +164,7 @@
 
   .tile {
     display:flex; flex-direction:column; gap:var(--sp-2);
-    background:var(--bg-raised); border:1px solid var(--border-dim);
+    background:var(--bg-raised); border:2px solid var(--edge-dim);
     border-radius:var(--radius-lg); padding:var(--sp-3);
     min-height:0; overflow:hidden;
   }
@@ -181,13 +181,13 @@
 
   .chip {
     font-family:var(--font-ui); font-size:var(--text-xs); line-height:1.45; color:var(--text-faint);
-    background:var(--bg-surface); border:1px solid var(--border-dim);
+    background:var(--bg-surface); border:2px solid var(--edge-dim);
     border-radius:var(--radius-md); padding:6px 9px;
   }
 
   .chip :global(strong) { color:var(--text-primary); font-weight:600; }
   .chip :global(code) {
-    background:var(--bg-raised); border:1px solid var(--border-dim);
+    background:var(--bg-raised); border:2px solid var(--edge-dim);
     border-radius:4px; padding:1px 5px; font-size:0.9em;
     font-family:ui-monospace, monospace; color:var(--text-secondary);
   }
@@ -209,7 +209,7 @@
 
   .btn {
     padding:8px 20px; border-radius:var(--radius-md);
-    background:var(--accent-muted); border:1px solid var(--accent-dim); color:var(--accent-fg);
+    background:var(--accent-muted); border:2px solid var(--edge-accent-dim); color:var(--accent-fg);
     font-size:var(--text-sm); font-family:var(--font-ui); letter-spacing:var(--tracking-wide);
     cursor:pointer; transition:filter var(--t-base);
   }

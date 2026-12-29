@@ -313,9 +313,9 @@
 
 <style>
   .s-level-group { display: flex; flex-direction: column; padding: var(--sp-2) var(--sp-4) var(--sp-3); gap: var(--sp-1); }
-  .s-level-btn { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius-md); border: 1px solid var(--border-dim); background: var(--bg-surface); cursor: pointer; text-align: left; transition: border-color var(--t-base), background var(--t-base); width: 100%; }
-  .s-level-btn:hover  { background: var(--bg-overlay); border-color: var(--border-strong); }
-  .s-level-btn.active { background: var(--accent-muted); border-color: var(--accent-dim); }
+  .s-level-btn { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: var(--bg-surface); cursor: pointer; text-align: left; transition: border-color var(--t-base), background var(--t-base); width: 100%; }
+  .s-level-btn:hover  { background: var(--bg-overlay); border-color: var(--edge-strong); }
+  .s-level-btn.active { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
   .s-level-btn:disabled { opacity: 0.6; cursor: default; }
   .s-level-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: none; flex-shrink: 0; transition: border-color var(--t-base), background var(--t-base); }
   .s-level-dot.active { border-color: var(--accent); background: var(--accent); }
@@ -334,7 +334,7 @@
   .cf-rule { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--text-sm); color: var(--text-secondary); }
   .cf-kw { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cf-meta, .cf-lvl { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); }
-  .cf-default { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: 0 5px; }
+  .cf-default { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); border: 2px solid var(--edge-dim); border-radius: var(--radius-sm); padding: 0 5px; }
   .cf-x { border: none; background: none; color: var(--text-faint); cursor: pointer; padding: 2px 4px; }
   .cf-x:hover { color: var(--color-error); }
 
@@ -347,7 +347,7 @@
   .cf-actions { display: flex; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-3); }
 
   .cf-modal { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.5); }
-  .cf-modal-card { width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-lg); }
+  .cf-modal-card { width: min(360px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-4); background: var(--bg-surface); border: 2px solid var(--edge-base); border-radius: var(--radius-lg); }
   .cf-modal-title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); }
   .cf-modal-actions { display: flex; justify-content: flex-end; gap: var(--sp-2); margin-top: var(--sp-2); }
 </style>

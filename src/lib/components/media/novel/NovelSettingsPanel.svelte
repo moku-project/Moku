@@ -165,7 +165,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs);
     color: var(--text-muted); cursor: pointer;
     background-color: color-mix(in srgb, var(--bg-void) 55%, transparent);
-    border: 1px solid var(--frost-border); border-radius: var(--radius-md);
+    border: 2px solid var(--edge-frost); border-radius: var(--radius-md);
     color-scheme: dark;
     outline: none;
     appearance: none; -webkit-appearance: none; -moz-appearance: none;
@@ -178,6 +178,6 @@
   .ns-themes { grid-template-columns: repeat(3, 1fr); }
   .ns-swatch {
     width: 20px; height: 20px; border-radius: var(--radius-sm);
-    border: 1px solid color-mix(in srgb, #fff 22%, transparent);
+    border: 2px solid color-mix(in srgb, #fff 13.2%, transparent);
   }
 </style>

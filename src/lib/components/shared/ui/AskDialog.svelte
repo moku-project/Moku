@@ -30,7 +30,7 @@
 <style>
   .card {
     width: 340px; max-width: 90vw; display: flex; flex-direction: column; overflow: hidden;
-    background: var(--bg-surface); border: 1px solid var(--border-base); border-radius: var(--radius-lg);
+    background: var(--bg-surface); border: 2px solid var(--edge-base); border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
   }
   form   { display: contents; }
@@ -39,10 +39,10 @@
   .body  { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); line-height: 1.4; margin: 0; }
   .field {
     margin-top: var(--sp-1); padding: 7px 10px; outline: none;
-    background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
     color: var(--text-primary); font-size: var(--text-sm); transition: border-color var(--t-base);
   }
-  .field:focus { border-color: var(--border-strong); }
+  .field:focus { border-color: var(--edge-strong); }
   .actions {
     display: flex; justify-content: flex-end; gap: var(--sp-2);
     padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border-dim); background: var(--bg-raised);

@@ -39,7 +39,7 @@
   .close-dialog {
     font-family: var(--font-ui);
     background: var(--bg-surface);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-2xl);
     padding: var(--sp-5);
     display: flex; flex-direction: column; gap: var(--sp-3);
@@ -48,7 +48,7 @@
       0 0 0 1px rgba(255,255,255,0.04) inset,
       0 24px 64px rgba(0,0,0,0.7),
       0 8px 24px rgba(0,0,0,0.4);
-    animation: cdPop 0.22s cubic-bezier(0.16,1,0.3,1) both;
+    animation: cdPop 0.22s var(--ease-out) backwards;
     outline: none;
   }
   @keyframes cdPop { from { opacity: 0; transform: scale(0.96) translateY(6px) } to { opacity: 1; transform: none } }
@@ -63,17 +63,17 @@
     display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
     width: 100%; padding: 10px var(--sp-3);
     border-radius: var(--radius-lg);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     background: var(--bg-raised);
     cursor: pointer; text-align: left;
     font-family: var(--font-ui);
     transition: background var(--t-base), border-color var(--t-base), transform 80ms ease;
   }
-  .close-btn:hover  { background: var(--bg-overlay); border-color: var(--border-strong); }
+  .close-btn:hover  { background: var(--bg-overlay); border-color: var(--edge-strong); }
   .close-btn:active { transform: scale(0.985); }
 
-  .close-btn-danger              { border-color: color-mix(in srgb, var(--color-error) 28%, transparent); }
-  .close-btn-danger:hover        { background: var(--color-error-bg); border-color: color-mix(in srgb, var(--color-error) 55%, transparent); }
+  .close-btn-danger              { border-color: color-mix(in srgb, var(--color-error) 16.8%, transparent); }
+  .close-btn-danger:hover        { background: var(--color-error-bg); border-color: color-mix(in srgb, var(--color-error) 33%, transparent); }
   .close-btn-danger .close-btn-label { color: var(--color-error); }
   .close-btn-danger .close-btn-desc  { color: color-mix(in srgb, var(--color-error) 50%, var(--text-faint)); }
 
@@ -94,14 +94,14 @@
     position: relative; flex-shrink: 0;
     width: 28px; height: 16px;
     border-radius: var(--radius-full);
-    border: 1px solid var(--border-strong);
+    border: 2px solid var(--edge-strong);
     background: var(--bg-overlay);
     transition: background var(--t-base), border-color var(--t-base);
   }
-  .close-remember-toggle.on { background: var(--accent); border-color: var(--accent); }
+  .close-remember-toggle.on { background: var(--accent); border-color: var(--edge-accent); }
 
   .close-remember-thumb {
-    position: absolute; top: 1px; left: 1px;
+    position: absolute; top: 0; left: 0;
     width: 12px; height: 12px; border-radius: 50%;
     background: var(--text-faint);
     transition: transform var(--t-base), background var(--t-base);

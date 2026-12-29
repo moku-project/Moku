@@ -275,11 +275,11 @@
 
   .series-card {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
-    background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
     transition: border-color var(--t-fast), background var(--t-fast);
   }
-  .series-card:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
-  .series-card.is-downloading { border-color: var(--accent-dim); background: color-mix(in srgb, var(--accent) 5%, var(--bg-raised)); }
+  .series-card:hover { border-color: var(--edge-strong); background: var(--bg-elevated); }
+  .series-card.is-downloading { border-color: var(--edge-accent-dim); background: color-mix(in srgb, var(--accent) 5%, var(--bg-raised)); }
 
   .expand-btn {
     display: flex; align-items: center; justify-content: center;
@@ -291,7 +291,7 @@
   .expand-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
   .expand-btn.expanded { color: var(--accent-fg); }
 
-  .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--border-dim); }
+  .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 2px solid var(--edge-dim); }
   :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
 
   .series-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -326,7 +326,7 @@
   }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-overlay) 76%, var(--text-primary) 16%), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.45s ease-in-out infinite; }
 
-  .sk-row          { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-md); pointer-events: none; }
+  .sk-row          { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md); pointer-events: none; }
   .sk-thumb        { width: 36px; height: 54px; flex-shrink: 0; }
   .sk-info         { flex: 1; display: flex; flex-direction: column; gap: 5px; overflow: hidden; min-width: 0; }
   .sk-title        { height: 12px; width: clamp(120px, 55%, 280px); }

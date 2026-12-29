@@ -33,16 +33,16 @@
   .backdrop {
     position: fixed; inset: 0; z-index: var(--z-system);
     display: flex; align-items: center; justify-content: center;
-    animation: s-fade-in 0.14s ease both;
+    animation: s-fade-in 0.14s ease backwards;
   }
   .dialog {
     width: min(400px, calc(100vw - 40px));
     display: flex; flex-direction: column; overflow: hidden;
     background: var(--bg-surface);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-2xl);
     box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 80px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.4);
-    animation: s-scale-in 0.2s cubic-bezier(0.16,1,0.3,1) both;
+    animation: s-scale-in 0.2s var(--ease-out) backwards;
   }
   .title {
     margin: 0; padding: var(--sp-4) var(--sp-5) var(--sp-3);

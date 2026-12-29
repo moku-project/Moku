@@ -267,7 +267,7 @@
     z-index: 0;
     /* Own layer, so the blur is drawn once instead of on every repaint above it. */
     will-change: transform;
-    animation: backdropIn 0.5s ease both;
+    animation: backdropIn 0.5s ease backwards;
   }
   .hero-bd-empty { background: var(--bg-void); filter: none; }
 
@@ -324,11 +324,11 @@
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     padding: 3px 8px; border-radius: var(--radius-sm);
     background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6);
-    border: 1px solid rgba(255,255,255,0.13);
+    border: 2px solid rgba(255,255,255,0.078);
   }
-  .hero-tag-reading { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
-  .hero-tag-pinned  { background: rgba(168,132,232,0.18); color: #c4a8f0; border-color: rgba(168,132,232,0.28); }
-  .hero-tag-new     { background: rgba(74,222,128,0.15); color: #86efac; border-color: rgba(74,222,128,0.25); }
+  .hero-tag-reading { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
+  .hero-tag-pinned  { background: rgba(168,132,232,0.18); color: #c4a8f0; border-color: rgba(168,132,232,0.168); }
+  .hero-tag-new     { background: rgba(74,222,128,0.15); color: #86efac; border-color: rgba(74,222,128,0.15); }
   .hero-tag-genre   { cursor: pointer; transition: background 0.15s, color 0.15s; }
   .hero-tag-genre:hover { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.9); }
 
@@ -365,7 +365,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 7px 18px; border-radius: var(--radius-md);
-    background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg);
+    background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg);
     cursor: pointer; transition: filter var(--t-base); white-space: nowrap;
   }
   .hero-cta:hover:not(:disabled) { filter: brightness(1.18); }
@@ -374,7 +374,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 7px 14px; border-radius: var(--radius-md);
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.11);
+    background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.066);
     color: rgba(255,255,255,0.48); cursor: pointer;
     transition: background var(--t-base), color var(--t-base); white-space: nowrap;
   }
@@ -388,7 +388,7 @@
   .hero-nav-btn {
     display: flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; border-radius: 50%;
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.11);
+    background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.066);
     color: rgba(255,255,255,0.55); cursor: pointer; flex-shrink: 0;
     transition: background var(--t-base), color var(--t-base);
   }

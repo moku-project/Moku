@@ -98,7 +98,7 @@
     width: 100%;
     padding: 5px 8px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     background: var(--bg-overlay);
     font-family: var(--font-ui);
     font-size: var(--text-xs);

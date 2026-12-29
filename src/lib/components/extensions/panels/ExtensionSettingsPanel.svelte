@@ -340,7 +340,7 @@
     background: var(--bg-surface);
     border-left: 1px solid var(--border-dim);
     box-shadow: -12px 0 40px rgba(0,0,0,0.35);
-    animation: slideIn 0.2s cubic-bezier(0.16,1,0.3,1) both;
+    animation: slideIn 0.2s var(--ease-out) backwards;
     overflow: clip;
   }
   .panel-out { animation: slideOut 0.2s cubic-bezier(0.4,0,1,1) forwards; }
@@ -399,7 +399,7 @@
   .src-lang {
     font-family: var(--font-ui); font-size: 10px; letter-spacing: var(--tracking-wide);
     color: var(--text-faint); background: var(--bg-overlay);
-    border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
+    border: 2px solid var(--edge-dim); border-radius: var(--radius-sm);
     padding: 1px 5px; flex-shrink: 0;
   }
 
@@ -464,39 +464,39 @@
 
   .toggle {
     position: relative; width: 30px; height: 17px; border-radius: 9px;
-    background: var(--bg-overlay); border: 1px solid var(--border-strong);
+    background: var(--bg-overlay); border: 2px solid var(--edge-strong);
     flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
     transition: background var(--t-base), border-color var(--t-base);
   }
-  .toggle-on { background: var(--accent-muted); border-color: var(--accent-dim); }
+  .toggle-on { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
   .toggle-thumb {
-    position: absolute; left: 2px; width: 11px; height: 11px;
+    position: absolute; left: 1px; width: 11px; height: 11px;
     border-radius: 50%; background: var(--text-faint);
-    transition: left var(--t-base), background var(--t-base); pointer-events: none;
+    transition: transform var(--t-base), background var(--t-base); pointer-events: none;
   }
-  .toggle-on .toggle-thumb { left: 15px; background: var(--accent-fg); }
+  .toggle-on .toggle-thumb { transform: translateX(13px); background: var(--accent-fg); }
   .toggle:disabled { opacity: 0.4; cursor: default; }
 
   .select-wrap { position: relative; }
   .select-btn {
     display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
     width: 100%; padding: 6px var(--sp-3);
-    background: var(--bg-base); border: 1px solid var(--border-strong);
+    background: var(--bg-base); border: 2px solid var(--edge-strong);
     border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--text-sm);
     transition: border-color var(--t-base);
   }
-  .select-btn:hover:not(:disabled) { border-color: var(--border-focus); }
+  .select-btn:hover:not(:disabled) { border-color: var(--edge-focus); }
   .select-btn:disabled { opacity: 0.4; cursor: default; }
   .select-open { border-color: var(--border-focus); }
   .select-val { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dropdown {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    background: var(--bg-surface); border: 2px solid var(--edge-strong);
     border-radius: var(--radius-md); overflow: hidden;
     box-shadow: var(--shadow-lg); z-index: 10;
     max-height: 240px; overflow-y: auto;
-    animation: dropIn 0.1s cubic-bezier(0.16,1,0.3,1) both;
+    animation: dropIn 0.1s var(--ease-out) backwards;
   }
   @keyframes dropIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
   .dropdown-item {
@@ -510,16 +510,16 @@
 
   .edit-row { display: flex; gap: var(--sp-2); }
   .edit-input {
-    flex: 1; background: var(--bg-base); border: 1px solid var(--border-strong);
+    flex: 1; background: var(--bg-base); border: 2px solid var(--edge-strong);
     border-radius: var(--radius-md); padding: 6px var(--sp-3);
     color: var(--text-primary); font-size: var(--text-sm);
     outline: none; transition: border-color var(--t-base);
   }
-  .edit-input:focus { border-color: var(--border-focus); }
+  .edit-input:focus { border-color: var(--edge-focus); }
   .action-btn {
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 5px 11px; border-radius: var(--radius-md);
-    background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--accent-dim);
+    background: var(--accent-muted); color: var(--accent-fg); border: 2px solid var(--edge-accent-dim);
     flex-shrink: 0; display: flex; align-items: center; gap: var(--sp-1);
     transition: filter var(--t-base);
   }
@@ -528,26 +528,26 @@
   .action-dim {
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 5px 11px; border-radius: var(--radius-md);
-    background: none; color: var(--text-faint); border: 1px solid var(--border-dim);
+    background: none; color: var(--text-faint); border: 2px solid var(--edge-dim);
     flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base);
   }
-  .action-dim:hover { color: var(--text-secondary); border-color: var(--border-strong); }
+  .action-dim:hover { color: var(--text-secondary); border-color: var(--edge-strong); }
 
   .multi-list { display: flex; flex-direction: column; gap: 1px; }
   .multi-item {
     display: flex; align-items: center; gap: var(--sp-2);
     padding: 6px var(--sp-2); border-radius: var(--radius-md);
-    font-size: var(--text-sm); color: var(--text-muted); border: 1px solid transparent;
+    font-size: var(--text-sm); color: var(--text-muted); border: 2px solid transparent;
     transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
   }
   .multi-item:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-secondary); }
-  .multi-item-on { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--accent-dim); }
+  .multi-item-on { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--edge-accent-dim); }
   .multi-check {
     width: 13px; height: 13px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border-strong); background: var(--bg-base);
+    border: 2px solid var(--edge-strong); background: var(--bg-base);
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; color: var(--accent-fg);
     transition: background var(--t-fast), border-color var(--t-fast);
   }
-  .multi-item-on .multi-check { background: var(--accent-muted); border-color: var(--accent-dim); }
+  .multi-item-on .multi-check { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
 </style>

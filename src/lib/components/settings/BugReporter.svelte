@@ -323,11 +323,11 @@
     height: min(600px, calc(100vh - 64px));
     display: flex; flex-direction: column;
     background: var(--bg-surface);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-2xl);
     box-shadow: 0 0 0 1px var(--border-dim), 0 32px 80px rgba(0,0,0,0.7);
     overflow: hidden;
-    animation: br-scale 0.2s cubic-bezier(0.16,1,0.3,1) both;
+    animation: br-scale 0.2s var(--ease-out) backwards;
   }
 
   .br-header {
@@ -356,14 +356,14 @@
     display: flex; flex-direction: column; align-items: center;
     gap: var(--sp-2); padding: var(--sp-6) var(--sp-8);
     border-radius: var(--radius-xl);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     background: var(--bg-raised);
     cursor: pointer; color: var(--text-secondary);
     transition: border-color var(--t-base), background var(--t-base), color var(--t-base);
     min-width: 180px;
   }
-  .br-type-card:hover { border-color: var(--border-strong); background: var(--bg-overlay); color: var(--text-primary); }
-  .br-type-card.selected { border-color: var(--accent); background: var(--accent-muted); color: var(--accent-fg); }
+  .br-type-card:hover { border-color: var(--edge-strong); background: var(--bg-overlay); color: var(--text-primary); }
+  .br-type-card.selected { border-color: var(--edge-accent); background: var(--accent-muted); color: var(--accent-fg); }
   .br-type-name { font-size: var(--text-sm); font-weight: var(--weight-medium); }
   .br-type-desc {
     font-family: var(--font-ui); font-size: var(--text-xs);
@@ -390,11 +390,11 @@
     font-size: var(--text-2xs); padding: 1px 6px;
     border-radius: var(--radius-full);
     background: var(--accent-muted); color: var(--accent-fg);
-    border: 1px solid var(--accent-dim);
+    border: 2px solid var(--edge-accent-dim);
   }
 
   .br-input, .br-textarea {
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md);
     font-size: var(--text-sm); color: var(--text-primary);
     padding: 8px var(--sp-3); outline: none; resize: none;
@@ -402,13 +402,13 @@
     transition: border-color var(--t-base);
     overflow: hidden;
   }
-  .br-input:focus, .br-textarea:focus { border-color: var(--border-focus); }
+  .br-input:focus, .br-textarea:focus { border-color: var(--edge-focus); }
   .br-input::placeholder, .br-textarea::placeholder { color: var(--text-faint); }
 
   .br-env-block {
     font-family: monospace; font-size: 11px;
     color: var(--text-faint); line-height: var(--leading-base);
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: var(--sp-3);
     white-space: pre-wrap; margin: 0;
   }
@@ -458,7 +458,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs);
     padding: 0 5px; border-radius: var(--radius-full);
     background: var(--accent-muted); color: var(--accent-fg);
-    border: 1px solid var(--accent-dim);
+    border: 2px solid var(--edge-accent-dim);
     line-height: 1.6;
   }
   .br-group-all {
@@ -504,14 +504,14 @@
     font-family: var(--font-ui); font-size: var(--text-xs);
     letter-spacing: var(--tracking-wide);
     padding: 6px var(--sp-4); border-radius: var(--radius-md);
-    cursor: pointer; border: 1px solid transparent;
+    cursor: pointer; border: 2px solid transparent;
     transition: background var(--t-base), color var(--t-base), border-color var(--t-base), opacity var(--t-base);
   }
   .br-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .br-btn.ghost { background: none; color: var(--text-faint); border-color: transparent; }
   .br-btn.ghost:hover { color: var(--text-secondary); background: var(--bg-raised); }
-  .br-btn.secondary { background: none; color: var(--text-muted); border-color: var(--border-dim); }
-  .br-btn.secondary:hover { border-color: var(--border-strong); color: var(--text-secondary); }
-  .br-btn.primary { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
+  .br-btn.secondary { background: none; color: var(--text-muted); border-color: var(--edge-dim); }
+  .br-btn.secondary:hover { border-color: var(--edge-strong); color: var(--text-secondary); }
+  .br-btn.primary { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
   .br-btn.primary:not(:disabled):hover { filter: brightness(1.12); }
 </style>

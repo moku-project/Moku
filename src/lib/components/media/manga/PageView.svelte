@@ -1019,6 +1019,6 @@
   .center-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .error-msg      { color: var(--color-error); font-size: var(--text-base); }
   .error-overlay  { flex-direction: column; gap: var(--sp-3, 12px); padding: 0 16px; text-align: center; z-index: 2; }
-  .retry-btn      { padding: 6px 16px; border-radius: var(--radius-md, 6px); border: 1px solid var(--border-strong, currentColor); background: var(--bg-raised, transparent); color: var(--text-primary); font-size: var(--text-sm); cursor: pointer; }
+  .retry-btn      { padding: 6px 16px; border-radius: var(--radius-md, 6px); border: 2px solid color-mix(in srgb, var(--border-strong, currentColor) 60%, transparent); background: var(--bg-raised, transparent); color: var(--text-primary); font-size: var(--text-sm); cursor: pointer; }
   .retry-btn:hover { background: var(--bg-overlay, rgba(127,127,127,.15)); }
 </style>

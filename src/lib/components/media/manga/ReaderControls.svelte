@@ -468,7 +468,7 @@
     z-index: -1;
     border-radius: inherit;
     background: var(--frost-bg);
-    border: 1px solid var(--frost-border);
+    border: 2px solid var(--edge-frost);
     box-shadow: var(--frost-shadow);
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
@@ -561,7 +561,7 @@
   .ch-title-btn, .ch-name-btn {
     background: none; border: none; cursor: pointer; padding: 3px 6px;
     font-size: var(--text-sm); font-family: inherit;
-    border-radius: var(--radius-md); border: 1px solid transparent;
+    border-radius: var(--radius-md); border: 2px solid transparent;
     min-width: 0;
     transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
   }
@@ -575,7 +575,7 @@
     color: var(--text-muted); flex-shrink: 1;
   }
   .ch-title-btn:hover, .ch-name-btn:hover, .ch-name-btn.active {
-    border-color: var(--border-dim);
+    border-color: var(--edge-dim);
     background: var(--bg-raised);
     color: var(--text-primary);
   }
@@ -634,7 +634,7 @@
     display: flex;
     align-items: center;
     background: var(--bg-overlay);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md);
     overflow: visible;
     flex-shrink: 0;
@@ -678,11 +678,11 @@
   .popover {
     position: absolute;
     background: var(--bg-raised);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgba(0,0,0,0.55);
     z-index: 1;
-    animation: scaleIn 0.12s ease both;
+    animation: scaleIn 0.12s ease backwards;
   }
   .popover-bottom { top: calc(100% + 8px); left: 50%; translate: -50% 0; transform-origin: top center; }
   .popover-right  { left: calc(100% + 8px); top: 50%; translate: 0 -50%; transform-origin: left center; }
@@ -700,7 +700,7 @@
     display: flex; align-items: center; justify-content: center;
     width: 24px; height: 24px; flex-shrink: 0;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     background: var(--bg-overlay);
     color: var(--text-muted);
     font-size: var(--text-base); line-height: 1;
@@ -712,8 +712,8 @@
   .zoom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-fg); cursor: pointer; }
   .zoom-footer { display: flex; align-items: center; justify-content: space-between; }
   .zoom-readout { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); font-variant-numeric: tabular-nums; }
-  .zoom-reset { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); padding: 3px var(--sp-2); border-radius: var(--radius-sm); border: 1px solid var(--border-dim); transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
-  .zoom-reset:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--border-strong); }
+  .zoom-reset { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); padding: 3px var(--sp-2); border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
+  .zoom-reset:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--edge-strong); }
   .zoom-reset:disabled { opacity: 0.3; cursor: default; }
 
   .actions-wrap { position: relative; flex-shrink: 0; }
@@ -754,7 +754,7 @@
   .dl-option:disabled { opacity: 0.3; cursor: default; }
   .dl-sub { font-size: var(--text-xs); color: var(--text-faint); }
   .dl-row { display: flex; align-items: center; gap: var(--sp-2); }
-  .dl-stepper { display: flex; align-items: center; gap: 2px; background: var(--bg-overlay); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
+  .dl-stepper { display: flex; align-items: center; gap: 2px; background: var(--bg-overlay); border: 2px solid var(--edge-strong); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
   .dl-step-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 28px; font-size: var(--text-base); color: var(--text-muted); background: none; border: none; cursor: pointer; line-height: 1; transition: color var(--t-fast), background var(--t-fast); }
   .dl-step-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-raised); }
   .dl-step-btn:disabled { opacity: 0.25; cursor: default; }

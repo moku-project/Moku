@@ -431,7 +431,7 @@
   .root {
     position: relative; display: flex; flex-direction: column;
     height: 100%; overflow: hidden;
-    animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: screenIn 0.24s var(--ease-out) backwards;
   }
   .center {
     display: flex; flex-direction: column; align-items: center;
@@ -442,7 +442,7 @@
   .error-detail { color: var(--text-faint);  font-size: var(--text-sm); }
   .retry-btn {
     margin-top: var(--sp-3); padding: 6px 16px;
-    border-radius: var(--radius-md); border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
     background: var(--bg-raised); color: var(--text-muted);
     cursor: pointer; font-family: var(--font-ui);
     font-size: var(--text-xs); letter-spacing: var(--tracking-wide);

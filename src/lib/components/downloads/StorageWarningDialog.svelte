@@ -31,12 +31,12 @@
 
   .panel {
     background: var(--bg-surface);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-2xl);
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
     width: min(380px, calc(100vw - 40px));
     overflow: hidden;
-    animation: s-scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: s-scale-in 0.2s var(--ease-out) backwards;
   }
 
   .panel-header {

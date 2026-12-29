@@ -429,7 +429,7 @@
 		flex: 1;
 		border-radius: var(--radius-2xl);
 		overflow: hidden;
-		border: 1px solid var(--border-dim);
+		border: 2px solid var(--edge-dim);
 		background: var(--bg-base);
 		min-height: 0;
 		min-width: 0;

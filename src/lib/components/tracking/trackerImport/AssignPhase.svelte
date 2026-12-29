@@ -224,7 +224,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     color: var(--text-secondary);
     background-color: var(--bg-raised);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     border-radius: var(--radius-sm);
     padding: 4px 22px 4px 8px;
     min-width: 0; max-width: 220px; cursor: pointer;
@@ -233,7 +233,7 @@
     background-repeat: no-repeat;
     background-position: right 8px center;
   }
-  .src-select:focus { outline: none; border-color: var(--accent-dim); }
+  .src-select:focus { outline: none; border-color: var(--edge-accent-dim); }
   .src-select:disabled { opacity: 0.5; cursor: default; }
   .src-select option { background: var(--bg-surface); color: var(--text-secondary); }
 

@@ -117,20 +117,20 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 30px; height: 30px;
-    border-radius: var(--radius-md); border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
     background: var(--bg-raised); color: var(--text-faint);
     cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .icon-btn:hover  { color: var(--text-primary); border-color: var(--border-strong); }
-  .icon-btn.active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+  .icon-btn:hover  { color: var(--text-primary); border-color: var(--edge-strong); }
+  .icon-btn.active { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
 
   .panel {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-dropdown);
     min-width: 220px; background: var(--bg-raised);
-    border: 1px solid var(--border-base); border-radius: var(--radius-lg);
+    border: 2px solid var(--edge-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    animation: fadeIn 0.1s ease both;
+    animation: fadeIn 0.1s ease backwards;
   }
 
   .panel-head {
@@ -173,11 +173,11 @@
 
   .check {
     width: 13px; height: 13px; border-radius: 2px;
-    border: 1px solid var(--border-strong); background: transparent;
+    border: 2px solid var(--edge-strong); background: transparent;
     flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     color: var(--bg-base);
     transition: background var(--t-base), border-color var(--t-base);
   }
-  .check-on { background: var(--accent); border-color: var(--accent); }
+  .check-on { background: var(--accent); border-color: var(--edge-accent); }
 
 </style>

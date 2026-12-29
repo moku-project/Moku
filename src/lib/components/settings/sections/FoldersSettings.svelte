@@ -321,7 +321,7 @@
     letter-spacing: 0.04em;
     color: var(--text-faint);
     background: var(--bg-subtle);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     border-radius: 3px;
     padding: 1px 5px;
     flex-shrink: 0;

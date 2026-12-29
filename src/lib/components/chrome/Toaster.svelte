@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { flip } from 'svelte/animate'
+  import { cubicIn, quintOut } from 'svelte/easing'
   import { dismissToast } from '#lib/state/notifications.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import type { Toast } from '#lib/state/notifications.svelte.ts'
 
   let { toasts }: { toasts: Toast[] } = $props()
 
-  const EXIT_MS = 280
-  const leaving = new Set<string>()
+  // Svelte's transitions run in script, so the reduced-motion rule in app.css doesn't reach them.
+  const motion = typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const EXIT_MS = motion ? 280 : 0
+  const MOVE_MS = motion ? 220 : 0
   const timers  = new Map<string, ReturnType<typeof setTimeout>>()
 
   let detail = $state<Toast | null>(null)
@@ -19,22 +22,18 @@
     timers.set(toast.id, setTimeout(() => dismiss(toast.id), dur))
   }
 
-  async function dismiss(id: string) {
-    if (leaving.has(id)) return
-    leaving.add(id)
+  function dismiss(id: string) {
     if (timers.has(id)) { clearTimeout(timers.get(id)!); timers.delete(id) }
-    await tick()
-    const el = document.querySelector<HTMLElement>(`[data-toast-id="${id}"]`)
-    if (!el) { finalize(id); return }
-    el.style.setProperty('--exit-h', `${el.offsetHeight}px`)
-    el.classList.add('leaving')
-    setTimeout(() => finalize(id), EXIT_MS)
-  }
-
-  function finalize(id: string) {
-    leaving.delete(id)
     if (detail?.id === id) return
     dismissToast(id)
+  }
+
+  function toastOut(_node: Element) {
+    return {
+      duration: EXIT_MS,
+      easing: cubicIn,
+      css: (p: number) => `opacity: ${p}; transform: translateX(${(1 - p) * 14}px) scale(${0.96 + p * 0.04})`,
+    }
   }
 
   function openDetail(e: MouseEvent, toast: Toast) {
@@ -44,8 +43,9 @@
   }
 
   function closeDetail() {
-    if (detail) dismiss(detail.id)
+    const id = detail?.id
     detail = null
+    if (id) dismiss(id)
   }
 
   $effect(() => {
@@ -72,30 +72,29 @@
   }
 </script>
 
-{#if toasts.length}
-  <div class="toaster" aria-live="polite">
-    {#each toasts as toast (toast.id)}
-      <button
-        class="toast toast-{toast.kind}"
-        data-toast-id={toast.id}
-        aria-label="{toast.title}{toast.body ? ': ' + toast.body : ''}"
-        onclick={() => dismiss(toast.id)}
-        oncontextmenu={(e) => openDetail(e, toast)}
-      >
-        <div class="accent-bar"></div>
-        <span class="icon">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d={icons[toast.kind]}/>
-          </svg>
-        </span>
-        <div class="body">
-          <p class="message">{toast.title}</p>
-          <p class="sub">{toast.body ?? '\u00a0'}</p>
-        </div>
-      </button>
-    {/each}
-  </div>
-{/if}
+<div class="toaster" aria-live="polite">
+  {#each toasts as toast (toast.id)}
+    <button
+      class="toast toast-{toast.kind}"
+      animate:flip={{ duration: MOVE_MS, easing: quintOut }}
+      out:toastOut
+      aria-label="{toast.title}{toast.body ? ': ' + toast.body : ''}"
+      onclick={() => dismiss(toast.id)}
+      oncontextmenu={(e) => openDetail(e, toast)}
+    >
+      <div class="accent-bar"></div>
+      <span class="icon">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d={icons[toast.kind]}/>
+        </svg>
+      </span>
+      <div class="body">
+        <p class="message">{toast.title}</p>
+        <p class="sub">{toast.body ?? '\u00a0'}</p>
+      </div>
+    </button>
+  {/each}
+</div>
 
 {#if detail}
   <div
@@ -145,24 +144,17 @@
 
   .toast {
     display:flex; align-items:center; gap:12px; padding:14px var(--sp-4) 14px 0;
-    border-radius:var(--radius-md); background:var(--bg-raised); border:1px solid var(--border-dim);
+    border-radius:var(--radius-md); background:var(--bg-raised); border:2px solid var(--edge-dim);
     box-shadow:0 8px 32px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.04) inset;
     pointer-events:all; width:320px; overflow:hidden; cursor:pointer;
     font-family:inherit; font-size:inherit; color:inherit; text-align:left;
-    animation:slideIn 0.35s cubic-bezier(0.16,1,0.3,1) both;
+    animation: slideIn 0.35s var(--ease-out) backwards;
     transition:border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   }
-  .toast:hover  { border-color:var(--border-base); box-shadow:0 12px 40px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.06) inset; transform:translateX(-3px); }
+  .toast:hover  { border-color:var(--edge-base); box-shadow:0 12px 40px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.06) inset; transform:translateX(-3px); }
   .toast:active { transform:translateX(0) scale(0.98); }
 
-  :global(.toast.leaving) { animation:slideOut 0.28s cubic-bezier(0.4,0,1,1) forwards !important; pointer-events:none; }
-
   @keyframes slideIn { from { opacity:0; transform:translateX(20px) scale(0.96) } to { opacity:1; transform:translateX(0) scale(1) } }
-  @keyframes slideOut {
-    0%   { opacity:1; transform:translateX(0) scale(1);       max-height:var(--exit-h,80px); margin-bottom:0; }
-    40%  { opacity:0; transform:translateX(14px) scale(0.96); max-height:var(--exit-h,80px); margin-bottom:0; }
-    100% { opacity:0; transform:translateX(14px) scale(0.96); max-height:0;                  margin-bottom:-5px; }
-  }
 
   .accent-bar { width:3px; align-self:stretch; flex-shrink:0; border-radius:0 2px 2px 0; }
   .toast-success  .accent-bar { background:var(--accent-fg); }
@@ -180,9 +172,9 @@
   .message { font-size:var(--text-sm); font-family:var(--font-ui); color:var(--text-secondary); font-weight:var(--weight-medium); letter-spacing:var(--tracking-wide); line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sub     { font-family:var(--font-ui); font-size:var(--text-xs); color:var(--text-faint); letter-spacing:var(--tracking-wide); line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .detail-backdrop { position:fixed; inset:0; z-index:var(--z-toast); background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; animation:fadeIn 0.15s ease both; }
+  .detail-backdrop { position:fixed; inset:0; z-index:var(--z-toast); background:rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; animation: fadeIn 0.15s ease backwards; }
 
-  .detail-panel { display:flex; width:420px; max-width:calc(100vw - 32px); max-height:60vh; border-radius:var(--radius-lg); background:var(--bg-raised); border:1px solid var(--border-base); box-shadow:0 24px 64px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.05) inset; overflow:hidden; animation:popIn 0.2s cubic-bezier(0.16,1,0.3,1) both; }
+  .detail-panel { display:flex; width:420px; max-width:calc(100vw - 32px); max-height:60vh; border-radius:var(--radius-lg); background:var(--bg-raised); border:2px solid var(--edge-base); box-shadow:0 24px 64px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.05) inset; overflow:hidden; animation: popIn 0.2s var(--ease-out) backwards; }
   @keyframes popIn { from { opacity:0; transform:scale(0.95) } to { opacity:1; transform:scale(1) } }
 
   .detail-accent { width:3px; flex-shrink:0; }
@@ -201,7 +193,7 @@
 
   .detail-message { font-family:var(--font-ui); font-size:var(--text-sm); color:var(--text-secondary); font-weight:var(--weight-medium); line-height:var(--leading-snug); word-break:break-word; }
 
-  .detail-text { flex:1; min-height:0; overflow-y:auto; font-family:var(--font-ui); font-size:var(--text-xs); color:var(--text-muted); line-height:var(--leading-base); white-space:pre-wrap; word-break:break-all; background:var(--bg-void); border:1px solid var(--border-dim); border-radius:var(--radius-sm); padding:var(--sp-2) var(--sp-3); scrollbar-width:thin; margin:0; }
+  .detail-text { flex:1; min-height:0; overflow-y:auto; font-family:var(--font-ui); font-size:var(--text-xs); color:var(--text-muted); line-height:var(--leading-base); white-space:pre-wrap; word-break:break-all; background:var(--bg-void); border:2px solid var(--edge-dim); border-radius:var(--radius-sm); padding:var(--sp-2) var(--sp-3); scrollbar-width:thin; margin:0; }
 
   .detail-actions { display:flex; gap:var(--sp-2); margin-top:var(--sp-1); }
   .detail-copy, .detail-dismiss { font-family:var(--font-ui); font-size:var(--text-2xs); letter-spacing:var(--tracking-wide); padding:5px var(--sp-3); border-radius:var(--radius-sm); cursor:pointer; transition:color var(--t-base), background var(--t-base), border-color var(--t-base); }

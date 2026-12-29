@@ -153,7 +153,7 @@
     display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--sp-3) var(--sp-4);
     background: linear-gradient(90deg, rgba(251,146,60,0.12), rgba(251,146,60,0.03));
-    border: 1px solid rgba(251,146,60,0.22);
+    border: 2px solid rgba(251,146,60,0.132);
     border-radius: var(--radius-md);
   }
   .streak-flame {
@@ -213,11 +213,11 @@
   }
   .tile {
     display: flex; align-items: center; gap: var(--sp-3);
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: var(--sp-3);
     transition: border-color var(--t-fast);
   }
-  .tile:hover { border-color: var(--border-base); }
+  .tile:hover { border-color: var(--edge-base); }
   .tile-icon {
     display: flex; align-items: center; justify-content: center;
     width: 30px; height: 30px; border-radius: var(--radius-sm); flex-shrink: 0;

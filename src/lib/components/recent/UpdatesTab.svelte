@@ -312,7 +312,7 @@
     display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--sp-3) var(--sp-4);
     background: var(--bg-surface, var(--bg-raised));
-    border: 1px solid var(--border-strong, var(--border-dim));
+    border: 2px solid color-mix(in srgb, var(--border-strong, var(--border-dim)) 60%, transparent);
     border-radius: var(--radius-md);
     box-shadow: 0 1px 4px rgba(0,0,0,0.25);
   }
@@ -362,12 +362,12 @@
 
   .update-row {
     display: flex; align-items: stretch;
-    border-radius: var(--radius-md); border: 1px solid var(--border-dim);
+    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
     background: var(--bg-raised); overflow: hidden;
     transition: border-color var(--t-fast), opacity var(--t-base), background var(--t-fast);
   }
   .update-row:has(.info-btn:hover:not(:disabled)),
-  .update-row:has(.thumb-btn:hover) { border-color: var(--border-strong); background: var(--bg-elevated); }
+  .update-row:has(.thumb-btn:hover) { border-color: var(--edge-strong); background: var(--bg-elevated); }
   .update-row.read { opacity: 0.5; }
 
   .thumb-btn {
@@ -410,12 +410,12 @@
 
   .bundle {
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     background: var(--bg-raised);
     overflow: hidden;
     transition: border-color var(--t-fast), background var(--t-fast);
   }
-  .bundle.expanded { border-color: var(--border-strong); }
+  .bundle.expanded { border-color: var(--edge-strong); }
 
   .bundle-header {
     display: flex; align-items: stretch;
@@ -457,7 +457,7 @@
   .empty-icon-wrap {
     width: 44px; height: 44px; border-radius: var(--radius-lg);
     display: flex; align-items: center; justify-content: center;
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     color: var(--text-faint); opacity: 0.5; margin-bottom: var(--sp-1);
   }
   .empty-text { margin: 0; font-family: var(--font-ui); font-size: var(--text-sm); color: var(--text-secondary); }

@@ -28,7 +28,7 @@
     display: flex; align-items: center; justify-content: center;
     border-radius: var(--radius-md);
     background: var(--bg-raised);
-    border: 1px solid var(--border-dim);
+    border: 2px solid var(--edge-dim);
     color: var(--text-faint);
     flex-shrink: 0;
   }

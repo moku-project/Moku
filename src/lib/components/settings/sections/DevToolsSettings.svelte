@@ -227,7 +227,7 @@
 		padding: 6px 8px;
 		border-radius: var(--radius-md);
 		background: var(--bg-raised);
-		border: 1px solid var(--border-dim);
+		border: 2px solid var(--edge-dim);
 		color: var(--text-primary);
 		font-size: var(--text-sm);
 		font-family: var(--font-ui);

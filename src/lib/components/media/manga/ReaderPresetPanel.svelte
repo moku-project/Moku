@@ -402,7 +402,7 @@
     gap: 3px;
     padding: 3px;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 1px solid var(--frost-border);
+    border: 2px solid var(--edge-frost);
     border-radius: var(--radius-md);
   }
   .msp-zone-grid .msp-seg-btn { min-width: 0; min-height: 28px; padding: 5px 3px; line-height: 1.2; }
@@ -420,12 +420,12 @@
   .rp-input {
     flex: 1; min-width: 0;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 1px solid var(--frost-border); border-radius: var(--radius-sm);
+    border: 2px solid var(--edge-frost); border-radius: var(--radius-sm);
     padding: 5px 8px; font-family: inherit; font-size: var(--text-xs);
     color: var(--text-primary); outline: none;
     transition: border-color var(--t-base);
   }
-  .rp-input:focus { border-color: var(--accent-dim); }
+  .rp-input:focus { border-color: var(--edge-accent-dim); }
 
   .rp-list { display: flex; flex-direction: column; gap: 2px; }
   .rp-row { display: flex; align-items: center; gap: 2px; }

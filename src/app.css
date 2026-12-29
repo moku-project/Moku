@@ -46,6 +46,7 @@
   --t-fast: 0.08s ease;
   --t-base: 0.14s ease;
   --t-slow: 0.22s ease;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --radius-sm:   3px;
   --radius-md:   5px;
@@ -132,6 +133,18 @@ body.frost-off {
   --frost-bg:     var(--bg-surface);
   --frost-border: var(--border-base);
   --frost-blur:   none;
+}
+
+/* A 1px border thins out around a curve; rounded boxes take 2px at 60% so corners keep the edges' weight. */
+:root, body {
+  --edge-dim:        color-mix(in srgb, var(--border-dim) 60%, transparent);
+  --edge-base:       color-mix(in srgb, var(--border-base) 60%, transparent);
+  --edge-strong:     color-mix(in srgb, var(--border-strong) 60%, transparent);
+  --edge-focus:      color-mix(in srgb, var(--border-focus) 60%, transparent);
+  --edge-accent:     color-mix(in srgb, var(--accent) 60%, transparent);
+  --edge-accent-dim: color-mix(in srgb, var(--accent-dim) 60%, transparent);
+  --edge-error:      color-mix(in srgb, var(--color-error) 60%, transparent);
+  --edge-frost:      color-mix(in srgb, var(--frost-border) 60%, transparent);
 }
 
 .ui-unzoom { zoom: calc(1 / var(--ui-zoom-factor, 1)); }
@@ -224,20 +237,31 @@ body {
   to   { transform: translateX(100%); }
 }
 
-.anim-fade-in   { animation: fadeIn   0.14s ease both; }
+.anim-fade-in   { animation: fadeIn   0.14s ease backwards; }
 @keyframes screenIn { from { opacity: 0; transform: translateY(4px); } }
-.anim-screen-in { animation: screenIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.anim-fade-up   { animation: fadeUp   0.18s ease both; }
-.anim-fade-down { animation: fadeDown 0.18s ease both; }
-.anim-scale-in  { animation: scaleIn  0.14s ease both; }
+.anim-screen-in { animation: screenIn 0.24s var(--ease-out) backwards; }
+.anim-fade-up   { animation: fadeUp   0.18s ease backwards; }
+.anim-fade-down { animation: fadeDown 0.18s ease backwards; }
+.anim-scale-in  { animation: scaleIn  0.14s ease backwards; }
 .anim-pulse     { animation: pulse    1.6s  ease infinite; }
 .anim-spin      { animation: spin     0.7s  linear infinite; }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* A spinner is the only sign something is loading, so it keeps turning. */
+  .anim-spin { animation-duration: 0.7s !important; animation-iteration-count: infinite !important; }
+}
+
 .dialog-card {
-  background: var(--bg-surface); border: 1px solid var(--border-base);
+  background: var(--bg-surface); border: 2px solid var(--edge-base);
   border-radius: var(--radius-xl); overflow: hidden;
   box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-  animation: scaleIn 0.14s ease both;
+  animation: scaleIn 0.14s ease backwards;
 }
 
 .skeleton {

@@ -183,18 +183,18 @@
     box-shadow: 0 0 0 3px rgba(107,143,107,0.18), 0 0 24px rgba(107,143,107,0.15), 0 0 0 9999px rgba(8,9,11,0.62);
     pointer-events: none;
     will-change: left, top, width, height;
-    transition: left 0.5s cubic-bezier(0.16,1,0.3,1), top 0.5s cubic-bezier(0.16,1,0.3,1),
-                width 0.5s cubic-bezier(0.16,1,0.3,1), height 0.5s cubic-bezier(0.16,1,0.3,1);
+    transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out),
+                width 0.5s var(--ease-out), height 0.5s var(--ease-out);
   }
 
   .tooltip {
     position: fixed;
     pointer-events: auto;
-    background: var(--bg-surface); border: 1px solid var(--border-base);
+    background: var(--bg-surface); border: 2px solid var(--edge-base);
     border-radius: var(--radius-lg); padding: var(--sp-3) var(--sp-4) var(--sp-4);
     box-shadow: 0 20px 48px rgba(0,0,0,0.55);
     will-change: left, top;
-    transition: left 0.5s cubic-bezier(0.16,1,0.3,1), top 0.5s cubic-bezier(0.16,1,0.3,1);
+    transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out);
   }
 
   .tooltip-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); }
@@ -205,6 +205,6 @@
   .title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0 0 4px; }
   .body  { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.5; margin: 0 0 var(--sp-3); }
 
-  .btn       { width: 100%; padding: 7px; border-radius: var(--radius-md); background: var(--accent-muted); border: 1px solid var(--accent-dim); color: var(--accent-fg); font-size: var(--text-xs); font-family: var(--font-ui); cursor: pointer; transition: filter var(--t-base); }
+  .btn       { width: 100%; padding: 7px; border-radius: var(--radius-md); background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg); font-size: var(--text-xs); font-family: var(--font-ui); cursor: pointer; transition: filter var(--t-base); }
   .btn:hover { filter: brightness(1.12); }
 </style>

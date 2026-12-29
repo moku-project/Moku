@@ -117,7 +117,7 @@
 
   .tabs {
     display: flex; gap: 2px;
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: 2px;
   }
 
@@ -127,11 +127,11 @@
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     padding: 4px 10px; border-radius: var(--radius-sm);
     color: var(--text-faint); white-space: nowrap;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
     transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
   }
   .tab:hover { color: var(--text-muted); }
-  .tab.active { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--accent-dim); }
+  .tab.active { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
 
   .header-right {
     display: flex; align-items: center; gap: var(--sp-2);
@@ -141,27 +141,27 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim); background: var(--bg-raised);
+    border: 2px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-faint); cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong); }
+  .icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--edge-strong); }
   .icon-btn:disabled { opacity: 0.45; cursor: default; }
-  .icon-btn.running { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 30%, transparent); background: var(--color-error-bg); }
-  .icon-btn.running:hover { color: var(--color-error); border-color: var(--color-error); }
+  .icon-btn.running { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 18%, transparent); background: var(--color-error-bg); }
+  .icon-btn.running:hover { color: var(--color-error); border-color: var(--edge-error); }
 
   .search-wrap { position: relative; display: flex; align-items: center; }
   .search-wrap :global(.search-icon) { position: absolute; left: 8px; color: var(--text-faint); pointer-events: none; }
 
   .search {
-    background: var(--bg-raised); border: 1px solid var(--border-dim);
+    background: var(--bg-raised); border: 2px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: 4px 26px;
     color: var(--text-primary); font-size: var(--text-xs);
     width: 148px; outline: none;
     transition: border-color var(--t-base), width var(--t-base), background var(--t-base);
   }
   .search::placeholder { color: var(--text-faint); }
-  .search:focus { border-color: var(--border-strong); background: var(--bg-elevated); width: 200px; }
+  .search:focus { border-color: var(--edge-strong); background: var(--bg-elevated); width: 200px; }
 
   .search-clear {
     position: absolute; right: 8px; color: var(--text-faint);
@@ -173,7 +173,7 @@
   .clear-btn {
     display: flex; align-items: center; gap: 4px;
     height: 28px; padding: 0 var(--sp-2); border-radius: var(--radius-md);
-    border: 1px solid var(--border-dim); background: var(--bg-raised);
+    border: 2px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-faint); cursor: pointer;
     font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide); flex-shrink: 0;
@@ -182,12 +182,12 @@
   .clear-btn:hover {
     color: var(--color-error);
     background: var(--color-error-bg);
-    border-color: color-mix(in srgb, var(--color-error) 30%, transparent);
+    border-color: color-mix(in srgb, var(--color-error) 18%, transparent);
   }
   .clear-btn.confirm {
     color: var(--color-error);
     background: var(--color-error-bg);
-    border-color: var(--color-error);
+    border-color: var(--edge-error);
   }
   .clear-label { font-size: var(--text-2xs); }
 </style>

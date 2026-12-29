@@ -206,9 +206,9 @@
     display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     padding: 3px 8px; border-radius: var(--radius-full);
-    background: var(--bg-surface); color: var(--text-faint); border: 1px solid var(--border-dim);
+    background: var(--bg-surface); color: var(--text-faint); border: 2px solid var(--edge-dim);
   }
-  .trk-badge-on  { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--accent-dim); }
+  .trk-badge-on  { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--edge-accent-dim); }
   .trk-badge-off { color: var(--text-faint); }
 
   .trk-connect { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -218,7 +218,7 @@
 
   .s-desc code {
     font-family: var(--font-mono, monospace); font-size: 0.9em;
-    background: var(--bg-surface); border: 1px solid var(--border-dim);
+    background: var(--bg-surface); border: 2px solid var(--edge-dim);
     border-radius: 3px; padding: 0 3px;
   }
 </style>

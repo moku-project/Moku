@@ -53,7 +53,7 @@
     background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     outline: none;
-    animation: modal-in 0.12s ease both;
+    animation: modal-in 0.12s ease backwards;
   }
   .modal-root.system { z-index: var(--z-system); }
   .modal-root :global([role="dialog"]:focus) { outline: none; }

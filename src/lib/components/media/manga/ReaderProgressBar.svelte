@@ -150,7 +150,7 @@
     padding: var(--sp-2) var(--sp-3);
     border-radius: var(--radius-lg);
     background: var(--frost-bg);
-    border: 1px solid var(--frost-border);
+    border: 2px solid var(--edge-frost);
     backdrop-filter: var(--frost-blur); -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
     transition: opacity 0.25s ease, transform 0.2s ease;
@@ -217,9 +217,9 @@
     border-radius: 1px;
     background: var(--border-strong);
     pointer-events: none;
-    transition: height 0.15s ease, width 0.15s ease, background var(--t-fast);
+    transition: transform 0.15s ease, background var(--t-fast);
   }
-  .track:hover .cell { height: 5px; }
+  .track:hover .cell { transform: scaleY(calc(5 / 3)); }
   .seg.done .cell,
   .seg.current .cell { background: var(--accent-fg); }
 
@@ -227,7 +227,7 @@
     width: 5px;
     height: calc(100% - 1px);
   }
-  .vtrack:hover .cell { width: 7px; }
+  .vtrack:hover .cell { transform: scaleX(calc(7 / 5)); }
   .vtrack .seg.done .cell,
   .vtrack .seg.current .cell { background: var(--accent); }
 
@@ -237,7 +237,7 @@
     left: 50%;
     transform: translateX(-50%);
     background: var(--bg-raised);
-    border: 1px solid var(--border-base);
+    border: 2px solid var(--edge-base);
     border-radius: var(--radius-sm);
     padding: 2px 6px;
     font-family: var(--font-ui);

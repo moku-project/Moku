@@ -83,7 +83,7 @@
   .error button {
     padding: 0.5rem 1.25rem;
     border-radius: 6px;
-    border: 1px solid #555;
+    border: 2px solid color-mix(in srgb, #555 60%, transparent);
     background: transparent;
     color: #fff;
     cursor: pointer;

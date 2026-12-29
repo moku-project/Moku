@@ -7,7 +7,6 @@
   import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
   import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
   import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
-  import { trackerState } from '#lib/state/trackers.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   import GeneralSettings     from './sections/GeneralSettings.svelte'
@@ -189,11 +188,8 @@
 {/if}
 
 {#if importKey}
-  {@const tracker = trackerState.byKey(importKey)}
   <TrackerImportModal
     trackerKey={importKey}
-    trackerName={tracker?.name ?? "AniList"}
-    username={tracker?.username ?? null}
     onClose={() => (importKey = null)}
     onDone={() => (importKey = null)}
   />

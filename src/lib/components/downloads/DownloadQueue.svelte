@@ -6,7 +6,7 @@
   import { askConfirm } from "#lib/state/ask.svelte.ts";
   import { downloadStore } from "#lib/state/downloads.svelte.ts";
   import { libraryState } from "#lib/state/library.svelte.ts";
-  import type { Download } from "#lib/server-adapters/types.ts";
+  import type { ContentType, Download } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import type { SelectKeys } from "#lib/core/selection.ts";
 
@@ -34,7 +34,7 @@
     mangaId:           string;
     mangaTitle:        string;
     thumbnailUrl:      string;
-    contentType:       "MANGA" | "NOVEL" | "ANIME" | undefined;
+    contentType:       ContentType | undefined;
     items:             Download[];
     seriesPct:         number;
     activeChapter:     Download | null;

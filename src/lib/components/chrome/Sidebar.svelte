@@ -10,15 +10,8 @@
   import {
     House, Books, MagnifyingGlass, ClockCounterClockwise,
     DownloadSimple, PuzzlePiece, GearSix,
-    ImageSquare, BookOpenText, FilmSlate, SquaresFour,
   } from 'phosphor-svelte'
-
-  const CONTENT_TYPES: { id: ContentTypeFilter; label: MessageKey; icon: Icon }[] = [
-    { id: 'all',   label: 'nav.contentAll',    icon: SquaresFour  },
-    { id: 'MANGA', label: 'nav.contentManga',  icon: ImageSquare  },
-    { id: 'NOVEL', label: 'nav.contentNovels', icon: BookOpenText },
-    { id: 'ANIME', label: 'nav.contentAnime',  icon: FilmSlate    },
-  ]
+  import { CONTENT_FILTERS } from '#lib/components/shared/contentTypes.ts'
 
   function setContentType(type: ContentTypeFilter) {
     if (type === settingsState.settings.contentTypeFilter) return
@@ -71,7 +64,7 @@
 
   <div class="content-type-group" role="group" aria-label={t('nav.contentType')}>
     <div class="ct-pills" data-tour="content-switch">
-      {#each CONTENT_TYPES as ct}
+      {#each CONTENT_FILTERS as ct}
         <button
           class="ct-pill"
           class:active={settingsState.settings.contentTypeFilter === ct.id}

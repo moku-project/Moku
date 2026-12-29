@@ -2,8 +2,7 @@
   import logoUrl                          from '#lib/assets/moku-icon-splash.svg'
   import { tourState, finishTour }        from '#lib/state/onboarding.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-
-  const DISCORD_URL = 'https://discord.gg/Jq3pwuNqPp'
+  import { DISCORD_URL } from '#lib/core/projectLinks.ts'
 
   const COLORS = ['#6b8f6b', '#a8e0a8', '#e8d78a', '#e0a8a8', '#a8c8e0']
 

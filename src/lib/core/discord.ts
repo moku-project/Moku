@@ -4,13 +4,8 @@ import type { Manga }       from '#lib/types/manga.ts'
 import { t }              from '#lib/i18n/index.svelte.ts'
 import type { Chapter }     from '#lib/types/chapter.ts'
 import type { DiscordPresence } from '#lib/platform-adapters/types.ts'
+import { REPO_URL, PROJECT_LINKS } from '#lib/core/projectLinks.ts'
 
-const REPO_URL = 'https://github.com/moku-project/Moku'
-
-const APP_BUTTONS = [
-  { label: 'GitHub',  url: REPO_URL },
-  { label: 'Discord', url: 'https://discord.gg/Jq3pwuNqPp' },
-]
 
 const FALLBACK_IMAGE = 'moku_logo'
 
@@ -58,7 +53,7 @@ function buildReadingPresence(manga: Manga, chapter: Chapter, cover: string) {
       smallText:  'Moku',
       smallUrl:   REPO_URL,
     },
-    buttons: APP_BUTTONS,
+    buttons: PROJECT_LINKS,
     activityType:      ACTIVITY_TYPE,
     statusDisplayType: STATUS_DISPLAY_DETAILS,
   }
@@ -97,7 +92,7 @@ export async function setIdle(): Promise<void> {
     details:    t('notices.discord.browsing'),
     timestamps: { start: sessionStart ?? Date.now() },
     assets: { largeImage: FALLBACK_IMAGE, largeText: 'Moku' },
-    buttons: APP_BUTTONS,
+    buttons: PROJECT_LINKS,
     activityType: ACTIVITY_TYPE,
   })
 }
@@ -110,7 +105,7 @@ export async function setAway(): Promise<void> {
   await platformService.setDiscordPresence({
     details: t('notices.discord.away'),
     assets: { largeImage: FALLBACK_IMAGE, largeText: 'Moku' },
-    buttons: APP_BUTTONS,
+    buttons: PROJECT_LINKS,
     activityType: ACTIVITY_TYPE,
   })
 }

@@ -105,7 +105,7 @@
         {#each trackerState.list as tr (tr.key)}
           <div class="trk">
             <div class="trk-top">
-              <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={22} />
+              <TrackerLogo trackerKey={tr.key} size={22} />
               <div class="trk-id">
                 <span class="trk-name">{tr.name}</span>
                 {#if tr.isLoggedIn && tr.username}

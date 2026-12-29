@@ -1,5 +1,6 @@
 import { dayLabel }     from '#lib/core/util.ts'
-import type { ReadSession, MediaKind } from '#lib/types/history.ts'
+import type { ReadSession } from '#lib/types/history.ts'
+import type { ContentType } from '#lib/server-adapters/types.ts'
 
 export type { ReadSession }
 
@@ -16,7 +17,7 @@ export interface MangaHistoryEntry {
   mangaId:           string
   mangaTitle:        string
   thumbnailUrl:      string
-  contentType:       MediaKind
+  contentType:       ContentType
   latestChapterId:   string
   latestChapterName: string
   chaptersSpanned:   number

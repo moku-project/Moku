@@ -1,6 +1,7 @@
 import { DEFAULT_KEYBINDS, type Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
 import { LIBRARY_SORT_VERSION } from '#lib/core/librarySort.ts'
 import type { ChapterShowFilter } from '#lib/core/chapterList.ts'
+import type { ContentType } from '#lib/server-adapters/types.ts'
 import type { LibraryStatusFilter, LibraryTrackerStatusFilter, LibraryContentFilter } from '#lib/state/library.svelte.ts'
 import type { LibrarySortOption } from '#lib/core/librarySort.ts'
 
@@ -17,7 +18,7 @@ export type ChapterSortDir = 'desc' | 'asc'
 export type ChapterSortMode = 'source' | 'chapterNumber' | 'uploadDate'
 export type ContentLevel = 'strict' | 'moderate' | 'unrestricted'
 export type LibraryCardSize = 'small' | 'medium' | 'large' | 'huge'
-export type ContentTypeFilter = 'all' | 'MANGA' | 'NOVEL' | 'ANIME'
+export type ContentTypeFilter = 'all' | ContentType
 
 
 export type LibrarySortDir = 'asc' | 'desc'

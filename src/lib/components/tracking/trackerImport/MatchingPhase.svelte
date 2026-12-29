@@ -4,14 +4,14 @@
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
-  import { displayTitle, displaySub, statusLabelKey } from "./utils";
+  import { statusLabel } from "#lib/state/trackers.svelte.ts";
+  import { displayTitle, displaySub } from "./utils";
   import type { TrackerImportSession } from "./session.svelte.ts";
 
   interface Props {
     session: TrackerImportSession;
-    trackerName: string;
   }
-  let { session, trackerName }: Props = $props();
+  let { session }: Props = $props();
 
   const progressWord = $derived(session.isAnime ? t('trackerImport.epAbbr') : t('trackerImport.chAbbr'));
   const search = $derived(session.searchProgress);
@@ -22,7 +22,7 @@
   <div class="review-route">
     <div class="review-source">
       <TrackerLogo trackerKey={session.trackerKey} size={16} />
-      <span class="review-source-name">{trackerName}</span>
+      <span class="review-source-name">{session.trackerName}</span>
     </div>
     <ArrowRight size={14} weight="light" style="color:var(--text-faint);flex-shrink:0" />
     {#if session.targetSource}
@@ -111,7 +111,7 @@
         {:else if entry.status === "failed"}
           <span class="entry-fail">{entry.error ?? t('trackerImport.failed')}</span>
         {:else if !displaySub(entry.remote)}
-          <span class="entry-searching">{t(statusLabelKey(entry.remote.statusValue, session.isAnime))} · {progressWord} {entry.remote.progress}</span>
+          <span class="entry-searching">{statusLabel(entry.remote.statusValue, session.tracker, session.importKind)} · {progressWord} {entry.remote.progress}</span>
         {/if}
       </div>
       <div class="entry-status">

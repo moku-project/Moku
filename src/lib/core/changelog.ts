@@ -1,4 +1,5 @@
 import { externalFetch } from '#lib/core/net/externalFetch.ts'
+import { REPO } from '#lib/core/projectLinks.ts'
 
 export interface ChangelogSection {
   heading: string
@@ -20,7 +21,7 @@ const SECTION_RE   = /^##\s+(.+)$/
 const ITEM_RE      = /^[-*•]\s+(.+)$/
 const COMPARE_RE   = /^\*\*Full Changelog:\*\*\s*(\S+)$/i
 
-const RELEASES_API_BASE = 'https://api.github.com/repos/moku-project/Moku/releases/tags'
+const RELEASES_API_BASE = `https://api.github.com/repos/${REPO}/releases/tags`
 
 const EXCLUDED_HEADINGS = /^(highlights?)$/i
 

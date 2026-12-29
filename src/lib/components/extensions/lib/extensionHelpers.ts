@@ -1,7 +1,7 @@
 import type { Extension } from "#lib/server-adapters/types.ts";
-import type { ContentTypeFilter } from "#lib/types/settings.ts";
+
 import { canonicalLang, sameLang, LANG_ALL } from "#lib/core/lang.ts";
-import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+import { t } from "#lib/i18n/index.svelte.ts";
 
 export type Filter = "installed" | "available" | "updates" | "all";
 export type Panel  = null | "apk" | "repos";
@@ -54,10 +54,3 @@ export function validateUrl(url: string, ext?: string): string | null {
 }
 
 export const FILTERS: Filter[] = ["installed", "available", "updates", "all"];
-
-export const CONTENT_TYPES: { id: ContentTypeFilter; label: MessageKey }[] = [
-  { id: "all",    label: "nav.contentAll"    },
-  { id: "MANGA",  label: "nav.contentManga"  },
-  { id: "NOVEL",  label: "nav.contentNovels" },
-  { id: "ANIME",  label: "nav.contentAnime"  },
-];

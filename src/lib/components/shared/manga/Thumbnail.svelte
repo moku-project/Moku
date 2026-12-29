@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
+  import { contentTypeIcon } from "#lib/components/shared/contentTypes.ts";
   import { serverImageUrl, isServerUrl } from "#lib/core/net/serverFetch.ts";
   import { coverWidth, withCoverWidth } from "#lib/core/cover/coverSize.ts";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -48,9 +48,7 @@
     onerror?.(e);
   }
 
-  const FallbackIcon = $derived(
-    contentType === "ANIME" ? FilmSlate : contentType === "NOVEL" ? BookOpenText : ImageSquare,
-  );
+  const FallbackIcon = $derived(contentTypeIcon(contentType));
 
 
   function coverKey(url: string): string | null {

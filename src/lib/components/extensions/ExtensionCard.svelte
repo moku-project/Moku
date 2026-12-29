@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CircleNotch, CaretRight, CaretDown, Books, ImageSquare, BookOpenText, FilmSlate } from "phosphor-svelte";
+  import { CircleNotch, CaretRight, CaretDown, Books } from "phosphor-svelte";
+  import { contentTypeIcon } from "#lib/components/shared/contentTypes.ts";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourceCheckStatus from "#lib/components/extensions/SourceCheckStatus.svelte";
   import type { SourceCheck } from "#lib/state/sourceChecks.svelte.ts";
@@ -8,11 +9,6 @@
   import { pressOnKey } from "#lib/core/ui/pressable.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
-  function contentTypeIcon(ct: Extension["contentType"]) {
-    if (ct === "NOVEL") return BookOpenText;
-    if (ct === "ANIME") return FilmSlate;
-    return ImageSquare;
-  }
 
   type SourceEntry = { id: string; displayName: string };
 

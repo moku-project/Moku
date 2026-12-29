@@ -1,3 +1,5 @@
+import type { ContentType } from '#lib/server-adapters/types.ts'
+
 export interface BookmarkEntry {
   mangaId:      string
   mangaTitle:   string
@@ -8,7 +10,6 @@ export interface BookmarkEntry {
   savedAt:      number
 }
 
-export type MediaKind = 'MANGA' | 'NOVEL' | 'ANIME'
 
 export interface ReadSession {
   id:               string
@@ -25,7 +26,7 @@ export interface ReadSession {
   endedAt:          number
   durationMs:       number
   chaptersSpanned:  number
-  contentType?:     MediaKind
+  contentType?:     ContentType
 }
 
 export interface ReadingStats {

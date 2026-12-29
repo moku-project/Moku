@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cardWidth } from '#lib/core/ui/cardSize.ts'
-  import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, BookOpenText, FilmSlate, X } from 'phosphor-svelte'
+  import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, X } from 'phosphor-svelte'
+  import { contentTypeIcon } from '#lib/components/shared/contentTypes.ts'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
@@ -52,8 +53,6 @@
 
   let movePanelOpen = $state(false)
   let trackManga = $state<Manga | null>(null)
-
-  const trackIcon = (key: string) => trackerState.list.find(tr => tr.key === key)?.iconUrl ?? null
 
   function cardKey(e: KeyboardEvent & { currentTarget: EventTarget & HTMLElement }, m: Manga) {
     if (e.key !== ' ' || selectMode || e.target !== e.currentTarget) return pressOnKey(e)
@@ -152,7 +151,7 @@
       <div class="row-badges">
         {#if m.trackLinks?.length}
           <button class="row-track" title={t('library.grid.manageTracking')} onclick={(e) => { e.stopPropagation(); trackManga = m }}>
-            <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} iconUrl={trackIcon(m.trackLinks[0].trackerKey)} size={13} />
+            <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} size={13} />
           </button>
         {/if}
         {#if m.status === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
@@ -192,10 +191,9 @@
     <div class="cover-wrap" class:cover-contain={!cropCovers}>
       <Thumbnail src={resolvedCover(m.id, m.thumbnailUrl)} fallbackSrc={m.metadata?.coverUrl} alt={m.title} class="cover" {width} id={m.id} contentType={m.contentType} loading="eager" priority={onScreen ? 1 : -1} />
       {#if showTypeTag && m.contentType}
+        {@const TypeIcon = contentTypeIcon(m.contentType)}
         <span class="type-tag" title={m.contentType}>
-          {#if m.contentType === 'ANIME'}<FilmSlate size={12} weight="fill" />
-          {:else if m.contentType === 'NOVEL'}<BookOpenText size={12} weight="fill" />
-          {:else}<ImageSquare size={12} weight="fill" />{/if}
+          <TypeIcon size={12} weight="fill" />
         </span>
       {/if}
       <div class="badges">
@@ -216,7 +214,7 @@
             : t('library.grid.trackStatus', { status: statusText, read: link.lastChapterRead, total: total || '?' })}
           onclick={(e) => { e.stopPropagation(); trackManga = m }}
         >
-          <TrackerLogo trackerKey={link.trackerKey} iconUrl={trackIcon(link.trackerKey)} size={14} />
+          <TrackerLogo trackerKey={link.trackerKey} size={14} />
           <span class="track-text">{statusText} · {link.lastChapterRead}/{total || '?'}</span>
         </button>
       {/if}

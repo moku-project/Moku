@@ -4,7 +4,7 @@
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import { shortDate } from "#lib/core/util.ts";
-  import { statusLabelKey } from "./utils";
+  import { statusLabel } from "#lib/state/trackers.svelte.ts";
   import type { TrackerImportSession } from "./session.svelte.ts";
 
   interface Props {
@@ -12,7 +12,7 @@
   }
   let { session }: Props = $props();
 
-  const statusChips = $derived(session.statuses.map(key => ({ key, label: statusLabelKey(key, session.isAnime) })));
+  const statusChips = $derived(session.statuses.map(key => ({ key, label: statusLabel(key, session.tracker, session.importKind) })));
   const statusCounts = $derived.by(() => {
     const prevAll = new Set(Object.values(session.ledger.lastSeen).flat());
     const hasHistory = session.ledger.lastFetchedAt > 0;
@@ -71,7 +71,7 @@
           class:status-chip-active={session.selectedStatuses.includes(s.key)}
           onclick={() => session.toggleStatus(s.key)}
         >
-          {t(s.label)}
+          {s.label}
           {#if statusCounts[s.key]?.neu}
             <span class="chip-badge chip-badge-new">{t('trackerImport.chipNew', { left: statusCounts[s.key].left, count: statusCounts[s.key].neu })}</span>
           {:else if statusCounts[s.key]?.left}

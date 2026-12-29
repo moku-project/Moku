@@ -3,6 +3,7 @@ import { settingsState } from '#lib/state/settings.svelte.ts'
 import type { Settings } from '#lib/types/settings.ts'
 import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 import { formatRequestStats, requestStats } from '#lib/core/requestMetrics.ts'
+import { REPO_URL } from '#lib/core/projectLinks.ts'
 
 export type ReportType = 'bug' | 'feature'
 
@@ -142,7 +143,7 @@ export function buildIssueUrl(
   fields:        BugFields | FeatureFields,
   serverVersion?: string,
 ): string {
-  const base = 'https://github.com/moku-project/Moku/issues/new'
+  const base = `${REPO_URL}/issues/new`
 
   const prefix = type === 'bug' ? '[Bug] ' : '[Feature Request] '
   const common = {

@@ -2,9 +2,11 @@
   import type { Icon } from '#lib/types/index.ts'
   import { Fire, BookOpen, Clock, Books, CalendarCheck, CalendarBlank, TrendUp } from 'phosphor-svelte'
   import { formatReadTime, timeAgo } from '#lib/core/util.ts'
-  import type { ReadingStats, MediaKind } from '#lib/types/history.ts'
+  import type { ReadingStats } from '#lib/types/history.ts'
+  import type { ContentType } from '#lib/server-adapters/types.ts'
   import { t, currentLocale, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import type { Manga } from '#lib/types/index.ts'
+  import { CONTENT_TYPES } from '#lib/components/shared/contentTypes.ts'
 
   let { stats, library }: { stats: ReadingStats; library: Manga[] } = $props()
 
@@ -14,21 +16,17 @@
       : '—'
   )
 
-  const TYPES: { key: MediaKind; label: MessageKey; color: string }[] = [
-    { key: 'MANGA', label: 'nav.contentManga',  color: 'var(--accent)' },
-    { key: 'NOVEL', label: 'nav.contentNovels', color: '#7c7cf0' },
-    { key: 'ANIME', label: 'nav.contentAnime',  color: '#f0a05a' },
-  ]
+  const TYPE_COLORS: Record<ContentType, string> = { MANGA: 'var(--accent)', NOVEL: '#7c7cf0', ANIME: '#f0a05a' }
 
   const byType = $derived.by(() => {
-    const m: Record<MediaKind, number> = { MANGA: 0, NOVEL: 0, ANIME: 0 }
+    const m = Object.fromEntries(CONTENT_TYPES.map(ct => [ct.id, 0])) as Record<ContentType, number>
     for (const item of library) {
       const total = item.chapters?.totalCount ?? 0
       const read  = Math.max(0, total - (item.unreadCount ?? 0))
-      const kind  = (item.contentType as MediaKind) ?? 'MANGA'
+      const kind  = item.contentType ?? 'MANGA'
       if (kind in m) m[kind] += read
     }
-    const total = m.MANGA + m.NOVEL + m.ANIME
+    const total = Object.values(m).reduce((a, b) => a + b, 0)
     return { m, total }
   })
 
@@ -39,9 +37,9 @@
     const { m, total } = byType
     if (total === 0) return []
     let offset = 0
-    return TYPES.filter(ty => m[ty.key] > 0).map(ty => {
-      const frac = m[ty.key] / total
-      const arc = { ...ty, count: m[ty.key], pct: Math.round(frac * 100), len: frac * CIRC, off: offset }
+    return CONTENT_TYPES.filter(ct => m[ct.id] > 0).map(ct => {
+      const frac = m[ct.id] / total
+      const arc = { label: ct.label, color: TYPE_COLORS[ct.id], count: m[ct.id], pct: Math.round(frac * 100), len: frac * CIRC, off: offset }
       offset += frac * CIRC
       return arc
     })

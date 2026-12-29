@@ -80,7 +80,7 @@ export function toBrowseManga(
   r: SearchResult,
   extensionId: string,
   sourceId?: string,
-  contentType?: "MANGA" | "NOVEL" | "ANIME",
+  contentType?: ContentType,
 ): Manga {
   return {
     id:             r.id,

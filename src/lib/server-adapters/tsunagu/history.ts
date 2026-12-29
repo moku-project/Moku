@@ -1,6 +1,7 @@
 import { gql, baseUrl } from './gql'
 import { authHeaders } from '#lib/state/auth.svelte.ts'
-import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
+import type { ReadSession, ReadingStats } from '#lib/types/history.ts'
+import type { ContentType } from '#lib/server-adapters/types.ts'
 
 const SESSION_FIELDS = `id startPage endPage startedAt endedAt durationMs chapters
 	media { id title thumbnailUrl contentType }
@@ -49,7 +50,7 @@ function toSession(r: SessionRow): ReadSession {
 		endedAt:          Date.parse(r.endedAt),
 		durationMs:       r.durationMs,
 		chaptersSpanned:  r.chapters,
-		contentType:      r.media.contentType.toUpperCase() as MediaKind,
+		contentType:      r.media.contentType.toUpperCase() as ContentType,
 	}
 }
 

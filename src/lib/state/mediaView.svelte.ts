@@ -1,4 +1,5 @@
 import type { Manga, Chapter } from "#lib/types/index.ts";
+import type { ContentType } from "#lib/server-adapters/types.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
 
 class MediaViewState {
@@ -6,7 +7,7 @@ class MediaViewState {
   get activeChapter(): Chapter | null { return seriesState.activeChapter; }
   readonly activeChapterList = $derived(seriesState.readerChapterList);
 
-  get contentType(): "MANGA" | "ANIME" | "NOVEL" {
+  get contentType(): ContentType {
     return seriesState.activeManga?.contentType ?? "MANGA";
   }
 

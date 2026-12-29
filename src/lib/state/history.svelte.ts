@@ -2,8 +2,9 @@ import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
 import { historyUnsupported } from '#lib/server-adapters/tsunagu/history.ts'
 import { GraphQLError } from '#lib/graphql/client.ts'
 import { clearLegacyLibrary, loadLegacyLibrary } from '#lib/core/persistence/persist.ts'
-import type { ReadSession, ReadingStats, MediaKind } from '#lib/types/history.ts'
+import type { ReadSession, ReadingStats } from '#lib/types/history.ts'
 import { DEFAULT_READING_STATS } from '#lib/types/history.ts'
+import type { ContentType } from '#lib/server-adapters/types.ts'
 import { appState } from '#lib/state/app.svelte.ts'
 import { serverOrigin } from '#lib/state/auth.svelte.ts'
 
@@ -24,7 +25,7 @@ export interface ActiveSession {
   startedAt:        number
   lastTickAt:       number
   seenChapterIds:   Set<string>
-  contentType:      MediaKind
+  contentType:      ContentType
 }
 
 // Sessions not confirmed by the server yet, kept per server so closing the tab (or a crash) loses nothing.
@@ -112,7 +113,7 @@ class HistoryStore {
     chapterId:    string,
     chapterName:  string,
     page:         number,
-    contentType:  MediaKind = 'MANGA',
+    contentType:  ContentType = 'MANGA',
   ) {
     const a = this.active
     if (a && a.mangaId === mangaId && Date.now() - a.lastTickAt <= SESSION_GAP_MS) {
@@ -125,7 +126,7 @@ class HistoryStore {
 
   #start(
     mangaId: string, mangaTitle: string, thumbnailUrl: string,
-    chapterId: string, chapterName: string, page: number, contentType: MediaKind,
+    chapterId: string, chapterName: string, page: number, contentType: ContentType,
   ) {
     this.active = {
       id:               crypto.randomUUID(),

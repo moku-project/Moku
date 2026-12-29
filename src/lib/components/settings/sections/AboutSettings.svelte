@@ -8,6 +8,7 @@
   import type { MetadataSource } from '#lib/server-adapters/types.ts'
   import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { PROJECT_LINKS } from '#lib/core/projectLinks.ts'
   import { formatBytes, shortDate, dateTime, errorMessage } from '#lib/core/util.ts'
 
   type UpdatePhase = 'idle' | 'downloading' | 'launching' | 'ready' | 'error'
@@ -294,8 +295,9 @@
     <p class="s-section-title">{t('settings.about.linksTitle')}</p>
     <div class="s-section-body">
       <div class="s-row" style="flex-direction:column;align-items:flex-start;gap:var(--sp-2)">
-        <a href="https://github.com/moku-project/Moku" target="_blank" class="s-label" style="color:var(--accent-fg);text-decoration:none">GitHub →</a>
-        <a href="https://discord.gg/Jq3pwuNqPp" target="_blank" class="s-label" style="color:var(--accent-fg);text-decoration:none">Discord →</a>
+        {#each PROJECT_LINKS as link}
+          <a href={link.url} target="_blank" class="s-label" style="color:var(--accent-fg);text-decoration:none">{link.label} →</a>
+        {/each}
       </div>
     </div>
   </div>

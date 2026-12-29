@@ -17,7 +17,7 @@ export interface Manga {
   unreadCount?:   number
   bookmarkCount?: number
 
-  contentType?: 'NOVEL' | 'MANGA' | 'ANIME'
+  contentType?: import('#lib/server-adapters/types.ts').ContentType
   description?: string | null
   status?:      string | null
   author?:      string | null

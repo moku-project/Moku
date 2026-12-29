@@ -4,7 +4,7 @@
   import { libraryState } from "#lib/state/library.svelte.ts";
   import { timeAgo } from "#lib/core/util.ts";
   import { formatBytes } from "#lib/core/util.ts";
-  import type { Download } from "#lib/server-adapters/types.ts";
+  import type { ContentType, Download } from "#lib/server-adapters/types.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
   interface Props {
@@ -18,7 +18,7 @@
     mangaId:      string;
     mangaTitle:   string;
     thumbnailUrl: string;
-    contentType:  "MANGA" | "NOVEL" | "ANIME" | undefined;
+    contentType:  ContentType | undefined;
     items:        Download[];
     totalBytes:   number;
     lastMs:       number;

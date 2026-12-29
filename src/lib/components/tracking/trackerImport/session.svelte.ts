@@ -50,9 +50,11 @@ export class TrackerImportSession {
   private quotaWarned = false;
 
   readonly isAnime = $derived(this.importKind === "ANIME");
-  readonly trackerName = $derived(trackerState.byKey(this.trackerKey)?.name ?? this.trackerKey);
+  readonly tracker = $derived(trackerState.byKey(this.trackerKey));
+  readonly trackerName = $derived(this.tracker?.name ?? this.trackerKey);
+  readonly username = $derived(this.tracker?.username ?? null);
   readonly statuses = $derived.by((): readonly number[] => {
-    const opts = trackerState.byKey(this.trackerKey)?.statusOptions;
+    const opts = this.tracker?.statusOptions;
     return opts?.length ? opts.map(s => s.value) : ALL_STATUSES;
   });
   readonly allSources = $derived(extensionsState.installed.filter(e => e.installed && e.contentType === this.importKind).map(toSource));

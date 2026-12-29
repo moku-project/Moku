@@ -13,12 +13,10 @@
 
   interface Props {
     trackerKey: string;
-    trackerName: string;
-    username?: string | null;
     onClose: () => void;
     onDone: () => void;
   }
-  let { trackerKey, trackerName, username = null, onClose, onDone }: Props = $props();
+  let { trackerKey, onClose, onDone }: Props = $props();
 
   const session = new TrackerImportSession(() => trackerKey);
   const phase = $derived(session.phase);
@@ -44,7 +42,7 @@
 </script>
 
 <Modal onClose={close} dismissible={phase !== "importing"}>
-  <div class="modal" role="dialog" aria-modal="true" aria-label={t('trackerImport.title', { tracker: trackerName })} tabindex="-1" onkeydown={onKey} class:modal-wide={phase === "assign"} class:modal-fill={phase === "matching" || phase === "assign" || phase === "importing"}>
+  <div class="modal" role="dialog" aria-modal="true" aria-label={t('trackerImport.title', { tracker: session.trackerName })} tabindex="-1" onkeydown={onKey} class:modal-wide={phase === "assign"} class:modal-fill={phase === "matching" || phase === "assign" || phase === "importing"}>
 
     <div class="modal-header">
       <div class="header-left">
@@ -59,10 +57,10 @@
           </div>
           <div class="source-context-info">
             <span class="modal-eyebrow">{t('trackerImport.eyebrow')}</span>
-            <span class="modal-title">{t('trackerImport.title', { tracker: trackerName })}</span>
+            <span class="modal-title">{t('trackerImport.title', { tracker: session.trackerName })}</span>
             <span class="modal-sub">
               <Warning size={12} weight="bold" />
-              {t('trackerImport.rateLimitNote', { tracker: trackerName })}
+              {t('trackerImport.rateLimitNote', { tracker: session.trackerName })}
             </span>
           </div>
         </div>
@@ -76,11 +74,11 @@
       {#if phase === "pick-target"}
         <PickPhase {session} />
       {:else if phase === "matching" || phase === "importing"}
-        <MatchingPhase {session} {trackerName} />
+        <MatchingPhase {session} />
       {:else if phase === "assign"}
         <AssignPhase {session} />
       {:else if phase === "done"}
-        <DonePhase {session} {username} onDone={() => { session.clearCache(); onDone(); }} />
+        <DonePhase {session} onDone={() => { session.clearCache(); onDone(); }} />
       {/if}
     </div>
   </div>

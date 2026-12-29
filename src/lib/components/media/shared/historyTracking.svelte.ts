@@ -12,7 +12,7 @@ export function trackHistory(position: () => number): void {
     const m = seriesState.activeManga;
     const ch = seriesState.activeChapter;
     if (!m || !ch) return;
-    const kind = (m.contentType ?? "MANGA") as "MANGA" | "NOVEL" | "ANIME";
+    const kind = m.contentType ?? "MANGA";
     untrack(() =>
       historyState.openSession(m.id, m.title, m.thumbnailUrl, ch.id, ch.name, position(), kind),
     );

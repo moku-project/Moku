@@ -227,7 +227,7 @@
           {@const rec = linkFor(tr.key)}
           <button class="tab" class:tab-active={activeTab === tr.key}
             onclick={() => (activeTab = tr.key)}>
-            <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={13} />
+            <TrackerLogo trackerKey={tr.key} size={13} />
             {tr.name}
             {#if rec}<span class="tab-dot"></span>{/if}
           </button>
@@ -253,7 +253,7 @@
                 <div class="record-card" class:record-busy={isBusy}>
                   <div class="record-head">
                     <div class="record-source">
-                      <TrackerLogo trackerKey={tr.key} iconUrl={tr.iconUrl} size={14} />
+                      <TrackerLogo trackerKey={tr.key} size={14} />
                       <span class="record-source-name">{tr.name}</span>
                       {#if link.url}
                         <a href={link.url} target="_blank" rel="noreferrer" class="record-external" title={t("series.tracker.openOn", { name: tr.name })}>

@@ -1,19 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { Icon } from '#lib/types/index.ts'
-  import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock, ImageSquare, BookOpenText, FilmSlate } from 'phosphor-svelte'
+
+  import { FolderSimple, Plus, Trash, Star, Eye, EyeSlash, ArrowsClockwise, ArrowsCounterClockwise, DownloadSimple, DotsSixVertical, CheckSquare, Lock } from 'phosphor-svelte'
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import { libraryState, loadLibrary, createFolder, renameFolder, deleteFolder, toggleFolderFlag, setFolderContentTypes, reorderTabs } from '#lib/state/library.svelte.ts'
   import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { DRAG_THRESHOLD_PX } from '#lib/core/ui/drag.ts'
   import type { ContentType, Folder } from '#lib/server-adapters/types.ts'
-  import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
-
-  const FOLDER_TYPES: { id: ContentType; label: MessageKey; icon: Icon }[] = [
-    { id: 'MANGA', label: 'nav.contentManga',  icon: ImageSquare  },
-    { id: 'NOVEL', label: 'nav.contentNovels', icon: BookOpenText },
-    { id: 'ANIME', label: 'nav.contentAnime',  icon: FilmSlate    },
-  ]
+  import { t } from '#lib/i18n/index.svelte.ts'
+  import { CONTENT_TYPES } from '#lib/components/shared/contentTypes.ts'
 
   let newFolderName  = $state('')
   let editingId      = $state<string | null>(null)
@@ -125,8 +120,8 @@
 
 {#snippet typeChips(f: Folder)}
   {@const types = f.contentTypes ?? []}
-  <div class="s-folder-types" title={types.length ? t('settings.folders.shownFor', { types: FOLDER_TYPES.filter(ft => types.includes(ft.id)).map(ft => t(ft.label)).join(', ') }) : t('settings.folders.shownForAll')}>
-    {#each FOLDER_TYPES as ft}
+  <div class="s-folder-types" title={types.length ? t('settings.folders.shownFor', { types: CONTENT_TYPES.filter(ft => types.includes(ft.id)).map(ft => t(ft.label)).join(', ') }) : t('settings.folders.shownForAll')}>
+    {#each CONTENT_TYPES as ft}
       {@const on = types.includes(ft.id)}
       <button class="s-btn-icon s-type-chip" class:active={on} class:all={!types.length}
         aria-pressed={on} onclick={() => toggleFolderType(f, ft.id)}

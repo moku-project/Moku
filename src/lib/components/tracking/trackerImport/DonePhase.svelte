@@ -5,12 +5,11 @@
 
   interface Props {
     session: TrackerImportSession;
-    username: string | null;
     onDone: () => void;
   }
-  let { session, username, onDone }: Props = $props();
+  let { session, onDone }: Props = $props();
 
-  const helloName = $derived((username ?? "").trim());
+  const helloName = $derived((session.username ?? "").trim());
 </script>
 
 <div class="welcome">

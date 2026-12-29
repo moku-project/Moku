@@ -23,7 +23,6 @@
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder, adoptLegacyKeys } from '#lib/state/library.svelte.ts'
   import { markChaptersRead, setChaptersBookmarked } from '#lib/state/reading.ts'
   import { linksOf }                   from '#lib/state/links.ts'
-  import { cache, CACHE_KEYS }         from '#lib/core/cache/queryCache.ts'
   import type { MangaPrefs }           from '#lib/types/settings.ts'
   import { addToast }                  from '#lib/state/notifications.svelte.ts'
   import { hasOverrides, loadMediaAutomation } from '#lib/state/automation.svelte.ts'
@@ -222,8 +221,9 @@
     }
   }
 
+  // Panels change what the server serves for the title, so the page loads it again rather than patching itself.
   function refreshTitle() {
-    if (mediaId) cache.clear(CACHE_KEYS.MANGA(mediaId))
+    void open(true)
     void loadLibrary(true)
   }
 
@@ -589,8 +589,8 @@
   <MetadataPanel
     {manga}
     sourceCovers={(manga.sources ?? []).filter(s => !s.active && s.coverUrl).map(s => ({ url: s.coverUrl as string, label: s.extensionName }))}
-    onChanged={(m) => { if (manga) manga.metadata = m; refreshTitle() }}
-    onCoverApplied={(url) => { if (manga) manga.thumbnailUrl = url ?? manga.thumbnailUrl; refreshTitle() }}
+    onChanged={refreshTitle}
+    onCoverApplied={refreshTitle}
     onClose={() => metadataOpen = false}
   />
 {/if}

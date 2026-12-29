@@ -17,8 +17,8 @@
   interface Props {
     manga:           Manga;
     sourceCovers?:   { url: string; label: string }[];
-    onChanged:       (aniList: MediaMetadata | null) => void;
-    onCoverApplied?: (url: string | null) => void;
+    onChanged:       () => void;
+    onCoverApplied?: () => void;
     onClose:         () => void;
   }
 
@@ -64,7 +64,7 @@
       await work();
       // The change went through, but showing it as done would leave the old match on screen.
       if (!(await load())) return true;
-      onChanged(providers.find(p => p.provider === "anilist")?.match ?? null);
+      onChanged();
       if (done) addToast({ kind: "success", title: done });
       return true;
     } catch (e) {
@@ -174,7 +174,7 @@
       bustCover(manga.id);
       picked = c.url;
       overridden = url !== null;
-      onCoverApplied?.(url);
+      onCoverApplied?.();
     } catch (e) {
       errorToast(t("series.coverPicker.setFailed"), e);
     } finally {
@@ -186,10 +186,10 @@
     if (refetching) return;
     refetching = true;
     try {
-      const res = await tsunagu.refetchMediaCover(manga.id);
+      await tsunagu.refetchMediaCover(manga.id);
       bustCover(manga.id);
       addToast({ kind: "success", title: t("series.coverPicker.refetched") });
-      onCoverApplied?.(res.thumbnailUrl ?? null);
+      onCoverApplied?.();
     } catch (e) {
       errorToast(t("series.coverPicker.refetchFailed"), e);
     } finally {

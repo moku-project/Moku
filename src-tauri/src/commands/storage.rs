@@ -166,12 +166,12 @@ pub fn get_default_downloads_path(app: tauri::AppHandle) -> String {
 // async: a network drive or a sleeping disk can take seconds to answer.
 #[tauri::command(async)]
 pub fn check_path_exists(path: String) -> bool {
-    std::path::Path::new(path.trim()).is_dir()
+    std::path::Path::new(&path).is_dir()
 }
 
 #[tauri::command(async)]
 pub fn create_directory(path: String) -> Result<(), String> {
-    std::fs::create_dir_all(path.trim()).map_err(|e| e.to_string())
+    std::fs::create_dir_all(&path).map_err(|e| e.to_string())
 }
 
 // The library-folder check is what stops this writing anywhere on disk.

@@ -59,6 +59,7 @@
       .then((e) => { if (!dirty && e?.trackLinks) local = e.trackLinks; })
       .catch(() => {})
       .finally(() => { refreshing = false; });
+    return () => clearTimeout(searchTimer);
   });
 
   let searchTimer: ReturnType<typeof setTimeout> | undefined;

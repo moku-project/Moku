@@ -102,16 +102,15 @@ function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], entry: 
     if (n >= 0 && !numToNew.has(numKey(n))) numToNew.set(numKey(n), c.id)
   }
   if (!hasBookmarks(fromMediaId)) return
-  seriesState.setBookmarks(seriesState.bookmarks
-    .map((b) => {
-      if (b.mangaId !== fromMediaId) return b
-      const n = oldNumById.get(b.chapterId) ?? -1
-      const nc = n >= 0 ? numToNew.get(numKey(n)) : undefined
-      return nc
-        ? { ...b, mangaId: entry.id, chapterId: nc, mangaTitle: entry.title, thumbnailUrl: entry.thumbnailUrl ?? b.thumbnailUrl }
-        : null
-    })
-    .filter((b): b is NonNullable<typeof b> => b != null))
+  // A bookmark with no chapter of the same number on the new source stays where it was, rather than being lost.
+  seriesState.setBookmarks(seriesState.bookmarks.map((b) => {
+    if (b.mangaId !== fromMediaId) return b
+    const n = oldNumById.get(b.chapterId) ?? -1
+    const nc = n >= 0 ? numToNew.get(numKey(n)) : undefined
+    return nc
+      ? { ...b, mangaId: entry.id, chapterId: nc, mangaTitle: entry.title, thumbnailUrl: entry.thumbnailUrl ?? b.thumbnailUrl }
+      : b
+  }))
 }
 
 export interface MigrateResult {

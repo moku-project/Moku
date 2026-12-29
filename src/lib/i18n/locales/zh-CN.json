@@ -1704,7 +1704,6 @@
 			},
 			"labels": {
 				"allowedOrigins": "允许的来源",
-				"anilistClientId": "AniList 客户端 ID",
 				"apiToken": "API 令牌",
 				"backupIntervalHours": "备份间隔（小时）",
 				"backupRetentionCount": "保留备份数",
@@ -1718,8 +1717,6 @@
 				"idleTimeoutMinutes": "更新空闲超时",
 				"jarCacheDir": "扩展缓存目录",
 				"localSourceDir": "本地源目录",
-				"malClientId": "MyAnimeList 客户端 ID",
-				"malClientSecret": "MyAnimeList 客户端密钥",
 				"mangaDownloadFormat": "漫画下载格式",
 				"mediaDir": "媒体目录",
 				"metadataBackfill": "元数据回填",
@@ -1734,6 +1731,8 @@
 				"sandboxStorageDir": "沙箱存储目录",
 				"serverName": "服务器名称",
 				"syncAddr": "同步地址",
+				"trackerClientId": "{{tracker}} 客户端 ID",
+				"trackerClientSecret": "{{tracker}} 客户端密钥",
 				"trackerPollHours": "追踪轮询间隔"
 			},
 			"noSettings": "该服务器未开放设置项。",

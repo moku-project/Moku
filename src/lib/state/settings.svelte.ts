@@ -1,6 +1,6 @@
 import type { Settings }    from '#lib/types/settings.ts'
 import { DEFAULT_SETTINGS, ZOOM_MIN, ZOOM_MAX } from '#lib/types/settings.ts'
-import { loadSettings, saveSettings, type PersistedSettings } from '#lib/core/persistence/persist.ts'
+import { loadSettings, saveSettings, STORE_VERSION, type PersistedSettings } from '#lib/core/persistence/persist.ts'
 import { addToast }         from '#lib/state/notifications.svelte.ts'
 import { errorMessage }     from '#lib/core/util.ts'
 import { t }                from '#lib/i18n/index.svelte.ts'
@@ -115,7 +115,7 @@ export function flushSettings(): Promise<void> {
   if (!saveTimer) return lastSave
   clearTimeout(saveTimer)
   saveTimer = null
-  const save = lastSave.then(() => saveSettings({ storeVersion: 2, settings: settingsState.settings }))
+  const save = lastSave.then(() => saveSettings({ storeVersion: STORE_VERSION, settings: settingsState.settings }))
   lastSave = save.catch(() => {})
   return save
 }

@@ -6,7 +6,7 @@
   import { settingsState, updateSettings, flushSettings, replaceStoredSettings } from '#lib/state/settings.svelte.ts'
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
   import { showExitCountdown } from '#lib/core/ui/exitCountdown.ts'
-  import { loadBackups, saveBackups } from '#lib/core/persistence/persist.ts'
+  import { loadBackups, saveBackups, STORE_VERSION } from '#lib/core/persistence/persist.ts'
   import { DEFAULT_SETTINGS } from '#lib/types/settings.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import { clearBlobCache } from '#lib/core/cache/imageCache.ts'
@@ -76,7 +76,7 @@
           break
         case 'moku-settings':
           localStorage.clear()
-          await replaceStoredSettings({ settings: DEFAULT_SETTINGS, storeVersion: 2 })
+          await replaceStoredSettings({ settings: DEFAULT_SETTINGS, storeVersion: STORE_VERSION })
           patchReset(key, { state: 'done' })
           await showExitCountdown(t('settings.storage.exitTitle'), t('settings.storage.exitBody'))
           platformService.exitApp()

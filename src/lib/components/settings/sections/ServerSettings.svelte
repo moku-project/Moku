@@ -8,6 +8,7 @@
   import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import { errorMessage, dateOrTime, timeAgo } from '#lib/core/util.ts'
+  import { trackerState, clientIdSetting, clientSecretSetting } from '#lib/state/trackers.svelte.ts'
 
   const LABELS: Record<string, MessageKey> = {
     cloudflare_solver_mode:  'settings.server.labels.cloudflareSolverMode',
@@ -19,9 +20,6 @@
     idle_timeout_minutes:    'settings.server.labels.idleTimeoutMinutes',
     tracker_poll_hours:      'settings.server.labels.trackerPollHours',
     public_url:              'settings.server.labels.publicUrl',
-    anilist_client_id:       'settings.server.labels.anilistClientId',
-    mal_client_id:           'settings.server.labels.malClientId',
-    mal_client_secret:       'settings.server.labels.malClientSecret',
     media_dir:               'settings.server.labels.mediaDir',
     jar_cache_dir:           'settings.server.labels.jarCacheDir',
     sandbox_heap_mb:         'settings.server.labels.sandboxHeapMb',
@@ -50,16 +48,21 @@
     webui_release_repo:      'settings.server.labels.webuiReleaseRepo',
   }
 
-  const GROUPS: { title: MessageKey; keys: string[] }[] = [
+  const credentialLabels = $derived(new Map(trackerState.list.flatMap(tr => [
+    [clientIdSetting(tr.key), t('settings.server.labels.trackerClientId', { tracker: tr.name })],
+    [clientSecretSetting(tr.key), t('settings.server.labels.trackerClientSecret', { tracker: tr.name })],
+  ])))
+
+  const GROUPS: { title: MessageKey; keys: string[] }[] = $derived([
     { title: 'settings.server.groups.webui',        keys: ['webui_enabled', 'webui_auto_update'] },
     { title: 'settings.server.groups.cloudflare',   keys: ['cloudflare_solver_mode', 'cloudflare_solver_url'] },
     { title: 'settings.server.groups.features',     keys: ['novel_enabled', 'idle_timeout_minutes', 'tracker_poll_hours'] },
     { title: 'settings.server.groups.metadata',     keys: ['metadata_backfill', 'source_details_fetch', 'metadata_import_metered'] },
-    { title: 'settings.server.groups.integrations', keys: ['public_url', 'anilist_client_id', 'mal_client_id', 'mal_client_secret'] },
+    { title: 'settings.server.groups.integrations', keys: ['public_url', ...credentialLabels.keys()] },
     { title: 'settings.server.groups.directories',  keys: ['media_dir', 'jar_cache_dir', 'sandbox_extensions_dir', 'sandbox_storage_dir'] },
     { title: 'settings.server.groups.sandbox',      keys: ['sandbox_heap_mb', 'sandbox_addr', 'sandbox_port'] },
     { title: 'settings.server.groups.diagnostics',  keys: ['pprof_addr'] },
-  ]
+  ])
 
   const SOLVER_MODES: [string, MessageKey][] = [['disabled', 'settings.server.solverModes.disabled'], ['external', 'settings.server.solverModes.external'], ['managed', 'settings.server.solverModes.managed']]
 
@@ -79,7 +82,7 @@
     return key ? t(key) : value
   }
 
-  const labelFor = (k: string) => LABELS[k] ? t(LABELS[k]) : k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+  const labelFor = (k: string) => credentialLabels.get(k) ?? (LABELS[k] ? t(LABELS[k]) : k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()))
 
   function tip(s: ServerSetting): string {
     const parts = [s.description]
@@ -227,7 +230,7 @@
     }
   }
 
-  onMount(() => { load() })
+  onMount(() => { load(); void trackerState.load() })
 
   // force: send even an unchanged value, which the server records as an explicit choice.
   async function commit(s: ServerSetting, value: string, force = false) {

@@ -9,7 +9,7 @@
     updateSettings({ keybinds: { ...DEFAULT_KEYBINDS } })
   }
 
-  let { listeningKey = $bindable(null) }: { listeningKey: keyof Keybinds | null } = $props()
+  let listeningKey = $state<keyof Keybinds | null>(null)
   const keybinds = $derived({ ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds })
 
   function startListen(key: keyof Keybinds) {

@@ -3,7 +3,7 @@
   import { MagnifyingGlass, CircleNotch, ArrowRight, Check, Warning } from "phosphor-svelte";
   import { untrack }        from "svelte";
   import { tsunagu }        from "#lib/server-adapters/tsunagu/index.ts";
-  import { migrateMedia }   from "#lib/components/shared/manga/lib/migrateMedia.ts";
+  import { migrateMedia }   from "#lib/state/migration.svelte.ts";
   import Thumbnail          from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon      from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourcePicker       from "#lib/components/extensions/SourcePicker.svelte";

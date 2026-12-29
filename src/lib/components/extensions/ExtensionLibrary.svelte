@@ -16,6 +16,7 @@
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
   import { libraryByExtension, toLibraryManga, type LibraryManga, type SourceNode, type SourceLibrary } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
   import SourceMigrateModal  from "#lib/components/extensions/panels/SourceMigrateModal.svelte";
   import { onOutside } from "#lib/core/ui/outside.ts";
 
@@ -35,7 +36,7 @@
 
   let { pkgName, extensionName, iconUrl, cropCovers, statsAlways, anims, sources, onBack, onSettings }: Props = $props();
 
-  const isLocal = $derived(pkgName === '__local__');
+  const isLocal = $derived(pkgName === LOCAL_SOURCE_ID);
 
   let groups:  SourceLibrary[] = $state([]);
   let sourceNodes: SourceNode[] = $state([]);

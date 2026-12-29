@@ -6,8 +6,7 @@
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { onMount, untrack } from "svelte";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
-  import { migrateMedia } from "#lib/components/shared/manga/lib/migrateMedia.ts";
-  import { migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
+  import { migrateMedia, migrationState, startMigration as startMigrationJob, followMigration } from "#lib/state/migration.svelte.ts";
   import type { MigrationJob } from "#lib/server-adapters/tsunagu/library.ts";
   import Thumbnail     from "#lib/components/shared/manga/Thumbnail.svelte";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";

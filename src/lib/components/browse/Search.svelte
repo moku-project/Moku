@@ -7,6 +7,7 @@
   import { toSource }           from "#lib/components/browse/lib/searchFilter.ts";
   import { browsePopular }      from "#lib/components/browse/lib/browseState.svelte.ts";
   import type { Source } from "#lib/types/index.ts";
+  import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
   import { canonicalLang, LANG_ALL } from "#lib/core/lang.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
@@ -47,7 +48,7 @@
   extensionsState.load();
   const allSourcesRaw = $derived(extensionsState.installed.map(toSource));
   const localSource: Source = $derived({
-    id:             "__local__",
+    id:             LOCAL_SOURCE_ID,
     name:           "Local source",
     lang:           "local",
     displayName:    t("browse.search.localSource"),

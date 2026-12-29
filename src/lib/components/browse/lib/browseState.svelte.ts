@@ -11,6 +11,7 @@ import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
 import type { GridAnchor } from "#lib/core/grid/layout.ts";
 import { toBrowseManga, coverFirst, genreSourceSearch, storedToManga, matchesTagMode, matchesStatus, type TagMode } from "#lib/components/browse/lib/searchFilter.ts";
 import type { Manga, Source } from "#lib/types/index.ts";
+import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
 import type { ContentType } from "#lib/server-adapters/types.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 
@@ -136,7 +137,6 @@ class KeywordResults {
 }
 
 type SourceRequest = { type: "POPULAR" | "SEARCH"; q: string };
-const LOCAL_SOURCE_ID = "__local__";
 
 class SourceResults {
   selectedLang = $state(LANG_ALL);

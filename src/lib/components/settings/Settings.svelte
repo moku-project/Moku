@@ -2,11 +2,9 @@
   import type { Icon } from '#lib/types/index.ts'
   import { tick, untrack } from 'svelte'
   import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
-  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { settingsState } from '#lib/state/settings.svelte.ts'
   import { app } from '#lib/state/app.svelte.ts'
-  import { eventToKeybind } from '#lib/core/keybinds/keybindEngine.ts'
-  import { DEFAULT_KEYBINDS } from '#lib/core/keybinds/defaultBinds.ts'
-  import type { Keybinds } from '#lib/core/keybinds/defaultBinds.ts'
+
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
 
   import GeneralSettings     from './sections/GeneralSettings.svelte'
@@ -81,21 +79,6 @@
   })
 
   function close() { onclose?.() }
-
-  let listeningKey: keyof Keybinds | null = $state(null)
-
-  $effect(() => {
-    if (!listeningKey) return
-    const capture = (e: KeyboardEvent) => {
-      e.preventDefault(); e.stopPropagation()
-      const bind = eventToKeybind(e)
-      if (!bind) return
-      updateSettings({ keybinds: { ...DEFAULT_KEYBINDS, ...settingsState.settings.keybinds, [listeningKey!]: bind } })
-      listeningKey = null
-    }
-    window.addEventListener('keydown', capture, true)
-    return () => window.removeEventListener('keydown', capture, true)
-  })
 </script>
 
 <Modal onClose={close}>
@@ -162,7 +145,7 @@
         {:else if tab === 'performance'}
           <PerformanceSettings />
         {:else if tab === 'keybinds'}
-          <KeybindsSettings bind:listeningKey />
+          <KeybindsSettings />
         {:else if tab === 'storage'}
           <StorageSettings />
         {:else if tab === 'content'}

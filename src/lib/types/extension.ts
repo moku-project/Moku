@@ -1,5 +1,8 @@
 import type { ContentType } from '#lib/server-adapters/types.ts'
 
+// Stands in for the server's local folder wherever a source or extension is expected.
+export const LOCAL_SOURCE_ID = '__local__'
+
 export interface Source {
   id:              string
   name:            string

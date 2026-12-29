@@ -3,7 +3,7 @@
   import { ArrowSquareOut, CheckCircle, CircleNotch, LinkBreak, ArrowClockwise, Copy, TrayArrowDown } from "phosphor-svelte";
   import { platformService } from "#lib/platform-service/index.ts";
   import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
-  import { trackerState } from "#lib/state/trackers.svelte.ts";
+  import { trackerState, clientIdSetting } from "#lib/state/trackers.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -123,7 +123,7 @@
 
             {#if !tr.configured}
               {@const oauthParts = noOauthClientParts(tr.name)}
-              <p class="s-desc">{oauthParts[0]}<code>{tr.key}_client_id</code>{oauthParts[1]}</p>
+              <p class="s-desc">{oauthParts[0]}<code>{clientIdSetting(tr.key)}</code>{oauthParts[1]}</p>
 
             {:else if tr.isLoggedIn}
               <div class="trk-actions">

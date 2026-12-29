@@ -41,6 +41,10 @@ export function statusLabel(
   return statusesFor(tracker, contentType).find((s) => s.value === value)?.label ?? String(value);
 }
 
+// The server names each tracker's OAuth settings after the tracker's key.
+export const clientIdSetting = (trackerKey: string) => `${trackerKey}_client_id`;
+export const clientSecretSetting = (trackerKey: string) => `${trackerKey}_client_secret`;
+
 class TrackerState {
   list    = $state<Tracker[]>([]);
   loading = $state(false);

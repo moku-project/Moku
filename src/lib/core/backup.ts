@@ -1,6 +1,6 @@
 import {
   loadSettings,
-  saveLibrary, migrateLibrary, libraryVersion,
+  saveLibrary, migrateLibrary, libraryVersion, STORE_VERSION,
 } from "#lib/core/persistence/persist.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 import { flushSettings, replaceStoredSettings } from "#lib/state/settings.svelte.ts";
@@ -36,7 +36,7 @@ export async function importAppData(): Promise<boolean> {
 
   await Promise.all([
     replaceStoredSettings({
-      storeVersion: s.storeVersion ?? 2,
+      storeVersion: s.storeVersion ?? STORE_VERSION,
       settings:     s.settings     ?? null,
     }),
     l ? saveLibrary(migrateLibrary(l, libraryVersion(l))) : Promise.resolve(),

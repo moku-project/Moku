@@ -11,6 +11,7 @@
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { libraryCountByPkg, toLibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
+  import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
   import { LANG_ALL } from "#lib/core/lang.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
   import ExtensionFilters       from "#lib/components/extensions/ExtensionFilters.svelte";
@@ -400,7 +401,7 @@
     iconUrl={libraryTarget.iconUrl}
     {cropCovers} {statsAlways} {anims}
     sources={sourcesByPkg[libraryTarget.pkgName] ?? []}
-    onBack={() => { const wasLocal = libraryTarget?.pkgName === '__local__'; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
+    onBack={() => { const wasLocal = libraryTarget?.pkgName === LOCAL_SOURCE_ID; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
     onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByPkg[libraryTarget!.pkgName] ?? [] }; }}
   />
 {:else}
@@ -494,7 +495,7 @@
     {:else}
       <div class="list" bind:this={listEl} onscroll={onListScroll}>
         {#if showLocal}
-          <button type="button" class="local-row" data-tour="local-source" onclick={() => libraryTarget = { pkgName: '__local__', extensionName: t('extensions.local.name'), iconUrl: '' }} title={t('extensions.local.open')}>
+          <button type="button" class="local-row" data-tour="local-source" onclick={() => libraryTarget = { pkgName: LOCAL_SOURCE_ID, extensionName: t('extensions.local.name'), iconUrl: '' }} title={t('extensions.local.open')}>
             <div class="local-icon">
               <HardDrives size={18} weight="bold" />
             </div>

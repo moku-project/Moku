@@ -157,8 +157,9 @@ export const library = {
 	},
 
 	libraryEntry(id: string): Promise<LibraryEntry | null> {
-		return withFallback('titleYear', () => queryLibraryEntry(id, `${TITLE_SOURCES} year`),
-			() => withFallback('titleSources', () => queryLibraryEntry(id, TITLE_SOURCES), () => queryLibraryEntry(id, '')))
+		return withFallback('sourceWebUrl', () => queryLibraryEntry(id, `sources { ${SOURCE_FIELDS} webUrl } names { name origin kind } year`),
+			() => withFallback('titleYear', () => queryLibraryEntry(id, `${TITLE_SOURCES} year`),
+				() => withFallback('titleSources', () => queryLibraryEntry(id, TITLE_SOURCES), () => queryLibraryEntry(id, ''))))
 	},
 
 	async setInLibrary(mediaId: string, inLibrary: boolean): Promise<LibraryEntry> {

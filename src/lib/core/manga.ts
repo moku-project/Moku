@@ -41,6 +41,7 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
     metadata:           entry.metadata ?? null,
     trackLinks:         entry.trackLinks ?? [],
     sources:            entry.sources,
+    realUrl:            entry.sources?.find((s) => s.active)?.webUrl ?? null,
     names:              entry.names,
   }
 }

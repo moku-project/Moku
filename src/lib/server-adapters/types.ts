@@ -101,6 +101,7 @@ export interface MediaSource {
 	extensionRemovedAt: string | null
 	chaptersSyncedAt: string | null
 	addedAt: string
+	webUrl?: string | null
 }
 
 export interface Chapter {

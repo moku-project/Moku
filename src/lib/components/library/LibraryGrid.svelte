@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onIntent } from '#lib/core/ui/intent.ts'
+  import { prefetchSeries } from '#lib/state/series.svelte.ts'
   import { cardWidth } from '#lib/core/ui/cardSize.ts'
   import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, X } from 'phosphor-svelte'
   import { contentTypeIcon } from '#lib/components/shared/contentTypes.ts'
@@ -139,6 +141,7 @@
     class:row-selected={isSelected}
     class:select-mode={selectMode}
     onclick={(e) => onCardClick(e, m)}
+    {@attach onIntent(() => prefetchSeries(m))}
     onkeydown={(e) => cardKey(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
     use:holdForMenu
@@ -184,6 +187,7 @@
     class:select-mode={selectMode}
     class:stats-always={statsAlways}
     onclick={(e) => onCardClick(e, m)}
+    {@attach onIntent(() => prefetchSeries(m))}
     onkeydown={(e) => cardKey(e, m)}
     oncontextmenu={(e) => onCardContextMenu(e, m)}
     use:holdForMenu

@@ -315,6 +315,11 @@ export const seriesState = new SeriesStore()
 
 type SeriesRef = Pick<Manga, 'id' | 'extensionId' | 'sourceEntryId'> & { inLibrary?: boolean }
 
+// Warms a library title's page before it is opened.
+export function prefetchSeries(m: Pick<Manga, 'id' | 'extensionId' | 'sourceEntryId'>) {
+  loadSeries({ id: m.id, extensionId: m.extensionId, sourceEntryId: m.sourceEntryId, inLibrary: true }).catch(() => {})
+}
+
 // Series page, preview and reader share one cached load.
 export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
   const key = CACHE_KEYS.MANGA(m.id)

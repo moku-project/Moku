@@ -112,7 +112,7 @@
     pages.jumpTo(el, 0);
     const saved = progress.find(p => p.chapterId === c.id);
     const sec   = el.querySelector<HTMLElement>(`[data-cid="${c.id}"]`);
-    if (saved && !saved.completed && saved.progress > 0.01 && saved.progress < 0.98 && sec) {
+    if (saved && saved.progress > 0.01 && saved.progress < 0.98 && sec) {
       if (st.paged) {
         const start = pages.pageOf(el, pages.along(el, sec));
         pages.go(el, start + Math.round(saved.progress * Math.max(0, pages.pageCount(el) - 1 - start)));

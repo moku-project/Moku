@@ -4,7 +4,7 @@
   import { libraryState, loadLibrary } from '#lib/state/library.svelte.ts'
   import { homeState, setHeroSlot } from '#lib/state/home.svelte.ts'
   import { seriesState, seriesHref, scanlatorPrefs } from '#lib/state/series.svelte.ts'
-  import { buildChapterList, pickResume, type ResumeTarget } from '#lib/core/chapterList.ts'
+  import { buildChapterList, pickResume } from '#lib/core/chapterList.ts'
   import { historyState } from '#lib/state/history.svelte.ts'
   import type { ReadSession } from '#lib/types/history.ts'
   import HeroStage       from '#lib/components/home/HeroStage.svelte'
@@ -86,11 +86,19 @@
 
   const heroUnread = $derived(heroManga?.unreadCount ?? 0)
 
-  let heroChapters:    Chapter[] = $state([])
-  let heroAllChapters: Chapter[] = $state([])
+  let heroLoadedFor: string | null = $state(null)
   let loadingHeroChapters = $state(false)
-  let heroResume: ResumeTarget | null = $state(null)
   let heroChaptersFor: string | null = null
+
+  const heroAllChapters = $derived(heroMangaId && heroLoadedFor === heroMangaId
+    ? buildChapterList(seriesState.chaptersFor(heroMangaId), { ...scanlatorPrefs(seriesState.prefsFor(heroMangaId)), sortMode: 'source', sortDir: 'asc' })
+    : [])
+  // Derived, since the resume point arrives after the chapters.
+  const heroResume = $derived(heroMangaId ? pickResume(heroAllChapters, seriesState.resumeFor(heroMangaId)) : null)
+  const heroChapters = $derived.by(() => {
+    const start = heroResume ? Math.max(0, heroAllChapters.indexOf(heroResume.chapter)) : 0
+    return heroAllChapters.slice(start, start + 5)
+  })
 
   $effect(() => {
     const id = heroMangaId
@@ -100,23 +108,13 @@
   async function loadHeroChapters(mangaId: string) {
     heroChaptersFor     = mangaId
     loadingHeroChapters = true
-    heroChapters        = []
-    heroAllChapters     = []
-    heroResume          = null
     try {
       await seriesState.loadChapters(mangaId)
-      if (heroChaptersFor !== mangaId) return
-      const all = buildChapterList(seriesState.chaptersFor(mangaId), { ...scanlatorPrefs(seriesState.prefsFor(mangaId)), sortMode: 'source', sortDir: 'asc' })
-      heroAllChapters = all
-      const session = heroEntry ? { chapterId: heroEntry.endChapterId, pageNumber: heroEntry.endPage } : null
-      heroResume = pickResume(all, seriesState.resumeFor(mangaId) ?? session)
-      const startIdx = heroResume ? Math.max(0, all.indexOf(heroResume.chapter)) : 0
-      heroChapters = all.slice(startIdx, startIdx + 5)
+      if (heroChaptersFor === mangaId) heroLoadedFor = mangaId
     } catch {
-      heroChapters    = []
-      heroAllChapters = []
+      // The hero shows no chapters.
     } finally {
-      loadingHeroChapters = false
+      if (heroChaptersFor === mangaId) loadingHeroChapters = false
     }
   }
 
@@ -141,9 +139,9 @@
     if (heroMangaId) goto(seriesHref({ id: heroMangaId }))
   }
 
-  function cycleNext() { activeIdx = (activeIdx + 1) % TOTAL_SLOTS; heroChapters = []; heroAllChapters = [] }
-  function cyclePrev() { activeIdx = (activeIdx - 1 + TOTAL_SLOTS) % TOTAL_SLOTS; heroChapters = []; heroAllChapters = [] }
-  function goToSlot(i: number) { if (i !== activeIdx) { activeIdx = i; heroChapters = []; heroAllChapters = [] } }
+  function cycleNext() { activeIdx = (activeIdx + 1) % TOTAL_SLOTS }
+  function cyclePrev() { activeIdx = (activeIdx - 1 + TOTAL_SLOTS) % TOTAL_SLOTS }
+  function goToSlot(i: number) { activeIdx = i }
 
   let pickerOpen      = $state(false)
   let pickerSlotIndex: 1 | 2 | 3 | null = $state(null)

@@ -166,15 +166,16 @@ class SeriesStore {
   // The server's resume point holds the exact page, which progress alone can't give.
   async #loadResumePoint(mediaId: string) {
     const rp = await tsunagu.resumePoint(mediaId).catch(() => null)
-    if (!rp?.page || rp.completed) return
-    const page = rp.page
+    // Older servers also answer with a finished or marked chapter.
+    if (!rp || rp.progress >= 1) return
+    const page = rp.page ?? 0
     const chapter = this.chaptersFor(mediaId).find(c => c.id === rp.chapterId)
     if (!chapter) return
-    this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
+    if (page) this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
     const savedAt = Date.parse(rp.updatedAt) || 0
     if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
     // Progress holds the in-page offset; older apps sent page / total.
-    const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
+    const into = page && chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
     const offset = into > 0 && into < 0.995 ? into : 0
     this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
   }
@@ -189,8 +190,9 @@ class SeriesStore {
     this.#resume = new Map(this.#resume).set(mediaId, { chapterId, pageNumber, offset, savedAt: Date.now() })
   }
 
-  clearResume(mediaId: string, chapterId: string) {
-    if (this.#resume.get(mediaId)?.chapterId !== chapterId) return
+  // Without a chapter, any position goes, as marking chapters does.
+  clearResume(mediaId: string, chapterId?: string) {
+    if (chapterId && this.#resume.get(mediaId)?.chapterId !== chapterId) return
     const next = new Map(this.#resume)
     next.delete(mediaId)
     this.#resume = next

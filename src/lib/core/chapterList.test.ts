@@ -35,16 +35,11 @@ test("resume picks the last position while its chapter is unread", () => {
   assert.equal(r?.type, "continue");
 });
 
-test("resume moves past a last position on a finished chapter", () => {
+test("resume reopens a read chapter left partway, as when re-reading", () => {
   const r = pickResume([ch(1, { read: true }), ch(2, { read: true }), ch(3)], { chapterId: "c2", pageNumber: 20 });
-  assert.equal(r?.chapter.id, "c3");
-  assert.equal(r?.resumePage, null);
-});
-
-test("resume continues after a finished last position, not at an older unfinished chapter", () => {
-  const r = pickResume([ch(1, { lastPageRead: 3 }), ch(2, { read: true }), ch(3, { lastPageRead: 8 })], { chapterId: "c2", pageNumber: 1 });
-  assert.equal(r?.chapter.id, "c3");
-  assert.equal(r?.resumePage, 8);
+  assert.equal(r?.chapter.id, "c2");
+  assert.equal(r?.resumePage, 20);
+  assert.equal(r?.type, "continue");
 });
 
 test("resume prefers a chapter in progress over the next unread one", () => {
@@ -61,10 +56,8 @@ test("resume goes past the last read chapter, not back to an older gap", () => {
 test("resume skips the other copies of an episode finished in one copy", () => {
   const sub = (n: number, over: Partial<Chapter> = {}) => ch(n, { id: `s${n}`, sourceOrder: n * 2, scanlator: "Sub", ...over });
   const dub = (n: number) => ch(n, { id: `d${n}`, sourceOrder: n * 2 + 1, scanlator: "Dub" });
-  const r = pickResume([sub(1, { read: true }), dub(1), sub(2, { read: true }), dub(2), sub(3), dub(3)], { chapterId: "s2", pageNumber: 1 });
+  const r = pickResume([sub(1, { read: true }), dub(1), sub(2, { read: true }), dub(2), sub(3), dub(3)]);
   assert.equal(r?.chapter.chapterNumber, 3);
-  const dubFirst = pickResume([dub(2), sub(2, { read: true }), dub(3), sub(3)], { chapterId: "s2", pageNumber: 1 });
-  assert.equal(dubFirst?.chapter.id, "s3");
 });
 
 test("resume offers a reread when everything is read", () => {

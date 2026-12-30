@@ -109,13 +109,9 @@ export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNum
   const done = (c: Chapter) => c.read || readNumbers.has(c.chapterNumber)
   const lastRead = asc.findLastIndex(done)
   const type = lastRead >= 0 ? 'continue' : 'start'
+  // A chapter left partway, re-reads included; finishing or marking chapters clears it.
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
-  if (at >= 0 && !done(asc[at])) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
-  // Continue after the last read chapter, not an older unfinished one.
-  const nextUnread = at >= 0 ? asc.find((c, i) => i > at && !done(c)) : undefined
-  // Prefer the same copy, e.g. Sub over Dub.
-  const after = nextUnread && (asc.find(c => c.chapterNumber === nextUnread.chapterNumber && c.chapterNumber > 0 && c.scanlator === asc[at].scanlator) ?? nextUnread)
-  if (after) return { chapter: after, type, resumePage: after.lastPageRead ?? null }
+  if (at >= 0) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
   const inProgress = asc.find(c => !done(c) && (c.lastPageRead ?? 0) > 0)
   if (inProgress) return { chapter: inProgress, type, resumePage: inProgress.lastPageRead ?? null }
   const next = asc.find((c, i) => i > lastRead && !done(c)) ?? asc.find(c => !done(c))

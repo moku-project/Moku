@@ -17,6 +17,7 @@ export async function markChaptersRead(mediaId: string, chapterIds: string[], re
     applyRead(mediaId, flipped, !read)
     throw e
   }
+  seriesState.clearResume(mediaId)
   afterRead(mediaId, read)
 }
 

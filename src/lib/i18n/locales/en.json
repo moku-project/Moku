@@ -823,7 +823,6 @@
       "trackingLinksCount_one": "{{count}} tracking links",
       "trackingLinksCount_other": "{{count}} tracking links",
       "importedToast": "Library imported",
-      "importWarningToast": "Import warning",
       "importFailedToast": "Import failed",
       "backupSaved": "Backup saved.",
       "formatToast": "Manga download format",
@@ -937,7 +936,9 @@
       "restoreHint": "Replace this server’s library with this snapshot. It keeps its settings and extensions, and the current library is saved as a pre-restore snapshot you can restore to undo.",
       "restoreRestartingToast": "Restoring, Moku will restart",
       "restoreFailedToast": "Restore failed",
-      "restoreStagedNote": "Restore ready. Restart the server to finish; until then it keeps the current library."
+      "restoreStagedNote": "Restore ready. Restart the server to finish; until then it keeps the current library.",
+      "importReport_one": "Import report · {{count}} issue",
+      "importReport_other": "Import report · {{count}} issues"
     }
   },
   "keybinds": {

@@ -11,7 +11,8 @@
   import { serverFetch } from '#lib/core/net/serverFetch.ts'
   import { t, tSplit } from '#lib/i18n/index.svelte.ts'
   import { formatBytes, dateTime, errorMessage } from '#lib/core/util.ts'
-  import type { DatabaseBackup } from '#lib/server-adapters/types.ts'
+  import type { BackupImportResult, DatabaseBackup } from '#lib/server-adapters/types.ts'
+  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
 
   const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
   const supportsFilesystem = platformService.isSupported('filesystem')
@@ -24,6 +25,7 @@
   let exportingMihon   = $state(false)
   let importingMihon   = $state<string | null>(null)
   let importingFile    = $state(false)
+  let importWarnings   = $state<string[]>([])
 
   let autoBackupIntervalHours = $state<number | null>(null)
   let autoBackupRetention     = $state<number | null>(null)
@@ -115,20 +117,21 @@
     } finally { exportingMihon = false }
   }
 
+  async function showImportResult(res: BackupImportResult) {
+    const parts = [t('settings.storage.importedCount', { count: res.mangaImported })]
+    if (res.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: res.mangaSkipped }))
+    if (res.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: res.trackingImported }))
+    addToast({ kind: res.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
+    importWarnings = res.warnings ?? []
+    const { loadLibrary } = await import('#lib/state/library.svelte.ts')
+    await loadLibrary(true)
+  }
+
   async function importMihon(name: string) {
     if (importingMihon) return
     importingMihon = name
     try {
-      const res = await tsunagu.importMihonBackup(name)
-      const parts = [t('settings.storage.importedCount', { count: res.mangaImported })]
-      if (res.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: res.mangaSkipped }))
-      if (res.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: res.trackingImported }))
-      addToast({ kind: res.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
-      if (res.warnings.length) {
-        for (const w of res.warnings.slice(0, 5)) addToast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
-      }
-      const { loadLibrary } = await import('#lib/state/library.svelte.ts')
-      await loadLibrary(true)
+      await showImportResult(await tsunagu.importMihonBackup(name))
     } catch (e) {
       errorToast(t('settings.storage.importFailedToast'), e)
     } finally { importingMihon = null }
@@ -148,17 +151,8 @@
         body:    form,
       })
       if (!res.ok) throw new Error(await res.text())
-      const result = await res.json()
-      const parts = [t('settings.storage.importedCount', { count: result.mangaImported })]
-      if (result.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: result.mangaSkipped }))
-      if (result.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: result.trackingImported }))
-      addToast({ kind: result.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
-      if (result.warnings?.length) {
-        for (const w of result.warnings.slice(0, 5)) addToast({ kind: 'error', title: t('settings.storage.importWarningToast'), body: w })
-      }
       await loadDbBackups()
-      const { loadLibrary } = await import('#lib/state/library.svelte.ts')
-      await loadLibrary(true)
+      await showImportResult(await res.json())
     } catch (e) {
       errorToast(t('settings.storage.importFailedToast'), e)
     } finally { importingFile = false }
@@ -315,6 +309,18 @@
           </button>
         </div>
 
+        {#if importWarnings.length}
+          <div class="import-report">
+            <div class="import-report-head">
+              <span class="s-label">{t('settings.storage.importReport', { count: importWarnings.length })}</span>
+              <CloseButton onclick={() => importWarnings = []} />
+            </div>
+            <ul class="import-report-list">
+              {#each importWarnings as w, i (i)}<li>{w}</li>{/each}
+            </ul>
+          </div>
+        {/if}
+
         {#each dbBackups.filter(b => b.kind === 'mihon') as b (b.name)}
           {@render backupRow(b, false)}
         {/each}
@@ -364,3 +370,10 @@
       </div>
     {/if}
   </div>
+
+<style>
+  .import-report { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-raised); }
+  .import-report-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .import-report-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; user-select: text; }
+  .import-report-list li { font-family: var(--font-ui); font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--text-muted); overflow-wrap: anywhere; }
+</style>

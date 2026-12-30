@@ -1901,7 +1901,6 @@
 			"importFile": "导入文件",
 			"importSettings": "导入设置",
 			"importSettingsDesc": "从 .zip 文件恢复。",
-			"importWarningToast": "导入警告",
 			"importedCount_one": "已导入 {{count}} 部",
 			"importedCount_other": "已导入 {{count}} 部",
 			"importedToast": "库已导入",
@@ -1971,7 +1970,9 @@
 			"usedOf": "{{total}} 中的 {{used}}",
 			"warnAbove": "超过 {{gb}} GB 时提醒",
 			"webModeUnavailable": "网页模式下无法查看磁盘占用。",
-			"working": "处理中…"
+			"working": "处理中…",
+			"importReport_one": "导入报告 · {{count}} 个问题",
+			"importReport_other": "导入报告 · {{count}} 个问题"
 		},
 		"sync": {
 			"addRepoFirst": "请先添加其扩展仓库。",

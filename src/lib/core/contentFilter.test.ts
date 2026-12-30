@@ -12,6 +12,14 @@ test("an NSFW source is hidden unless it's allowed by an override", () => {
   assert.equal(shouldHideSource(nsfwSrc, { ...strict, contentLevel: "unrestricted" }), false);
 });
 
+test("below strict an NSFW source's titles are judged by their own tags", () => {
+  const moderate = { ...strict, contentLevel: "moderate" as const };
+  assert.equal(shouldHideSource(nsfwSrc, moderate), false);
+  assert.equal(shouldHideNsfw({ genre: ["Action"], source: nsfwSrc }, moderate), false);
+  assert.equal(shouldHideNsfw({ genre: ["Hentai"], source: nsfwSrc }, moderate), true);
+  assert.equal(shouldHideSource({ id: "s2" }, { ...moderate, sourceOverridesEnabled: true, nsfwBlockedSourceIds: ["s2"] }), true);
+});
+
 test("a blocked source is hidden even when it isn't NSFW", () => {
   const settings = { ...strict, sourceOverridesEnabled: true, nsfwBlockedSourceIds: ["s2"] };
   assert.equal(shouldHideSource({ id: "s2", isNsfw: false }, settings), true);

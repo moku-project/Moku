@@ -94,6 +94,8 @@
               || (lib.hasInfix "/src-tauri/icons" path)
               || (lib.hasInfix "/src-tauri/capabilities" path)
               || (lib.hasInfix "/static" path)
+              || lib.hasSuffix "/packaging" path
+              || base == "io.github.MokuProject.Moku.policy"
               || base == "index.html"
               || base == "package.json"
               || base == "pnpm-lock.yaml"

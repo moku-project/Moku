@@ -73,6 +73,10 @@ function loadSettingsIntoState(raw: unknown) {
     // Binds added since these settings were saved start at their defaults.
     const keybinds = loaded.keybinds
     migrated.keybinds = { ...DEFAULT_KEYBINDS, ...(keybinds && typeof keybinds === 'object' ? keybinds : {}) }
+    if (typeof loaded.appLockWindowsHello === 'boolean') {
+      migrated.appLockBiometric ??= loaded.appLockWindowsHello
+      delete migrated.appLockWindowsHello
+    }
     Object.assign(settingsState.settings, migrated)
   }
   settingsState.loaded = true

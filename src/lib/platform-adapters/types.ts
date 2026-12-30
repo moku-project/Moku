@@ -88,7 +88,7 @@ export interface PlatformAdapter {
 
   storeCredential(key: string, value: string): Promise<void>
   getCredential(key: string):                  Promise<string | null>
-  biometricAvailable():                        Promise<boolean>
+  biometricMethod():                           Promise<string | null>
   authenticateBiometric(reason: string):       Promise<void>
 
   readFile(path: string):                  Promise<Uint8Array>

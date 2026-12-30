@@ -430,7 +430,7 @@
       "pin": "PIN",
       "pinDesc": "Ask for a PIN when Moku starts. Leave empty to disable.",
       "pinPlaceholder": "No PIN",
-      "windowsHelloDesc": "Use Windows Hello instead of typing the PIN."
+      "biometricDesc": "Use {{method}} instead of typing the PIN."
     },
     "about": {
       "requestTimedOut": "Request timed out after 10s",
@@ -1892,7 +1892,7 @@
       "enterPin": "Enter PIN",
       "helloWaiting": "Waiting…",
       "helloTryAgain": "Try again",
-      "useWindowsHello": "Use Windows Hello",
+      "useBiometric": "Use {{method}}",
       "loginRequired": "Server login required",
       "password": "Password",
       "signingIn": "Signing in…",

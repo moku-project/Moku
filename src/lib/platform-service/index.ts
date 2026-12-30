@@ -25,7 +25,7 @@ export const platformService = {
 
   storeCredential: (k: string, v: string)                  => get().storeCredential(k, v),
   getCredential:   (k: string)                             => get().getCredential(k),
-  biometricAvailable:    ()                                => get().biometricAvailable(),
+  biometricMethod:       ()                                => get().biometricMethod(),
   authenticateBiometric: (reason: string)                  => get().authenticateBiometric(reason),
 
   readFile:        (path: string)                          => get().readFile(path),

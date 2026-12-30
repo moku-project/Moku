@@ -187,7 +187,7 @@ export interface Settings {
 	mangaPrefs: Record<string, Partial<MangaPrefs>>
 	appLockEnabled: boolean
 	appLockPin: string
-	appLockWindowsHello: boolean
+	appLockBiometric: boolean
 	customThemes: CustomTheme[]
 	hiddenCategoryIds: string[]
 	defaultLibraryCategoryId: string | null
@@ -282,7 +282,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	mangaPrefs: {},
 	appLockEnabled: false,
 	appLockPin: '',
-	appLockWindowsHello: false,
+	appLockBiometric: false,
 	customThemes: [],
 	hiddenCategoryIds: [],
 	defaultLibraryCategoryId: null,

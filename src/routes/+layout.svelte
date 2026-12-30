@@ -253,7 +253,7 @@
 		failed={appState.status === 'error'}
 		pinLen={settingsState.settings.appLockPin?.length ?? 0}
 		pinCorrect={settingsState.settings.appLockPin ?? ''}
-		windowsHelloEnabled={settingsState.settings.appLockWindowsHello ?? false}
+		biometricEnabled={settingsState.settings.appLockBiometric ?? false}
 		errorMessage={boot.errorMessage}
 		errorLog={boot.errorLog}
 		serverUrl={appState.serverUrl}

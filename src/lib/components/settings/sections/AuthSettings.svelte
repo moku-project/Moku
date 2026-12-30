@@ -75,12 +75,12 @@
     updateSettings({ appLockPin: next })
   }
 
-  let helloAvailable = $state(false)
+  let biometric = $state<string | null>(null)
 
   $effect(() => {
     if (!isTauri) return
     let cancelled = false
-    platformService.biometricAvailable().then(v => { if (!cancelled) helloAvailable = v })
+    platformService.biometricMethod().then(v => { if (!cancelled) biometric = v })
     return () => { cancelled = true }
   })
 </script>
@@ -125,8 +125,8 @@
         <input class="s-input" type="password" inputmode="numeric" autocomplete="off" placeholder={t('settings.auth.pinPlaceholder')}
           value={pin} oninput={(e) => savePin((e.currentTarget as HTMLInputElement).value)} />
       </div>
-      {#if isTauri && helloAvailable}
-        <SettingToggle label="Windows Hello" desc={t('settings.auth.windowsHelloDesc')} checked={settingsState.settings.appLockWindowsHello ?? false} disabled={!pin} onchange={(v) => updateSettings({ appLockWindowsHello: v })} />
+      {#if isTauri && biometric}
+        <SettingToggle label={biometric} desc={t('settings.auth.biometricDesc', { method: biometric })} checked={settingsState.settings.appLockBiometric ?? false} disabled={!pin} onchange={(v) => updateSettings({ appLockBiometric: v })} />
       {/if}
     </div>
   </div>

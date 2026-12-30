@@ -15,7 +15,7 @@
     authRequired?:   boolean
     pinLen?:         number
     pinCorrect?:     string
-    windowsHelloEnabled?: boolean
+    biometricEnabled?: boolean
     errorMessage?:   string
     errorLog?:       string
     serverUrl?:      string
@@ -36,7 +36,7 @@
   let {
     mode = 'loading', ringFull = false, failed = false,
     notConfigured = false, authRequired = false,
-    pinLen = 4, pinCorrect = '', windowsHelloEnabled = false,
+    pinLen = 4, pinCorrect = '', biometricEnabled = false,
     errorMessage = '', errorLog = '',
     serverUrl = '', autoStart = true, onSetServerUrl,
     authBusy = false, authError = '',
@@ -69,7 +69,7 @@
   let pinEntry = $state('')
   let pinShake = $state(false)
 
-  let helloAvailable = $state(false)
+  let biometric       = $state<string | null>(null)
   let helloBusy       = $state(false)
   let helloError       = $state(false)
 
@@ -175,13 +175,13 @@
   })
 
   $effect(() => {
-    if (mode !== 'locked' || !isTauri || !windowsHelloEnabled) return
+    if (mode !== 'locked' || !isTauri || !biometricEnabled) return
     let cancelled = false
-    platformService.biometricAvailable().then(v => { if (!cancelled) helloAvailable = v })
+    platformService.biometricMethod().then(v => { if (!cancelled) biometric = v })
     return () => { cancelled = true }
   })
 
-  async function tryWindowsHello() {
+  async function tryBiometric() {
     if (helloBusy || exitLock) return
     helloBusy  = true
     helloError = false
@@ -290,9 +290,9 @@
           <div class="pin-dot" class:filled={i < pinEntry.length}></div>
         {/each}
       </div>
-      {#if windowsHelloEnabled && helloAvailable}
-        <button class="hello-btn" class:hello-btn--error={helloError} disabled={helloBusy} onclick={tryWindowsHello}>
-          {helloBusy ? t('chrome.splash.helloWaiting') : helloError ? t('chrome.splash.helloTryAgain') : t('chrome.splash.useWindowsHello')}
+      {#if biometricEnabled && biometric}
+        <button class="hello-btn" class:hello-btn--error={helloError} disabled={helloBusy} onclick={tryBiometric}>
+          {helloBusy ? t('chrome.splash.helloWaiting') : helloError ? t('chrome.splash.helloTryAgain') : t('chrome.splash.useBiometric', { method: biometric })}
         </button>
       {/if}
     </div>

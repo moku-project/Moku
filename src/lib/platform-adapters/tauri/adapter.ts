@@ -60,12 +60,12 @@ export class TauriAdapter implements PlatformAdapter {
     }
   }
 
-  async biometricAvailable(): Promise<boolean> {
-    return invoke<boolean>('windows_hello_available').catch(() => false)
+  async biometricMethod(): Promise<string | null> {
+    return invoke<string | null>('biometric_method').catch(() => null)
   }
 
   async authenticateBiometric(reason: string): Promise<void> {
-    await invoke('windows_hello_authenticate', { reason })
+    await invoke('biometric_authenticate', { reason })
   }
 
   async readFile(path: string): Promise<Uint8Array> {

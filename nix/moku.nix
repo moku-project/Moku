@@ -64,6 +64,8 @@ pkgs.stdenv.mkDerivation {
 
   installPhase = ''
     install -Dm755 src-tauri/target/release/moku $out/bin/moku
+    install -Dm644 packaging/io.github.MokuProject.Moku.policy \
+      "$out/share/polkit-1/actions/io.github.MokuProject.Moku.policy"
 
     mkdir -p "$out/share/applications"
     cat > "$out/share/applications/moku.desktop" << EOF2

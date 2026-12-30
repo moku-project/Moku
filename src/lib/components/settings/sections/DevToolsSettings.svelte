@@ -17,8 +17,8 @@
 	let perfSnapshot    = $state<PerfSnapshot | null>(null)
 	let expOpen         = $state(false)
 	let appVersion      = $state('…')
-	let helloAvailable  = $state<boolean | null>(null)
-	let helloBusy       = $state(false)
+	let biometric       = $state<string | null | undefined>(undefined)
+	let biometricBusy   = $state(false)
 	let changelogTestVersion = $state('')
 	let changelogTestError   = $state('')
 	let serverInfo           = $state<AboutServer | null>(null)
@@ -26,7 +26,7 @@
 	onMount(() => {
 		platformService.getVersion().then(v => appVersion = v).catch(() => {})
 		refreshPerfMetrics()
-		platformService.biometricAvailable().then(v => helloAvailable = v)
+		platformService.biometricMethod().then(v => biometric = v)
 		tsunagu.about().then(v => serverInfo = v).catch(() => {})
 	})
 
@@ -82,14 +82,14 @@
 		}
 	}
 
-	async function testWindowsHello() {
-		helloBusy = true
+	async function testBiometric() {
+		biometricBusy = true
 		try {
 			await platformService.authenticateBiometric(t('settings.devtools.helloReason'))
-			addToast({ kind: 'success', title: 'Windows Hello', body: t('settings.devtools.helloVerified') })
+			addToast({ kind: 'success', title: biometric ?? '', body: t('settings.devtools.helloVerified') })
 		} catch (e) {
-			errorToast('Windows Hello', e)
-		} finally { helloBusy = false }
+			errorToast(biometric ?? '', e)
+		} finally { biometricBusy = false }
 	}
 </script>
 
@@ -157,11 +157,11 @@
 		<div class="s-section-body">
 			<div class="s-row">
 				<div class="s-row-info">
-					<span class="s-label">Windows Hello</span>
-					<span class="s-desc">{t('settings.devtools.helloAvailable', { value: helloAvailable === null ? '…' : helloAvailable ? t('settings.devtools.yes') : t('settings.devtools.no') })}</span>
+					<span class="s-label">{biometric ?? t('settings.devtools.biometricsTitle')}</span>
+					<span class="s-desc">{t('settings.devtools.helloAvailable', { value: biometric === undefined ? '…' : biometric ? t('settings.devtools.yes') : t('settings.devtools.no') })}</span>
 				</div>
-				<button class="s-btn" disabled={!helloAvailable || helloBusy} onclick={testWindowsHello}>
-					{helloBusy ? '…' : t('settings.devtools.test')}
+				<button class="s-btn" disabled={!biometric || biometricBusy} onclick={testBiometric}>
+					{biometricBusy ? '…' : t('settings.devtools.test')}
 				</button>
 			</div>
 		</div>

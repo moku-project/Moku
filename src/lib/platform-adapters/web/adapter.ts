@@ -63,7 +63,7 @@ export class WebAdapter implements PlatformAdapter {
     return localStorage.getItem(`moku:cred:${key}`)
   }
 
-  async biometricAvailable(): Promise<boolean> { return false }
+  async biometricMethod(): Promise<string | null> { return null }
   authenticateBiometric(_reason: string): Promise<void> { return desktopOnly('Biometric unlock') }
 
   async readFile(_path: string): Promise<Uint8Array> { return new Uint8Array() }

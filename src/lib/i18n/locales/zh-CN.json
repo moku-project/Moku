@@ -126,7 +126,7 @@
 			"signingIn": "登录中…",
 			"skip": "跳过",
 			"unreachable": "无法连接服务器",
-			"useWindowsHello": "使用 Windows Hello",
+			"useBiometric": "使用 {{method}}",
 			"waitingForLogin": "等待登录"
 		},
 		"titleBar": {
@@ -1327,7 +1327,7 @@
 			"requirePasswordDesc": "从你本机以外的设备访问该服务器时需要。",
 			"saving": "保存中…",
 			"serverPasswordTitle": "服务器密码",
-			"windowsHelloDesc": "使用 Windows Hello 代替输入 PIN。"
+			"biometricDesc": "使用 {{method}} 代替输入 PIN。"
 		},
 		"automation": {
 			"autoDownload": "自动下载新内容",

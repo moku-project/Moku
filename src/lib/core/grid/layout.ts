@@ -9,7 +9,6 @@ export interface Layout {
   height:    number
 }
 
-// An item by key and how far its row starts from the top of the viewport.
 export type GridAnchor = { key: string; offset: number } | null
 
 export function columnsFor(width: number, minItemWidth: number, gap: number): number {
@@ -23,7 +22,6 @@ export function computeLayout(count: number, columns: number, rowHeight: number,
   return { columns, count, rowHeight, stride, rowCount, height: Math.max(0, rowCount * stride - gap) }
 }
 
-// First row whose bottom edge is below y.
 function rowBelow(l: Layout, y: number): number {
   return Math.max(0, Math.floor((y - l.rowHeight) / l.stride) + 1)
 }
@@ -51,7 +49,6 @@ export function itemTop(l: Layout, index: number): number | null {
   return Math.floor(index / l.columns) * l.stride
 }
 
-// Where an arrow, Page Up/Down, Home or End key moves focus from item i; null for any other key.
 export function moveIndex(i: number, key: string, columns: number, count: number, pageRows: number): number | null {
   const last = count - 1
   const row = Math.floor(i / columns)

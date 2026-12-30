@@ -9,7 +9,7 @@ export function idsBetween(order: readonly string[], from: string | null, to: st
   return a <= b ? order.slice(a, b + 1) : order.slice(b, a + 1)
 }
 
-// A Shift+arrow range: grows and shrinks from where it began, and starts over once focus or the selection moved on without it.
+// Shift+arrow range; starts over once focus moved away from it.
 export class KeyRange {
   #anchor = ''
   #base: ReadonlySet<string> = new Set()

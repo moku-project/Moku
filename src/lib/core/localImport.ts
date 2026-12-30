@@ -98,7 +98,7 @@ async function importOnePath(path: string, mediaDir: string, tick: () => void): 
     return title
   }
   if (bookExts.has(ext)) {
-    // A book file is a whole title by itself - its own name is the title.
+    // A book file is a whole title.
     const title = stripExt(name)
     const destDir = await joinPath(mediaDir, 'local', kindDirName.novel, title)
     await createDirectory(destDir)

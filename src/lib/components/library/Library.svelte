@@ -88,7 +88,7 @@
     // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
     e.preventDefault()
     e.stopPropagation()
-    // While selecting, the menu acts on the whole selection, which the clicked title joins.
+    // While selecting, the menu acts on the whole selection.
     if (libraryState.selectMode && !libraryState.selected.has(m.id)) libraryState.toggleSelect(m.id)
     ctx = { x: e.clientX, y: e.clientY, manga: m }
   }

@@ -58,7 +58,7 @@ function mapChapter(
 	}
 }
 
-// Progress comes from the server, so an unfinished chapter or episode shows where it stopped on any device.
+// Progress comes from the server so position follows across devices.
 function applyProgress(chapters: Chapter[], progress: ReadingProgress[] | undefined): Chapter[] {
 	if (!progress?.length) return chapters
 	const byChapter = new Map(progress.map(p => [p.chapterId, p]))
@@ -173,7 +173,7 @@ class SeriesStore {
     this.patchChapters(mediaId, cs => cs.map(c => c.id === rp.chapterId ? { ...c, lastPageRead: page } : c))
     const savedAt = Date.parse(rp.updatedAt) || 0
     if ((this.#resume.get(mediaId)?.savedAt ?? 0) >= savedAt) return
-    // Progress carries how far into the page you were; older apps sent page / total, which decodes to a whole page.
+    // Progress holds the in-page offset; older apps sent page / total.
     const into = chapter.pageCount ? rp.progress * chapter.pageCount - (page - 1) : 0
     const offset = into > 0 && into < 0.995 ? into : 0
     this.#resume = new Map(this.#resume).set(mediaId, { chapterId: rp.chapterId, pageNumber: page, offset, savedAt })
@@ -315,12 +315,12 @@ export const seriesState = new SeriesStore()
 
 type SeriesRef = Pick<Manga, 'id' | 'extensionId' | 'sourceEntryId'> & { inLibrary?: boolean }
 
-// The series page, the preview and the reader load a title the same way and share one cached copy.
+// Series page, preview and reader share one cached load.
 export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
   const key = CACHE_KEYS.MANGA(m.id)
   if (force) cache.clear(key)
   const manga = await cache.get(key, async () => {
-    // A browsed title has no chapters until its source is read once; the stored copy still opens if the source is down.
+    // Browsed titles need one source read for chapters; the stored copy opens if it's down.
     if (m.inLibrary === false && m.extensionId && m.sourceEntryId) {
       await tsunagu.mangaInfo(m.extensionId, m.sourceEntryId, true).catch(e => console.warn('series: source sync failed', e))
     }
@@ -331,7 +331,7 @@ export async function loadSeries(m: SeriesRef, force = false): Promise<Manga> {
     seriesState.ingestEntry(entry)
     return mapEntryToManga(entry)
   }, SERIES_TTL_MS)
-  // The title can come from the cache after its chapters were marked stale, as by a library update.
+  // The cached title may have stale chapters after a library update.
   await seriesState.loadChapters(m.id)
   return manga
 }

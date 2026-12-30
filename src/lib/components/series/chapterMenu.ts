@@ -10,7 +10,6 @@ import type { Chapter } from '#lib/types/index.ts'
 export interface ChapterMenuContext {
   anime:     boolean
   local:     boolean
-  // Every chapter in reading order, and the ones the list's filters leave showing.
   sorted:    Chapter[]
   shown:     Chapter[]
   preferred: string | undefined
@@ -31,7 +30,7 @@ export interface ChapterMenuActions {
 
 const idsOf = (list: Chapter[], keep: (c: Chapter) => boolean) => list.filter(keep).map(c => c.id)
 
-// The menu for a right click while chapters are selected: each action covers the selection.
+// Right-click menu for a selection.
 export function selectionMenu(selected: Chapter[], clicked: Chapter, ctx: ChapterMenuContext, act: ChapterMenuActions): MenuEntry[] {
   const unread = idsOf(selected, c => !c.read), read = idsOf(selected, c => c.read)
   const unmarked = idsOf(selected, c => !c.bookmarked), marked = idsOf(selected, c => c.bookmarked)
@@ -59,7 +58,7 @@ function versionLabel(v: Chapter): string {
   return [v.scanlator || t('series.chapterList.noScanlator'), shortDate(v.uploadDate)].filter(Boolean).join(' · ')
 }
 
-// The menu for one chapter; versions are its copies from other scanlators, itself included.
+// Menu for one chapter; versions include itself.
 export function chapterMenu(ch: Chapter, versions: Chapter[], ctx: ChapterMenuContext, act: ChapterMenuActions): MenuEntry[] {
   const { anime, sorted } = ctx
   const idx   = sorted.findIndex(c => c.id === ch.id)

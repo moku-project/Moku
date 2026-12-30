@@ -128,7 +128,7 @@
     return room > 1 ? Math.min(0.99, containerEl.scrollTop / room) : 0;
   }
 
-  // Chapter, page and offset read together from the page under the read line, so a chapter boundary can't mix them.
+  // Read together from the page under the read line so chapters can't mix.
   export function stripPosition(): { chapterId: string; page: number; total: number; offset: number } | null {
     const p = flatPages[lastCenterIdx];
     return p ? { chapterId: p.chapterId, page: p.localIndex + 1, total: p.total, offset: pageOffset() } : null;
@@ -151,7 +151,7 @@
     return stripChunks;
   }
 
-  // Chapters kept above the one being read, so a long session doesn't keep every page it passed.
+  // Chapters kept above the current one, so long sessions don't hold every page.
   const KEEP_BEHIND = 2;
 
   function trimStrip(chapterId: string) {
@@ -190,7 +190,7 @@
   let srcGroupKey      = "";
   const turn          = new PageTurn();
 
-  // A page that still failed after every retry shows tap-to-retry; bumping retryNonce loads it again.
+  // Failed pages show retry; bumping retryNonce reloads.
   let pageFailed  = $state(false);
   let retryNonce  = $state(0);
   let imgErrors   = 0;
@@ -215,7 +215,7 @@
     reloadShownPages();
   }
 
-  // The page under the pointer, which in longstrip or a spread need not be the current one.
+  // The page under the pointer, not always the current one.
   function pageAt(el: Element): PageTarget | null {
     if (style === "longstrip") {
       const slot = el.closest<HTMLElement>("[data-local-page][data-chapter]");
@@ -328,7 +328,7 @@
 
   const visible = (pages: number[]) => rtl ? [...pages].reverse() : [...pages];
 
-  // Flips the spread holding the current page (group gi) over to toFile. A side of it with no page shows emptySide.
+  // Flips the spread holding page group gi to toFile; empty sides show emptySide.
   async function flipSpread(
     dir: 1 | -1, gi: number, toFile: number[],
     fromSrc: (pg: number) => Promise<string | null>, toSrc: (pg: number) => Promise<string | null>,
@@ -398,7 +398,7 @@
       });
   }
 
-  // A single page at a chapter's edge flips straight onto the next or previous chapter's first spread.
+  // A single edge page flips straight onto the next chapter's first spread.
   function playBoundaryFlip(dir: 1 | -1): Promise<boolean> {
     const gi = pageGroups.findIndex(g => g.includes(readerState.pageNumber));
     if (gi < 0 || pageGroups[gi].length !== 1 || gi !== (dir === 1 ? pageGroups.length - 1 : 0)) return Promise.resolve(false);
@@ -644,7 +644,7 @@
       readerState.inspectPanX,
       readerState.inspectPanY,
     );
-    // The range is measured from the drawn page, so it wobbles by float noise; writing that back would loop.
+    // Measured from the drawn page, so float noise would loop if written back.
     if (Math.abs(panX - readerState.inspectPanX) > 0.5) readerState.inspectPanX = panX;
     if (Math.abs(panY - readerState.inspectPanY) > 0.5) readerState.inspectPanY = panY;
   });
@@ -769,7 +769,7 @@
 <style>
   .viewer { flex: 1; overflow-y: auto; overflow-x: auto; display: flex; flex-direction: column; align-items: safe center; justify-content: safe center; -webkit-overflow-scrolling: touch; position: relative; touch-action: pan-x pan-y; zoom: calc(1 / var(--ui-zoom, 1)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .viewer.strip { justify-content: flex-start; padding: var(--sp-4) 0; }
-  /* Fit width only: a scrollbar coming and going would loop its width, and a gutter cuts off wide pages. */
+  /* Fit width only: a toggling scrollbar loops its width; a gutter crops wide pages. */
   .viewer.paged.gutter-stable { scrollbar-gutter: stable both-edges; }
   .viewer.paged.zoomed { overflow: hidden; }
   .viewer:focus { outline: none; }

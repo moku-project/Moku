@@ -120,7 +120,7 @@
     try { rules = await tsunagu.contentFilterRules() } catch { rules = [] }
   }
 
-  // The server answers rule changes once every title is re-ranked, so the library can reload straight away.
+  // The server answers once titles are re-ranked, so reload right away.
   async function afterRuleChange() {
     await Promise.all([loadRules(), loadLibrary(true)])
   }

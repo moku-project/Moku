@@ -1,4 +1,4 @@
-// Browse results, paging and scroll live here rather than in the tabs, so opening a title and coming back shows them again without refetching.
+// Browse state lives here so returning from a title shows it without refetching.
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState } from "#lib/state/settings.svelte.ts";
 import { errorToast } from "#lib/state/notifications.svelte.ts";
@@ -19,7 +19,7 @@ export type KeywordManga = Manga & { _sourceName?: string };
 
 const idle = (): PagerState => ({ loading: false, loadingMore: false, hasMore: false });
 const sourcesKey = (sources: Source[]) => sources.map((s) => s.id).join();
-// Filtered as read, not as fetched, so a content filter change applies to results kept from before it.
+// Filtered on read so filter changes apply to kept results.
 const visible = <T extends Manga>(list: T[]): T[] => list.filter((m) => !shouldHideNsfw(m, settingsState.settings));
 
 // Nothing renders from these, so they stay plain.
@@ -106,7 +106,6 @@ class KeywordResults {
     concurrency: Infinity,
   });
 
-  // True when the results shown are already for this query over these sources.
   searchedFor(q: string, allSources: Source[]): boolean {
     return this.started && this.#query === q.trim() && this.#sourcesKey === sourcesKey(allSources);
   }
@@ -155,7 +154,7 @@ class SourceResults {
   paging       = $state<PagerState>(idle());
   loading      = $derived(this.paging.loading || this.paging.loadingMore);
   langInitialized = false;
-  // The route's source last opened, so coming back to it keeps whatever source was picked since.
+  // The route's last source, so returning keeps the picked one.
   preselected: string | null = null;
   #request: SourceRequest = { type: "POPULAR", q: "" };
 
@@ -258,7 +257,7 @@ export interface GenreFilter {
   contentType: ContentType | undefined;
 }
 
-// Titles the server already stores, then each source's own genre search, which shows once every stored title has, so pages only ever add to the end.
+// Stored titles first, then each source's genre search, so pages only append.
 class GenreResults {
   #stored         = $state<Manga[]>([]);
   #storedHasMore  = $state(false);
@@ -295,7 +294,7 @@ class GenreResults {
       const toAdd: Manga[] = [];
       for (const m of items) {
         if (!matchesStatus(m, statuses)) continue;
-        // The source filtered by these genres, so a title listing none is trusted.
+        // The source already filtered by these genres.
         if ((m.genre ?? []).length > 0 && !matchesAllTags(m, tags)) continue;
         if (this.#seen.add(m)) toAdd.push(m);
       }
@@ -325,7 +324,7 @@ class GenreResults {
     }
   }
 
-  // Stored titles are asked for again only when the filter changes; the sources also rerun when the source list does.
+  // Stored titles refetch on filter change; sources also on source list change.
   run(filter: GenreFilter, sources: Source[]) {
     const filterKey = JSON.stringify(filter);
     const srcKey    = sourcesKey(sources);
@@ -381,7 +380,7 @@ class GenreResults {
 export const browsePopular = new PopularResults();
 export const browseKeyword = new KeywordResults();
 export const browseSource  = new SourceResults();
-// What the tag tab has picked, kept apart from its results so the genre page can share the engine.
+// Tag tab picks, apart from results so the genre page can share the engine.
 export const tagFilter = $state<{ tags: string[]; statuses: string[] }>({ tags: [], statuses: [] });
 export const browseTag     = new GenreResults(() => { browseScroll.tag = null; });
 export const browseGenre   = new GenreResults(() => { browseScroll.genre = null; });

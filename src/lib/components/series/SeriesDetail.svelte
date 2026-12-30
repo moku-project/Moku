@@ -75,7 +75,7 @@
   const loadingChapters = $derived(mediaId ? seriesState.isLoadingChapters(mediaId) : false)
 
   const sortedChapters  = $derived(seriesState.activeChapterList)
-  // Show filters narrow only what the list shows; counts and the continue button use every chapter.
+  // Show filters affect the list only; counts and continue use every chapter.
   const chapterShow     = $derived(get('chapterShow') ?? {})
   const shownChapters   = $derived(filterChapters(sortedChapters, chapterShow))
   const hasSelection    = $derived(selectedIds.size > 0)
@@ -105,7 +105,7 @@
 
   const linkedIds = $derived(mediaId ? linksOf(mediaId) : [])
 
-  // A series split into seasons has no episodes of its own; each season is a title of its own.
+  // A season-split series has no episodes; each season is its own title.
   let seasons        = $state<Manga[]>([])
   let loadingSeasons = $state(false)
   const seasonsOf    = $derived(manga?.contentType === 'ANIME' && manga.extensionId ? manga.id : null)
@@ -168,7 +168,7 @@
       if (!id) throw new Error(t('series.detail.unknownError'))
       if (hasSource) adoptLegacyKeys([[`${extensionId}:${sourceEntryId}`, id]])
       mediaId = id
-      // Until the library has loaded, membership is unknown, so the title isn't synced from its source.
+      // Until the library loads, membership is unknown, so don't sync from source.
       const inLibrary = libraryState.items.length ? isInLibrary({ id, inLibrary: false }) : undefined
       const m = await loadSeries({ id, inLibrary, extensionId: hasSource ? extensionId : undefined, sourceEntryId }, force)
       if (ctrl.signal.aborted) return null
@@ -218,7 +218,7 @@
     }
   }
 
-  // Panels change what the server serves for the title, so the page loads it again rather than patching itself.
+  // Panels change what the server serves, so reload rather than patch.
   function refreshTitle() {
     void open(true)
     void loadLibrary(true)

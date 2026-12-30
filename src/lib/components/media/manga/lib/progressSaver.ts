@@ -4,7 +4,7 @@ export interface ReadPosition { mediaId: string; chapterId: string; page: number
 
 const SAVE_AFTER_MS = 2_000;
 
-// Sends reading progress once the reader rests on a position, and at once when they move to another chapter.
+// Sends progress once the reader rests, and at once on chapter change.
 export class ProgressSaver {
   #pending: ReadPosition | null = null;
   #timer: ReturnType<typeof setTimeout> | null = null;
@@ -16,7 +16,7 @@ export class ProgressSaver {
     this.#timer = setTimeout(() => this.flush(), SAVE_AFTER_MS);
   }
 
-  // A chapter read to the end has no position left to save; one held for another chapter is still sent.
+  // Finished chapters have no position to save; a held one is still sent.
   finished(chapterId: string) {
     if (this.#pending?.chapterId !== chapterId) void this.flush();
     this.#clearTimer();

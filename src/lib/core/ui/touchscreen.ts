@@ -23,7 +23,7 @@ export function longPress(node: HTMLElement, opts: LongPressOptions) {
     if (Math.sqrt(dx * dx + dy * dy) > moveThreshold) cancel();
   }
   function cancel() { if (timer) { clearTimeout(timer); timer = null; } }
-  // Swallows the click from lifting the finger; a keyboard click has detail 0 and is left alone.
+  // Swallows the lift click; keyboard clicks (detail 0) pass.
   function swallowClick(e: MouseEvent) {
     if (!fired || !e.detail) return;
     fired = false;
@@ -51,7 +51,7 @@ export function longPress(node: HTMLElement, opts: LongPressOptions) {
   };
 }
 
-// A hold sends the element its own contextmenu, so whatever opens its menu on right-click opens it here too.
+// A hold fires contextmenu so right-click menus open on touch too.
 export function holdForMenu(node: HTMLElement) {
   return longPress(node, {
     onLongPress: (e) => node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY })),

@@ -97,7 +97,7 @@
     return () => { cancelled = true; unlistenDrop?.(); unlistenDrop = null; };
   });
 
-  // Import copies into the server's media folder, which only exists on the server's machine.
+  // Import copies into the server's media folder, only on its machine.
   function refuseRemoteImport(): boolean {
     if (isLocalServer()) return false;
     addToast({ kind: "error", title: t("extensions.library.importRemoteTitle"), body: t("extensions.library.importRemoteBody") });

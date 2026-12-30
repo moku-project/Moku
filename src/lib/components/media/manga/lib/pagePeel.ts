@@ -163,7 +163,7 @@ export function peelGeometry(
 
   const C = CORNER[corner](w, h);
   const u = pullUnit(corner, progress);
-  // Half folds must stop on the spine. The +8 single-page pad would land the verso ~8px off the gutter.
+  // Half folds stop on the spine; the +8 pad would miss the gutter.
   const s = progress * sClear(C, u, foldVerts(w, h, fold), fold === "full" ? 8 : 0);
   if (s <= 0.5) return emptyGeom();
 
@@ -231,7 +231,7 @@ export function easeOutCubic(t: number): number {
   return 1 - (1 - u) ** 3;
 }
 
-/** Hold crease lighting for the first quarter, then drop it while the leaf still covers the neighbor. */
+/** Crease lighting holds for the first quarter, then drops. */
 export function spreadShade(t: number): number {
   const u = Math.max(0, Math.min(1, t));
   if (u <= 0.25) return 1;

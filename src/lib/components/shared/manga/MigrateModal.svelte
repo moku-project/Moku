@@ -72,7 +72,7 @@
   let loadingMatchId: string | null = $state(null);
   let migrating      = $state(false);
   let error: string | null = $state(null);
-  // The picked entry belongs to a title matched to a different work; adding it again merges anyway.
+  // Matched to a different work; adding again merges anyway.
   let forceAdd = $state(false);
 
   const readCount   = $derived(currentChapters.filter(c => c.read).length);

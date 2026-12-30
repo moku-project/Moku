@@ -94,7 +94,7 @@
   --tracking-wide:    0.06em;
   --tracking-wider:   0.1em;
 
-  /* Overlays that escape their component take a layer; pages only compete inside .main's stacking context. */
+  /* Overlays that escape their component get a layer. */
   --z-raised:   10;
   --z-header:   20;
   --z-dropdown: 30;
@@ -107,7 +107,7 @@
   --z-system:   500;
   --z-popover:  600;
 
-  /* Inside a reader or the player, which are their own stacking context. */
+  /* Readers and the player are their own stacking context. */
   --z-reader-overlay: 10;
   --z-reader-panel:   20;
   --z-reader-bars:    30;
@@ -135,7 +135,7 @@ body.frost-off {
   --frost-blur:   none;
 }
 
-/* A 1px border thins out around a curve; rounded boxes take 2px at 60% so corners keep the edges' weight. */
+/* Rounded boxes use 2px at 60% so curves don't look thinner. */
 :root, body {
   --edge-dim:        color-mix(in srgb, var(--border-dim) 60%, transparent);
   --edge-base:       color-mix(in srgb, var(--border-base) 60%, transparent);
@@ -231,7 +231,7 @@ body {
   50%       { opacity: 0.35; }
 }
 
-/* Skeleton highlights slide with transform on the GPU; animating background-position repainted every frame. */
+/* Slide with transform; animating background-position repaints every frame. */
 @keyframes gpu-shimmer {
   from { transform: translateX(-100%); }
   to   { transform: translateX(100%); }
@@ -253,7 +253,7 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  /* A spinner is the only sign something is loading, so it keeps turning. */
+  /* Spinners keep turning: they're the only sign of loading. */
   .anim-spin { animation-duration: 0.7s !important; animation-iteration-count: infinite !important; }
 }
 
@@ -272,7 +272,6 @@ body {
 }
 .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.4s ease infinite; }
 
-/* Rendered markdown keeps its container's text style; its blocks only add spacing. */
 .md > * { margin: 0; }
 .md > * + * { margin-top: 0.6em; }
 .md :is(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: var(--weight-medium); }

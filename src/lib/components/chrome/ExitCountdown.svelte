@@ -2,7 +2,6 @@
   import { onDestroy } from "svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
 
-  // Tells the user Moku is about to close after a reset or an import, unless they close it sooner.
   const { title, body, onDone }: { title: string; body: string; onDone: () => void } = $props();
 
   let secs = $state(3);

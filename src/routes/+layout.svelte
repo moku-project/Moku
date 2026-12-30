@@ -46,7 +46,7 @@
 		pollTimer = setTimeout(pollLoop, wait)
 	}
 
-	// Check right away when the window comes back or the drawer opens instead of waiting out an idle delay.
+	// Check at once when the window returns or the drawer opens.
 	function pollNow() {
 		if (!polling || pollTimer === null) return
 		clearTimeout(pollTimer)

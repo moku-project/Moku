@@ -31,15 +31,15 @@
   const LOAD_RADIUS   = 5;
   const UNLOAD_RADIUS = 10;
 
-  // Keyed by chapter and page, so the state stays with its page when older chapters leave the strip.
+  // Keyed by chapter and page so state survives older chapters leaving.
   const pageKey = (p: StripPage) => p.chapterId + ":" + p.localIndex;
   const indexOf = $derived(new Map(flatPages.map((p, i) => [pageKey(p), i])));
 
-  // Loaded page to its url, so eviction never reads a url from a strip that has since changed.
+  // So eviction never reads a url from a changed strip.
   let _loaded = new Map<string, string>();
   // Per-key proxy: a page resolving re-renders only its own slot, not every slot in the strip.
   let resolved  = $state<Record<string, string>>({});
-  // Pages that still failed after every retry; they show a tap-to-retry button instead of a skeleton.
+  // Pages that failed every retry show a retry button.
   let failed    = $state<Record<string, boolean>>({});
   const imgErrors = new Map<string, number>();
   let revokeQueue: string[] = [];
@@ -136,7 +136,7 @@
 
   let recalcTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Touches only loaded pages and the window, so cost stays flat however many chapters are appended.
+  // Touches only loaded pages, so cost stays flat as chapters append.
   function recalcWindow(center: number) {
     const lo      = Math.max(0, center - LOAD_RADIUS);
     const hi      = Math.min(flatPages.length - 1, center + LOAD_RADIUS);
@@ -335,7 +335,7 @@
     setDragCursor(false);
   }
 
-  // The middle button toggles auto-scroll that follows the cursor; the left one drags the strip.
+  // Middle button toggles auto-scroll; left drags the strip.
   export function onMouseDown(e: MouseEvent) {
     e.preventDefault();
     if (e.button !== 1) return startDrag(e);

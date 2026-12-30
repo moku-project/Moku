@@ -123,7 +123,7 @@
     font-family: var(--font-ui); font-size: var(--text-sm);
     color: var(--text-faint); letter-spacing: var(--tracking-wide); flex-shrink: 0;
   }
-  /* Color, not opacity or a fade: in WebKit either repaints the whole list per row crossed. */
+  /* Color only: opacity or fades repaint the whole list in WebKit. */
   .row-play { color: transparent; flex-shrink: 0; }
 
   .empty {

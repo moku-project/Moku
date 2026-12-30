@@ -5,7 +5,7 @@ import { authHeaders } from "#lib/state/auth.svelte.ts";
 
 export type StreamKind = "native" | "hls" | "dash";
 
-// Reads the stream type from the response headers, giving up after 10 s; null when the server didn't answer.
+// Stream type from headers, 10 s timeout; null when no answer.
 export async function streamKind(url: string, video: HTMLVideoElement): Promise<StreamKind | null> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10_000);
@@ -26,7 +26,7 @@ export async function streamKind(url: string, video: HTMLVideoElement): Promise<
   return isHls ? "hls" : "dash";
 }
 
-// Null when hls.js can't run here; undefined when another stream was asked for while it loaded.
+// Null when hls.js can't run; undefined when superseded.
 export async function createHls(video: HTMLVideoElement, url: string, wanted: () => boolean, onFatal: () => void): Promise<HlsType | null | undefined> {
   const { default: Hls } = await import("hls.js");
   if (!wanted()) return undefined;
@@ -44,7 +44,7 @@ export async function createHls(video: HTMLVideoElement, url: string, wanted: ()
   return hls;
 }
 
-// Null when dash.js can't run here; undefined when another stream was asked for while it loaded.
+// Null when dash.js can't run; undefined when superseded.
 export async function createDash(
   video: HTMLVideoElement,
   url: string,

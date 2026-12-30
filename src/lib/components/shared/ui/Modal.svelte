@@ -7,7 +7,7 @@
 
   interface Props {
     onClose:      () => void;
-    // While false, Escape and clicks outside do nothing, for work that can't be walked away from.
+    // While false, Escape and outside clicks do nothing.
     dismissible?: boolean;
     // Above the app's other overlays, for prompts that must be answered.
     system?:      boolean;
@@ -18,7 +18,7 @@
 
   let root: HTMLDivElement;
 
-  // Handled here so a field or menu inside can take Escape first, and the page underneath never sees it.
+  // Handled here so inner fields take Escape first and the page never sees it.
   function onKeydown(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     e.stopPropagation();

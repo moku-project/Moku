@@ -14,7 +14,7 @@
 
   const PAGE = 30;
   let shown = $derived.by(() => { tab; return PAGE; });
-  // The list's height when the last page was added; until it changes that page hasn't rendered, or there was nothing more.
+  // Height at the last page add; unchanged means not rendered yet, or no more.
   const heightAtPage = new WeakMap<HTMLElement, number>();
   function onContentScroll(e: Event) {
     const el = e.currentTarget as HTMLElement;

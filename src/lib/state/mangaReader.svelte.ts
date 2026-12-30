@@ -116,13 +116,12 @@ class ReaderState {
     return false;
   }
 
-  // The open title's own reader settings, if it has them.
   get ownSettings(): ReaderSettings | undefined {
     const id = this.activeManga?.id;
     return id != null ? settingsState.settings.mangaReaderSettings?.[id] : undefined;
   }
 
-  // The settings the reader runs with: the global ones, overridden by the open title's own.
+  // Global settings overridden by the title's own.
   readonly settings = $derived.by(() => {
     const own = this.ownSettings;
     return own ? { ...settingsState.settings, ...own } : settingsState.settings;

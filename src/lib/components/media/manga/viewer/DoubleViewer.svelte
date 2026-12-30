@@ -111,7 +111,7 @@
     }, 0);
   });
 
-  // Fit width and Original can be taller than the viewer and Fit height wider; the viewer pans through.
+  // Fit width and Original can overflow; the viewer pans.
   const spreadHeight = $derived.by(() => {
     if (!effectiveWidth || !effectiveHeight || !spreadAspect) return undefined;
     const pagesWidth = Math.max(0, effectiveWidth - SPREAD_GAP);

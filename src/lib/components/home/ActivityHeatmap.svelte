@@ -17,7 +17,7 @@
     return Math.min(4, 1 + Math.floor(3 * Math.log(count) / Math.log(cap))) as 1 | 2 | 3 | 4
   }
 
-  // Hover moves two lasting layers; restyling cells repaints the whole window in WebKit.
+  // Hover moves two layers; restyling cells repaints the window in WebKit.
   let tipEl: HTMLDivElement | null = null
   let hlEl: HTMLDivElement
   let hlFill: HTMLDivElement
@@ -52,12 +52,11 @@
   function highlight(target: HTMLElement) {
     hlCell?.classList.remove('cell-under')
     hlCell = target
-    // Takes the cell's classes, so it has the cell's colour, opacity and outline.
     hlFill.className = target.className
     const at = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
     hlEl.style.transform = `${at} scale(1.2)`
     hlEl.style.opacity = '1'
-    // Hide only its colours: hiding the cell drops it from hit testing and flickers the hover.
+    // Hide only its colours: hiding the cell breaks hit testing and flickers.
     target.classList.add('cell-under')
     hlEl.animate(
       [{ transform: `${at} scale(1)`, filter: 'brightness(1)' }, { transform: `${at} scale(1.2)`, filter: 'brightness(1.5)' }],
@@ -191,7 +190,7 @@
     display: flex; flex-direction: column; justify-content: center;
     gap: 4px; width: 100%; flex: 1 1 0;
     min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box;
-    /* Sized by the panel, never its cells, so resizing can't feed back into the cell size. */
+    /* Sized by the panel so the cell size can't feed back. */
     contain: strict;
   }
 

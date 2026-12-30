@@ -227,7 +227,7 @@
 
     if (isTauri) {
       let unlistenFocus: (() => void) | undefined
-      // The size arrives after an await, so it is dropped once the splash has closed.
+      // The size arrives after an await; drop it if the splash closed.
       const sync = () => platformService.windowSize().then(s => { if (!destroyed) applySize(s.width, s.height, s.scale) })
       void sync()
       const ro = new ResizeObserver(() => void sync())

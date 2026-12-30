@@ -9,7 +9,7 @@ import { t } from '#lib/i18n/index.svelte.ts'
 
 const POLL_MS = 1_000
 
-// Followed here rather than by the window, so bookmarks and prefs move over even after it closes.
+// Followed here, not by the window, so moves finish after it closes.
 export const migrationState = $state({ job: null as MigrationJob | null })
 
 const oldChapters = new Map<string, Chapter[]>()
@@ -36,7 +36,7 @@ export async function followMigration(job: MigrationJob): Promise<void> {
   try {
     while (job.running) {
       await new Promise(r => setTimeout(r, POLL_MS))
-      // A failed poll tries again; a server with no job any more, as after switching servers, ends it.
+      // Failed polls retry; a missing job, as after a server switch, ends it.
       const next = await tsunagu.migrationJob().catch(() => job)
       if (!next) return
       job = next
@@ -114,7 +114,7 @@ function carryOverBookmarks(fromMediaId: string, oldChapters: Chapter[], entry: 
     if (n >= 0 && !numToNew.has(numKey(n))) numToNew.set(numKey(n), c.id)
   }
   if (!hasBookmarks(fromMediaId)) return
-  // A bookmark with no chapter of the same number on the new source stays where it was, rather than being lost.
+  // Bookmarks with no matching chapter stay put instead of being lost.
   seriesState.setBookmarks(seriesState.bookmarks.map((b) => {
     if (b.mangaId !== fromMediaId) return b
     const n = oldNumById.get(b.chapterId) ?? -1

@@ -186,7 +186,6 @@ export interface SearchResult {
 	metadata?: { coverUrl: string | null } | null
 }
 
-// A season of a series is a title of its own, on its own source.
 export interface SeasonResult extends SearchResult {
 	extensionId: string | null
 }
@@ -196,7 +195,6 @@ export interface SearchResponse {
 	hasNextPage: boolean
 }
 
-// A title Tsunagu already has, from the library or an earlier search.
 export interface StoredTitle extends SeasonResult {
 	contentType: ContentType
 	source: { id: string; name: string; displayName: string; isNsfw: boolean } | null
@@ -204,7 +202,7 @@ export interface StoredTitle extends SeasonResult {
 
 export type TagKind = 'GENRE' | 'THEME' | 'DEMOGRAPHIC' | 'FORMAT' | 'CONTENT'
 
-// A genre or tag name and how many stored titles carry it; kind is null for names outside the vocabulary.
+// kind is null outside the vocabulary.
 export interface TitleTag {
 	name:  string
 	kind:  TagKind | null
@@ -374,7 +372,6 @@ export interface Tracker {
 	scoreOptions: string[]
 	statusOptions: { value: number; name: string; animeName: string }[]
 	supportsLibraryImport: boolean
-	// The kinds of title it keeps lists of.
 	contentTypes: ContentType[]
 }
 
@@ -436,9 +433,7 @@ export interface MediaMetadata {
 export interface MetadataProviderState {
 	provider: string
 	label: string
-	// Titles can be searched for and matched to it by hand, and their match fetched again.
 	searchable: boolean
-	// Off in the server's settings, so the server doesn't contact it.
 	enabled: boolean
 	match: MediaMetadata | null
 	dismissed: boolean
@@ -565,7 +560,6 @@ export interface WebUIStatus {
 	error: string | null
 }
 
-// Somewhere titles' details, genres and tags come from, in the order their details win.
 export interface MetadataSource {
 	key: string
 	label: string
@@ -581,9 +575,9 @@ export interface MetadataSource {
 
 export interface MetadataDownload {
 	running: boolean
-	/** What a running download is doing; older servers leave it out. */
+	/** Missing on older servers. */
 	step?: 'DOWNLOAD' | 'MATCH' | 'KEEP' | null
-	/** How much has arrived, 0 to 1, while the step is DOWNLOAD. */
+	/** 0 to 1, during DOWNLOAD. */
 	progress?: number | null
 	everyDays: number
 	lastImportedAt: string | null

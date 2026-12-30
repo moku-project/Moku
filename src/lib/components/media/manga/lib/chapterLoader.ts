@@ -49,10 +49,10 @@ export async function getPagesForChapter(
   return fetchPages(mangaId, chapterId, useBlob, signal, priorityPage);
 }
 
-// A chapter cannot open until its edge pages are measured, so they jump ahead of spread measuring.
+// Edge pages jump ahead: a chapter can't open until they're measured.
 const EDGE_PRIORITY = 1_000_000;
 
-// Stops once the chapter it was for is left, so a closed PDF isn't opened again just to measure it.
+// Stops once the chapter is left, so a closed PDF isn't reopened.
 async function stripDegenerateEdges(urls: string[], useBlob: boolean, signal: AbortSignal): Promise<string[]> {
   if (urls.length < 2 || signal.aborted) return urls;
   let out = urls;

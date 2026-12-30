@@ -48,7 +48,7 @@
 
 
   const linkFor   = (key: string) => local.find((l) => l.trackerKey === key);
-  // A tracker that doesn't keep this kind of title can't track it, unless it already does.
+  // Trackers that don't keep this kind can't track it, unless already tracking.
   const connected = $derived(trackerState.list.filter((tr) =>
     tr.isLoggedIn && (!manga?.contentType || tr.contentTypes.includes(manga.contentType) || !!linkFor(tr.key))));
 

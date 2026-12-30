@@ -6,7 +6,7 @@ export interface KeyedSettings {
   mangaLinks:          Record<string, string[]>;
 }
 
-// Moves settings saved under old "extension:sourceId" keys to the media id, whose values win; null when nothing moves.
+// Moves old "extension:sourceId" keys to media ids; null when nothing moves.
 export function renameLegacyKeys(
   s: KeyedSettings,
   pairs: ReadonlyArray<readonly [legacy: string, mediaId: string]>,

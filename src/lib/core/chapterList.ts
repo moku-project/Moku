@@ -8,7 +8,7 @@ export type ChapterShowFilter = Partial<Record<ChapterShowKey, 'only' | 'hide'>>
 
 const SHOW_KEYS: ChapterShowKey[] = ['unread', 'downloaded', 'bookmarked']
 
-// A chapter read in any copy isn't unread, as readProgress counts it.
+// Read in any copy counts as read.
 export function filterChapters(list: Chapter[], filter: ChapterShowFilter): Chapter[] {
   const keys = SHOW_KEYS.filter(k => filter[k])
   if (!keys.length) return list
@@ -105,16 +105,15 @@ export interface ResumeTarget { chapter: Chapter; type: 'start' | 'continue' | '
 
 export function pickResume(asc: Chapter[], resume?: { chapterId: string; pageNumber: number } | null): ResumeTarget | null {
   if (!asc.length) return null
-  // A chapter read in one copy, such as the Sub of an episode, is done in every copy, as readProgress counts it.
   const readNumbers = new Set(asc.filter(c => c.read && c.chapterNumber > 0).map(c => c.chapterNumber))
   const done = (c: Chapter) => c.read || readNumbers.has(c.chapterNumber)
   const lastRead = asc.findLastIndex(done)
   const type = lastRead >= 0 ? 'continue' : 'start'
   const at = resume ? asc.findIndex(c => c.id === resume.chapterId) : -1
   if (at >= 0 && !done(asc[at])) return { chapter: asc[at], type, resumePage: resume!.pageNumber || null }
-  // Finished where you last were, so carry on after it rather than at an older unfinished chapter.
+  // Continue after the last read chapter, not an older unfinished one.
   const nextUnread = at >= 0 ? asc.find((c, i) => i > at && !done(c)) : undefined
-  // Stays with the copy you were on, such as Sub over Dub, when the next one has it.
+  // Prefer the same copy, e.g. Sub over Dub.
   const after = nextUnread && (asc.find(c => c.chapterNumber === nextUnread.chapterNumber && c.chapterNumber > 0 && c.scanlator === asc[at].scanlator) ?? nextUnread)
   if (after) return { chapter: after, type, resumePage: after.lastPageRead ?? null }
   const inProgress = asc.find(c => !done(c) && (c.lastPageRead ?? 0) > 0)
@@ -136,7 +135,7 @@ export function deriveChapterNumber(backendNumber: number | null | undefined, ti
   return -1
 }
 
-// Copies of one chapter from several scanlators count once, and it's read when any copy is; matches the server's counts.
+// Scanlator copies count once, matching the server.
 export function readProgress(chapters: Chapter[]): { read: number; total: number } {
   const slots = new Map<number | string, boolean>()
   for (const c of chapters) {

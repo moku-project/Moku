@@ -7,7 +7,7 @@ import { flushSettings, replaceStoredSettings } from "#lib/state/settings.svelte
 import { platformService } from "#lib/platform-service/index.ts";
 import { showExitCountdown } from "#lib/state/quit.svelte.ts";
 
-// History, stats and resume points live on the server and are backed up with it, so only settings go here.
+// History and stats are backed up by the server; only settings go here.
 async function collectStoreFiles(): Promise<{ name: string; bytes: Uint8Array }[]> {
   await flushSettings();
   const settings = await loadSettings();
@@ -31,7 +31,7 @@ export async function importAppData(): Promise<boolean> {
   };
 
   const s = decode("settings.json");
-  // Backups from before history moved to the server still carry it; it uploads on the next connect.
+  // Older backups still carry history; it uploads on the next connect.
   const l = files.has("library.json") ? decode("library.json") : null;
 
   await Promise.all([
@@ -42,7 +42,7 @@ export async function importAppData(): Promise<boolean> {
     l ? saveLibrary(migrateLibrary(l, libraryVersion(l))) : Promise.resolve(),
   ]);
 
-  // The desktop app closes so it starts fresh with the restored files; a page just reloads.
+  // Desktop restarts to load the restored files; the web reloads.
   if (platformService.isSupported("native-window")) {
     await showExitCountdown(t("backup.importCompleteTitle"), t("backup.importCompleteBody"));
     await platformService.exitApp();

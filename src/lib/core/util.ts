@@ -1,6 +1,5 @@
 import { t, currentLocale, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-// The statuses Tsunagu stores, one spelling each, which titles are filtered by.
 export const SERIES_STATUSES = ["ONGOING", "COMPLETED", "HIATUS", "CANCELLED", "UPCOMING"] as const;
 export type SeriesStatus = typeof SERIES_STATUSES[number];
 
@@ -13,7 +12,7 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   UNKNOWN:   "common.unknown",
 };
 
-// Tsunagu stores "Hiatus" and filters take "HIATUS", so the two are compared through this.
+// Stored as "Hiatus", filtered as "HIATUS".
 export const statusKey = (status: string) => status.trim().toUpperCase().replace(/\s+/g, "_");
 
 export function seriesStatusLabel(status: string | null | undefined): string | null {
@@ -78,7 +77,6 @@ function toDate(v: string | number | Date): Date {
   return Number.isNaN(n) ? new Date(v) : new Date(n > 1e10 ? n : n * 1000);
 }
 
-// "Mar 4" in the app's language, with the year when it isn't this one.
 export function shortDate(v: string | number | Date | null | undefined): string {
   if (v == null || v === "") return "";
   const d = toDate(v);
@@ -87,7 +85,6 @@ export function shortDate(v: string | number | Date | null | undefined): string 
   return d.toLocaleDateString(currentLocale(), { month: "short", day: "numeric", ...year });
 }
 
-// The time for a moment today, else shortDate.
 export function dateOrTime(v: string | number | Date): string {
   const d = toDate(v);
   if (d.toDateString() !== new Date().toDateString()) return shortDate(d);
@@ -98,7 +95,7 @@ export function dateTime(v: string | number | Date): string {
   return toDate(v).toLocaleString(currentLocale(), { dateStyle: "medium", timeStyle: "short" });
 }
 
-// The UI scale +layout applies as CSS zoom, which getBoundingClientRect and window sizes don't include.
+// +layout's CSS zoom isn't in getBoundingClientRect or window sizes.
 export function uiZoom(): number {
   return parseFloat(document.documentElement.style.zoom) || 1;
 }

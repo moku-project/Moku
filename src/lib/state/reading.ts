@@ -22,7 +22,7 @@ function applyRead(mediaId: string, chapterIds: string[], read: boolean) {
   const ids = new Set(chapterIds)
   const before = readProgress(seriesState.chaptersFor(mediaId))
   seriesState.patchChapters(mediaId, cs => cs.map(c => ids.has(c.id) ? { ...c, read } : c))
-  // Counted by chapter number like the server, so reading a second scanlator's copy changes nothing.
+  // Counted by chapter number like the server, so other copies change nothing.
   const delta = readProgress(seriesState.chaptersFor(mediaId)).read - before.read
   if (delta) libraryState.patchUnreadCount(mediaId, -delta)
   cache.clear(CACHE_KEYS.RECENT_UPDATES)

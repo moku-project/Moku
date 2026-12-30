@@ -39,7 +39,7 @@ export function fetchPages(
     const p = tsunagu.chapterPages(chapterId)
       .then(urls => {
         if (useBlob && urls[priorityPage]) getBlobUrl(urls[priorityPage], 999);
-        // An empty list is usually a source hiccup, so it is never kept: the next open asks again.
+        // An empty list is usually a hiccup, so it's never cached.
         if (urls.length > 0) pageCache.set(chapterId, urls);
         return urls;
       })
@@ -104,7 +104,7 @@ export function measureAspect(url: string, useBlob: boolean, priority = 0, group
   if (aspectCache.has(url)) return Promise.resolve(aspectCache.get(url)!);
   const pending = measuring.get(url);
   if (pending) {
-    // Already waiting: a more urgent request moves it up instead of queueing a second measurement.
+    // Already queued: raise its priority instead of measuring twice.
     const w = measureQueue.find(q => q.url === url && q.priority < priority);
     if (w) { w.priority = priority; w.group = group; }
     return pending;
@@ -147,7 +147,7 @@ export function reloadPage(url: string): void {
   else refetchBlob(url, fresh);
 }
 
-// Measured aspects stay: they are a few bytes per page and cost a full image load to measure again.
+// Aspects are tiny and costly to measure, so they're kept.
 export function clearResolvedUrlCache(): void {
   for (const url of resolvedUrlCache.keys()) revokeBlobUrl(url);
   resolvedUrlCache.clear();

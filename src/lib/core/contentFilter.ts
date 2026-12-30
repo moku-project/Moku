@@ -38,7 +38,7 @@ export function shouldHideSource(source: NsfwSource, settings: ContentFilterSett
   if (settings.contentLevel === "unrestricted") return false;
   const overrides = settings.sourceOverridesEnabled;
   if (overrides && settings.nsfwBlockedSourceIds?.includes(source.id)) return true;
-  // Sources flag themselves NSFW when any title they carry could be, so below strict their titles are judged by their own tags.
+  // Sources flag NSFW broadly, so below strict titles are judged by their own tags.
   if (settings.contentLevel !== "strict") return false;
   return !!source.isNsfw && !(overrides && settings.nsfwAllowedSourceIds?.includes(source.id));
 }

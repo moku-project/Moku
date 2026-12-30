@@ -1,6 +1,6 @@
 const PAGE_SIDE = 24;
 
-// Page mode lays each chapter out as CSS columns so a page is one column wide; scroll mode reads positions as offsetTop.
+// Page mode lays chapters out as CSS columns; scroll mode uses offsetTop.
 export class NovelPages {
   textW = $state(0);
   step  = $state(0);

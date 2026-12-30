@@ -23,7 +23,7 @@ export function libraryVersion(raw: unknown): number {
 export function migrateLibrary(raw: unknown, fromVersion: number): PersistedLibrary {
   const data = (raw ?? {}) as Record<string, unknown>
   const lib  = migrateSessions(data, fromVersion)
-  // Stores from before the stats ledger rebuild it from what they kept.
+  // Older stores rebuild the stats ledger from their sessions.
   const stats = normalizeLedger(data.stats)
     ?? ledgerFromHistory(lib.sessions, (data.dailyReadCounts ?? {}) as Record<string, number>)
   return { ...lib, stats }
@@ -113,7 +113,6 @@ export async function loadLibrary(): Promise<PersistedLibrary> {
   }
 
   const lib = migrateLibrary(raw, version)
-  // Write the seeded ledger now, so it no longer depends on the sessions it came from.
   if (!data.stats && (lib.sessions.length || data.dailyReadCounts)) await saveLibrary(lib)
   return lib
 }
@@ -127,7 +126,7 @@ export async function loadLegacyLibrary(): Promise<(PersistedLibrary & { source:
   if (!raw || raw.uploaded) return null
   const lib = await loadLibrary()
   if (!lib.sessions.length && !Object.keys(lib.stats.days).length) return null
-  // Kept across attempts, so a retried upload replaces its days on the server instead of adding them again.
+  // Kept across retries so a retried upload replaces its days, not adds them.
   const source = typeof raw.source === 'string' ? raw.source : `moku-${crypto.randomUUID()}`
   if (raw.source !== source) await platformService.saveStore('library', { ...raw, source })
   return { ...lib, source }

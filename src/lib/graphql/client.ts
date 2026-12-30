@@ -32,7 +32,7 @@ export async function gql<T>(
 		recordRequest(operationName(query), performance.now() - start, true)
 		return data
 	} catch (e) {
-		// A request the app cancelled didn't fail and its time says nothing about the server.
+		// A cancelled request isn't a failure or a server timing.
 		if ((e as { name?: string } | null)?.name !== 'AbortError') {
 			recordRequest(operationName(query), performance.now() - start, false)
 		}

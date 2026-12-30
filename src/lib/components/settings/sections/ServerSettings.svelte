@@ -12,7 +12,7 @@
   import { errorMessage, dateOrTime, timeAgo, formatBytes } from '#lib/core/util.ts'
   import { trackerState, clientIdSetting, clientSecretSetting } from '#lib/state/trackers.svelte.ts'
 
-  // The developer tab shows the sandbox, diagnostics and everything read-only; the server tab the rest.
+  // Read-only fields go to the developer tab.
   let { developer = false }: { developer?: boolean } = $props()
 
   const LABELS: Record<string, MessageKey> = {
@@ -73,7 +73,7 @@
     { title: 'settings.server.groups.diagnostics',  keys: ['pprof_addr'] },
   ]
 
-  // A switch that only means something while another is on; it stays hidden until then.
+  // Shown only while its parent switch is on.
   const PARENT: Record<string, string> = {
     webui_auto_update: 'webui_enabled',
   }
@@ -157,7 +157,7 @@
     webui = await tsunagu.webUI()
   }
 
-  // While it's downloading, or switched on but not set up yet, watch for it to finish.
+  // Poll while downloading or not set up yet.
   $effect(() => {
     if (!webui || !(webui.updating || (webui.enabled && !webui.version && !webui.custom && !webui.error))) return
     const timer = setTimeout(loadWebUI, 1500)
@@ -191,7 +191,7 @@
     }
   }
 
-  // Bumped by every switch or update, so a poll that started before one doesn't undo it.
+  // Bumped per switch or update so a stale poll can't undo it.
   let actions = 0
   const downloading = $derived(sources.some(s => s.download?.running))
 
@@ -245,7 +245,7 @@
 
   onMount(() => { load(); if (!developer) void trackerState.load() })
 
-  // force: send even an unchanged value, which the server records as an explicit choice.
+  // force: send unchanged values, recorded as explicit choices.
   async function commit(s: ServerSetting, value: string, force = false) {
     if ((value === s.value && !force) || busy) return
     busy = s.key

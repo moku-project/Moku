@@ -1,7 +1,7 @@
 import { platformService } from '#lib/platform-service/index.ts'
 import { appState } from '#lib/state/app.svelte.ts'
 
-// Tokens are kept per server origin, so switching servers never sends one server's token to another.
+// Tokens are per origin, so one server's token never goes to another.
 const LEGACY_TOKEN_KEY = 'serverAuthToken'
 const tokenKey = (origin: string) => `serverAuthToken:${origin}`
 

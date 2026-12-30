@@ -28,7 +28,7 @@
   const mergeMode = $derived(!!titleMerge);
   let pendingMerge = $state<string | null>(null);
   let merging      = $state<string | null>(null);
-  // The server said this one is matched to a different work; the next click merges anyway.
+  // Matched to a different work; the next click merges anyway.
   let forceMerge   = $state<string | null>(null);
   let serverSuggestions = $state<DuplicateTitle[]>([]);
 
@@ -44,7 +44,7 @@
     merging = other.id;
     try {
       await titleMerge.merge(other.id, force);
-      // The two are one title now; a link between them on this device says nothing more.
+      // Now one title, so a link between them means nothing.
       unlinkTitles(manga.id, other.id);
       onClose();
     } catch (e) {
@@ -73,7 +73,7 @@
 
   const others = $derived(libraryState.items.filter(m => m.id !== manga.id));
 
-  // When merging, the server's suggestions: matched to the same metadata entry, or a name alike enough.
+  // Merge suggestions: same metadata entry or a similar name.
   const mergeSuggestions = $derived.by(() => {
     const byMediaId = new Map(others.map(m => [m.id, m]));
     return serverSuggestions.flatMap(s => {

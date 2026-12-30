@@ -33,7 +33,7 @@ interface Player {
   chapterId: () => string | undefined;
 }
 
-// An episode's subtitles: sidecar VTT, ASS drawn by JASSUB, and in-stream tracks; `text` is shown for the VTT kinds.
+// Sidecar VTT, ASS via JASSUB, and in-stream tracks.
 export class Subtitles {
   assSubs        = $state<AssSub[]>([]);
   classified     = $state(false);
@@ -124,7 +124,7 @@ export class Subtitles {
     }
   };
 
-  // Fetches each sidecar file once to tell ASS from VTT, then turns on the remembered or preferred one.
+  // Fetches each sidecar once to tell ASS from VTT, then enables the preferred one.
   async classify() {
     const forChapter = this.#player.chapterId();
     this.dispose();
@@ -258,7 +258,7 @@ export class Subtitles {
     }
   }
 
-  // A VTT copy shows at once; JASSUB replaces it when its worker is ready, and if it never is the copy stays.
+  // A VTT copy shows until JASSUB is ready.
   async #mountAss(a: AssSub, gen: number) {
     try {
       const { assToVtt } = await import("#lib/components/media/anime/lib/assToVtt.ts");

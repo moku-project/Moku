@@ -12,11 +12,11 @@
     manga:          Manga;
     tabindex:       number;
     onclick:        () => void;
-    // Title over the cover, with the subtitle under it, for the denser search grid.
+    // Title over the cover, subtitle under, for the denser search grid.
     overlay?:       boolean;
     subtitle?:      string | null;
     coverWidth:     number;
-    // In a virtual grid: on screen rather than in the overscan, so its cover is fetched first.
+    // On screen rather than in overscan, so its cover loads first.
     onScreen?:      boolean;
   }
   let { manga, tabindex, onclick, overlay = false, subtitle = null, coverWidth, onScreen }: Props = $props();

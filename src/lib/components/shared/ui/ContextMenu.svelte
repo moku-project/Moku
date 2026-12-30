@@ -39,7 +39,7 @@
 
   $effect(() => { if (actionable.length && focused === -1) focused = actionable[0]; });
 
-  // Moved to the body, so a transformed or unzoomed ancestor can't shift or shrink it.
+  // Moved to body so transformed ancestors can't shift it.
   function portal(node: HTMLElement) {
     document.body.appendChild(node);
     return { destroy() { node.remove(); } };
@@ -86,7 +86,7 @@
     if (!inMain && !inSub) onClose();
   }
 
-  // Takes every key while open, so none reach what is under it; Tab and shortcuts close it.
+  // Takes every key while open; Tab and shortcuts close it.
   function onKey(e: KeyboardEvent) {
     if (e.key === "Tab" || e.ctrlKey || e.metaKey || e.altKey) { onClose(); return; }
     e.stopPropagation();

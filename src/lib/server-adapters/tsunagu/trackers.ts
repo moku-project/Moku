@@ -9,7 +9,7 @@ const LIBRARY_ENTRY_FIELDS = `remoteId title titleRomaji titleEnglish progress s
 
 type OldTracker = Omit<Tracker, 'supportsLibraryImport' | 'contentTypes'>
 
-// Before tracker capabilities, only AniList could import a library, and every tracker kept every kind.
+// Older servers: only AniList imports, and every tracker keeps every kind.
 function withOldCapabilities(tr: OldTracker): Tracker {
 	return { ...tr, supportsLibraryImport: tr.key === 'anilist', contentTypes: [...ALL_CONTENT_TYPES] }
 }

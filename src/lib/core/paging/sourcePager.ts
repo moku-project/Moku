@@ -17,7 +17,7 @@ export interface PagerOptions<S, T> {
 
 interface Cursor { next: number; seen: Set<string>; failed: boolean }
 
-// Pages several sources at once: each keeps its own next page and stops at its end, on an error, or when it repeats itself.
+// Pages several sources at once, each until its end, an error, or a repeat.
 export class SourcePager<S, T> {
   #opts: PagerOptions<S, T>
   #cursors = new Map<S, Cursor>()
@@ -45,7 +45,6 @@ export class SourcePager<S, T> {
     return this.#run(ctrl, ready, this.#opts.morePages ?? 1, 'loadingMore')
   }
 
-  // Gives sources whose last page failed another go.
   retry(): Promise<void> {
     for (const c of this.#cursors.values()) c.failed = false
     return this.more()
@@ -81,7 +80,7 @@ export class SourcePager<S, T> {
       if (signal.aborted) return
       const fresh = result.items.filter(item => !c.seen.has(this.#opts.key(item)))
       for (const item of fresh) c.seen.add(this.#opts.key(item))
-      // A source that keeps returning the same page would otherwise be asked forever.
+      // Otherwise a source repeating a page is asked forever.
       c.next = result.hasNextPage && fresh.length > 0 ? page + 1 : 0
       if (fresh.length) this.#opts.onItems(fresh, source)
       this.#set({})

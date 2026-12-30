@@ -6,7 +6,7 @@ const ALLOWED_TAGS = [
   "ul", "ol", "li", "div", "span",
 ];
 
-// Plugin HTML: keeps text formatting and drops everything else, including the text of scripts and styles.
+// Plugin HTML: keeps text formatting, drops the rest, script text included.
 export function sanitizeNovelHtml(html: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR: [] });
 }

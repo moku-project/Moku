@@ -139,7 +139,7 @@ export async function submitLogin(password: string): Promise<void> {
 
 let connectedTo: string | null = null
 
-// Moku only shows what the connected server has, so switching servers drops everything from the last one.
+// Moku shows only the connected server's data, so a switch drops the last one's.
 async function onServerConnected() {
 	const url = appState.serverUrl
 	const switched = connectedTo !== null && connectedTo !== url

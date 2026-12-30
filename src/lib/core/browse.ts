@@ -89,7 +89,7 @@ export function storedToManga(s: StoredTitle): Manga {
   return { ...toBrowseManga(s, s.extensionId ?? "", undefined, s.contentType), source: s.source };
 }
 
-// Each searcher keeps the filter lists it loaded; a list that fails to load isn't kept, so the next search asks again.
+// Filter lists are cached per searcher; failed loads retry next search.
 export function genreSourceSearch() {
   const filters = new Map<string, FilterNode[]>();
   return async (src: Source, genres: string[], page: number, signal?: AbortSignal): Promise<{ items: Manga[]; hasNextPage: boolean }> => {
@@ -99,7 +99,7 @@ export function genreSourceSearch() {
       filters.set(src.id, nodes);
     }
     const built = buildGenreFilterInputs(nodes, genres);
-    // Without filters for these genres, a text search would bring back titles that don't have them.
+    // Without genre filters a text search returns titles lacking them.
     if (built.matched === 0) return { items: [], hasNextPage: false };
     const r = await tsunagu.search(src.id, "", page, built.inputs, signal);
     return { items: r.results.map((x) => toBrowseManga(x, src.id, undefined, src.contentType)), hasNextPage: r.hasNextPage };

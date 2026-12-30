@@ -1,4 +1,4 @@
-// Runs fn over the items in order, at most `limit` at a time; stops starting new ones once `stopped` says so.
+// Runs fn over items, at most `limit` at once, until `stopped`.
 export async function eachLimit<T>(
   items: readonly T[],
   limit: number,

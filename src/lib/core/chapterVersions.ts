@@ -1,14 +1,11 @@
-// Copies of one chapter from different scanlators, shown as one entry with the others beneath it.
+// Scanlator copies of one chapter, shown as one entry.
 import type { Chapter } from "#lib/types/index.ts";
 
 export interface ChapterGroup {
-  // The chapter number, or the chapter's own id when it has none, so unnumbered chapters are never merged.
+  // Chapter number, or its id when unnumbered, so those never merge.
   key:      string
-  // The copy the entry shows and opens.
   primary:  Chapter
-  // Every copy, the primary included, in list order.
   versions: Chapter[]
-  // Read when any copy is, as the progress counts are.
   read:     boolean
 }
 
@@ -27,7 +24,7 @@ function pickPrimary(versions: Chapter[], prefer: readonly string[]): Chapter {
     ?? pool[0];
 }
 
-// Groups in the order each chapter first appears, so the list's sort is kept.
+// Keeps the list's sort order.
 export function groupVersions(list: readonly Chapter[], prefer: readonly string[] = []): ChapterGroup[] {
   const byKey = new Map<string, Chapter[]>();
   for (const c of list) {
@@ -50,7 +47,6 @@ export interface ChapterRow {
   depth:  0 | 1
 }
 
-// The rows to show: one per group, and under an expanded group its other copies.
 export function chapterRows(groups: readonly ChapterGroup[], expanded: ReadonlySet<string>): ChapterRow[] {
   const rows: ChapterRow[] = [];
   for (const group of groups) {

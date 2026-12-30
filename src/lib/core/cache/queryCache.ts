@@ -15,7 +15,7 @@ const MAX_ENTRIES    = 200;
 const SWEEP_EVERY_MS = 30_000;
 let   lastSweep      = 0;
 
-// Drops results nobody is watching once they're well past their TTL, and the oldest of those beyond MAX_ENTRIES.
+// Drops unwatched results well past TTL, and the oldest beyond MAX_ENTRIES.
 function sweep() {
   const now = Date.now();
   if (now - lastSweep < SWEEP_EVERY_MS && store.size <= MAX_ENTRIES) return;

@@ -1,7 +1,7 @@
 const HOLD_MS  = 500;
 const SLOP_PX  = 10;
 
-// Touch has no right-click, so holding a page opens the same menu; whichever of the two fires first wins.
+// Holding a page opens the right-click menu; whichever fires first wins.
 export function pageMenuTrigger(node: HTMLElement, open: (x: number, y: number, target: Element) => void) {
   let timer = 0;
   let sx = 0, sy = 0;

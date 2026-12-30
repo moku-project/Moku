@@ -13,7 +13,7 @@ export function renderMarkdown(text: string): string {
   return DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR: ["href"], ALLOWED_URI_REGEXP: /^(?:https?|mailto):/i });
 }
 
-// Opens links in rendered markdown in the browser, as following one would navigate Moku away.
+// Links open in the browser instead of navigating Moku away.
 export function externalLinks(node: HTMLElement) {
   function onclick(e: MouseEvent) {
     const link = (e.target as Element).closest("a[href]");

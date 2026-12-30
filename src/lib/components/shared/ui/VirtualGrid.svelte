@@ -8,7 +8,7 @@
   interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
     items:          T[]
     key:            (item: T) => string
-    // Given the item, its index, its tabindex (the grid is one tab stop), its width, and whether it's on screen rather than in the overscan.
+    // Gets the item, index, tabindex, width and whether it's on screen.
     item:           Snippet<[T, number, number, number, boolean]>
     footer?:        Snippet<[number]>
     // A grid sets minItemWidth; a list sets columns: 1.
@@ -21,15 +21,15 @@
     loading?:       boolean
     // Changing this scrolls back to the top, for example on a tab change.
     resetKey?:      unknown
-    // What screen readers call the grid, such as "Library" or "Chapters".
+    // Screen reader label.
     label?:         string
     // For screen readers; left out where the grid can't select.
     isSelected?:    (item: T) => boolean
-    // Shift with a move key, by key in the order shown; without it Shift is ignored.
+    // Shift with a move key selects in shown order.
     onExtend?:      (order: string[], from: string, to: string) => void
     // Where Tab lands until the grid has had focus, such as the chapter to continue from.
     startIndex?:    number | null
-    // Where the grid was scrolled when last shown, restored on mount; onAnchorChange reports it as it scrolls.
+    // Scroll position restored on mount; onAnchorChange reports it.
     initialAnchor?: GridAnchor
     onAnchorChange?: (anchor: GridAnchor) => void
   }
@@ -64,21 +64,21 @@
 
   const range = $derived(visibleRows(layout, scrollTop, viewport, overscan))
   const inView = $derived(visibleRows(layout, scrollTop, viewport))
-  // Primitives, so cells only rerender when a row enters or leaves the screen, not on every scroll event.
+  // Primitives so cells rerender only when rows enter or leave.
   const firstInView = $derived(inView.first)
   const lastInView = $derived(inView.last)
   const activeIndex = $derived(Math.min(active, items.length - 1))
   const activeRow = $derived(Math.floor(activeIndex / cols))
   const start = $derived(!touched && startIndex != null && startIndex < items.length ? startIndex : null)
-  // Tab lands on the start item until the grid has had focus, then on the last one focused while in view, else the first in view.
+  // Tab lands on the start item first, then the last focused one in view.
   const tabStop = $derived(start ?? (focusWithin || (activeRow >= inView.first && activeRow <= inView.last) ? activeIndex : inView.first * cols))
 
   const rendered = $derived.by(() => {
     const rows: number[] = []
-    // Until the width is known, items would be laid out, and their covers fetched, at the wrong size.
+    // Wait for the width so covers aren't fetched at the wrong size.
     if (width === 0) return rows
     for (let r = range.first; r <= range.last; r++) rows.push(r)
-    // The focused item's row, or the start item's, stays mounted in order so focus can stay on it or reach it.
+    // The focused row stays mounted so focus can stay on it.
     const pin = focusWithin && activeIndex >= 0 ? activeRow : start != null ? Math.floor(start / cols) : null
     if (pin != null && pin < range.first) rows.unshift(pin)
     else if (pin != null && pin > range.last) rows.push(pin)
@@ -178,7 +178,7 @@
       width = c.clientWidth
       gap = parseFloat(getComputedStyle(c).rowGap) || 0
     })
-    // Not the canvas: its height follows the layout, so watching it loops on every row measurement.
+    // Not the canvas: its height follows layout and would loop.
     ro.observe(r)
     return () => ro.disconnect()
   })
@@ -209,7 +209,7 @@
     if (canvas) gap = parseFloat(getComputedStyle(canvas).rowGap) || 0
   })
 
-  // One mounted row is measured and the rest laid out to match; it's watched until it unmounts.
+  // One row is measured and the rest laid out to match.
   let measuredRow: HTMLElement | null = null
   const rowObserver = new ResizeObserver(() => {
     if (measuredRow && measuredRow.offsetHeight > 0) measured = measuredRow.offsetHeight
@@ -300,7 +300,7 @@
 </div>
 
 <style>
-  /* Positioned so the canvas's offsetTop is measured from here; the stable gutter keeps the columns fixed when the scrollbar appears. */
+  /* offsetTop is measured from here; the stable gutter keeps columns fixed. */
   .vg { overflow-y: auto; position: relative; scrollbar-gutter: stable; }
   .vg-canvas { position: relative; row-gap: var(--vg-gap, 0px); }
   /* Cards moving under the pointer while scrolling don't each run their hover effects. */

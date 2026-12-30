@@ -135,14 +135,13 @@ class DownloadStore {
   private lastCounts = "";
   private historyLimit = HISTORY_PAGE;
 
-  // The history view asks for older finished downloads only once it has scrolled through these.
+  // Older finished downloads load only after scrolling past these.
   showMoreHistory() {
     if (this.completed.length < this.historyLimit) return;
     this.historyLimit += HISTORY_PAGE;
     void this.poll();
   }
 
-  // True when older finished downloads exist past the ones fetched.
   get historyCapped() { return this.completed.length >= this.historyLimit; }
 
   closeDrawer() {
@@ -205,7 +204,6 @@ class DownloadStore {
     }
   }
 
-  // Removes the downloaded files of some chapters of one title and updates the views that count them.
   async deleteChapters(mediaId: string, chapterIds: string[]): Promise<void> {
     if (!chapterIds.length) return;
     try {
@@ -368,7 +366,7 @@ class DownloadStore {
     } finally { this.batchWorking = false; }
   }
 
-  // Sends each move in turn, then shows the order the server ended up with, even when a move failed.
+  // Sends each move in turn, then shows the server's order even after a failure.
   private async sendOrder(moves: [Download, number][]) {
     try {
       for (const [d, to] of moves) await tsunagu.reorderDownload(d.mediaId, d.chapterId, to);
@@ -409,7 +407,7 @@ class DownloadStore {
     });
   }
 
-  // Moves the chapters in ids to the top or bottom of the queue, keeping their order; the running download stays first.
+  // Moves ids to the top or bottom in order; the running download stays first.
   private moveToEdge(ids: Set<string>, edge: "top" | "bottom") {
     return this.rearrange(() => {
       const first    = this.isRunning ? 1 : 0;

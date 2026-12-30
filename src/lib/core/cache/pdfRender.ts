@@ -6,7 +6,7 @@ import { PDFPAGE_RE, onPdfRelease } from "#lib/core/cache/pdfPageUrl.ts";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-// Least recently used first; room for the previous, current and next chapter, so one reopened after its release is still freed.
+// LRU with room for the previous, current and next chapter.
 const docCache = new Map<string, PDFDocumentLoadingTask>();
 const MAX_DOCS = 3;
 

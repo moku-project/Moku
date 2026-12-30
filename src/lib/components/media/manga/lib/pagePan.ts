@@ -27,12 +27,12 @@ export function readingStep(view: PanView, dir: 1 | -1, rtl: boolean, stepX: num
   if (xRoom) return { x: clamp(x, x.pos + across * stepX), y: y.pos };
   const yRoom = dir > 0 ? roomAfter(y) : roomBefore(y);
   if (!yRoom) return null;
-  // A new row starts at the edge reading reaches first; going back, at the one it leaves last.
+  // New rows start at the reading edge; going back, at the far edge.
   const rowX = (dir > 0) === !rtl ? x.min : x.max;
   return { x: rowX, y: clamp(y, y.pos + dir * stepY) };
 }
 
-// Down the page, then across it once at the bottom, as a wheel or Up and Down only go one way.
+// Down, then across at the bottom, for wheels and Up/Down.
 export function columnStep(view: PanView, delta: number, rtl: boolean, across = delta): PanPoint | null {
   const { x, y } = view;
   if (!delta) return null;
@@ -58,7 +58,7 @@ export const WHEEL_GESTURE_GAP_MS = 220;
 // How far a wheel has to push against the edge before the page turns.
 export const WHEEL_TURN_DISTANCE = 50;
 
-// Only a gesture that starts at the edge turns the page, so a fling's momentum can't skip one.
+// Only a gesture starting at the edge turns, so momentum can't skip pages.
 export class WheelTurnGate {
   private last = -Infinity;
   private armed = false;

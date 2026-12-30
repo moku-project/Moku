@@ -18,7 +18,7 @@
   import { formatBytes, errorMessage } from '#lib/core/util.ts'
   import BackupSection from './BackupSection.svelte'
 
-  // The server names its storage categories in English; known ones are shown in the app's language.
+  // Known storage categories are translated.
   const CATEGORY_LABELS: Record<string, MessageKey> = {
     database:      'settings.storage.categories.database',
     covers:        'settings.storage.categories.covers',

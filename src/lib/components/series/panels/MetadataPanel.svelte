@@ -58,7 +58,7 @@
     busy = key;
     try {
       await work();
-      // The change went through, but showing it as done would leave the old match on screen.
+      // Showing it done would leave the old match on screen.
       if (!(await load())) return true;
       onChanged();
       if (done) addToast({ kind: "success", title: done });
@@ -95,7 +95,7 @@
     searching = false;
   }
 
-  // Only the latest search shows, so switching providers mid-search never shows the other one's results.
+  // Only the latest search shows.
   async function search() {
     const q = query.trim();
     const p = searchFor;
@@ -129,7 +129,7 @@
   let coversOpen = $state(false);
   let overridden = $state(untrack(() => !!manga.hasCoverOverride || !!seriesState.prefsFor(manga.id).coverUrl));
 
-  // Comparing covers downloads every one of them, so it waits until the picker is opened.
+  // Comparing covers downloads them all, so wait for the picker.
   let hashed = $state<CoverCandidate[] | null>(null);
   $effect(() => {
     if (!coversOpen) return;

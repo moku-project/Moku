@@ -8,7 +8,6 @@
   import type { Manga } from "#lib/types/index.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
 
-  // Every browse and search view lists its results here, so they look and scroll the same.
   interface Props {
     items:           Manga[];
     loading:         boolean;

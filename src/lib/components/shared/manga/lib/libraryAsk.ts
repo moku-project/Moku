@@ -5,7 +5,7 @@ import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
 import type { Folder } from "#lib/server-adapters/types.ts";
 import type { Manga } from "#lib/types/index.ts";
 
-// Removing a title from the library also takes it out of its folders, so ask first when it has any.
+// Removing from the library drops its folders too, so ask first.
 async function confirmLibraryRemoval(title: string, folders: Folder[]): Promise<boolean> {
   if (!folders.length) return true;
   return askConfirm({

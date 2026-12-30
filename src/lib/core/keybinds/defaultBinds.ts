@@ -1,6 +1,6 @@
 import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 
-// Reader binds only act in the reader, and library binds only on a focused title, so the same key can be used in both.
+// Reader and library binds never overlap, so they can share keys.
 const GROUPS = {
   reader:  "settings.keybinds.groupReader",
   library: "settings.keybinds.groupLibrary",

@@ -74,7 +74,7 @@ export interface ProbeResult {
   error?: string;
 }
 
-// The server tries the episode's stream before the player does; null when it can't say.
+// The server probes the stream first; null when it can't tell.
 export async function probeStream(mediaId: string, chapterId: string): Promise<ProbeResult | null> {
   const ctl = new AbortController();
   const to  = setTimeout(() => ctl.abort(), 45_000);

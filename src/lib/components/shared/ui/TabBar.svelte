@@ -20,7 +20,7 @@
 
   $effect(() => { active; measure(); });
 
-  // Labels change width as counts and fonts load, which moves the active tab without changing it.
+  // Count and font loads change label widths without changing the tab.
   $effect(() => {
     if (!root) return;
     const ro = new ResizeObserver(measure);

@@ -2,7 +2,7 @@ interface Question {
   title:  string;
   body?:  string;
   action: string;
-  // Present only when asking for text, holding what the field starts with.
+  // Only when asking for text: the field's starting value.
   value?: string;
   answer: (reply: string | null) => void;
 }

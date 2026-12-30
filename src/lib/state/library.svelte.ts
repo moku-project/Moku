@@ -191,7 +191,7 @@ class LibraryState {
         case "latestUploaded": d = Number(a.latestUploadedChapter?.uploadDate ?? 0) - Number(b.latestUploadedChapter?.uploadDate ?? 0); break;
         default:               return sign * titleCollator.compare(a.title, b.title);
       }
-      // Ties read A-Z whichever way the sort runs, so the order is the same every load.
+      // Ties sort A-Z for a stable order.
       return d ? sign * d : titleCollator.compare(a.title, b.title);
     });
   });
@@ -261,7 +261,7 @@ class LibraryState {
     libraryTabTrackerStatus?:    Record<string, LibraryTrackerStatusFilter>;
     libraryTabFilters?:          Record<string, Partial<Record<LibraryContentFilter, boolean>>>;
   }) {
-    // The library writes these settings itself; assigning the same values back would rerun every tab and filter.
+    // Assigning the same values back would rerun every tab and filter.
     const same = (cur: () => unknown, next: unknown) => untrack(() => JSON.stringify(cur()) === JSON.stringify(next));
     if (s.hiddenLibraryTabs && !same(() => [...this.hiddenTabs], s.hiddenLibraryTabs)) this.hiddenTabs = new Set(s.hiddenLibraryTabs);
     if (s.libraryPinnedTabOrder && !same(() => this.pinnedTabOrder, s.libraryPinnedTabOrder)) this.pinnedTabOrder = s.libraryPinnedTabOrder;
@@ -339,7 +339,7 @@ class LibraryState {
     if (next.size === 0) this.exitSelect();
   }
 
-  // Shift with a move key from one title to another, starting select mode if needed.
+  // Shift+move key between titles, entering select mode if needed.
   extendTo(order: readonly string[], from: string, to: string) {
     if (!this.selectMode) this.enterSelect(from);
     this.selected = this.#keyRange.extend(this.selected, order, from, to);
@@ -374,7 +374,7 @@ let inFlight: Promise<void> | null = null;
 let loadSeq = 0;
 let updateGen = 0;
 let following: Promise<LibraryUpdateStatus | null> | null = null;
-// Whether anyone asked for this run; an app-open update only speaks up when it finds something.
+// An app-open update only speaks up when it finds something.
 let asked = false;
 
 export function resetLibrary(): void {
@@ -419,7 +419,7 @@ export async function loadLibrary(force = false) {
       for (const o of orphans) {
         if (!seen.has(o.id)) items.push(mapEntryToManga(o));
       }
-      // Unchanged titles keep their object, so a reload only rerenders the cards that changed.
+      // Unchanged titles keep their object so only changed cards rerender.
       const prev = new Map(libraryState.items.map(m => [m.id, m]));
       for (let i = 0; i < items.length; i++) {
         const old = prev.get(items[i].id);
@@ -465,7 +465,7 @@ function follow(byUser: boolean): Promise<LibraryUpdateStatus | null> {
   return following;
 }
 
-// One poll at a time, held by the app rather than a page, so it ends once whichever views are open.
+// One poll at a time, held by the app rather than a page.
 async function trackUpdate(): Promise<LibraryUpdateStatus | null> {
   const gen = updateGen;
   libraryState.refreshing = true;
@@ -619,7 +619,7 @@ export async function setFolderContentTypes(folder: Folder, types: ContentType[]
 
 const BUILTIN_TABS = new Set(["library", "downloaded"]);
 
-// Folders take the tab order as their server order, so every client lists them the same; folders not among the tabs go last.
+// Tab order becomes server order; folders not in tabs go last.
 export async function reorderTabs(tabs: string[]): Promise<void> {
   libraryState.pinnedTabOrder = tabs;
   updateSettings({ libraryPinnedTabOrder: tabs });

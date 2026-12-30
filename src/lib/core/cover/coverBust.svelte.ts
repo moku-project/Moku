@@ -1,5 +1,5 @@
 const LS_KEY = 'moku.coverBust'
-// Old entries can go: the server sends covers with a one-day cache, so a stale copy doesn't outlive that.
+// Covers have a one-day cache, so older entries can go.
 const MAX_KEPT = 500
 
 function load(): Record<string, number> {

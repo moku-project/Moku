@@ -195,7 +195,7 @@
     }
   }
 
-  // Chapters kept on each side of the one being read; scrolling toward a dropped one loads it again.
+  // Chapters kept on each side; scrolling back reloads dropped ones.
   const KEEP_AROUND = 2;
 
   async function trimSegments(currentId: string) {
@@ -207,7 +207,7 @@
     if (from === 0 && to === st.segments.length) return;
     const anchor = el.querySelector<HTMLElement>(`[data-cid="${st.segments[from].chapterId}"]`);
     if (!anchor) return;
-    // Measured on screen, so a browser that already kept the anchor in place isn't corrected twice.
+    // Measured on screen so browser scroll anchoring isn't doubled.
     const edge = () => st.paged ? anchor.getBoundingClientRect().left : anchor.getBoundingClientRect().top;
     const before = edge();
     st.segments = st.segments.slice(from, to);

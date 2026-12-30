@@ -63,7 +63,7 @@ export const serverSettings = {
 		return data.updateWebUI
 	},
 
-	// Servers from before metadata sources have none to list.
+	// Older servers have no metadata sources.
 	metadataSources(): Promise<MetadataSource[]> {
 		return withFallback('metadataSources',
 			async () => (await gql<{ metadataSources: MetadataSource[] }>(`query MetadataSources { metadataSources { ${SOURCE_FIELDS} } }`)).metadataSources,

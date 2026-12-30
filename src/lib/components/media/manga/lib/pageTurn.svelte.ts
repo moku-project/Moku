@@ -14,7 +14,6 @@ export class PageTurn {
   spread   = $state<SpreadFlip | null>(null);
   #stop: (() => void) | null = null;
 
-  // Ends any turn in progress and clears its layers.
   reset() {
     this.#stop?.();
     this.peel = null;
@@ -37,7 +36,7 @@ export class PageTurn {
     });
   }
 
-  // Calls frame with progress from 0 to 1 every animation frame, ending at 1 even when frames stall.
+  // Calls frame with 0 to 1 progress each frame, always ending at 1.
   #animate(ms: number, frame: (t: number) => void): Promise<void> {
     return new Promise(resolve => {
       const t0 = performance.now();

@@ -54,7 +54,7 @@ export function answerClose(choice: 'tray' | 'quit', remember: boolean) {
   else void quitApp()
 }
 
-// Held for the app's whole life, so Alt+F4 and the tray's Quit save even while the title bar is hidden.
+// Held for the app's life so Alt+F4 and tray Quit save even with no title bar.
 export function listenForQuit(): () => void {
   let gone = false
   const unlisteners: (() => void)[] = []

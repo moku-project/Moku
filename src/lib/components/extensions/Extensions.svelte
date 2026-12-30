@@ -267,7 +267,7 @@
     for (const ext of pending) if (await mutate(ext.packageName, "update", false)) updated++;
     await refreshAfterMutate();
     updatingAll = false;
-    // Each failure already showed its own error, so this only says how many went through.
+    // Failures showed their own errors; this only counts successes.
     const failed = pending.length - updated;
     if (failed === 0) addToast({ kind: "success", title: t("extensions.toast.allUpdated"), body: t("extensions.toast.allUpdatedBody", { count: updated }) });
     else addToast({ kind: "error", title: t("extensions.toast.someUpdated"), body: t("extensions.toast.someUpdatedBody", { updated, total: pending.length }) });

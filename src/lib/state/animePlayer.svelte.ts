@@ -63,7 +63,6 @@ class AnimePlayerState {
     });
   }
 
-  // Plays source i from where the current one got to.
   switchSource(i: number) {
     this.sourceIdx   = i;
     this.resumeAt    = this.positionSeconds;
@@ -72,7 +71,6 @@ class AnimePlayerState {
     this.videoUrl    = this.sources[i].url;
   }
 
-  // Stops trying to play this episode, saying why when there's a reason to give.
   fail(error?: string) {
     if (error) this.error = error;
     this.unavailable = true;

@@ -66,7 +66,6 @@
     }
   }
 
-  // Online dots and last-seen times only stay true while they're refreshed.
   $effect(() => {
     load()
     const timer = setInterval(load, 4000)
@@ -160,7 +159,7 @@
     code = null
   }
 
-  // addresses: every address a nearby device advertised; the server tries them together.
+  // addresses: every advertised address; the server tries them all.
   function pairWith(address: string, name?: string, addresses?: string[]) {
     target = { address, name, addresses }
     codeInput = ''
@@ -263,7 +262,6 @@
 </script>
 
 <div class="s-panel">
-  <!-- e.g. the sync port was taken and it moved to another, so other devices and firewall rules miss it -->
   {#if status?.listenProblem}
     <div class="s-banner s-banner-error">{status.listenProblem}</div>
   {/if}

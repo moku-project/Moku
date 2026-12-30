@@ -17,10 +17,10 @@
     loading     = "lazy",
     // "async" paints cached covers blank for a frame.
     decoding    = "auto",
-    // Above zero: on screen, fetched ahead of the rest; below zero: off screen, fetched after them.
+    // Positive: on screen, fetched first; negative: off screen, fetched last.
     priority    = 0,
     contentType = undefined,
-    // Widest the cover is shown, in CSS px; the server then sends a resized copy instead of the full image.
+    // Widest display width in CSS px; the server sends a resized copy.
     width       = undefined,
     onerror     = undefined,
     ...rest
@@ -79,7 +79,7 @@
 
   const showFallback = $derived(!!contentType && (!resolved || broke));
 
-  // A cover still loading at the first paint fades in once decoded; one already cached shows at once.
+  // Covers still loading at first paint fade in; cached ones show at once.
   function reveal(img: HTMLImageElement, _src: string | undefined) {
     let run = 0;
     let frame = 0;

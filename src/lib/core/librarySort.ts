@@ -11,12 +11,12 @@ export type LibrarySortDir = "asc" | "desc";
 
 export const LIBRARY_SORT_VERSION = 2;
 
-// A-Z reads first to last; every other sort is most useful newest or biggest first.
+// A-Z ascends; other sorts default to biggest or newest first.
 export function defaultSortDir(mode: LibrarySortOption): LibrarySortDir {
   return mode === "az" ? "asc" : "desc";
 }
 
-// Before version 2, "asc" on a number sort listed the biggest or newest first, so saved choices flip to keep their order.
+// Before v2, asc on number sorts meant biggest first, so saved choices flip.
 export function migrateLibrarySort(saved: Record<string, unknown>): Record<string, unknown> {
   if (saved.librarySortVersion === LIBRARY_SORT_VERSION) return saved;
   const sorts = saved.libraryTabSort;

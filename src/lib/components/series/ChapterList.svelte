@@ -51,7 +51,7 @@
   const hasSelection = $derived(selectedIds.size > 0)
   const isGrid = $derived(viewMode === 'grid')
 
-  // Copies of one chapter from several scanlators are one entry; in the list its other copies open beneath it.
+  // Scanlator copies share one entry; the others open beneath it.
   const groups = $derived(groupVersions(sortedChapters, preferScanlators))
   let expanded = $state<ReadonlySet<string>>(new Set())
   const rows = $derived(chapterRows(groups, isGrid ? new Set() : expanded))
@@ -64,7 +64,7 @@
     return rowIndex.get(startId) ?? rowIndex.get(entry ?? '') ?? null
   })
 
-  // Each scanlator turns the accent's hue so the colors follow the theme; a lone scanlator gets none.
+  // Each scanlator shifts the accent hue; a lone one gets none.
   const scanHues = $derived.by(() => {
     const names = [...new Set(sortedChapters.map(c => c.scanlator).filter((s): s is string => !!s))].sort()
     if (names.length < 2) return new Map<string, number>()
@@ -123,12 +123,12 @@
     if (e.key === 'Escape' && hasSelection) { e.preventDefault(); onClearSelection() }
     else if (e.key === ' ') { e.preventDefault(); onToggleSelect(row.ch.id, e, order) }
     else if (e.key === 'Enter') { e.preventDefault(); activate(row.ch, e) }
-    // In the list, Right shows an entry's other copies and Left hides them again, from the entry or from a copy.
+    // Right shows an entry's copies, Left hides them.
     else if (!isGrid && plain(e) && e.key === 'ArrowRight' && row.depth === 0 && row.group.versions.length > 1 && !expanded.has(row.group.key)) { e.preventDefault(); void setExpanded(row, true) }
     else if (!isGrid && plain(e) && e.key === 'ArrowLeft' && (expanded.has(row.group.key) || row.depth === 1)) { e.preventDefault(); void setExpanded(row, false) }
   }
 
-  // While selecting, the menu acts on the whole selection, which the chapter joins.
+  // While selecting, the menu acts on the whole selection.
   function openCtx(e: MouseEvent, row: ChapterRow) {
     e.preventDefault()
     if (hasSelection && !selectedIds.has(row.ch.id)) onToggleSelect(row.ch.id, e, order)

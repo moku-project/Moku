@@ -90,9 +90,9 @@ export async function loadStoredSettings() {
 
 const SAVE_DELAY_MS = 400
 let saveTimer: ReturnType<typeof setTimeout> | null = null
-// Off once the file couldn't be read or was replaced on disk, so this copy can't overwrite it.
+// Off once the file couldn't be read or changed on disk, so it can't be overwritten.
 let saving = true
-// Saves run one at a time, so an older snapshot can never land after a newer one; this never rejects.
+// Saves run in order so an older snapshot never lands last; never rejects.
 let lastSave: Promise<void> = Promise.resolve()
 
 function stopSavingSettings() {
@@ -101,7 +101,7 @@ function stopSavingSettings() {
   saveTimer = null
 }
 
-// For a restore or reset: the file then holds what the next launch loads, so nothing in memory may save over it.
+// After a restore or reset nothing in memory may save over the file.
 export async function replaceStoredSettings(data: PersistedSettings): Promise<void> {
   stopSavingSettings()
   await lastSave

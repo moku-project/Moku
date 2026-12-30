@@ -10,18 +10,18 @@ interface PagePannerOpts {
   getZoom:      () => number;
   isPaged:      () => boolean;
   isRtl:        () => boolean;
-  // Before a step moves the view, so a held resume position lets go.
+  // Before a step, so a held resume position lets go.
   onMove:       () => void;
   // A wheel pushed past the end (1) or start (-1) of the page.
   onTurn:       (dir: 1 | -1) => void;
 }
 
-// Of the viewer, how far one tap or turn key moves, and one arrow key.
+// Viewer fraction moved by a tap or turn key, and by an arrow key.
 const STEP = 0.85;
 const ARROW_STEP = 0.5;
 const GLIDE_MS = 220;
 
-// Moves through a page bigger than the viewer: by scrolling at zoom 1, by the inspect pan otherwise.
+// Pans a page bigger than the viewer: scroll at zoom 1, inspect pan otherwise.
 export function createPagePanner(o: PagePannerOpts) {
   // A step taken during a smooth scroll starts from where that scroll is going.
   let scrollTarget: { x: number; y: number; until: number } | null = null;
@@ -77,12 +77,12 @@ export function createPagePanner(o: PagePannerOpts) {
   return {
     get gliding() { return glide.on; },
 
-    // A tap or turn key: across the row in reading order, then down. False at the end of the page.
+    // Tap or turn key: across in reading order, then down; false at the end.
     reading(dir: 1 | -1): boolean {
       return step((v, el) => readingStep(v, dir, o.isRtl(), el.clientWidth * STEP, el.clientHeight * STEP));
     },
 
-    // Up, Down, Page Up and Page Down: down the page, then across it. False at the end of the page.
+    // Up/Down/Page keys: down, then across; false at the end.
     vertical(dir: 1 | -1, byPage: boolean): boolean {
       const frac = byPage ? STEP : ARROW_STEP;
       return step((v, el) => columnStep(v, dir * el.clientHeight * frac, o.isRtl(), el.clientWidth * frac));
@@ -103,7 +103,7 @@ export function createPagePanner(o: PagePannerOpts) {
         return;
       }
       wheelGate.panned(e.timeStamp);
-      // The viewer scrolls the way the wheel points by itself, and more smoothly.
+      // The viewer scrolls the wheel's way itself, more smoothly.
       if (o.getZoom() === 1 && (sideways || to.y !== view.y.pos)) { scrollTarget = null; return; }
       e.preventDefault();
       applyView(el, to, Math.abs(sideways ? dx : dy) >= 40);

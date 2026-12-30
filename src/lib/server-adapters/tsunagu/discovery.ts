@@ -6,7 +6,6 @@ import type { ContentType, SearchResponse, SeasonResult, StoredTitlePage, TitleT
 export interface GenreQuery {
 	genres: string[]
 	statuses: string[]
-	// Unset for every type.
 	contentType?: ContentType
 }
 
@@ -67,7 +66,7 @@ export const discovery = {
 		return data.search
 	},
 
-	// Titles Tsunagu has stored with these genres, library first; older servers have none to give.
+	// Library first; older servers return none.
 	async titlesByGenre({ genres, statuses, contentType }: GenreQuery, offset = 0, limit = 100, signal?: AbortSignal): Promise<StoredTitlePage> {
 		return withFallback('titlesByGenre', async () => {
 			const data = await gql<{ titlesByGenre: StoredTitlePage }>(
@@ -84,7 +83,7 @@ export const discovery = {
 		}, async () => ({ items: [], total: 0, hasMore: false }))
 	},
 
-	// Every genre and tag of stored titles, most common first; older servers only know the common genres.
+	// Most common first; older servers only know common genres.
 	async titleTags(contentType?: ContentType, search = '', limit = 500, signal?: AbortSignal): Promise<TitleTag[]> {
 		return withFallback('titleTags', async () => {
 			const data = await gql<{ titleTags: TitleTag[] }>(
@@ -101,7 +100,7 @@ export const discovery = {
 		})
 	},
 
-	// The seasons of a series, each a title of its own; empty unless its source splits it into seasons.
+	// Empty unless the source splits the series into seasons.
 	async seasons(mediaId: string, signal?: AbortSignal): Promise<SeasonResult[]> {
 		return withFallback('seasons', async () => {
 			const data = await gql<{ media: { seasons: SeasonResult[] } | null }>(

@@ -46,7 +46,6 @@ function percentile(sorted: Float64Array, p: number): number {
 	return sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))]
 }
 
-// Slowest overall first: the total is what the user waited on.
 export function requestStats(): RequestStat[] {
 	const out: RequestStat[] = []
 	for (const [name, e] of entries) {

@@ -56,7 +56,7 @@
   let hls: HlsType | null = null;
   let dash: MediaPlayerClass | null = null;
   let attachedUrl: string | null = null;
-  // Bumped by every attach and teardown, so a player still loading for an earlier one is dropped.
+  // Bumped per attach and teardown to drop stale players.
   let attachSeq = 0;
   let watchdog:  ReturnType<typeof setTimeout> | null = null;
   let idleTimer: ReturnType<typeof setTimeout> | null = null;

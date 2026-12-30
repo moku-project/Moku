@@ -7,7 +7,7 @@
 </svg>
 
 <style>
-  /* One opacity fade per placeholder runs on the GPU; animating stroke-dashoffset re-laid out the page every frame. */
+  /* Opacity fades run on the GPU; stroke-dashoffset re-laid out every frame. */
   .panel-skeleton { width: 100%; height: 100%; animation: ps-shimmer 2s ease-in-out infinite; }
   rect { stroke: var(--border-strong); stroke-width: 0.8; fill: none; }
   @keyframes ps-shimmer {

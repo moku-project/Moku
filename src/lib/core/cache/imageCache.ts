@@ -7,7 +7,7 @@ import { isPdfPageUrl } from "#lib/core/cache/pdfPageUrl.ts";
 const cache    = new Map<string, string>();
 const MAX_CACHED = 48;
 const evicted: ((url: string) => void)[] = [];
-// The job that owns each url's next cache entry; one revoked or replaced meanwhile drops its result.
+// Each url's owning job; a revoked or replaced one drops its result.
 const inflight = new Map<string, Job>();
 const refetch  = new Map<string, string>();
 const MAX_CONCURRENT = 6;

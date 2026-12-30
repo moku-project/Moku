@@ -28,7 +28,7 @@ export interface ActiveSession {
   contentType:      ContentType
 }
 
-// Sessions not confirmed by the server yet, kept per server so closing the tab (or a crash) loses nothing.
+// Unconfirmed sessions, kept per server so a crash loses nothing.
 function unsentKey(): string | null {
   return appState.serverUrl ? `moku.history.unsent:${serverOrigin(appState.serverUrl)}` : null
 }
@@ -37,14 +37,14 @@ function timeZone(): string {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return 'UTC' }
 }
 
-// History and stats belong to the server, so a fresh server shows none and paired devices show the same.
+// History is the server's, so paired devices see the same.
 class HistoryStore {
   sessions        = $state<ReadSession[]>([])
   active          = $state<ActiveSession | null>(null)
   stats           = $state.raw<ReadingStats>({ ...DEFAULT_READING_STATS })
   dailyReadCounts = $state.raw<Record<string, number>>({})
   supported       = $state(true)
-  // False until the first fetch for this server settles, so an empty list can be told from one still loading.
+  // False until the first fetch settles, to tell empty from loading.
   loaded          = $state(false)
 
   #unsent: ReadSession[] = []
@@ -72,7 +72,7 @@ class HistoryStore {
   async refresh() {
     const gen = this.#generation
     this.#refreshedAt = Date.now()
-    // Fetched apart, so stats failing (say, on an unknown time zone) still leaves the history list.
+    // Fetched apart so a stats failure still leaves history.
     const [sessions, stats] = await Promise.allSettled([
       tsunagu.readingSessions(HISTORY_LIMIT),
       tsunagu.readingStats(timeZone()),
@@ -266,7 +266,7 @@ class HistoryStore {
     } catch {}
   }
 
-  // A session that couldn't be sent waits for the next one, so a short server hiccup loses nothing.
+  // Unsent sessions wait for the next send.
   async #send() {
     const gen = this.#generation
     const batch = this.#unsent.filter(s => !this.#sending.has(s.id))
@@ -280,7 +280,7 @@ class HistoryStore {
         settled = true
       } catch (e) {
         if (historyUnsupported(e)) { if (gen === this.#generation) this.supported = false; return }
-        // The server read it and refused it, as for a title it no longer has, so it would refuse it again.
+        // The server refused it, so it would again.
         settled = e instanceof GraphQLError
         console.warn(settled ? '[moku] session refused:' : '[moku] session not saved yet:', e)
       } finally {

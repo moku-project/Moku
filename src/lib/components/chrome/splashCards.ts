@@ -129,7 +129,7 @@ export function releaseScene(state: RenderState) {
   state.vignette.close()
 }
 
-// A drawn-once canvas becomes a bitmap, so frames don't copy its pixels and its own buffer goes at once.
+// Bitmaps skip per-frame pixel copies and free the canvas at once.
 async function toBitmap(c: HTMLCanvasElement): Promise<ImageBitmap> {
   const bmp = await createImageBitmap(c)
   c.width = 0; c.height = 0

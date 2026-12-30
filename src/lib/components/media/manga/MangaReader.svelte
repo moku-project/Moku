@@ -120,7 +120,7 @@
     ];
   });
 
-  // The page menu takes the keys while it is open, so Escape closes it rather than the reader.
+  // The page menu takes Escape while open.
   function onReaderKeyDown(e: KeyboardEvent) {
     if (!pageMenu) readerKeys.onKeyDown(e);
   }
@@ -537,10 +537,9 @@
     if (style === "double" && readerState.pageUrls.length) {
       const snap = readerState.pageUrls;
       readerState.pageGroups = buildPageGroups(snap, effectiveReaderSettings.offsetDoubleSpreads ?? false);
-      // Nearest pages first, so the spread you're on pairs up before the rest of the chapter.
+      // Nearest pages first so the current spread pairs up early.
       const at = Math.max(0, untrack(() => readerState.pageNumber) - 1);
       const byDistance = snap.map((url, i) => [Math.abs(i - at), url] as const).sort((a, b) => a[0] - b[0]);
-      // The page list changed, so whatever the last list queued is no longer needed.
       cancelMeasureQueue("spread");
       for (const [d, url] of byDistance) void measureAspect(url, useBlob, -d, "spread");
     } else {
@@ -548,7 +547,7 @@
     }
   });
 
-  // Spread measuring was queued nearest the page the chapter opened on; follow the reader as it moves.
+  // Spread measuring follows the reader.
   $effect(() => {
     if (style !== "double") return;
     const urls = readerState.pageUrls;
@@ -601,7 +600,7 @@
   const progress = new ProgressSaver();
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Paged views start each page at its top; only a settled scroll says how far into it you are.
+  // Paged views start pages at the top; only a settled scroll gives the offset.
   function saveProgress(fromScroll: boolean) {
     const manga = readerState.activeManga;
     if (!manga || !readerState.pageReady) return;
@@ -616,7 +615,7 @@
     const { chapterId, page, total, offset } = pos;
     if (page > 1 || offset >= 0.05) hasNavigated = true;
     if (!hasNavigated) return;
-    // In every style, so the chapter list learns it's read; a long strip can't scroll the last page of the last chapter past the read line.
+    // Every style marks it read; a long strip can't scroll the last page past the read line.
     if (page === total && (settingsState.settings.autoMarkRead ?? true)) markChapterRead(chapterId, markedRead);
 
     if (markedRead.has(chapterId)) { progress.finished(chapterId); return; }

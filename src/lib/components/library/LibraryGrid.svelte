@@ -209,7 +209,7 @@
       </div>
       {#if m.trackLinks?.length}
         {@const link = m.trackLinks[0]}
-        {@const total = link.totalChapters || m.chapters?.totalCount || 0}
+        {@const total = link.totalChapters || 0}
         {@const statusText = statusLabel(link.status, trackerState.byKey(link.trackerKey), m.contentType)}
         <button
           class="track-strip"

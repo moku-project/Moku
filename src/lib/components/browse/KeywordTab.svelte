@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onText } from "#lib/core/ui/ime.ts";
   import { onDestroy, untrack } from "svelte";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
   import ResultsGrid            from "#lib/components/browse/ResultsGrid.svelte";
@@ -117,7 +118,7 @@
     <input
       bind:this={kw_inputEl}
       value={kw.localQuery}
-      oninput={(e) => kwHandleInput((e.target as HTMLInputElement).value)}
+      {...onText(kwHandleInput)}
       class="searchInput"
       placeholder={t("browse.keyword.placeholder")}
     />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onText } from "#lib/core/ui/ime.ts";
   import { MagnifyingGlass, ArrowsClockwise, Plus, GitBranch, ArrowCircleUp, CheckCircle, Rows, Globe, Heartbeat, CircleNotch, WarningCircle } from "phosphor-svelte";
   import { FILTERS, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { langBadge, LANG_ALL } from "#lib/core/lang.ts";
@@ -60,7 +61,7 @@
   <div class="header-right">
     <div class="search-wrap">
       <MagnifyingGlass size={12} class="search-icon" weight="light" />
-      <input class="search" placeholder={t("common.search")} value={search} oninput={(e) => onSearch((e.target as HTMLInputElement).value)} />
+      <input class="search" placeholder={t("common.search")} value={search} {...onText(onSearch)} />
     </div>
     <button class="icon-btn" class:active={panel === "repos"} data-tour="add-source" onclick={() => onPanel("repos")} title={t("extensions.filters.manageRepos")}>
       <Plus size={14} weight="light" />

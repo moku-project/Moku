@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte'
+	import { swallowImeKeys } from '#lib/core/ui/ime.ts'
 	import { errorMessage } from '#lib/core/util.ts'
 	import { page } from '$app/state'
 	import { appState, app, type AppStatus, checkForChangelog } from '#lib/state/app.svelte.ts'
@@ -241,6 +242,8 @@
 		themeEditorOpen = true
 	}
 </script>
+
+<svelte:window onkeydowncapture={swallowImeKeys} />
 
 {#if splashVisible}
 	<SplashScreen

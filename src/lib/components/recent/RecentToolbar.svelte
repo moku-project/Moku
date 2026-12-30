@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onText } from '#lib/core/ui/ime.ts'
   import {
     ArrowsClockwise, BookOpen, CircleNotch,
     MagnifyingGlass, NewspaperClipping, Trash,
@@ -52,7 +53,7 @@
           class="search"
           placeholder={t('recent.toolbar.searchPlaceholder')}
           value={updatesSearch}
-          oninput={(e) => onUpdatesSearchChange((e.target as HTMLInputElement).value)}
+          {...onText(onUpdatesSearchChange)}
         />
         {#if updatesSearch}
           <button class="search-clear" onclick={() => onUpdatesSearchChange('')}>×</button>
@@ -79,7 +80,7 @@
           class="search"
           placeholder={t('recent.toolbar.searchPlaceholder')}
           value={historySearch}
-          oninput={(e) => onHistorySearchChange((e.target as HTMLInputElement).value)}
+          {...onText(onHistorySearchChange)}
         />
         {#if historySearch}
           <button class="search-clear" onclick={() => onHistorySearchChange('')}>×</button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onText } from "#lib/core/ui/ime.ts";
   import {
     MagnifyingGlass, Books, DownloadSimple, Folder, ArrowsClockwise,
     SortAscending, CaretUp, CaretDown, CheckSquare, SquaresFour, Rows, Broadcast,
@@ -142,7 +143,7 @@
   <div class="header-right">
     <div class="search-wrap">
       <MagnifyingGlass size={13} class="search-icon" weight="light" />
-      <input class="search" placeholder={t("common.search")} value={search} oninput={(e) => onSearchChange((e.target as HTMLInputElement).value)} />
+      <input class="search" placeholder={t("common.search")} value={search} {...onText(onSearchChange)} />
     </div>
 
     <button

@@ -1,21 +1,22 @@
 import { t, currentLocale, type MessageKey } from "#lib/i18n/index.svelte.ts";
 
-const STATUS_LABELS: Record<string, MessageKey> = {
-  ONGOING:             "series.status.ongoing",
-  COMPLETED:           "series.status.completed",
-  HIATUS:              "series.status.hiatus",
-  ON_HIATUS:           "series.status.onHiatus",
-  CANCELLED:           "series.status.cancelled",
-  PUBLISHING_FINISHED: "series.status.publishingFinished",
-  ABANDONED:           "series.status.abandoned",
-  UNKNOWN:             "common.unknown",
-};
+// The statuses Tsunagu stores, one spelling each, which titles are filtered by.
+export const SERIES_STATUSES = ["ONGOING", "COMPLETED", "HIATUS", "CANCELLED", "UPCOMING"] as const;
+export type SeriesStatus = typeof SERIES_STATUSES[number];
 
-export const SERIES_STATUSES = Object.keys(STATUS_LABELS);
+const STATUS_LABELS: Record<string, MessageKey> = {
+  ONGOING:   "series.status.ongoing",
+  COMPLETED: "series.status.completed",
+  HIATUS:    "series.status.hiatus",
+  CANCELLED: "series.status.cancelled",
+  UPCOMING:  "series.status.upcoming",
+  UNKNOWN:   "common.unknown",
+};
 
 export function seriesStatusLabel(status: string | null | undefined): string | null {
   if (!status) return null;
-  return STATUS_LABELS[status] ? t(STATUS_LABELS[status]) : status.charAt(0) + status.slice(1).toLowerCase();
+  const key = STATUS_LABELS[status.trim().toUpperCase().replace(/\s+/g, "_")];
+  return key ? t(key) : status.charAt(0) + status.slice(1).toLowerCase();
 }
 
 export function errorMessage(e: unknown): string {

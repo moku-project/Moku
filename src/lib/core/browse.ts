@@ -6,9 +6,6 @@ import { canonicalLang } from "#lib/core/lang.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
 
-export const INITIAL_PAGES = 3;
-export const MAX_SOURCES   = 12;
-
 // The type to ask the server for, or every type.
 export function typeOf(filter: ContentTypeFilter): ContentType | undefined {
   return filter === "all" ? undefined : filter;
@@ -21,11 +18,6 @@ export function parseTags(f: string): string[] {
 export function tagsLabel(tags: string[]): string {
   if (tags.length === 1) return tags[0];
   return t("browse.genre.tagList", { list: tags.slice(0, -1).join(", "), last: tags[tags.length - 1] });
-}
-
-export function matchesAllTags(m: { genre?: string[] }, tags: string[]): boolean {
-  const g = (m.genre ?? []).map((x) => x.toLowerCase());
-  return tags.every((tag) => g.includes(tag.toLowerCase()));
 }
 
 export type TagMode = "AND" | "OR";

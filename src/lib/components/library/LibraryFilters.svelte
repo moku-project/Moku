@@ -3,6 +3,7 @@
   import type { LibraryContentFilter, LibraryStatusFilter, LibraryTrackerStatusFilter } from '#lib/state/library.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { TRACK_STATUSES } from '#lib/state/trackers.svelte.ts'
+  import { SERIES_STATUSES, seriesStatusLabel } from '#lib/core/util.ts'
 
   interface Props {
     status:        LibraryStatusFilter
@@ -29,13 +30,6 @@
     ['bookmarked', 'library.filters.bookmarked'],
   ]
 
-  const STATUSES: [LibraryStatusFilter, MessageKey][] = [
-    ['ONGOING',             'library.filters.statusOngoing'],
-    ['COMPLETED',           'library.filters.statusCompleted'],
-    ['ON_HIATUS',           'library.filters.statusHiatus'],
-    ['CANCELLED',           'library.filters.statusCancelled'],
-    ['PUBLISHING_FINISHED', 'library.filters.statusPublishingFinished'],
-  ]
 </script>
 
 <div class="wrap">
@@ -77,7 +71,7 @@
       <div class="divider"></div>
       <p class="section-label">{t('library.filters.status')}</p>
 
-      {#each STATUSES as [s, label]}
+      {#each SERIES_STATUSES as s}
         <button
           class="item"
           class:item-active={status === s}
@@ -87,7 +81,7 @@
           <span class="check" class:check-on={status === s}>
             {#if status === s}<Check size={9} weight="bold" />{/if}
           </span>
-          {t(label)}
+          {seriesStatusLabel(s)}
         </button>
       {/each}
 

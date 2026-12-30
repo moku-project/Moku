@@ -163,9 +163,9 @@
 <style>
   .heatmap-wrap {
     display: flex; flex-direction: column; justify-content: center;
-    gap: 4px; width: 100%; height: 100%;
+    gap: 4px; width: 100%; flex: 1 1 0;
     min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box;
-    /* Keeps a cell hover's relayout inside the heatmap. */
+    /* Sized by the panel, never its cells, so resizing can't feed back into the cell size. */
     contain: strict;
   }
 

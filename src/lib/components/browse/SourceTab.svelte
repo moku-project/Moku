@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { untrack }            from "svelte";
   import { browseSource, browseScroll } from "#lib/state/browse.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
-  import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
-  import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
+  import ResultsGrid            from "#lib/components/browse/ResultsGrid.svelte";
   import ExtensionIcon          from "#lib/components/extensions/ExtensionIcon.svelte";
   import ContextMenu            from "#lib/components/shared/ui/ContextMenu.svelte";
   import { PushPin, PushPinSlash, ArrowRight } from "phosphor-svelte";
@@ -97,9 +95,9 @@
 
 <div class="splitRoot">
   <div class="splitSidebar">
-    <div class="srcLangRow">
-      <span class="langPocketLabel">{t("browse.source.language")}</span>
-      <select class="langSelect" bind:value={S.selectedLang}>
+    <div class="splitPocket">
+      <span class="splitPocketLabel">{t("browse.source.language")}</span>
+      <select class="splitPocketSelect" bind:value={S.selectedLang}>
         <option value={LANG_ALL}>{t("common.all")}</option>
         {#each availableLangs.filter((l) => l !== LANG_ALL) as lang (lang)}
           <option value={lang}>{langBadge(lang)}{lang === preferredLang ? " ★" : ""}</option>
@@ -180,7 +178,7 @@
 
   <div class="splitContent">
     {#if !S.activeSource}
-      <div class="empty">
+      <div class="emptyState">
         <svg width="32" height="32" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
           <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/>
         </svg>
@@ -192,7 +190,7 @@
         <div class="splitSourceTitle">
           <ExtensionIcon src={S.activeSource.iconUrl} alt="" size={20} class="splitSourceIcon" />
           <span class="splitContentTitle">{S.activeSource.displayName}</span>
-          {#if S.loading}
+          {#if S.loading && S.results.length === 0}
             <svg width="13" height="13" viewBox="0 0 256 256" fill="currentColor" class="anim-spin" style="color:var(--text-faint)" aria-hidden="true">
               <path d="M232,128a104,104,0,0,1-208,0c0-41,23.81-78.36,60.66-95.27a8,8,0,0,1,6.68,14.54C60.15,61.59,40,93.27,40,128a88,88,0,0,0,176,0c0-34.73-20.15-66.41-51.34-80.73a8,8,0,0,1,6.68-14.54C208.19,49.64,232,87,232,128Z"/>
             </svg>
@@ -217,62 +215,35 @@
             <button class="clearBtn" title={t("browse.source.clearSearch")} onclick={() => S.clearSearch()}>×</button>
           {/if}
         </div>
-        <button class="searchBtn" onclick={() => S.search()} disabled={!S.query.trim() || S.loading}>{t("common.search")}</button>
+        <button class="searchBtn" onclick={() => S.search()} disabled={!S.query.trim() || S.paging.loading}>{t("common.search")}</button>
       </div>
 
-      {#if S.loading && S.results.length === 0}
-        <div class="tagGrid" style:--card-min="{110 * cardScale(settingsState.settings.libraryCardSize)}px">
-          {#each Array(18) as _, i (i)}
-            <div class="skCard"><div class="skeleton skCover"></div><div class="skeleton skTitle"></div></div>
-          {/each}
-        </div>
-      {:else if S.results.length > 0}
-        <VirtualGrid
-          class="resultGrid"
-          label={t('browse.resultsLabel')}
-          items={S.results}
-          key={(m) => m.id}
-          minItemWidth={110 * cardScale(settingsState.settings.libraryCardSize)}
-          estimateHeight={(w) => w * 1.5 + 44}
-          resetKey={`${S.activeSource.id}|${S.submitted}`}
-          initialAnchor={browseScroll.source}
-          onAnchorChange={(a) => browseScroll.source = a}
-        >
-          {#snippet item(m, _i, tabindex, width, onScreen)}
-            <BrowseCard manga={m} {tabindex} coverWidth={width} {onScreen} onclick={() => onPreview(m)} />
-          {/snippet}
-          {#snippet footer()}
-            {#if S.paging.hasMore || S.moreFailed}
-              <div class="showMoreCell">
-                <button
-                  class="showMoreBtn"
-                  disabled={S.loading}
-                  onclick={() => S.more()}
-                >
-                  {S.loading ? t("common.loading") : S.moreFailed ? t("common.retry") : t("browse.common.loadMore")}
-                </button>
-              </div>
-            {/if}
-          {/snippet}
-        </VirtualGrid>
-      {:else if S.error}
-        <div class="empty">
-          <p class="emptyText">{t("browse.source.loadErrorTitle")}</p>
-          <p class="emptyHint">{S.error}</p>
-          <button
-            class="searchBtn"
-            style="margin-top:var(--sp-3)"
-            onclick={() => S.retry()}
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      {:else if !S.loading}
-        <div class="empty">
-          <p class="emptyText">{t("browse.common.noResults")}</p>
-          <p class="emptyHint">{t("browse.source.noResultsHint")}</p>
-        </div>
-      {/if}
+      <ResultsGrid
+        items={S.results}
+        loading={S.loading}
+        onEndReached={() => S.more()}
+        failed={S.moreFailed}
+        onRetry={() => S.retryMore()}
+        initialAnchor={browseScroll.source}
+        onAnchorChange={(a) => browseScroll.source = a}
+        subtitle={() => null}
+        {onPreview}
+      >
+        {#snippet empty()}
+          {#if S.error}
+            <div class="emptyState">
+              <p class="emptyText">{t("browse.source.loadErrorTitle")}</p>
+              <p class="emptyHint">{S.error}</p>
+              <button class="searchBtn" style="margin-top:var(--sp-3)" onclick={() => S.retry()}>{t("common.retry")}</button>
+            </div>
+          {:else}
+            <div class="emptyState">
+              <p class="emptyText">{t("browse.common.noResults")}</p>
+              <p class="emptyHint">{t("browse.source.noResultsHint")}</p>
+            </div>
+          {/if}
+        {/snippet}
+      </ResultsGrid>
     {/if}
   </div>
 </div>
@@ -300,12 +271,6 @@
 {/if}
 
 <style>
-  .srcLangRow         { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; gap: var(--sp-2); }
-  .langPocketLabel    { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
-  .langSelect         { appearance: none; -webkit-appearance: none; background: var(--bg-overlay); border: 2px solid var(--edge-dim); border-radius: var(--radius-sm); color: var(--text-secondary); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 4px 24px 4px 8px; cursor: pointer; max-width: 110px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 256 256'%3E%3Cpath fill='%23888' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; transition: border-color var(--t-base), background var(--t-base), color var(--t-base); }
-  .langSelect:hover   { border-color: var(--edge-strong); background-color: var(--bg-raised); color: var(--text-primary); }
-  .langSelect:focus   { outline: none; border-color: var(--edge-accent-dim); color: var(--text-primary); }
-  .langSelect option  { background: var(--bg-surface); color: var(--text-secondary); }
   .splitLoading       { flex: 1; display: flex; align-items: center; justify-content: center; padding: var(--sp-6); }
   .localSourceIcon    { width: 20px; height: 20px; border-radius: var(--radius-sm); background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); display: flex; align-items: center; justify-content: center; color: var(--accent-fg); flex-shrink: 0; }
   .localDivider       { height: 1px; background: var(--border-dim); margin: var(--sp-1) var(--sp-2); }
@@ -328,13 +293,4 @@
   .searchBtn          { padding: 6px 14px; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); cursor: pointer; transition: background var(--t-base), color var(--t-base), border-color var(--t-base); flex-shrink: 0; }
   .searchBtn:hover:not(:disabled) { background: var(--bg-overlay); color: var(--text-secondary); border-color: var(--edge-strong); }
   .searchBtn:disabled { opacity: 0.4; cursor: default; }
-  .showMoreCell       { display: flex; justify-content: center; padding: var(--sp-4) 0 var(--sp-2); }
-  .showMoreBtn        { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 5px 12px; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: none; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); cursor: pointer; transition: background var(--t-base), color var(--t-base), border-color var(--t-base); }
-  .showMoreBtn:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-secondary); border-color: var(--edge-strong); }
-  .showMoreBtn:disabled { opacity: 0.4; cursor: default; }
-  .skeleton           { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
-  .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
-  .skCover            { aspect-ratio: 2/3; width: 100%; border-radius: var(--radius-md); }
-  .empty              { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-8); }
-  .emptyHint          { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin: 0; }
 </style>

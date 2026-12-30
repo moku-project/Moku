@@ -1,12 +1,8 @@
 <script lang="ts">
-  import { cardScale } from "#lib/core/ui/cardSize.ts";
   import { onDestroy, untrack } from "svelte";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
-  import { dedupeMangaById, dedupeMangaByTitle } from "#lib/core/titles.ts";
-  import BrowseCard             from "#lib/components/browse/BrowseCard.svelte";
-  import VirtualGrid            from "#lib/components/shared/ui/VirtualGrid.svelte";
+  import ResultsGrid            from "#lib/components/browse/ResultsGrid.svelte";
   import type { Manga, Source } from "#lib/types/index.ts";
-  import { coverFirst } from "#lib/core/browse.ts";
   import { browseKeyword, browseScroll, type KeywordManga } from "#lib/state/browse.svelte.ts";
   import { canonicalLang, langBadge, LANG_ALL } from "#lib/core/lang.ts";
   import { t, tSplit } from "#lib/i18n/index.svelte.ts";
@@ -108,17 +104,6 @@
   const kw_hasResults   = $derived(kw.shown.length > 0);
   const kw_searchingParts = $derived(tSplit("browse.keyword.searchingSources", "count", { count: kw_visibleCount }));
 
-  const kw_flatResults = $derived.by(() => {
-    const deduped = dedupeMangaByTitle(
-      dedupeMangaById(kw.shown),
-      settingsState.settings.mangaLinks,
-    ) as KeywordManga[];
-    return coverFirst(deduped);
-  });
-
-  let innerWidth = $state(0);
-  const minCardWidth = $derived(Math.min(130, Math.max(90, innerWidth * 0.11)) * cardScale(settingsState.settings.libraryCardSize));
-
   onDestroy(() => {
     if (kw_debounceTimer) clearTimeout(kw_debounceTimer);
   });
@@ -181,94 +166,61 @@
   {/if}
 </div>
 
-{#snippet card(m: KeywordManga, _i: number, tabindex: number, width: number, onScreen: boolean)}
-  <BrowseCard manga={m} {tabindex} overlay coverWidth={width} {onScreen} subtitle={m._sourceName ?? m.sourceName ?? m.source?.displayName} onclick={() => onPreview(m)} />
-{/snippet}
-
-{#snippet skeletonRow(cols: number)}
-  <div class="skRow" style:grid-template-columns="repeat({cols}, minmax(0, 1fr))">
-    {#each Array(cols) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-  </div>
-{/snippet}
-
-<svelte:window bind:innerWidth />
-
 {#if !kw.localQuery.trim()}
-  {#if popularLoading && popularResults.length === 0}
-    <div class="searchGrid" style:--card-min="{minCardWidth}px">
-      {#each Array(24) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-    </div>
-  {:else if popularResults.length > 0}
-    <div class="searchHeader">
-      <span class="searchLabel">{t("browse.keyword.popular")}</span>
-    </div>
-    <VirtualGrid
-      class="kwGrid"
-      label={t('browse.resultsLabel')}
-      items={popularResults}
-      initialAnchor={browseScroll.popular}
-      onAnchorChange={(a) => browseScroll.popular = a}
-      key={(m) => m.id}
-      minItemWidth={minCardWidth}
-      estimateHeight={(w) => w * 1.5}
-      onEndReached={onPopularLoadMore}
-      loading={popularLoading}
-      item={card}
-    >
-      {#snippet footer(cols)}{#if popularLoading}{@render skeletonRow(cols)}{/if}{/snippet}
-    </VirtualGrid>
-  {:else}
-    <div class="empty">
+  {#if popularResults.length > 0}
+    <div class="searchHeader"><span class="searchLabel">{t("browse.keyword.popular")}</span></div>
+  {/if}
+  <ResultsGrid
+    items={popularResults}
+    loading={popularLoading}
+    onEndReached={onPopularLoadMore}
+    initialAnchor={browseScroll.popular}
+    onAnchorChange={(a) => browseScroll.popular = a}
+    {onPreview}
+  >
+    {#snippet empty()}
+      <div class="emptyState">
       <svg width="36" height="36" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
         <path d="M229.66,218.34l-50.07-50.07a88,88,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>
       </svg>
-      <p class="emptyText">{t("browse.keyword.emptyTitle")}</p>
-      <p class="emptyHint">
-        {#if hasMultipleLangs}
-          {t("browse.keyword.sourcesAndLanguages", { sources: t("browse.keyword.sourceCount", { count: kw_visibleCount }), languages: t("browse.keyword.languageCount", { count: kw.selectedLangs.size }) })}
-        {:else}
-          {t("browse.keyword.sourceCount", { count: kw_visibleCount })}
-        {/if}
-      </p>
-    </div>
-  {/if}
-{:else if kw_pending}
-  <div class="searchGrid" style:--card-min="{minCardWidth}px">
-    {#each Array(12) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-  </div>
+        <p class="emptyText">{t("browse.keyword.emptyTitle")}</p>
+        <p class="emptyHint">
+          {#if hasMultipleLangs}
+            {t("browse.keyword.sourcesAndLanguages", { sources: t("browse.keyword.sourceCount", { count: kw_visibleCount }), languages: t("browse.keyword.languageCount", { count: kw.selectedLangs.size }) })}
+          {:else}
+            {t("browse.keyword.sourceCount", { count: kw_visibleCount })}
+          {/if}
+        </p>
+      </div>
+    {/snippet}
+  </ResultsGrid>
 {:else}
-  {#if kw_flatResults.length > 0}
+  {#if !kw_pending && kw.shown.length > 0}
     <div class="searchHeader">
-      <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw_flatResults.length, query: kw.localQuery.trim() })}</span>
-    </div>
-    <VirtualGrid
-      class="kwGrid"
-      label={t('browse.resultsLabel')}
-      items={kw_flatResults}
-      initialAnchor={browseScroll.keyword}
-      onAnchorChange={(a) => browseScroll.keyword = a}
-      key={(m) => m.id}
-      minItemWidth={minCardWidth}
-      estimateHeight={(w) => w * 1.5}
-      onEndReached={() => kw.more()}
-      loading={kw_anyLoading || kw.paging.loadingMore}
-      item={card}
-    >
-      {#snippet footer(cols)}{#if kw_anyLoading || kw.paging.loadingMore}{@render skeletonRow(cols)}{/if}{/snippet}
-    </VirtualGrid>
-  {:else if kw_anyLoading}
-    <div class="searchGrid" style:--card-min="{minCardWidth}px">
-      {#each Array(12) as _, i (i)}<div class="skCard"><div class="skeleton skCover"></div></div>{/each}
-    </div>
-  {:else if kw_allDone && !kw_hasResults}
-    <div class="empty">
-      <svg width="36" height="36" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
-        <path d="M229.66,218.34l-50.07-50.07a88,88,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>
-      </svg>
-      <p class="emptyText">{t("browse.keyword.noResults", { query: kw.localQuery.trim() })}</p>
-      <p class="emptyHint">{t("browse.keyword.noResultsHint")}</p>
+      <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw.shown.length, query: kw.localQuery.trim() })}</span>
     </div>
   {/if}
+  <ResultsGrid
+    items={kw_pending ? [] : kw.shown}
+    loading={kw_pending || kw_anyLoading || kw.paging.loadingMore}
+    onEndReached={() => kw.more()}
+    initialAnchor={browseScroll.keyword}
+    onAnchorChange={(a) => browseScroll.keyword = a}
+    subtitle={(m) => (m as KeywordManga)._sourceName ?? m.sourceName ?? m.source?.displayName}
+    {onPreview}
+  >
+    {#snippet empty()}
+      {#if kw_allDone && !kw_hasResults}
+        <div class="emptyState">
+        <svg width="36" height="36" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
+        <path d="M229.66,218.34l-50.07-50.07a88,88,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>
+      </svg>
+          <p class="emptyText">{t("browse.keyword.noResults", { query: kw.localQuery.trim() })}</p>
+          <p class="emptyHint">{t("browse.keyword.noResultsHint")}</p>
+        </div>
+      {/if}
+    {/snippet}
+  </ResultsGrid>
 {/if}
 
 <style>
@@ -297,13 +249,4 @@
   .advancedFooter { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); }
   .searchHeader  { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4) var(--sp-1); flex-shrink: 0; }
   .searchLabel   { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
-  .searchGrid    { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr)); gap: var(--sp-2); padding: var(--sp-2) var(--sp-4) var(--sp-6); overflow-y: auto; scrollbar-gutter: stable; flex: 1; align-content: start; }
-  :global(.kwGrid) { flex: 1; padding: var(--sp-2) var(--sp-4) var(--sp-6); --vg-gap: var(--sp-2); }
-  .skRow         { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); }
-  .skCard        { display: flex; flex-direction: column; gap: var(--sp-2); flex-shrink: 0; width: 100%; }
-  .skeleton      { position: relative; overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-raised); }
-  .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--bg-overlay, color-mix(in srgb, var(--bg-raised) 80%, var(--text-primary) 6%)), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.6s ease-in-out infinite; }
-  .skCover       { aspect-ratio: 2 / 3; width: 100%; border-radius: var(--radius-md); }
-  .empty         { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-8); }
-  .emptyHint     { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin: 0; }
 </style>

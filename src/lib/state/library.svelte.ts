@@ -1,5 +1,5 @@
 import type { Manga }  from "#lib/types/index.ts";
-import { errorMessage } from "#lib/core/util.ts";
+import { errorMessage, type SeriesStatus } from "#lib/core/util.ts";
 import type { ContentType, Folder, LibraryUpdateStatus } from "#lib/server-adapters/types.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
 import { untrack } from "svelte";
@@ -21,13 +21,7 @@ export type LibraryContentFilter = "unread" | "started" | "downloaded" | "bookma
 
 export type LibraryViewMode = "grid" | "list";
 
-export type LibraryStatusFilter =
-  | "ALL"
-  | "ONGOING"
-  | "COMPLETED"
-  | "ON_HIATUS"
-  | "CANCELLED"
-  | "PUBLISHING_FINISHED";
+export type LibraryStatusFilter = "ALL" | SeriesStatus;
 
 export type LibraryTrackerStatusFilter = "ALL" | number;
 

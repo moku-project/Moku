@@ -4,6 +4,7 @@
     MagnifyingGlass, NewspaperClipping, Trash,
   } from 'phosphor-svelte'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import TabBar from '#lib/components/shared/ui/TabBar.svelte'
 
   interface Props {
     tab:                   'updates' | 'history'
@@ -28,19 +29,20 @@
   }: Props = $props()
 </script>
 
+{#snippet tabLabel(id: 'history' | 'updates')}
+  {#if id === 'history'}
+    <BookOpen size={11} weight="bold" />
+    {t('recent.toolbar.history')}
+  {:else}
+    <NewspaperClipping size={11} weight="bold" />
+    {t('recent.toolbar.updates')}
+  {/if}
+{/snippet}
+
 <div class="header">
   <span class="heading">{t('nav.recent')}</span>
 
-  <div class="tabs">
-    <button class="tab" class:active={tab === 'history'} onclick={() => onTabChange('history')}>
-      <BookOpen size={11} weight="bold" />
-      {t('recent.toolbar.history')}
-    </button>
-    <button class="tab" class:active={tab === 'updates'} onclick={() => onTabChange('updates')}>
-      <NewspaperClipping size={11} weight="bold" />
-      {t('recent.toolbar.updates')}
-    </button>
-  </div>
+  <TabBar tabs={['history', 'updates'] as const} active={tab} onselect={onTabChange} tab={tabLabel} />
 
   <div class="header-right">
     {#if tab === 'updates'}
@@ -114,24 +116,6 @@
     letter-spacing: var(--tracking-wider); text-transform: uppercase;
     flex-shrink: 0;
   }
-
-  .tabs {
-    display: flex; gap: 2px;
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
-    border-radius: var(--radius-md); padding: 2px;
-  }
-
-  .tab {
-    display: flex; align-items: center; gap: 5px;
-    font-family: var(--font-ui); font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-wide); text-transform: uppercase;
-    padding: 4px 10px; border-radius: var(--radius-sm);
-    color: var(--text-faint); white-space: nowrap;
-    border: 2px solid transparent;
-    transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
-  }
-  .tab:hover { color: var(--text-muted); }
-  .tab.active { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
 
   .header-right {
     display: flex; align-items: center; gap: var(--sp-2);

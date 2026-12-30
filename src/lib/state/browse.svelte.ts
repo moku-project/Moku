@@ -3,7 +3,7 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState } from "#lib/state/settings.svelte.ts";
 import { errorToast } from "#lib/state/notifications.svelte.ts";
 import { shouldHideNsfw, shouldHideSource } from "#lib/core/contentFilter.ts";
-import { dedupeMangaById, normalizeTitle } from "#lib/core/titles.ts";
+import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
 import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import { LANG_ALL } from "#lib/core/lang.ts";
@@ -23,7 +23,7 @@ const sourcesKey = (sources: Source[]) => sources.map((s) => s.id).join();
 const visible = <T extends Manga>(list: T[]): T[] => list.filter((m) => !shouldHideNsfw(m, settingsState.settings));
 
 // Nothing renders from these, so they stay plain.
-export const browseScroll: Record<"popular" | "keyword" | "source" | "tag", GridAnchor> = { popular: null, keyword: null, source: null, tag: null };
+export const browseScroll: Record<"popular" | "keyword" | "source" | "tag" | "genre", GridAnchor> = { popular: null, keyword: null, source: null, tag: null, genre: null };
 
 const POPULAR_CEILING = 3000;
 const POPULAR_PAGES   = 3;
@@ -31,7 +31,7 @@ const POPULAR_PAGES   = 3;
 class PopularResults {
   raw    = $state<Manga[]>([]);
   paging = $state<PagerState>(idle());
-  results   = $derived(coverFirst(visible(this.raw)));
+  results   = $derived(visible(this.raw));
   loading   = $derived(this.paging.loading || this.paging.loadingMore);
   exhausted = $derived(!this.paging.hasMore || this.raw.length >= POPULAR_CEILING);
   #seenIds    = new Set<string>();
@@ -61,7 +61,7 @@ class PopularResults {
       if (key) this.#seenTitles.add(key);
       toAdd.push(m);
     }
-    if (toAdd.length) this.raw = [...this.raw, ...toAdd];
+    if (toAdd.length) this.raw = [...this.raw, ...coverFirst(toAdd)];
   }
 
   // A content type change while away still drops the old results.
@@ -96,7 +96,7 @@ class KeywordResults {
   localQuery    = $state("");
   selectedLangs = $state<Set<string>>(new Set());
   items   = $state<KeywordManga[]>([]);
-  shown   = $derived(visible(this.items));
+  shown   = $derived(dedupeMangaByTitle(dedupeMangaById(visible(this.items)), settingsState.settings.mangaLinks) as KeywordManga[]);
   started = $state(false);
   paging  = $state<PagerState>(idle());
   langsKey = "";
@@ -110,7 +110,7 @@ class KeywordResults {
     },
     key: (m) => m.id,
     onItems: (items, src) => {
-      this.items = [...this.items, ...items.map((m) => ({ ...m, _sourceName: src.displayName }))];
+      this.items = [...this.items, ...coverFirst(items).map((m) => ({ ...m, _sourceName: src.displayName }))];
     },
     onChange: (s) => { this.paging = s; },
     concurrency: Infinity,
@@ -132,7 +132,9 @@ class KeywordResults {
     void this.#pager.start(visible);
   }
 
-  more() { void this.#pager.more(); }
+  more() {
+    if (this.paging.hasMore) void this.#pager.more();
+  }
 
   clear() {
     this.#pager.cancel();
@@ -179,7 +181,7 @@ class SourceResults {
     },
     key: (m) => m.id,
     onItems: (items) => {
-      this.found = coverFirst(dedupeMangaById([...this.found, ...items]));
+      this.found = dedupeMangaById([...this.found, ...coverFirst(items)]);
     },
     onChange: (s) => { this.paging = s; },
     onError: (e, _src, page) => {
@@ -198,7 +200,10 @@ class SourceResults {
   }
 
   more() {
-    if (!this.moreFailed) { void this.#pager.more(); return; }
+    if (!this.moreFailed && this.paging.hasMore) void this.#pager.more();
+  }
+
+  retryMore() {
     this.moreFailed = false;
     void this.#pager.retry();
   }
@@ -253,36 +258,52 @@ function browseErrorText(e: unknown): string | null {
     : (e instanceof Error ? e.message : t("browse.source.loadFailed"));
 }
 
-const TAG_SEARCH_LIMIT = 300;
-const TAG_PAGES        = 2;
-const STORED_PAGE      = 100;
+const GENRE_SOURCE_CEILING = 1000;
+const GENRE_PAGES          = 2;
+const STORED_PAGE          = 100;
 
-class TagResults {
-  activeTags     = $state<string[]>([]);
-  activeStatuses = $state<string[]>([]);
-  tagMode        = $state<TagMode>("AND");
-  stored         = $state<Manga[]>([]);
-  storedHasMore  = $state(false);
-  storedLoading  = $state(false);
-  fanOut         = $state<Manga[]>([]);
-  paging         = $state<PagerState>(idle());
-  sourcesHaveMore = $derived(this.paging.hasMore && this.fanOut.length < TAG_SEARCH_LIMIT);
-  hasMore         = $derived(this.storedHasMore || this.sourcesHaveMore);
-  loading         = $derived(this.storedLoading && this.stored.length === 0 || this.paging.loading);
-  shown           = $derived(visible(dedupeMangaById([...this.stored, ...this.fanOut])));
-  #run = { tags: [] as string[], mode: "AND" as TagMode, statuses: [] as string[], contentType: undefined as ContentType | undefined };
-  #runKey: string | null = null;
+export interface GenreFilter {
+  tags:        string[];
+  mode:        TagMode;
+  statuses:    string[];
+  contentType: ContentType | undefined;
+}
+
+// Titles the server already stores, then each source's own genre search, which shows once every stored title has, so pages only ever add to the end.
+class GenreResults {
+  #stored         = $state<Manga[]>([]);
+  #storedHasMore  = $state(false);
+  #storedLoading  = $state(false);
+  #fanOut         = $state<Manga[]>([]);
+  #paging         = $state<PagerState>(idle());
+  #moreFailed     = $state(false);
+  #sourcesHaveMore = $derived(this.#paging.hasMore && this.#fanOut.length < GENRE_SOURCE_CEILING);
+  hasMore         = $derived(this.#storedHasMore || this.#sourcesHaveMore);
+  loading         = $derived(this.#storedLoading || this.#paging.loading || this.#paging.loadingMore);
+  failed          = $derived(this.#moreFailed && !this.hasMore);
+  shown           = $derived(dedupeMangaByTitle(
+    visible(dedupeMangaById(this.#storedHasMore ? this.#stored : [...this.#stored, ...this.#fanOut])),
+    settingsState.settings.mangaLinks,
+  ));
+  #filter: GenreFilter = { tags: [], mode: "AND", statuses: [], contentType: undefined };
+  #filterKey: string | null = null;
+  #sourcesKey: string | null = null;
   #storedOffset = 0;
   #storedRun    = 0;
   #seenIds    = new Set<string>();
   #seenTitles = new Set<string>();
   #searchSource = genreSourceSearch();
+  #resetScroll: () => void;
+
+  constructor(resetScroll: () => void) {
+    this.#resetScroll = resetScroll;
+  }
 
   #pager = new SourcePager<Source, Manga>({
-    fetch: (src, page, signal) => this.#searchSource(src, this.#run.tags, page, signal),
+    fetch: (src, page, signal) => this.#searchSource(src, this.#filter.tags, page, signal),
     key: (m) => m.id,
     onItems: (items) => {
-      const { tags, mode, statuses } = this.#run;
+      const { tags, mode, statuses } = this.#filter;
       const toAdd: Manga[] = [];
       for (const m of items) {
         if (!matchesStatus(m, statuses)) continue;
@@ -295,72 +316,93 @@ class TagResults {
         if (key) this.#seenTitles.add(key);
         toAdd.push(m);
       }
-      if (toAdd.length) this.fanOut = [...this.fanOut, ...toAdd].slice(0, TAG_SEARCH_LIMIT);
+      if (toAdd.length) this.#fanOut = [...this.#fanOut, ...coverFirst(toAdd)].slice(0, GENRE_SOURCE_CEILING);
     },
-    onChange: (s) => { this.paging = s; },
-    firstPages: TAG_PAGES,
-    morePages:  TAG_PAGES,
+    onChange: (s) => { this.#paging = s; },
+    onError: (_e, _src, page) => { if (page > 1) this.#moreFailed = true; },
+    firstPages: GENRE_PAGES,
+    morePages:  GENRE_PAGES,
   });
 
   async #loadStored(offset: number) {
     const run = this.#storedRun;
-    const { tags, mode, statuses, contentType } = this.#run;
-    this.storedLoading = true;
+    const { tags, mode, statuses, contentType } = this.#filter;
+    this.#storedLoading = true;
     try {
       const page = await tsunagu.titlesByGenre({ genres: tags, matchAll: mode === "AND", statuses, contentType }, offset, STORED_PAGE);
       if (run !== this.#storedRun) return;
-      const items = page.items.map(storedToManga);
-      this.stored = offset === 0 ? items : [...this.stored, ...items];
+      const items = coverFirst(page.items.map(storedToManga));
+      this.#stored = offset === 0 ? items : [...this.#stored, ...items];
       this.#storedOffset = offset + page.items.length;
-      this.storedHasMore = page.hasMore;
+      this.#storedHasMore = page.hasMore;
     } catch (e) {
-      if (run === this.#storedRun) { this.storedHasMore = false; errorToast(t("browse.tag.storedFailed"), e); }
+      if (run === this.#storedRun) { this.#storedHasMore = false; errorToast(t("browse.tag.storedFailed"), e); }
     } finally {
-      if (run === this.#storedRun) this.storedLoading = false;
+      if (run === this.#storedRun) this.#storedLoading = false;
     }
   }
 
-  // Runs only when the filters or the sources changed since the last run, so a remount keeps what's shown.
-  run(tags: string[], mode: TagMode, statuses: string[], contentType: ContentType | undefined, allSources: Source[]) {
-    const key = JSON.stringify([tags, mode, statuses, contentType, allSources.length]);
-    if (key === this.#runKey) return;
-    this.#runKey = key;
-    this.#storedRun++;
-    this.stored = [];
-    this.storedHasMore = false;
-    this.storedLoading = false;
-    this.fanOut = [];
+  // Stored titles are asked for again only when the filter changes; the sources also rerun when the source list does.
+  run(filter: GenreFilter, sources: Source[]) {
+    const filterKey = JSON.stringify(filter);
+    const srcKey    = sourcesKey(sources);
+    const filterChanged = filterKey !== this.#filterKey;
+    if (!filterChanged && srcKey === this.#sourcesKey) return;
+    this.#filterKey = filterKey;
+    this.#sourcesKey = srcKey;
+    this.#filter = filter;
+    const empty = filter.tags.length === 0 && filter.statuses.length === 0;
+
+    if (filterChanged) {
+      this.#storedRun++;
+      this.#stored = [];
+      this.#storedHasMore = false;
+      this.#storedLoading = false;
+      this.#resetScroll();
+      if (!empty) void this.#loadStored(0);
+    }
+    this.#pager.cancel();
+    this.#fanOut = [];
+    this.#moreFailed = false;
     this.#seenIds = new Set();
     this.#seenTitles = new Set();
-    this.#pager.cancel();
-    browseScroll.tag = null;
-    if (tags.length === 0 && statuses.length === 0) return;
-    this.#run = { tags, mode, statuses, contentType };
-    void this.#loadStored(0);
     // Only a genre narrows a source's search; statuses alone are answered from what's stored.
-    if (tags.length) void this.#pager.start(allSources.filter((s) => !shouldHideSource(s, settingsState.settings)));
+    if (filter.tags.length) void this.#pager.start(sources.filter((s) => !shouldHideSource(s, settingsState.settings)));
   }
 
-  loadMore() {
-    if (this.storedHasMore && !this.storedLoading) void this.#loadStored(this.#storedOffset);
-    if (this.sourcesHaveMore) void this.#pager.more();
+  more() {
+    if (this.#storedHasMore) {
+      if (!this.#storedLoading) void this.#loadStored(this.#storedOffset);
+    } else if (this.#sourcesHaveMore) {
+      void this.#pager.more();
+    }
+  }
+
+  retryMore() {
+    this.#moreFailed = false;
+    void this.#pager.retry();
   }
 
   reset() {
-    this.#runKey = null;
+    this.#filterKey = null;
+    this.#sourcesKey = null;
     this.#storedRun++;
     this.#pager.cancel();
-    this.stored = [];
-    this.storedHasMore = false;
-    this.storedLoading = false;
-    this.fanOut = [];
+    this.#stored = [];
+    this.#storedHasMore = false;
+    this.#storedLoading = false;
+    this.#fanOut = [];
+    this.#moreFailed = false;
   }
 }
 
 export const browsePopular = new PopularResults();
 export const browseKeyword = new KeywordResults();
 export const browseSource  = new SourceResults();
-export const browseTag     = new TagResults();
+// What the tag tab has picked, kept apart from its results so the genre page can share the engine.
+export const tagFilter = $state<{ tags: string[]; statuses: string[] }>({ tags: [], statuses: [] });
+export const browseTag     = new GenreResults(() => { browseScroll.tag = null; });
+export const browseGenre   = new GenreResults(() => { browseScroll.genre = null; });
 
 // Another server's results carry its ids, so nothing kept here survives a server switch.
 export function resetBrowse() {
@@ -368,5 +410,6 @@ export function resetBrowse() {
   browseKeyword.reset();
   browseSource.reset();
   browseTag.reset();
+  browseGenre.reset();
   for (const k of Object.keys(browseScroll) as (keyof typeof browseScroll)[]) browseScroll[k] = null;
 }

@@ -17,16 +17,13 @@
 			"folders": "文件夹"
 		},
 		"common": {
-			"more": "更多",
-			"loadMore": "加载更多",
 			"noResults": "没有结果",
-			"saved": "已保存"
+			"saved": "已保存",
+			"moreFailed": "加载更多失败。"
 		},
 		"genre": {
 			"empty": "未找到与“{{label}}”相关的漫画。",
-			"moreLoading": "加载更多…",
 			"resultCount": "{{shown}} 条结果",
-			"showMore": "显示更多",
 			"tagList": "{{list}} 与 {{last}}"
 		},
 		"keyword": {
@@ -76,18 +73,13 @@
 		},
 		"tag": {
 			"storedFailed": "无法加载这些类型中已保存的作品",
-			"clearAll": "全部清除",
-			"emptyHint": "选择状态或类型以查找匹配的漫画。",
+			"emptyHint": "选择状态或类型以查找匹配的作品。",
 			"emptyTitle": "按标签浏览",
 			"filterPlaceholder": "筛选类型…",
 			"genre": "类型",
-			"matchAll": "匹配全部标签",
-			"matchAny": "匹配任意标签",
-			"modeAnd": "且",
-			"modeOr": "或",
 			"noMatchingGenres": "没有匹配的类型",
 			"noResultsHint": "尝试其他题材或状态。",
-			"noResultsHintAnd": "尝试“或”模式或减少标签数量。",
+			"noResultsHintAnd": "没有同时具备所有这些类型的作品。请减少类型数量。",
 			"removeFilter": "移除 {{name}}",
 			"resultCount": "{{shown}} 条结果",
 			"status": "状态"
@@ -196,7 +188,8 @@
 		"save": "保存",
 		"search": "搜索",
 		"unknown": "未知",
-		"update": "更新"
+		"update": "更新",
+		"copyFailed": "无法复制到剪贴板"
 	},
 	"downloads": {
 		"chapter": "章",
@@ -496,11 +489,6 @@
 			"filter": "筛选",
 			"started": "已开始",
 			"status": "状态",
-			"statusCancelled": "已取消",
-			"statusCompleted": "已完结",
-			"statusHiatus": "休刊",
-			"statusOngoing": "连载中",
-			"statusPublishingFinished": "连载结束",
 			"trackerStatus": "追踪状态",
 			"unread": "未读"
 		},
@@ -1092,33 +1080,35 @@
 			"unreadChapters": "未读章节"
 		},
 		"automation": {
-			"autoDownload": "自动下载新章节",
-			"autoDownloadDesc": "此作品刷新时排队新章节",
-			"customRules": "此作品的自定义规则",
+			"customRules": "自定义规则",
 			"delayDay": "1 天",
 			"delayNow": "立即",
 			"delayWeek": "1 周",
 			"deleteDelay": "删除延迟",
-			"deleteOnRead": "读后删除",
-			"deleteOnReadDesc": "章节标记已读后移除下载",
-			"disabledNotice": "自动化已在“设置 → 自动化”中关闭，这些规则不会运行。",
+			"disabledNotice": "自动化已在设置中关闭。",
 			"downloadAhead": "预下载后续章节",
-			"downloadAheadDesc": "阅读时预取后续章节",
-			"enforcedNotice": "全局默认已在“设置 → 自动化”中强制执行，单作品规则会被忽略。",
+			"enforcedNotice": "已强制使用全局默认，这些规则会被忽略。",
 			"intervalDaily": "每天",
 			"intervalManual": "手动",
 			"intervalWeekly": "每周",
-			"maxKeep": "最多保留章节数",
-			"maxKeepDesc": "超出上限时删除最早的下载",
 			"pauseUpdates": "暂停更新",
-			"pauseUpdatesDesc": "全局刷新时跳过此作品",
 			"refreshInterval": "刷新间隔",
-			"refreshIntervalDesc": "检查新章节的频率",
 			"resetHint": "对此作品使用全局默认",
 			"sectionDownloads": "下载",
-			"sectionOnRead": "阅读时",
 			"sectionUpdates": "更新",
-			"usingGlobal": "使用全局默认规则"
+			"usingGlobal": "全局默认",
+			"read": {
+				"autoDownload": "自动下载新章节",
+				"maxKeep": "最多保留章节数",
+				"sectionFinished": "阅读时",
+				"deleteFinished": "读后删除"
+			},
+			"watch": {
+				"autoDownload": "自动下载新剧集",
+				"maxKeep": "最多保留集数",
+				"sectionFinished": "观看时",
+				"deleteFinished": "看后删除"
+			}
 		},
 		"chapterList": {
 			"downloaded": "已下载",
@@ -1220,13 +1210,11 @@
 			"goBack": "返回"
 		},
 		"status": {
-			"abandoned": "已断更",
 			"cancelled": "已取消",
 			"completed": "已完结",
 			"hiatus": "休刊",
-			"onHiatus": "休载中",
 			"ongoing": "连载中",
-			"publishingFinished": "连载结束"
+			"upcoming": "即将推出"
 		},
 		"tracker": {
 			"chapterRead": "已读章节",
@@ -1264,7 +1252,6 @@
 	},
 	"settings": {
 		"about": {
-			"built": "构建时间",
 			"builtWith": "基于 Tauri + Svelte 构建。",
 			"changelog": "更新日志",
 			"dismiss": "关闭",
@@ -1281,7 +1268,6 @@
 			"noReleases": "未找到发布版本。",
 			"onLatest": "已是最新版本。",
 			"openOnGitHub": "在 GitHub 打开",
-			"platform": "平台",
 			"releasesTitle": "版本发布",
 			"requestTimedOut": "请求 10 秒后超时",
 			"restartNow": "立即重启",
@@ -1335,42 +1321,31 @@
 			"windowsHelloDesc": "使用 Windows Hello 代替输入 PIN。"
 		},
 		"automation": {
-			"autoDownload": "自动下载新章节",
-			"autoDownloadDesc": "将库更新发现的新章节加入队列。标记为自动下载的文件夹始终如此。",
+			"autoDownload": "自动下载新内容",
 			"behaviourTitle": "行为",
 			"confirmReset": "确认重置",
 			"customSeries": "有自定义规则的作品",
-			"customSeriesDesc": "通过作品自动化面板设置的单作品规则",
 			"delayDay": "1 天",
 			"delayNow": "立即",
 			"delayWeek": "1 周",
 			"deleteDelay": "删除延迟",
-			"deleteOnRead": "读后删除",
-			"deleteOnReadDesc": "章节标记为已读后移除其下载",
-			"downloadAhead": "预下载后续章节",
-			"downloadAheadDesc": "标记已读后自动排队后续章节",
+			"deleteOnRead": "完成后删除",
+			"downloadAhead": "预下载后续内容",
 			"downloadsHead": "下载",
 			"enable": "启用自动化",
-			"enableDesc": "运行下方的下载与删除规则以及自动刷新间隔。打开应用时更新不受此开关影响。",
 			"enforceGlobal": "强制全局默认",
-			"enforceGlobalDesc": "忽略单个作品的覆盖设置。",
 			"globalTitle": "全局默认",
 			"intervalDaily": "每天",
 			"intervalManual": "手动",
 			"intervalWeekly": "每周",
 			"libraryUpdatesTitle": "库更新",
 			"loadError": "自动化设置加载失败：{{error}}",
-			"maxKeep": "最多保留章节数",
-			"maxKeepDesc": "超过上限时删除作品中最早的下载",
-			"onReadHead": "阅读时",
-			"overridesPaused": "单作品覆盖规则已暂停。",
+			"maxKeep": "每部作品保留的下载",
+			"onReadHead": "完成时",
 			"overridesTitle": "自定义覆盖",
-			"refreshInterval": "自动刷新间隔",
-			"refreshIntervalDesc": "服务器在 Moku 关闭期间自行检查作品新章节的频率",
-			"resetAll": "重置全部自定义规则",
-			"resetAllDesc": "将所有作品恢复为上述全局默认",
+			"refreshInterval": "自动刷新",
 			"updateOnOpen": "打开应用时更新库",
-			"updateOnOpenDesc": "Moku 启动时检查每个作品是否有新章节。上次更新：{{date}}"
+			"lastUpdate": "上次更新：{{date}}"
 		},
 		"bugReport": {
 			"actualPlaceholder": "实际发生了什么？",
@@ -1497,7 +1472,10 @@
 			"tiltCards": "悬停时 3D 倾斜卡片",
 			"toastsTitle": "通知",
 			"version": "版本",
-			"yes": "是"
+			"yes": "是",
+			"platform": "平台",
+			"server": "服务器",
+			"buildUnknown": "构建时间未知"
 		},
 		"folders": {
 			"builtIn": "内置",
@@ -1715,14 +1693,10 @@
 				"directories": "目录",
 				"features": "功能",
 				"integrations": "集成",
-				"sandbox": "沙箱"
-			},
-			"hints": {
-				"cloudflareSolverMode": "托管模式下载内置 solver；外部模式指向你自建的 FlareSolverr。",
-				"cloudflareSolverUrl": "仅在外部模式下使用。",
-				"idleTimeoutMinutes": "0 表示禁用空闲超时。",
-				"metadataBackfill": "启动时重新扫描库中缺失的元数据。",
-				"trackerPollHours": "0 表示禁用后台追踪轮询。"
+				"sandbox": "沙箱",
+				"sources": "元数据来源",
+				"webui": "WebUI",
+				"metadata": "元数据"
 			},
 			"labels": {
 				"allowedOrigins": "允许的来源",
@@ -1755,7 +1729,14 @@
 				"syncAddr": "同步地址",
 				"trackerClientId": "{{tracker}} 客户端 ID",
 				"trackerClientSecret": "{{tracker}} 客户端密钥",
-				"trackerPollHours": "追踪轮询间隔"
+				"trackerPollHours": "追踪轮询间隔",
+				"pruneBrowsed": "30 天后删除仅浏览过的作品",
+				"webuiEnabled": "提供 WebUI",
+				"webuiAutoUpdate": "保持更新",
+				"webuiDir": "自定义 WebUI 文件夹",
+				"webuiReleaseRepo": "WebUI 发布仓库",
+				"sourceDetailsFetch": "获取浏览过作品的详情",
+				"metadataImportMetered": "在按流量计费的网络下也下载"
 			},
 			"noSettings": "该服务器未开放设置项。",
 			"pinnedInToml": "已固定于 tsunagu.toml",
@@ -1770,7 +1751,48 @@
 				"managed": "托管"
 			},
 			"solverRunning": "运行中 · 约 230 MB",
-			"solverToastTitle": "Cloudflare Solver"
+			"solverToastTitle": "Cloudflare Solver",
+			"webui": {
+				"downloading": "正在下载 WebUI…",
+				"serving": "正在提供 Moku WebUI {{version}}",
+				"servingCustom": "正在提供你自己的 WebUI 构建",
+				"waiting": "正在设置 WebUI…",
+				"updateAvailable": "{{version}} 可用",
+				"open": "打开",
+				"checkForUpdates": "检查更新",
+				"upToDate": "WebUI 已是最新",
+				"updated": "WebUI 已更新到 {{version}}",
+				"failedTitle": "WebUI 更新失败"
+			},
+			"sources": {
+				"kinds": {
+					"MANGA": "漫画",
+					"NOVEL": "小说",
+					"ANIME": "动画"
+				},
+				"running": "正在更新数据库…",
+				"downloading": "正在下载数据库…",
+				"matching": "正在匹配作品…",
+				"saving": "正在保存到磁盘…",
+				"never": "尚未下载数据库",
+				"skipped": "已跳过：{{reason}}",
+				"failedReason": "失败：{{reason}}",
+				"retry": "将于 {{when}} 重试",
+				"updateNow": "立即更新数据库",
+				"updateAnyway": "仍然更新数据库",
+				"failed": "无法开始下载 {{name}}",
+				"toggleFailed": "无法切换 {{name}}",
+				"loadFailed": "无法加载元数据来源",
+				"covers": "适用于{{kinds}}",
+				"keep": "保留在磁盘上",
+				"keepFor": "将 {{name}} 保留在磁盘上",
+				"onDisk": "已在磁盘上 · {{size}}",
+				"notOnDisk": "尚未保存到磁盘",
+				"estimate": "约 {{size}}",
+				"updated": "数据库更新于 {{when}}",
+				"detail_one": "已匹配 {{count}} 部作品 · 下次更新 {{when}}",
+				"detail_other": "已匹配 {{count}} 部作品 · 下次更新 {{when}}"
+			}
 		},
 		"shell": {
 			"closeSettings": "关闭设置",
@@ -1789,7 +1811,8 @@
 			"tabServer": "服务器",
 			"tabStorage": "存储",
 			"tabSync": "同步",
-			"tabTracking": "追踪"
+			"tabTracking": "追踪",
+			"tabDeveloper": "开发者"
 		},
 		"storage": {
 			"additionalScanPath": "附加扫描路径",
@@ -2012,13 +2035,15 @@
 			"titleCount_one": "{{count}} 部作品",
 			"titleCount_other": "{{count}} 部作品",
 			"unreachable": "无法连接服务器：{{error}}",
-			"firewallBlocked": "防火墙阻止了其他设备连接到本设备。允许后，它们即可与本设备配对和同步。",
+			"firewallBlocked": "其他设备无法连接到本设备",
 			"firewallAllow": "允许",
 			"firewallAllowing": "等待授权…",
-			"firewallNixos": "防火墙阻止了其他设备连接到本设备。要允许连接，请将以下内容添加到 NixOS 配置中：",
-			"firewallManual": "防火墙阻止了其他设备连接到本设备。要允许连接，请在防火墙设置中开放 TCP 端口 {{port}}。",
+			"firewallNixos": "将这一行添加到 NixOS 配置中，然后重新构建。",
+			"firewallManual": "请在防火墙设置中开放 TCP 端口 {{port}}。",
 			"firewallErrorToast": "无法更改防火墙设置",
-			"upToDate": "已是最新。"
+			"upToDate": "已是最新。",
+			"firewallTitle": "防火墙",
+			"firewallAllowDesc": "允许 Moku 通过防火墙，以便它们与本设备配对和同步。"
 		},
 		"theme": {
 			"closeEditorTitle": "关闭编辑器",

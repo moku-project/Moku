@@ -4,6 +4,7 @@
   import { ArrowLineUp, ArrowLineDown, X, CaretUp, CaretDown } from "phosphor-svelte";
   import DownloadQueue   from "#lib/components/downloads/DownloadQueue.svelte";
   import DownloadHistory from "#lib/components/downloads/DownloadHistory.svelte";
+  import TabBar from "#lib/components/shared/ui/TabBar.svelte";
   import { downloadStore } from "#lib/state/downloads.svelte.ts";
   import { formatEta }  from "#lib/core/downloadQueue.ts";
   import { t } from "#lib/i18n/index.svelte.ts";
@@ -60,20 +61,21 @@
   }
 </script>
 
+{#snippet tabLabel(id: "queue" | "history")}
+  {#if id === "queue"}
+    <DownloadSimple size={11} weight="bold" />
+    {t("downloads.tabQueue")}{#if downloadStore.queue.length}<span class="tab-count" class:on={tab === id}>{downloadStore.queue.length}</span>{/if}
+  {:else}
+    <ClockCounterClockwise size={11} weight="bold" />
+    {t("downloads.tabHistory")}{#if downloadStore.completed.length}<span class="tab-count" class:on={tab === id}>{downloadStore.completed.length}{downloadStore.historyCapped ? "+" : ""}</span>{/if}
+  {/if}
+{/snippet}
+
 <div class="root">
   <div class="header">
     <span class="heading">{t("nav.downloads")}</span>
 
-    <div class="tabs">
-      <button class="tab" class:active={tab === "queue"} onclick={() => tab = "queue"}>
-        <DownloadSimple size={11} weight="bold" />
-        {t("downloads.tabQueue")}{#if downloadStore.queue.length}<span class="tab-count">{downloadStore.queue.length}</span>{/if}
-      </button>
-      <button class="tab" class:active={tab === "history"} onclick={() => tab = "history"}>
-        <ClockCounterClockwise size={11} weight="bold" />
-        {t("downloads.tabHistory")}{#if downloadStore.completed.length}<span class="tab-count">{downloadStore.completed.length}{downloadStore.historyCapped ? "+" : ""}</span>{/if}
-      </button>
-    </div>
+    <TabBar tabs={["queue", "history"] as const} active={tab} onselect={(id) => tab = id} tab={tabLabel} />
 
     <div class="header-right">
       {#if downloadStore.storageWarning}
@@ -233,24 +235,8 @@
     flex-shrink: 0;
   }
 
-  .tabs {
-    display: flex; gap: 2px;
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
-    border-radius: var(--radius-md); padding: 2px;
-  }
-  .tab {
-    display: flex; align-items: center; gap: 5px;
-    font-family: var(--font-ui); font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-wide); text-transform: uppercase;
-    padding: 4px 10px; border-radius: var(--radius-sm);
-    color: var(--text-faint); white-space: nowrap;
-    border: 2px solid transparent; background: none; cursor: pointer;
-    transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
-  }
-  .tab:hover { color: var(--text-muted); }
-  .tab.active { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
   .tab-count { font-size: var(--text-2xs); color: var(--text-faint); }
-  .tab.active .tab-count { color: var(--accent-fg); opacity: 0.8; }
+  .tab-count.on { color: var(--accent-fg); opacity: 0.8; }
 
   .bar-wrap   { padding: var(--sp-4) var(--sp-6); flex-shrink: 0; }
   .status-bar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--bg-surface); border: 2px solid var(--edge-strong); border-radius: var(--radius-md); box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: default; }

@@ -12,9 +12,13 @@
 .splitContentHeader              { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; gap: var(--sp-2); }
 .splitContentTitle               { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: var(--tracking-tight); }
 .splitResultCount                { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); flex-shrink: 0; }
-.tagGrid                         { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-min, 110px), 1fr)); gap: var(--sp-4); padding: var(--sp-4); overflow-y: auto; scrollbar-gutter: stable; flex: 1; align-content: start; }
-.splitContent .resultGrid        { flex: 1; padding: var(--sp-4); --vg-gap: var(--sp-4); }
-.skCard                          { display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--text-sm); line-height: var(--leading-tight); }
-.skTitle                         { height: 10px; width: 80%; margin-bottom: calc(2lh - 10px); }
 .emptyIcon                       { color: var(--text-faint); opacity: 0.5; }
 .emptyText                       { font-size: var(--text-sm); color: var(--text-muted); font-weight: var(--weight-medium); margin: 0; }
+.splitPocket                     { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; gap: var(--sp-2); }
+.splitPocketLabel                { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+.splitPocketSelect               { appearance: none; -webkit-appearance: none; background: var(--bg-overlay); border: 2px solid var(--edge-dim); border-radius: var(--radius-sm); color: var(--text-secondary); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 4px 24px 4px 8px; cursor: pointer; max-width: 110px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 256 256'%3E%3Cpath fill='%23888' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; transition: border-color var(--t-base), background var(--t-base), color var(--t-base); }
+.splitPocketSelect:hover         { border-color: var(--edge-strong); background-color: var(--bg-raised); color: var(--text-primary); }
+.splitPocketSelect:focus         { outline: none; border-color: var(--edge-accent-dim); color: var(--text-primary); }
+.splitPocketSelect option        { background: var(--bg-surface); color: var(--text-secondary); }
+.emptyState                      { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); padding: var(--sp-8); }
+.emptyHint                       { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); margin: 0; }

@@ -40,7 +40,8 @@
     "closingIn_one": "Closing in {{count}}…",
     "closingIn_other": "Closing in {{count}}…",
     "closeNow": "Close now",
-    "closing": "Closing…"
+    "closing": "Closing…",
+    "copyFailed": "Couldn’t copy to the clipboard"
   },
   "nav": {
     "home": "Home",
@@ -133,33 +134,22 @@
       "loadError": "Couldn't load automation settings: {{error}}",
       "libraryUpdatesTitle": "Library Updates",
       "updateOnOpen": "Update library on app open",
-      "updateOnOpenDesc": "Check every series for new chapters when Moku starts. Last update: {{date}}",
-      "refreshInterval": "Automatic refresh interval",
-      "refreshIntervalDesc": "How often the server checks series for new chapters on its own, even while Moku is closed",
+      "refreshInterval": "Automatic refresh",
       "behaviourTitle": "Behaviour",
       "enable": "Enable automation",
-      "enableDesc": "Run the download and delete rules below, and the automatic refresh interval. Updating on app open works either way.",
       "enforceGlobal": "Enforce global defaults",
-      "enforceGlobalDesc": "Ignore per-series overrides.",
-      "overridesPaused": "Per-series overrides are paused.",
       "globalTitle": "Global Defaults",
       "downloadsHead": "Downloads",
-      "autoDownload": "Auto-download new chapters",
-      "autoDownloadDesc": "Queue new chapters found by a library update. Folders marked for auto-download always do this.",
+      "autoDownload": "Auto-download new releases",
       "downloadAhead": "Download ahead",
-      "downloadAheadDesc": "Queue the next chapters after one is marked read",
-      "maxKeep": "Max chapters to keep",
-      "maxKeepDesc": "Delete the oldest downloads of a series past this limit",
-      "onReadHead": "On Read",
-      "deleteOnRead": "Delete after reading",
-      "deleteOnReadDesc": "Remove a chapter's download once it's marked read",
+      "maxKeep": "Downloads kept per title",
+      "onReadHead": "When Finished",
+      "deleteOnRead": "Delete when finished",
       "deleteDelay": "Delete delay",
       "overridesTitle": "Custom Overrides",
-      "customSeries": "Series with custom rules",
-      "customSeriesDesc": "Per-series settings set via the series automation panel",
-      "resetAll": "Reset all custom rules",
-      "resetAllDesc": "Revert every series to the global defaults above",
-      "confirmReset": "Confirm reset"
+      "customSeries": "Titles with custom rules",
+      "confirmReset": "Confirm reset",
+      "lastUpdate": "Last update: {{date}}"
     },
     "bugReport": {
       "groups": {
@@ -395,7 +385,8 @@
       "tabAuth": "Auth",
       "tabAbout": "About",
       "reportIssue": "Report an Issue",
-      "closeSettings": "Close settings"
+      "closeSettings": "Close settings",
+      "tabDeveloper": "Developer"
     },
     "theme": {
       "groupBackgrounds": "Backgrounds",
@@ -497,7 +488,6 @@
       "builtWith": "Built with Tauri + Svelte.",
       "versionTitle": "Version",
       "installed": "Installed",
-      "platform": "Platform",
       "onLatest": "You're on the latest version.",
       "downloadingTag": "Downloading {{tag}}…",
       "downloadingUpdate": "Downloading update…",
@@ -507,7 +497,6 @@
       "dismiss": "Dismiss",
       "serverTitle": "Server",
       "version": "Version",
-      "built": "Built",
       "releasesTitle": "Releases",
       "fetchingReleases": "Fetching releases…",
       "noReleases": "No releases found.",
@@ -557,7 +546,10 @@
       "cache": "Cache",
       "version": "Version",
       "cacheAges": "Oldest: {{oldest}} · Newest: {{newest}}",
-      "refreshCacheStats": "Refresh cache stats"
+      "refreshCacheStats": "Refresh cache stats",
+      "platform": "Platform",
+      "server": "Server",
+      "buildUnknown": "build time unknown"
     },
     "server": {
       "labels": {
@@ -597,7 +589,8 @@
         "webuiDir": "Custom WebUI folder",
         "webuiReleaseRepo": "WebUI release repo",
         "sourceDetailsFetch": "Fetch details for browsed titles",
-        "metadataImportMetered": "Download on metered connections"
+        "metadataImportMetered": "Download on metered connections",
+        "pruneBrowsed": "Delete titles only browsed after 30 days"
       },
       "groups": {
         "cloudflare": "Cloudflare",
@@ -607,22 +600,13 @@
         "sandbox": "Sandbox",
         "diagnostics": "Diagnostics",
         "webui": "WebUI",
-        "metadata": "Metadata"
+        "metadata": "Metadata",
+        "sources": "Metadata Sources"
       },
       "solverModes": {
         "disabled": "Disabled",
         "external": "External",
         "managed": "Managed"
-      },
-      "hints": {
-        "cloudflareSolverMode": "Managed downloads a bundled solver; External points at your own FlareSolverr.",
-        "cloudflareSolverUrl": "Only used in External mode.",
-        "idleTimeoutMinutes": "0 disables the idle timeout.",
-        "trackerPollHours": "0 disables background tracker polling.",
-        "metadataBackfill": "Looks up titles that have no match yet: the library first, then browsed anime slowly, so their genres and tags fill in.",
-        "webuiEnabled": "Lets any browser use this server at its address. Tsunagu downloads the Moku WebUI and keeps it up to date.",
-        "sourceDetailsFetch": "Gets genres and descriptions for titles a source lists but nobody has opened. Paced per source.",
-        "metadataImportMetered": "Lets source databases download on phone hotspots and capped plans."
       },
       "pinnedInToml": "Pinned in tsunagu.toml",
       "restartToApply": "Restart the server to apply",
@@ -648,27 +632,33 @@
         "failedTitle": "WebUI update failed"
       },
       "sources": {
-        "lookup": "Looks up {{kinds}} as you add them.",
-        "lookupAndDownload": "Looks up {{kinds}} as you add them, and downloads its database every {{days}} days to match the rest.",
-        "download": "Downloads its database every {{days}} days to match {{kinds}}.",
         "kinds": {
           "MANGA": "comics",
           "NOVEL": "novels",
           "ANIME": "anime"
         },
-        "running": "Downloading and matching…",
-        "updated_one": "Updated {{when}} · {{count}} title matched",
-        "updated_other": "Updated {{when}} · {{count}} titles matched",
-        "never": "Not downloaded yet",
-        "next": "next {{when}}",
+        "running": "Updating its database…",
+        "downloading": "Downloading its database…",
+        "matching": "Matching titles against it…",
+        "saving": "Saving it to disk…",
+        "never": "Database not downloaded yet",
         "skipped": "Skipped: {{reason}}",
         "failedReason": "Failed: {{reason}}",
-        "retry": "tries again {{when}}",
-        "updateNow": "Update now",
-        "updateAnyway": "Update anyway",
+        "retry": "Tries again {{when}}",
+        "updateNow": "Update its database now",
+        "updateAnyway": "Update its database anyway",
         "failed": "Couldn't start the {{name}} download",
         "toggleFailed": "Couldn't switch {{name}}",
-        "loadFailed": "Couldn't load the metadata sources"
+        "loadFailed": "Couldn't load the metadata sources",
+        "covers": "For {{kinds}}",
+        "keep": "Keep on disk",
+        "onDisk": "On disk · {{size}}",
+        "notOnDisk": "Not on disk yet",
+        "estimate": "About {{size}}",
+        "updated": "Database updated {{when}}",
+        "detail_one": "{{count}} title matched · next update {{when}}",
+        "detail_other": "{{count}} titles matched · next update {{when}}",
+        "keepFor": "Keep {{name}} on disk"
       }
     },
     "content": {
@@ -724,11 +714,11 @@
       "lastSeen": "Last seen {{time}}",
       "neverConnected": "Hasn’t connected yet",
       "unreachable": "Can’t reach the server: {{error}}",
-      "firewallBlocked": "Your firewall stops other devices from connecting to this one. Allow it so they can pair and sync with it.",
+      "firewallBlocked": "Other devices can't reach this one",
       "firewallAllow": "Allow",
       "firewallAllowing": "Waiting for approval…",
-      "firewallNixos": "Your firewall stops other devices from connecting to this one. To allow it, add this to your NixOS configuration:",
-      "firewallManual": "Your firewall stops other devices from connecting to this one. To allow it, open TCP port {{port}} in its settings.",
+      "firewallNixos": "Add this line to your NixOS configuration, then rebuild.",
+      "firewallManual": "Open TCP port {{port}} in your firewall's settings.",
       "firewallErrorToast": "Couldn’t change the firewall",
       "nameTitle": "Name this device",
       "nameDesc": "Your other devices will see this name.",
@@ -784,7 +774,9 @@
       "codeExpired": "This code has expired.",
       "codeHintQr": "Scan with Moku on your phone, or enter the code on another device. Expires in {{time}}.",
       "codeHint": "Enter the code on the other device. Expires in {{time}}.",
-      "newCode": "New code"
+      "newCode": "New code",
+      "firewallTitle": "Firewall",
+      "firewallAllowDesc": "Allow Moku through the firewall so they can pair and sync with it."
     },
     "storage": {
       "resetAllCache": "Clear all caches",
@@ -1136,8 +1128,8 @@
       "count_other": "{{count}} episodes",
       "countShort": "{{count}} ep",
       "doneCount": "{{count}} watched",
-      "history_one": "{{count}} episode read",
-      "history_other": "{{count}} episodes read",
+      "history_one": "{{count}} episode watched",
+      "history_other": "{{count}} episodes watched",
       "queued_one": "{{count}} episode queued",
       "queued_other": "{{count}} episodes queued",
       "none": "No episodes in local library",
@@ -1416,27 +1408,29 @@
       "intervalDaily": "Daily",
       "intervalWeekly": "Weekly",
       "intervalManual": "Manual",
-      "customRules": "Custom rules for this series",
-      "usingGlobal": "Using the global defaults",
-      "resetHint": "Use the global defaults for this series",
-      "disabledNotice": "Automation is turned off in Settings → Automation, so these rules won't run.",
-      "enforcedNotice": "Global defaults are enforced in Settings → Automation; per-series rules are ignored.",
+      "customRules": "Custom rules",
+      "usingGlobal": "Global defaults",
+      "resetHint": "Use the global defaults for this title",
+      "disabledNotice": "Automation is off in Settings.",
+      "enforcedNotice": "Global defaults are enforced, so these are ignored.",
       "sectionDownloads": "Downloads",
-      "autoDownload": "Auto-download new chapters",
-      "autoDownloadDesc": "Queue new chapters when this series refreshes",
       "downloadAhead": "Download ahead",
-      "downloadAheadDesc": "Pre-fetch chapters while reading",
-      "maxKeep": "Max chapters to keep",
-      "maxKeepDesc": "Delete oldest downloads when limit is exceeded",
-      "sectionOnRead": "On Read",
-      "deleteOnRead": "Delete after reading",
-      "deleteOnReadDesc": "Remove download when chapter is marked read",
       "deleteDelay": "Delete delay",
       "sectionUpdates": "Updates",
       "pauseUpdates": "Pause updates",
-      "pauseUpdatesDesc": "Skip this series during global refresh",
       "refreshInterval": "Refresh interval",
-      "refreshIntervalDesc": "How often to check for new chapters"
+      "read": {
+        "autoDownload": "Auto-download new chapters",
+        "maxKeep": "Max chapters to keep",
+        "sectionFinished": "On Read",
+        "deleteFinished": "Delete after reading"
+      },
+      "watch": {
+        "autoDownload": "Auto-download new episodes",
+        "maxKeep": "Max episodes to keep",
+        "sectionFinished": "On Watch",
+        "deleteFinished": "Delete after watching"
+      }
     },
     "chapterList": {
       "downloaded": "Downloaded",
@@ -1513,10 +1507,8 @@
       "ongoing": "Ongoing",
       "completed": "Completed",
       "hiatus": "Hiatus",
-      "onHiatus": "On hiatus",
       "cancelled": "Cancelled",
-      "abandoned": "Abandoned",
-      "publishingFinished": "Publishing finished"
+      "upcoming": "Upcoming"
     },
     "header": {
       "quickPreview": "Quick preview",
@@ -1861,8 +1853,8 @@
     },
     "common": {
       "saved": "Saved",
-      "loadMore": "Load more",
-      "noResults": "No results"
+      "noResults": "No results",
+      "moreFailed": "Couldn’t load more."
     },
     "search": {
       "localSource": "Local source",
@@ -1873,9 +1865,7 @@
     "genre": {
       "tagList": "{{list}} & {{last}}",
       "resultCount": "{{shown}} results",
-      "moreLoading": "More loading…",
-      "empty": "No manga found for \"{{label}}\".",
-      "showMore": "Show more"
+      "empty": "No manga found for \"{{label}}\"."
     },
     "keyword": {
       "placeholder": "Search across sources…",
@@ -1901,16 +1891,11 @@
       "genre": "Genre",
       "noMatchingGenres": "No matching genres",
       "emptyTitle": "Browse by tag",
-      "emptyHint": "Select a status or genre to find matching manga.",
+      "emptyHint": "Select a status or genre to find matching titles.",
       "removeFilter": "Remove {{name}}",
-      "matchAll": "Match ALL tags",
-      "matchAny": "Match ANY tag",
-      "modeAnd": "AND",
-      "modeOr": "OR",
-      "clearAll": "Clear all",
       "resultCount": "{{shown}} results",
       "storedFailed": "Couldn't load saved titles in these genres",
-      "noResultsHintAnd": "Try OR mode or fewer tags.",
+      "noResultsHintAnd": "Nothing has every one of these genres. Try fewer.",
       "noResultsHint": "Try a different genre or status."
     },
     "source": {
@@ -2132,7 +2117,7 @@
     },
     "automation": {
       "saveSettingsFailed": "Couldn't save automation settings",
-      "saveRuleFailed": "Couldn't save series rule",
+      "saveRuleFailed": "Couldn't save this title's rules",
       "resetRulesFailed": "Couldn't reset rules"
     },
     "downloads": {
@@ -2274,12 +2259,7 @@
       "unread": "Unread",
       "started": "Started",
       "downloaded": "Downloaded",
-      "bookmarked": "Bookmarked",
-      "statusOngoing": "Ongoing",
-      "statusCompleted": "Completed",
-      "statusHiatus": "Hiatus",
-      "statusCancelled": "Cancelled",
-      "statusPublishingFinished": "Publishing finished"
+      "bookmarked": "Bookmarked"
     },
     "grid": {
       "selectedCount": "{{count}} selected",

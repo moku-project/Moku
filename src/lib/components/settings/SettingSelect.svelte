@@ -7,7 +7,6 @@
 </script>
 
 <script lang="ts" generics="T">
-  import { settingsState } from '#lib/state/settings.svelte.ts'
   import { selectPortal } from '#lib/core/ui/selectPortal.ts'
 
   interface Props {
@@ -18,7 +17,6 @@
   }
   let { value, options, onchange, label }: Props = $props()
 
-  const anims = $derived(settingsState.settings.qolAnimations ?? true)
   let open    = $state(false)
   let root    = $state<HTMLDivElement>()
   let trigger = $state<HTMLButtonElement>()
@@ -46,7 +44,7 @@
     <svg class="s-select-caret" class:open width="10" height="6" viewBox="0 0 10 6"><path d="M0 0l5 6 5-6" fill="currentColor"/></svg>
   </button>
   {#if open}
-    <div bind:this={menu} use:selectPortal={trigger} class="s-select-menu" class:anims>
+    <div bind:this={menu} use:selectPortal={trigger} class="s-select-menu anims">
       {#each options as o}
         <button class="s-select-option" class:active={o.value === value} onclick={() => pick(o.value)}>{o.label}</button>
       {/each}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     MagnifyingGlass, Books, DownloadSimple, Folder, ArrowsClockwise,
-    SortAscending, CaretUp, CaretDown, Star, X, CheckSquare, SquaresFour, Rows, Broadcast,
+    SortAscending, CaretUp, CaretDown, CheckSquare, SquaresFour, Rows, Broadcast,
   } from "phosphor-svelte";
   import LibraryFilters from "./LibraryFilters.svelte";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
@@ -17,7 +17,6 @@
     tabTrackerStatus: LibraryTrackerStatusFilter;
     tabFilters:       Partial<Record<LibraryContentFilter, boolean>>;
     hasActiveFilters: boolean;
-    anims?:           boolean;
     visibleFolders:   FolderType[];
     visibleTabIds:    string[];
     completedFolderId: string | null;
@@ -50,7 +49,7 @@
 
   let {
     tab, tabSortMode, tabSortDir, tabStatus, tabTrackerStatus, tabFilters, hasActiveFilters,
-    anims = false, visibleFolders, visibleTabIds, completedFolderId,
+    visibleFolders, visibleTabIds, completedFolderId,
     counts, search, viewMode,
     activeDragKind, dragInsertIdx, dragTabId, dragOverTabId, sortPanelOpen, filterPanelOpen,
     tabsEl = $bindable(),
@@ -105,7 +104,7 @@
 <div class="header">
   <span class="heading">{t("nav.library")}</span>
 
-  <div class="tabs" class:tabs-anims={anims} bind:this={tabsEl} onwheel={onTabsWheel}>
+  <div class="tabs" bind:this={tabsEl} onwheel={onTabsWheel}>
     {#each visibleTabIds as id, idx}
       {@const cat = visibleFolders.find(f => f.id === id)}
       {#if id === "library" || id === "downloaded" || cat}

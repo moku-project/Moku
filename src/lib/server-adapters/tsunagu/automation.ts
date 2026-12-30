@@ -1,7 +1,7 @@
 import { gql } from './gql'
 import type { AutomationSettings, AutomationSettingsInput, MediaAutomation, MediaAutomationInput } from '#lib/server-adapters/types.ts'
 
-const SETTINGS_FIELDS = `enabled enforceGlobal autoDownload downloadAhead deleteOnRead deleteDelayHours
+const SETTINGS_FIELDS = `enabled autoDownload downloadAhead deleteOnRead deleteDelayHours
 	maxKeepChapters refreshInterval updateOnOpen configured lastLibraryUpdateAt`
 
 const MEDIA_FIELDS = `mediaId autoDownload downloadAhead deleteOnRead deleteDelayHours maxKeepChapters

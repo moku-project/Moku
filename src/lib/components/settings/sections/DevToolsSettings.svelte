@@ -3,7 +3,6 @@
 	import ThreeDCard from '#lib/components/shared/manga/ThreeDCard.svelte'
 	import { appState } from '#lib/state/app.svelte.ts'
 	import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
-	import { settingsState } from '#lib/state/settings.svelte.ts'
 	import { cache } from '#lib/core/cache/queryCache.ts'
 	import { replayOnboarding } from '#lib/state/onboarding.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
@@ -16,7 +15,6 @@
 	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
 
 	let perfSnapshot    = $state<PerfSnapshot | null>(null)
-	let splashTriggered = $state(false)
 	let expOpen         = $state(false)
 	let appVersion      = $state('…')
 	let helloAvailable  = $state<boolean | null>(null)
@@ -62,13 +60,6 @@
 		if (ts === null) return '-'
 		const secs = Math.floor((Date.now() - ts) / 1000)
 		return secs < 60 ? t('settings.devtools.secondsAgo', { n: secs }) : timeAgo(ts)
-	}
-
-	function triggerSplash() {
-		if (appState.devSplash) return
-		splashTriggered = true
-		setTimeout(() => splashTriggered = false, 200)
-		appState.devSplash = true
 	}
 
 	async function testChangelogCurrent() {
@@ -158,16 +149,6 @@
 			{#if changelogTestError}
 				<div class="s-row"><span class="s-desc" style="color:var(--danger)">{changelogTestError}</span></div>
 			{/if}
-		</div>
-	</div>
-
-	<div class="s-section">
-		<p class="s-section-title">{t('settings.devtools.previewsTitle')}</p>
-		<div class="s-section-body">
-			<div class="s-row">
-				<div class="s-row-info"><span class="s-label">{t('settings.devtools.idleSplash')}</span><span class="s-desc">{t('settings.devtools.idleSplashDesc')}</span></div>
-				<button class="s-btn" class:s-btn-accent={splashTriggered} onclick={triggerSplash}>{t('settings.devtools.show')}</button>
-			</div>
 		</div>
 	</div>
 

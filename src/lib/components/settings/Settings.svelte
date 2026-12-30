@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { Icon } from '#lib/types/index.ts'
   import { tick, untrack, type Component } from 'svelte'
-  import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise, Code } from 'phosphor-svelte'
-  import { settingsState } from '#lib/state/settings.svelte.ts'
+  import { X, Book, FilmSlate, Image, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise, Code } from 'phosphor-svelte'
   import { app } from '#lib/state/app.svelte.ts'
 
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -13,7 +12,6 @@
   import PlayerSettings      from './sections/PlayerSettings.svelte'
   import LibrarySettings     from './sections/LibrarySettings.svelte'
   import AutomationSettings  from './sections/AutomationSettings.svelte'
-  import PerformanceSettings from './sections/PerformanceSettings.svelte'
   import KeybindsSettings    from './sections/KeybindsSettings.svelte'
   import StorageSettings     from './sections/StorageSettings.svelte'
   import FoldersSettings     from './sections/FoldersSettings.svelte'
@@ -43,7 +41,6 @@
     { id: 'library',     label: 'settings.shell.tabLibrary',     icon: Image,           sections: [section(LibrarySettings), section(FoldersSettings)] },
     { id: 'automation',  label: 'settings.shell.tabAutomation',  icon: Robot,           sections: [section(AutomationSettings)] },
     { id: 'tracking',    label: 'settings.shell.tabTracking',    icon: Broadcast,       sections: [section(TrackingSettings, { onImport: (key: string) => (importKey = key) })] },
-    { id: 'performance', label: 'settings.shell.tabPerformance', icon: Sliders,         sections: [section(PerformanceSettings)] },
     { id: 'keybinds',    label: 'settings.shell.tabKeybinds',    icon: Keyboard,        sections: [section(KeybindsSettings)] },
     { id: 'storage',     label: 'settings.shell.tabStorage',     icon: HardDrives,      sections: [section(StorageSettings)] },
     { id: 'content',     label: 'settings.shell.tabContent',     icon: ShieldCheck,     sections: [section(ContentSettings)] },
@@ -55,7 +52,6 @@
   ] as const satisfies readonly { id: string; label: MessageKey; icon: Icon; sections: Section[]; secret?: true }[]
   type Tab = typeof TABS[number]['id']
 
-  const anims = $derived(settingsState.settings.qolAnimations ?? true)
   let tab: Tab           = $state((TABS.some(x => x.id === app.settingsTab) ? app.settingsTab : 'general') as Tab)
   let prevTabIndex       = $state(0)
   let tabSlideDir        = $state<'up'|'down'>('down')
@@ -74,12 +70,10 @@
   $effect(() => { tab; tick().then(() => contentBodyEl?.scrollTo({ top: 0 })) })
 
   function setTab(id: Tab) {
-    if (anims) {
-      const next = TABS.findIndex(x => x.id === id)
-      tabSlideDir = next > prevTabIndex ? 'down' : 'up'
-      prevTabIndex = next
-      tabIconKey++
-    }
+    const next = TABS.findIndex(x => x.id === id)
+    tabSlideDir = next > prevTabIndex ? 'down' : 'up'
+    prevTabIndex = next
+    tabIconKey++
     tab = id
   }
 
@@ -98,11 +92,11 @@
       <p class="s-sidebar-title" ondblclick={toggleDeveloper}>{t('nav.settings')}</p>
       <nav>
         {#each listedTabs as item}
-          <button class="s-nav-item" class:active={tab === item.id} class:anims data-tour={`settings-tab-${item.id}`} onclick={() => setTab(item.id)}>
+          <button class="s-nav-item anims" class:active={tab === item.id} data-tour={`settings-tab-${item.id}`} onclick={() => setTab(item.id)}>
             <span class="s-nav-icon"
-              class:slide-down={anims && tab === item.id && tabSlideDir === 'down'}
-              class:slide-up={anims && tab === item.id && tabSlideDir === 'up'}>
-              {#key anims && tab === item.id ? tabIconKey : 0}
+              class:slide-down={tab === item.id && tabSlideDir === 'down'}
+              class:slide-up={tab === item.id && tabSlideDir === 'up'}>
+              {#key tab === item.id ? tabIconKey : 0}
                 <item.icon size={14} weight={tab === item.id ? 'regular' : 'light'} />
               {/key}
             </span>
@@ -111,7 +105,7 @@
         {/each}
       </nav>
       <div class="s-sidebar-spacer"></div>
-      <button class="s-nav-item s-bug-btn" class:anims onclick={() => (bugReporterOpen = true)}>
+      <button class="s-nav-item s-bug-btn anims" onclick={() => (bugReporterOpen = true)}>
         <Bug size={14} weight="light" />
         <span>{t('settings.shell.reportIssue')}</span>
       </button>
@@ -121,8 +115,8 @@
       <div class="s-content-header">
         <div class="s-content-header-left">
           <span class="s-header-icon"
-            class:slide-down={anims && tabSlideDir === 'down'}
-            class:slide-up={anims && tabSlideDir === 'up'}>
+            class:slide-down={tabSlideDir === 'down'}
+            class:slide-up={tabSlideDir === 'up'}>
             {#key tabIconKey}
               {#if activeTab}<activeTab.icon size={13} weight="light" />{/if}
             {/key}

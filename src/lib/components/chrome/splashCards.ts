@@ -142,23 +142,3 @@ export async function buildScene(logW: number, logH: number, scale: number): Pro
   const vignette = await toBitmap(buildVignette(logW, logH, scale))
   return { cards: built.cards, trigs: built.trigs, stamps, vignette, CW: Math.round(logW * scale), CH: Math.round(logH * scale), scale }
 }
-
-// Dev builds count live splash canvases on window, so the count survives hot reloads and a leaked one shows up.
-function devCanvases(): { live: Set<HTMLCanvasElement>; mounts: number } {
-  const g = window as unknown as { __splashDev?: { live: Set<HTMLCanvasElement>; mounts: number } }
-  g.__splashDev ??= { live: new Set(), mounts: 0 }
-  for (const el of g.__splashDev.live) if (!el.isConnected) g.__splashDev.live.delete(el)
-  return g.__splashDev
-}
-
-export function devMount(el: HTMLCanvasElement): { live: number; mounts: number } {
-  const dev = devCanvases()
-  dev.live.add(el)
-  return { live: dev.live.size, mounts: ++dev.mounts }
-}
-
-export function devUnmount(el: HTMLCanvasElement): number {
-  const dev = devCanvases()
-  dev.live.delete(el)
-  return dev.live.size
-}

@@ -15,8 +15,6 @@
   import { cache, CACHE_KEYS } from "#lib/core/cache/queryCache.ts";
   import { resolvedCover }     from "#lib/core/cover/coverResolver.ts";
   import { renderMarkdown, externalLinks } from "#lib/core/markdown.ts";
-  import { autoLinkLibrary }   from "#lib/core/cover/autoLink.ts";
-  import { settingsState }     from "#lib/state/settings.svelte.ts";
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
   import { linksOf }           from "#lib/state/links.ts";
   import { addToast }          from "#lib/state/notifications.svelte.ts";
@@ -63,13 +61,6 @@
   const scanlators      = $derived(
     [...new Set(chapters.map((c) => c.scanlator).filter((s): s is string => !!s?.trim()))],
   );
-  const uploadDates = $derived(
-    chapters
-      .map((c) => (c.uploadDate ? new Date(c.uploadDate).getTime() : null))
-      .filter((d): d is number => d !== null && !isNaN(d)),
-  );
-  const firstUpload  = $derived(uploadDates.length ? new Date(Math.min(...uploadDates)) : null);
-  const lastUpload   = $derived(uploadDates.length ? new Date(Math.max(...uploadDates)) : null);
   const statusLabel  = $derived(seriesStatusLabel(displayManga?.status));
   const sourceLabel  = $derived(displayManga?.sourceName ?? displayManga?.source?.displayName ?? t("shared.preview.unknownSource"));
 
@@ -103,17 +94,8 @@
   $effect(() => {
     const focal = seriesState.previewManga;
     if (!focal) return;
-    untrack(() => {
-      void loadDetail(focal);
-      if (settingsState.settings.autoLinkOnOpen) void autoLink(focal);
-    });
+    untrack(() => void loadDetail(focal));
   });
-
-  async function autoLink(focal: Manga) {
-    if (!libraryState.items.length) await loadLibrary();
-    const n = await autoLinkLibrary(focal, libraryState.items);
-    if (n > 0) addToast({ kind: "success", title: t("shared.preview.seriesLinked"), body: t("shared.preview.newLinksFound", { count: n }) });
-  }
 
   async function loadDetail(focal: Manga) {
     openedFor = focal.id;

@@ -1,6 +1,5 @@
 <script lang="ts" generics="T extends string">
   import type { Snippet } from "svelte";
-  import { settingsState } from "#lib/state/settings.svelte.ts";
 
   interface Props {
     tabs:     readonly T[];
@@ -11,8 +10,6 @@
 
   let { tabs, active, onselect, tab }: Props = $props();
 
-  const anims = $derived(settingsState.settings.qolAnimations ?? true);
-
   let root = $state<HTMLDivElement>();
   let box  = $state({ left: 0, width: 0 });
 
@@ -21,19 +18,19 @@
     if (el) box = { left: el.offsetLeft, width: el.offsetWidth };
   }
 
-  $effect(() => { active; if (anims) measure(); });
+  $effect(() => { active; measure(); });
 
   // Labels change width as counts and fonts load, which moves the active tab without changing it.
   $effect(() => {
-    if (!root || !anims) return;
+    if (!root) return;
     const ro = new ResizeObserver(measure);
     ro.observe(root);
     return () => ro.disconnect();
   });
 </script>
 
-<div class="tabs" class:tabs-anims={anims} bind:this={root}>
-  {#if anims && box.width > 0}
+<div class="tabs tabs-anims" bind:this={root}>
+  {#if box.width > 0}
     <div class="tab-slide-indicator" style="transform:translateX({box.left}px);width:{box.width}px" aria-hidden="true"></div>
   {/if}
   {#each tabs as id (id)}

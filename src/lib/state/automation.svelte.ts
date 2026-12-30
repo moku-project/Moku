@@ -102,7 +102,6 @@ async function migrateLocalRules(): Promise<void> {
   const s = settingsState.settings;
   const g = s.automationDefaults ?? {};
   const input: AutomationSettingsInput = {};
-  if (s.automationEnforceGlobal !== undefined) input.enforceGlobal = s.automationEnforceGlobal;
   if (g.autoDownload !== undefined)     input.autoDownload     = g.autoDownload;
   if (g.downloadAhead !== undefined)    input.downloadAhead    = g.downloadAhead;
   if (g.deleteOnRead !== undefined)     input.deleteOnRead     = g.deleteOnRead;
@@ -136,7 +135,7 @@ const LEGACY_RULE_KEYS = [
 // Stale local rules would make old code paths queue or delete on their own.
 function clearLegacyRules(): void {
   const s = settingsState.settings;
-  let changed = s.automationDefaults !== undefined || s.automationEnforceGlobal !== undefined;
+  let changed = s.automationDefaults !== undefined;
   const prefs: Record<string, Partial<MangaPrefs>> = {};
   for (const [id, p] of Object.entries(s.mangaPrefs ?? {})) {
     if (!p) continue;
@@ -151,7 +150,6 @@ function clearLegacyRules(): void {
   updateSettings({
     mangaPrefs: prefs as typeof s.mangaPrefs,
     automationDefaults: undefined,
-    automationEnforceGlobal: undefined,
   });
 }
 

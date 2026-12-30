@@ -1,7 +1,6 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
   import type { Settings } from '#lib/types/settings.ts'
-  import { platformService } from '#lib/platform-service/index.ts'
   import { appState } from '#lib/state/app.svelte.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '#lib/core/lang.ts'
@@ -22,13 +21,6 @@
     ['tray', 'settings.general.closeTray'],
     ['quit', 'settings.general.closeQuit'],
   ]
-
-  const IDLE_OPTIONS = [0, 1, 2, 5, 10, 15, 30]
-  const idleMin = $derived(settingsState.settings.idleTimeoutMin ?? 5)
-
-  function idleLabel(min: number): string {
-    return min === 0 ? t('common.never') : t('common.minutes', { count: min })
-  }
 
   const uiLocalePref = $derived(settingsState.settings.uiLocale ?? SYSTEM_LOCALE)
 
@@ -134,17 +126,6 @@
         </div>
       </div>
 
-      <SettingToggle label={t('settings.general.windowControls')} desc={t('settings.general.windowControlsDesc')} checked={settingsState.settings.windowControls ?? true} onchange={(v) => updateSettings({ windowControls: v })} />
-    </div>
-  </div>
-
-  <div class="s-section">
-    <p class="s-section-title">{t('settings.general.inactivityTitle')}</p>
-    <div class="s-section-body">
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.general.idleTimeout')}</span><span class="s-desc">{t('settings.general.idleTimeoutDesc')}</span></div>
-        <SettingSelect value={idleMin} options={IDLE_OPTIONS.map(v => ({ value: v, label: idleLabel(v) }))} label={IDLE_OPTIONS.includes(idleMin) ? undefined : t('common.minutesShort', { count: idleMin })} onchange={(v) => updateSettings({ idleTimeoutMin: v })} />
-      </div>
     </div>
   </div>
 
@@ -152,13 +133,6 @@
     <p class="s-section-title">{t('settings.general.integrationsTitle')}</p>
     <div class="s-section-body">
       <SettingToggle label={t('settings.general.discordRpc')} desc={t('settings.general.discordRpcDesc')} checked={settingsState.settings.discordRpc} onchange={(v) => updateSettings({ discordRpc: v })} />
-    </div>
-  </div>
-
-  <div class="s-section">
-    <p class="s-section-title">{t('settings.general.animationsTitle')}</p>
-    <div class="s-section-body">
-      <SettingToggle label={t('settings.general.qolAnimations')} desc={t('settings.general.qolAnimationsDesc')} checked={settingsState.settings.qolAnimations ?? true} onchange={(v) => updateSettings({ qolAnimations: v })} />
     </div>
   </div>
 

@@ -4,7 +4,6 @@ import type { Manga }       from '#lib/types/manga.ts'
 import { t }              from '#lib/i18n/index.svelte.ts'
 import type { Chapter }     from '#lib/types/chapter.ts'
 import { mediaMode }        from '#lib/core/mediaUnits.ts'
-import type { DiscordPresence } from '#lib/platform-adapters/types.ts'
 import { REPO_URL, LOGO_URL, PROJECT_LINKS } from '#lib/core/projectLinks.ts'
 
 
@@ -19,14 +18,6 @@ let sessionStart: number | null = null
 let presenceEpoch = 0
 const supersede = () => ++presenceEpoch
 
-let lastAmbient: DiscordPresence | null = null
-let away = false
-
-async function applyAmbient(payload: DiscordPresence): Promise<void> {
-  lastAmbient = payload
-  if (away) return
-  await platformService.setDiscordPresence(payload)
-}
 
 function trunc(s: string, max = 128): string {
   return s.length <= max ? s : `${s.slice(0, max - 1)}…`
@@ -69,7 +60,6 @@ export async function initRpc(): Promise<void> {
 export async function destroyRpc(): Promise<void> {
   if (!platformService.isSupported('discord-rpc')) return
   sessionStart = null
-  away = false
   supersede()
   await platformService.clearDiscordPresence()
 }
@@ -82,43 +72,20 @@ export async function setReading(manga: Manga, chapter: Chapter): Promise<void> 
   const cover = await resolveCover(manga)
   if (epoch !== presenceEpoch) return
 
-  await applyAmbient(buildReadingPresence(manga, chapter, cover))
+  await platformService.setDiscordPresence(buildReadingPresence(manga, chapter, cover))
 }
 
 export async function setIdle(): Promise<void> {
   if (!platformService.isSupported('discord-rpc')) return
   if (!settingsState.settings.discordRpc) return
   supersede()
-  await applyAmbient({
+  await platformService.setDiscordPresence({
     details:    t('notices.discord.browsing'),
     timestamps: { start: sessionStart ?? Date.now() },
     assets: { largeImage: FALLBACK_IMAGE, largeText: 'Moku' },
     buttons: PROJECT_LINKS,
     activityType: ACTIVITY_TYPE,
   })
-}
-
-export async function setAway(): Promise<void> {
-  if (!platformService.isSupported('discord-rpc')) return
-  if (!settingsState.settings.discordRpc) return
-  supersede()
-  away = true
-  await platformService.setDiscordPresence({
-    details: t('notices.discord.away'),
-    assets: { largeImage: FALLBACK_IMAGE, largeText: 'Moku' },
-    buttons: PROJECT_LINKS,
-    activityType: ACTIVITY_TYPE,
-  })
-}
-
-export async function clearAway(): Promise<void> {
-  if (!platformService.isSupported('discord-rpc')) return
-  if (!settingsState.settings.discordRpc) return
-  if (!away) return
-  away = false
-  supersede()
-  if (lastAmbient) await platformService.setDiscordPresence(lastAmbient)
-  else await setIdle()
 }
 
 export async function clearReading(): Promise<void> {

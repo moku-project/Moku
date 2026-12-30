@@ -56,6 +56,7 @@
     await Promise.all([
       platformService.clearMokuCache(),
       tsunagu.clearImageCache(),
+      caches.keys().then(names => Promise.all(names.map(n => caches.delete(n)))),
     ])
   }
 

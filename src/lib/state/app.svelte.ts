@@ -33,8 +33,6 @@ export const appState = $state({
 	serverUrl: '',
 	platform: 'web' as Platform,
 	version: '',
-	idleSplash: false,
-	devSplash: false,
 	changelogVisible: false,
 	changelogLoading: false,
 	changelogEntry: null as ChangelogEntry | null,

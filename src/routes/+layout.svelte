@@ -26,7 +26,6 @@
 	import Toaster from '#lib/components/chrome/Toaster.svelte'
 	import { downloadStore } from '#lib/state/downloads.svelte.ts'
 	import { seriesState } from '#lib/state/series.svelte.ts'
-	import { animePlayerState } from '#lib/state/animePlayer.svelte.ts'
 	import '../app.css'
 
 	let { children } = $props()
@@ -146,9 +145,6 @@
 		'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 5000 }) : setTimeout(fn, 2000)
 
 	const isMediaRoute = $derived(page.url.pathname.startsWith('/media'))
-	const readerContainerized = $derived(settingsState.settings.readerContainerized ?? false)
-	const strippedLayout = $derived(isMediaRoute && !readerContainerized)
-	const showTitleBar = $derived(isTauri && (settingsState.settings.windowControls ?? true))
 
 	onMount(() => {
 		async function init() {
@@ -239,62 +235,6 @@
 		if (!isMediaRoute) discord.setIdle().catch(() => {})
 	})
 
-	$effect(() => {
-		if (appState.idleSplash || appState.devSplash) discord.setAway().catch(() => {})
-		else discord.clearAway().catch(() => {})
-	})
-
-	let idleTimer: ReturnType<typeof setTimeout> | null = null
-	let idleDismissLock = false
-
-	function onIdleDismiss() {
-		if (idleDismissLock) return
-		idleDismissLock = true
-		appState.idleSplash = false
-		setTimeout(() => {
-			idleDismissLock = false
-		}, 400)
-	}
-
-	let lastActivity = 0
-	const markActive = () => { lastActivity = performance.now() }
-
-	// Input only stamps the time; the one timer re-arms itself for whatever is left.
-	function armIdleTimer() {
-		if (idleTimer !== null) clearTimeout(idleTimer)
-		idleTimer = null
-		const ms = (settingsState.settings.idleTimeoutMin ?? 5) * 60_000
-		if (ms <= 0) return
-		const left = lastActivity + ms - performance.now()
-		idleTimer = setTimeout(() => {
-			idleTimer = null
-			if (performance.now() - lastActivity < ms) { armIdleTimer(); return }
-			if (appState.status === 'ready' && !appState.idleSplash && !animePlayerState.playing) appState.idleSplash = true
-		}, Math.max(0, left))
-	}
-
-	$effect(() => {
-		if (appState.status !== 'ready') return
-
-		const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'touchmove', 'wheel', 'click'] as const
-		for (const e of events) document.addEventListener(e, markActive, { capture: true, passive: true })
-		markActive()
-		armIdleTimer()
-
-		return () => {
-			if (idleTimer !== null) {
-				clearTimeout(idleTimer)
-				idleTimer = null
-			}
-			for (const e of events) document.removeEventListener(e, markActive, { capture: true })
-		}
-	})
-
-	$effect(() => {
-		animePlayerState.playing
-		if (appState.status === 'ready' && !appState.idleSplash) { markActive(); armIdleTimer() }
-	})
-
 	function openThemeEditor(id?: string | null) {
 		themeEditorId = id ?? null
 		themeEditorOpen = true
@@ -327,24 +267,16 @@
 	/>
 {/if}
 
-{#if appState.idleSplash}
-	<SplashScreen mode="idle" showCards={settingsState.settings.splashCards ?? true} onDismiss={onIdleDismiss} />
-{/if}
-
-{#if appState.devSplash}
-	<SplashScreen mode="idle" showDevOverlay onDismiss={() => (appState.devSplash = false)} />
-{/if}
-
 {#if showApp}
 	<div class="app-root">
-		{#if showTitleBar}
-			<TitleBar forceOverlay={strippedLayout} />
+		{#if isTauri}
+			<TitleBar forceOverlay={isMediaRoute} />
 		{/if}
-		{#if strippedLayout}
+		{#if isMediaRoute}
 			{@render children()}
 		{:else}
 			<div class="frame">
-				<div class="padding" class:padding-web={!showTitleBar}>
+				<div class="padding" class:padding-web={!isTauri}>
 					<div class="shell">
 						<div class="body">
 							<Sidebar />

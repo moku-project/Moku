@@ -13,7 +13,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
     name: 'settings.bugReport.groups.library',
     keys: [
       'libraryStatsAlways', 'libraryCropCovers', 'libraryCardSize',
-      'libraryBranches', 'libraryShowAllInSaved', 'libraryHideCompletedInSaved',
+      'libraryBranches',
       'savedIsDefaultCategory', 'defaultLibraryCategoryId',
     ],
   },
@@ -23,9 +23,9 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
     keys: [
       'pageStyle', 'doublePage', 'fitMode', 'readingDirection', 'readerZoom', 'readerZoomMinFit',
       'pageGap', 'optimizeContrast', 'offsetDoubleSpreads',
-      'preloadPages', 'autoMarkRead', 'autoNextChapter',
+      'autoMarkRead', 'autoNextChapter',
       'markReadOnNext', 'autoScroll', 'autoScrollSpeed',
-      'readerDebounceMs', 'readerContainerized', 'barPosition',
+      'readerDebounceMs', 'barPosition',
     ],
   },
   {
@@ -36,7 +36,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
   {
     label: 'Appearance',
     name: 'settings.bugReport.groups.appearance',
-    keys: ['theme', 'uiZoom', 'compactSidebar', 'gpuAcceleration', 'qolAnimations', 'systemThemeSync'],
+    keys: ['theme', 'uiZoom', 'compactSidebar', 'systemThemeSync'],
   },
   {
     label: 'Downloads',
@@ -51,7 +51,7 @@ export const SETTINGS_GROUPS: { label: string; name: MessageKey; keys: (keyof Se
   {
     label: 'Automation',
     name: 'settings.bugReport.groups.automation',
-    keys: ['automationEnabled', 'automationEnforceGlobal'],
+    keys: ['automationEnabled'],
   },
   {
     label: 'Tracking',

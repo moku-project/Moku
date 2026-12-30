@@ -104,8 +104,8 @@
   let rulesOpen    = $state(false)
   let rulesBusy    = $state(false)
   let confirmReset = $state(false)
-  let nf = $state<{ category: string; field: FilterField; keyword: string; blockLevel: ContentBlockLevel; minWeight: number }>({
-    category: '', field: 'GENRE', keyword: '', blockLevel: 'MODERATE', minWeight: 0,
+  let nf = $state<{ category: string; field: FilterField; keyword: string; blockLevel: ContentBlockLevel }>({
+    category: '', field: 'GENRE', keyword: '', blockLevel: 'MODERATE',
   })
 
   const groupedRules = $derived.by(() => {
@@ -133,7 +133,7 @@
     try {
       await tsunagu.addContentFilterRule({
         category, field: nf.field, keyword, blockLevel: nf.blockLevel,
-        minWeight: nf.field === 'TAG' ? nf.minWeight : 0,
+        minWeight: 0,
       })
       nf = { ...nf, keyword: '' }
       await afterRuleChange()
@@ -236,12 +236,6 @@
               <option value="MODERATE">{t('settings.content.levelModerate')}</option>
               <option value="STRICT">{t('settings.content.levelStrict')}</option>
             </select>
-            {#if nf.field === 'TAG'}
-              <label class="cf-weight" title={t('settings.content.minTagWeight')}>
-                <input type="range" min="0" max="100" bind:value={nf.minWeight} />
-                <span>{nf.minWeight}</span>
-              </label>
-            {/if}
             <button class="s-btn s-btn-accent" disabled={rulesBusy || !nf.keyword.trim()} onclick={addRule}>{t('common.add')}</button>
           </div>
 
@@ -342,8 +336,6 @@
   .cf-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
   .cf-in { width: auto; min-width: 92px; flex: 0 0 auto; padding: 5px 8px; }
   .cf-kw-in { flex: 1; min-width: 120px; }
-  .cf-weight { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); }
-  .cf-weight input { width: 90px; }
 
   .cf-actions { display: flex; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-3); }
 

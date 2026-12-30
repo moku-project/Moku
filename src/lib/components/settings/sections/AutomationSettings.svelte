@@ -59,7 +59,6 @@
     <p class="s-section-title">{t('settings.automation.behaviourTitle')}</p>
     <div class="s-section-body">
       <SettingToggle label={t('settings.automation.enable')} checked={s.enabled} onchange={(v) => set({ enabled: v })} />
-      <SettingToggle label={t('settings.automation.enforceGlobal')} checked={s.enforceGlobal} onchange={(v) => set({ enforceGlobal: v })} />
     </div>
   </div>
 

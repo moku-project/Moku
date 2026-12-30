@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import { fade } from "svelte/transition";
   import {
-    Play, Pause, FastForward, Rewind, Speedometer, CaretDown, CaretLeft,
+    Play, Pause, FastForward, Rewind, Speedometer,
     SpeakerSimpleHigh, SpeakerSimpleLow, SpeakerSimpleX, CircleNotch,
     SkipBack, SkipForward, ClosedCaptioning, Stack, Sparkle,
   } from "phosphor-svelte";
@@ -70,8 +70,6 @@
   let srcMenuOpen  = $state(false);
   let volOpen      = $state(false);
   let rateOpen     = $state(false);
-  let nmMenuOpen   = $state(false);
-  let nmView       = $state<"root" | "subs" | "source" | "speed">("root");
   let dims         = $state("");
   let volHideTimer:  ReturnType<typeof setTimeout> | null = null;
   let rateHideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,9 +89,7 @@
   onDestroy(() => { clearReading().catch(() => {}); });
   const durationPct = $derived(aps.durationSeconds > 0 ? (aps.positionSeconds / aps.durationSeconds) * 100 : 0);
   const timeLabel   = $derived(`${fmt(aps.positionSeconds)} / ${fmt(aps.durationSeconds)}`);
-  const nethermind    = $derived(settingsState.settings.nethermindMode ?? false);
   const manualChrome  = $derived(settingsState.settings.playerManualChrome ?? false);
-  const containerized = $derived(settingsState.settings.readerContainerized ?? false);
 
   let cursorActive = $state(true);
   let cursorTimer: ReturnType<typeof setTimeout> | null = null;
@@ -552,14 +548,6 @@
   });
 
   $effect(() => {
-    if (!nmMenuOpen) return;
-    const shut = () => { nmMenuOpen = false; nmView = "root"; };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); nmView === "root" ? shut() : (nmView = "root"); } };
-    document.addEventListener("keydown", esc, true);
-    return () => document.removeEventListener("keydown", esc, true);
-  });
-
-  $effect(() => {
     if (!subMenuOpen && !srcMenuOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); subMenuOpen = false; srcMenuOpen = false; }
@@ -569,7 +557,7 @@
   });
 </script>
 
-<div class="root" class:cursor-off={cursorOff} class:ui-unzoom={!containerized} role="presentation" onmousemove={onRootMove}>
+<div class="root ui-unzoom" class:cursor-off={cursorOff} role="presentation" onmousemove={onRootMove}>
   <div class="anime">
     {#if aps.loading}
       <div class="loader">
@@ -672,68 +660,6 @@
     showBottomBar={false}
   >
     {#snippet endControls()}
-      {#if nethermind}
-        <div class="cc-wrap nm-wrap" {@attach nmMenuOpen && onOutside(() => { nmMenuOpen = false; nmView = "root"; })}>
-          <button class="cc-btn" class:active={nmMenuOpen} data-tip={t("player.options")} aria-label={t("player.options")}
-            onclick={() => { nmMenuOpen = !nmMenuOpen; nmView = "root"; }}>
-            <CaretDown size={15} weight="bold" />
-          </button>
-          {#if nmMenuOpen}
-            <div class="cc-menu nm-menu" role="presentation" onclick={(e) => e.stopPropagation()}>
-              {#if nmView === "root"}
-                {#if subs.menu.length}
-                  <button class="nm-row" onclick={() => (nmView = "subs")}>
-                    <span class="nm-k">{t("player.subtitles")}</span>
-                    <span class="nm-v"><span class="nm-v-txt">{aps.activeSubtitle ?? t("common.off")}</span><CaretDown size={11} weight="bold" /></span>
-                  </button>
-                {/if}
-                {#if aps.sources.length > 1}
-                  <button class="nm-row" onclick={() => (nmView = "source")}>
-                    <span class="nm-k">{t("player.source")}</span>
-                    <span class="nm-v"><span class="nm-v-txt">{aps.sources[aps.sourceIdx]?.label ?? t("player.auto")}</span><CaretDown size={11} weight="bold" /></span>
-                  </button>
-                {/if}
-                <button class="nm-row" onclick={() => (nmView = "speed")}>
-                  <span class="nm-k">{t("player.playbackSpeed")}</span>
-                  <span class="nm-v"><span class="nm-v-txt">{aps.playbackRate}×</span><CaretDown size={11} weight="bold" /></span>
-                </button>
-                <div class="nm-row nm-row-static">
-                  <span class="nm-k">{t("player.volume")}</span>
-                  <div class="nm-volume">
-                    <input class="nm-slider" type="range" min="0" max="1" step="0.02"
-                      value={aps.muted ? 0 : aps.volume}
-                      oninput={(e) => setVolume(Number((e.currentTarget as HTMLInputElement).value))} />
-                    <span class="nm-v-txt nm-pct">{Math.round((aps.muted ? 0 : aps.volume) * 100)}%</span>
-                  </div>
-                </div>
-
-                <div class="nm-divider"></div>
-                <p class="nm-head">{t("player.stream")}</p>
-                <div class="nm-info"><span>{t("player.resolution")}</span><span>{dims || "—"}</span></div>
-                {#if aps.sources[aps.sourceIdx]?.label}
-                  <div class="nm-info"><span>{t("player.source")}</span><span>{aps.sources[aps.sourceIdx].label}</span></div>
-                {/if}
-              {:else}
-                <button class="nm-back" onclick={() => (nmView = "root")}><CaretLeft size={12} weight="bold" /> {t("common.back")}</button>
-                {#if nmView === "subs"}
-                  <button class="cc-row" class:sel={aps.activeSubtitle == null} onclick={() => { subs.selectVtt(null); nmView = "root"; }}>{t("common.off")}</button>
-                  {#each subs.menu as item (item.key)}
-                    <button class="cc-row" class:sel={aps.activeSubtitle === item.key} onclick={() => { item.pick(); nmView = "root"; }}>{item.label}</button>
-                  {/each}
-                {:else if nmView === "source"}
-                  {#each aps.sources as s, i (i)}
-                    <button class="cc-row" class:sel={i === aps.sourceIdx} onclick={() => { pickSource(i); nmView = "root"; }}>{s.label}</button>
-                  {/each}
-                {:else if nmView === "speed"}
-                  {#each RATE_MENU as r (r)}
-                    <button class="cc-row" class:sel={aps.playbackRate === r} onclick={() => { pickRate(r); nmView = "root"; }}>{r}×</button>
-                  {/each}
-                {/if}
-              {/if}
-            </div>
-          {/if}
-        </div>
-      {:else}
       {#if aps.sources.length > 1}
         <div class="cc-wrap" {@attach srcMenuOpen && onOutside(() => (srcMenuOpen = false))}>
           <button class="cc-btn" class:active={srcMenuOpen} data-tip={t("player.qualitySourceTip")} aria-label={t("player.quality")}
@@ -802,22 +728,10 @@
           {/if}
         </div>
       {/if}
-      {/if}
     {/snippet}
   </MediaChrome>
 
-  {#if aps.videoUrl && !aps.unavailable && nethermind}
-    <div class="abar abar-compact" class:hidden={!mediaViewState.uiVisible}>
-      <button class="abtn" data-tip={t("player.rewindTip", { seconds: SKIP })} aria-label={t("player.rewindLabel", { seconds: SKIP })} onclick={() => seekBy(-SKIP)}>
-        <Rewind size={17} weight="fill" />
-      </button>
-      <button class="abtn" data-tip={t("player.forwardTip", { seconds: SKIP })} aria-label={t("player.forwardLabel", { seconds: SKIP })} onclick={() => seekBy(SKIP)}>
-        <FastForward size={17} weight="fill" />
-      </button>
-      <div class="ascrub"><MediaSlider pct={durationPct} label={timeLabel} onSeek={seekToPct} bands={skipBands} /></div>
-      <span class="atime">{timeLabel}</span>
-    </div>
-  {:else if aps.videoUrl && !aps.unavailable}
+  {#if aps.videoUrl && !aps.unavailable}
     <div class="abar" class:hidden={!mediaViewState.uiVisible}>
       <div class="aseg">
         <button class="abtn" data-tip={t("player.previousEpisode")} aria-label={t("player.previousEpisode")} onclick={nav.goPrev} disabled={!nav.prev}>
@@ -1032,82 +946,10 @@
   }
   .abar.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(8px); }
 
-  .abar-compact { width: min(760px, calc(100vw - var(--sp-8))); gap: var(--sp-2); }
 
-  .cc-menu.nm-menu {
-    position: fixed;
-    top: calc(var(--sp-3) + 44px + var(--sp-2) + var(--titlebar-slide));
-    right: var(--sp-3);
-    left: auto;
-    width: 272px;
-    padding: 6px;
-    max-height: min(70vh, 520px); overflow-y: auto;
-    scrollbar-width: thin;
-    background: var(--frost-bg);
-    border: 2px solid var(--edge-frost);
-    border-radius: var(--radius-md);
-    backdrop-filter: var(--frost-blur); -webkit-backdrop-filter: var(--frost-blur);
-    box-shadow: var(--frost-shadow);
-  }
-  .nm-row {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
-    width: 100%; padding: 8px 9px; border-radius: var(--radius-sm);
-    background: none; border: none; cursor: pointer; text-align: left;
-    font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-secondary);
-    transition: background var(--t-fast), color var(--t-fast);
-  }
-  .nm-row:hover:not(.nm-row-static) { background: color-mix(in srgb, #fff 7%, transparent); color: var(--text-primary); }
-  .nm-row-static { cursor: default; }
-  .nm-k { flex-shrink: 0; white-space: nowrap; }
-  .nm-v {
-    display: flex; align-items: center; gap: 4px; min-width: 0;
-    font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint);
-    letter-spacing: var(--tracking-wide);
-  }
-  .nm-v-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nm-v :global(svg) { flex-shrink: 0; }
-  .nm-pct { flex-shrink: 0; font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); min-width: 34px; text-align: right; }
 
-  .nm-volume { display: flex; align-items: center; gap: var(--sp-2); flex: 1; min-width: 0; }
-  .nm-slider {
-    -webkit-appearance: none; appearance: none;
-    flex: 1; height: 3px; border-radius: 2px; background: var(--border-strong);
-    outline: none; cursor: pointer; min-width: 0;
-  }
-  .nm-slider::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
-    background: var(--accent); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
-  }
 
-  .nm-divider { height: 1px; background: var(--frost-border); margin: 5px 3px; }
-  .nm-head {
-    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider);
-    text-transform: uppercase; color: var(--text-faint); padding: 4px 9px 3px; margin: 0;
-  }
-  .nm-back {
-    display: flex; align-items: center; gap: 4px;
-    width: 100%; padding: 6px 9px; margin-bottom: 2px; border-radius: var(--radius-sm);
-    background: none; border: none; cursor: pointer;
-    font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint);
-    letter-spacing: var(--tracking-wide); text-transform: uppercase;
-    transition: color var(--t-fast);
-  }
-  .nm-back:hover { color: var(--text-primary); }
-  .nm-info {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
-    padding: 5px 9px;
-    font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
-  }
-  .nm-info > span:first-child { color: var(--text-faint); flex-shrink: 0; }
-  .nm-info > span:last-child { color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .cc-menu.nm-menu :global(.cc-row) {
-    display: block; width: 100%; padding: 7px 9px; border-radius: var(--radius-sm);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    font-size: var(--text-xs); color: var(--text-secondary);
-  }
-  .cc-menu.nm-menu :global(.cc-row:hover) { background: color-mix(in srgb, #fff 7%, transparent); color: var(--text-primary); }
-  .cc-menu.nm-menu :global(.cc-row.sel) { color: var(--accent-fg); }
 
   .aseg { display: flex; align-items: center; gap: 2px; flex-shrink: 0; position: relative; }
   .adiv { width: 1px; height: 20px; flex-shrink: 0; background: var(--border-base); opacity: 0.5; margin: 0 var(--sp-1); }

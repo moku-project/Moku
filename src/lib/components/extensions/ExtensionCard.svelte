@@ -18,7 +18,6 @@
     variants:     Extension[];
     expanded:     boolean;
     working:      Set<string>;
-    anims:        boolean;
     sources:      SourceEntry[];
     libraryCount: number;
     checks:       Record<string, SourceCheck>;
@@ -30,7 +29,7 @@
     onSettings:   () => void;
   }
 
-  let { base, primary, variants, expanded, working, anims, sources, libraryCount, checks, checking, onCheck, onToggle, onMutate, onLibrary, onSettings }: Props = $props();
+  let { base, primary, variants, expanded, working, sources, libraryCount, checks, checking, onCheck, onToggle, onMutate, onLibrary, onSettings }: Props = $props();
 
   const clickable = $derived(primary.installed);
 
@@ -104,7 +103,7 @@
   {/if}
 
   {#if expanded && hasVariants}
-    <div class="variants" class:variants-anim={anims}>
+    <div class="variants variants-anim">
       {#each variants as v}
         <div class="variant-row">
           <span class="lang-tag">{langBadge(v.lang)}</span>

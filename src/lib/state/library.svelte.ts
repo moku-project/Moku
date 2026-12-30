@@ -44,8 +44,6 @@ class LibraryState {
   hiddenTabs            = $state<Set<string>>(new Set());
   pinnedTabOrder        = $state<string[]>([]);
   defaultFolderId       = $state<string | null>(null);
-  showAllInSaved        = $state(true);
-  hideCompletedInSaved  = $state(false);
   folderFrecency        = $state<Record<string, number>>({});
   viewMode              = $state<LibraryViewMode>("grid");
 
@@ -82,14 +80,6 @@ class LibraryState {
       map.set(folder.id, this.folderMembership[folder.id] ?? []);
     }
     return map;
-  });
-
-  uncategorizedManga = $derived.by(() => {
-    const inAnyFolder = new Set<string>();
-    for (const mangas of Object.values(this.folderMembership)) {
-      for (const m of mangas) inAnyFolder.add(m.id);
-    }
-    return this.items.filter(m => m.inLibrary && !inAnyFolder.has(m.id));
   });
 
   // A folder with no designated content types shows under every type.
@@ -136,9 +126,7 @@ class LibraryState {
   counts = $derived.by(() => {
     const inType = (arr: Manga[]) => arr.filter(this.matchesContentType);
     const m: Record<string, number> = {
-      library:    this.showAllInSaved
-        ? inType(this.items.filter(x => x.inLibrary)).length
-        : inType(this.uncategorizedManga).length,
+      library:    inType(this.items.filter(x => x.inLibrary)).length,
       downloaded: inType(this.items.filter(x => (x.downloadCount ?? 0) > 0)).length,
     };
     for (const folder of this.visibleFolders) {
@@ -152,15 +140,7 @@ class LibraryState {
 
     let items: Manga[];
     if (tab === "library") {
-      items = this.showAllInSaved
-        ? this.items.filter(m => m.inLibrary)
-        : this.uncategorizedManga;
-
-      const completedId = this.completedFolderId;
-      if (this.showAllInSaved && this.hideCompletedInSaved && completedId) {
-        const completedIds = new Set((this.folderMembership[completedId] ?? []).map(m => m.id));
-        items = items.filter(m => !completedIds.has(m.id));
-      }
+      items = this.items.filter(m => m.inLibrary);
     } else if (tab === "downloaded") {
       items = this.items.filter(m => (m.downloadCount ?? 0) > 0);
     } else {
@@ -275,8 +255,6 @@ class LibraryState {
     hiddenLibraryTabs?:          string[];
     libraryPinnedTabOrder?:      string[];
     defaultLibraryCategoryId?:   string | null;
-    libraryShowAllInSaved?:      boolean;
-    libraryHideCompletedInSaved?: boolean;
     libraryViewMode?:            LibraryViewMode;
     libraryTabSort?:             Record<string, { mode: LibrarySortOption; dir: LibrarySortDir }>;
     libraryTabStatus?:           Record<string, LibraryStatusFilter>;
@@ -288,8 +266,6 @@ class LibraryState {
     if (s.hiddenLibraryTabs && !same(() => [...this.hiddenTabs], s.hiddenLibraryTabs)) this.hiddenTabs = new Set(s.hiddenLibraryTabs);
     if (s.libraryPinnedTabOrder && !same(() => this.pinnedTabOrder, s.libraryPinnedTabOrder)) this.pinnedTabOrder = s.libraryPinnedTabOrder;
     if (s.defaultLibraryCategoryId !== undefined)   this.defaultFolderId    = s.defaultLibraryCategoryId ?? null;
-    if (s.libraryShowAllInSaved !== undefined)       this.showAllInSaved      = s.libraryShowAllInSaved;
-    if (s.libraryHideCompletedInSaved !== undefined) this.hideCompletedInSaved = s.libraryHideCompletedInSaved;
     if (s.libraryViewMode !== undefined)             this.viewMode            = s.libraryViewMode;
     if (s.libraryTabSort && !same(() => this.tabSort, s.libraryTabSort)) this.tabSort = s.libraryTabSort;
     if (s.libraryTabStatus && !same(() => this.tabStatus, s.libraryTabStatus)) this.tabStatus = s.libraryTabStatus;

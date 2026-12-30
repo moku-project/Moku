@@ -475,7 +475,7 @@
   });
 </script>
 
-<div class="root" class:ui-unzoom={!(settingsState.settings.readerContainerized ?? false)} role="presentation" onmousemove={bar.onMove}>
+<div class="root ui-unzoom" role="presentation" onmousemove={bar.onMove}>
   <div
     class="novel novel-{st.theme}"
     class:is-paged={st.paged}

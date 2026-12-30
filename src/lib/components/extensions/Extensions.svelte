@@ -19,7 +19,6 @@
   import ExtensionSettingsPanel from "#lib/components/extensions/panels/ExtensionSettingsPanel.svelte";
   import ExtensionLibrary       from "#lib/components/extensions/ExtensionLibrary.svelte";
 
-  const anims      = $derived(settingsState.settings.qolAnimations ?? true);
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers ?? true);
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false);
 
@@ -407,7 +406,7 @@
     pkgName={libraryTarget.pkgName}
     extensionName={libraryTarget.extensionName}
     iconUrl={libraryTarget.iconUrl}
-    {cropCovers} {statsAlways} {anims}
+    {cropCovers} {statsAlways}
     sources={sourcesByPkg[libraryTarget.pkgName] ?? []}
     onBack={() => { const wasLocal = libraryTarget?.pkgName === LOCAL_SOURCE_ID; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
     onSettings={() => openSettings(libraryTarget!.pkgName, libraryTarget!.extensionName, libraryTarget!.iconUrl)}
@@ -430,7 +429,7 @@
     />
 
     {#if panel === "apk"}
-      <div class="ext-panel" class:ext-panel-anim={anims}>
+      <div class="ext-panel ext-panel-anim">
         <div class="panel-header">
           <span class="panel-title-wrap"><span class="panel-title">{t("extensions.install.title")}</span></span>
         </div>
@@ -459,7 +458,7 @@
     {/if}
 
     {#if panel === "repos"}
-      <div class="ext-panel" class:ext-panel-anim={anims}>
+      <div class="ext-panel ext-panel-anim">
         <div class="panel-header">
           <span class="panel-title-wrap"><span class="panel-title">{t("extensions.repos.title")}</span></span>
         </div>
@@ -516,7 +515,7 @@
         {/if}
         {#each groups as { base, primary, variants }}
           <ExtensionCard
-            {base} {primary} {variants} {working} {anims}
+            {base} {primary} {variants} {working}
             sources={sourcesByPkg[primary.packageName] ?? []}
             libraryCount={libCountByPkg[primary.packageName] ?? 0}
             expanded={expanded.has(base)}

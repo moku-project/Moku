@@ -4,7 +4,7 @@
   import { readerState, PAGE_STYLES, TRANSITIONS, ZOOM_MIN } from "#lib/state/mangaReader.svelte.ts";
   import type { PageStyle }                              from "#lib/state/mangaReader.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
-  import { app, appState }                 from "#lib/state/app.svelte.ts";
+  import { app }                           from "#lib/state/app.svelte.ts";
   import { resolveUrl, preloadImage, measureAspect, measureNear, getCachedAspect, buildPageGroups } from "#lib/components/media/manga/lib/pageLoader.ts";
   import { cancelMeasureQueue }    from "#lib/core/cache/pageCache.ts";
   import { createReaderKeyHandlers }                         from "#lib/components/media/manga/lib/readerKeybinds.ts";
@@ -35,6 +35,7 @@
   import ReaderPresetPanel                                   from "#lib/components/media/manga/ReaderPresetPanel.svelte";
 
   const useBlob = false;
+  const PRELOAD_AHEAD = 3;
 
   const effectiveReaderSettings = $derived(readerState.settings);
 
@@ -71,7 +72,6 @@
   const effectiveHeight = $derived(readerState.containerHeight > 0 ? Math.round(readerState.containerHeight) : undefined);
   const zoomPct        = $derived(Math.round(zoom * 100));
   const pinchZoomEnabled = $derived(settingsState.settings.pinchZoom ?? false);
-  const containerized  = $derived(settingsState.settings.readerContainerized ?? false);
 
   let visibleChapterId = $state<string | null>(null);
 
@@ -482,8 +482,7 @@
   $effect(() => {
     const ch    = displayChapter;
     const manga = readerState.activeManga;
-    const idle  = appState.idleSplash;
-    if (ch && manga && !idle) {
+    if (ch && manga) {
       untrack(() => setReading(manga, ch).catch(() => {}));
     }
   });
@@ -558,22 +557,21 @@
   });
 
   $effect(() => {
-    const ahead   = settingsState.settings.preloadPages ?? 3;
     const current = readerState.pageUrls[readerState.pageNumber - 1];
     const pageNum = readerState.pageNumber;
     const urls    = readerState.pageUrls;
     const nextReady = readerState.boundaryNextSrc;
     if (!current) return;
     const t = setTimeout(() => {
-      const upcoming = urls.slice(pageNum, pageNum + ahead);
-      if (upcoming.length < ahead && nextReady) {
-        upcoming.push(...(getNextPrefetchUrls() ?? []).slice(0, ahead - upcoming.length));
+      const upcoming = urls.slice(pageNum, pageNum + PRELOAD_AHEAD);
+      if (upcoming.length < PRELOAD_AHEAD && nextReady) {
+        upcoming.push(...(getNextPrefetchUrls() ?? []).slice(0, PRELOAD_AHEAD - upcoming.length));
       }
       const behind = urls[pageNum - 2];
       if (useBlob) {
         import("#lib/core/cache/imageCache.ts").then(({ getBlobUrl, preloadBlobUrls }) => {
           getBlobUrl(current, 999);
-          preloadBlobUrls(upcoming, ahead);
+          preloadBlobUrls(upcoming, PRELOAD_AHEAD);
           if (behind) preloadBlobUrls([behind], 0);
         });
       } else {
@@ -695,9 +693,7 @@
 </script>
 
 <div
-  class="root"
-  class:containerized
-  class:ui-unzoom={!containerized}
+  class="root ui-unzoom"
   class:bar-left={barPosition === "left"}
   class:bar-right={barPosition === "right"}
   class:pinch-active={pinchZoomEnabled}
@@ -857,7 +853,6 @@
 <style>
   /* Near-solid frost: see-through frost washes out text over white pages */
   .root { position: fixed; inset: 0; background: var(--bg-void); display: flex; flex-direction: column; z-index: var(--z-reader); transform: translateZ(0); will-change: transform; --frost-bg: color-mix(in srgb, var(--bg-surface) 94%, transparent); }
-  .root.containerized { position: relative; inset: auto; flex: 1; height: 100%; z-index: 0; transform: none; will-change: auto; }
 
   .root :global(.viewer) { height: 100%; }
 

@@ -308,7 +308,6 @@ export type RefreshInterval = 'DAILY' | 'WEEKLY' | 'MANUAL'
 
 export interface AutomationSettings {
 	enabled: boolean
-	enforceGlobal: boolean
 	autoDownload: boolean
 	downloadAhead: number
 	deleteOnRead: boolean

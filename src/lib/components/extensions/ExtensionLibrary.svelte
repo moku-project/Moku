@@ -29,13 +29,12 @@
     iconUrl:       string;
     cropCovers:    boolean;
     statsAlways:   boolean;
-    anims:         boolean;
     sources:       SourceEntry[];
     onBack:        () => void;
     onSettings:    () => void;
   }
 
-  let { pkgName, extensionName, iconUrl, cropCovers, statsAlways, anims, sources, onBack, onSettings }: Props = $props();
+  let { pkgName, extensionName, iconUrl, cropCovers, statsAlways, sources, onBack, onSettings }: Props = $props();
 
   const isLocal = $derived(pkgName === LOCAL_SOURCE_ID);
 
@@ -375,7 +374,7 @@
       <div class="grid">
         {#each filtered as m (m.id)}
           {@const isCompleted = !m.unreadCount && m.downloadCount > 0}
-          <div class="card" class:anims role="button" tabindex="0" onclick={() => { seriesState.previewManga = { id: m.id, title: m.title, thumbnailUrl: m.thumbnailUrl, contentType: m.contentType, inLibrary: true } }} onkeydown={pressOnKey}>
+          <div class="card anims" role="button" tabindex="0" onclick={() => { seriesState.previewManga = { id: m.id, title: m.title, thumbnailUrl: m.thumbnailUrl, contentType: m.contentType, inLibrary: true } }} onkeydown={pressOnKey}>
             <div class="cover-wrap" class:completed={isCompleted}>
               <Thumbnail
                 src={resolvedCover(m.id, m.thumbnailUrl)}
@@ -385,7 +384,7 @@
                 draggable="false"
               />
               {#if !isLocal}
-                <div class="card-info-overlay" class:anim={anims} class:instant={!anims} class:always={statsAlways}>
+                <div class="card-info-overlay anim" class:always={statsAlways}>
                   <div class="overlay-badges">
                     {#if isCompleted}
                       <span class="badge badge-done">{t("extensions.library.badgeDone")}</span>
@@ -517,7 +516,6 @@
 
   .card-info-overlay { position: absolute; bottom: -4px; left: 0; right: 0; z-index: 2; padding: 32px 6px 10px; background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.5) 50%, transparent 100%); opacity: 0; pointer-events: none; }
   .card-info-overlay.anim { transition: opacity 0.18s ease; }
-  .card-info-overlay.instant { transition: none; }
   .card-info-overlay.always { opacity: 1; }
   .card:hover .card-info-overlay { opacity: 1; }
 

@@ -50,7 +50,6 @@
   const set = <K extends keyof MediaAutomationInput>(key: K, value: MediaAutomationInput[K]) => void setMediaOverride(mediaId, key, value);
   const custom   = $derived(hasOverrides(mediaId));
   const disabled = $derived(automationState.settings ? !automationState.settings.enabled : false);
-  const enforced = $derived(automationState.settings?.enforceGlobal ?? false);
 
   onMount(() => {
     if (!automationState.settings) void loadAutomation();
@@ -92,8 +91,6 @@
       <div class="content-body">
         {#if disabled}
           <p class="notice">{t("series.automation.disabledNotice")}</p>
-        {:else if enforced}
-          <p class="notice">{t("series.automation.enforcedNotice")}</p>
         {/if}
 
         <p class="section-label">{t("series.automation.sectionDownloads")}</p>

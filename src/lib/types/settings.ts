@@ -154,7 +154,6 @@ export interface Settings {
 	pageGap: boolean
 	optimizeContrast: boolean
 	offsetDoubleSpreads: boolean
-	preloadPages: number
 	autoMarkRead: boolean
 	autoNextChapter: boolean
 	libraryCropCovers: boolean
@@ -169,7 +168,6 @@ export interface Settings {
 	chapterPageSize: number
 	uiZoom: number
 	compactSidebar: boolean
-	gpuAcceleration: boolean
 	serverUrl: string
 	serverAutoStart: boolean
 	serverAuthUser: string
@@ -177,8 +175,6 @@ export interface Settings {
 	preferredExtensionLang: string
 	uiLocale: string
 	keybinds: Keybinds
-	idleTimeoutMin?: number
-	splashCards?: boolean
 	storageLimitGb: number | null
 	markReadOnNext: boolean
 	readerDebounceMs: number
@@ -203,7 +199,6 @@ export interface Settings {
 	extraScanDirs: string[]
 	serverDownloadsPath: string
 	serverLocalSourcePath: string
-	qolAnimations: boolean
 	libraryStatsAlways: boolean
 	pinnedSourceIds: string[]
 	readerPresets: ReaderPreset[]
@@ -213,7 +208,6 @@ export interface Settings {
 	trackerSyncBackThreshold: number | null
 	trackerRespectScanlatorFilter: boolean
 	pinchZoom?: boolean
-	autoLinkOnOpen: boolean
 	downloadToastsEnabled: boolean
 	downloadAutoRetry: boolean
 	hiddenLibraryTabs: string[]
@@ -225,22 +219,16 @@ export interface Settings {
 	preferredSubtitleLang?: string
 	videoUpscale?: 'off' | 'fast' | 'quality'
 	videoUpscaleExperimental?: boolean
-	nethermindMode?: boolean
 	playerManualChrome?: boolean
 	systemThemeSync?: boolean
 	systemThemeDark?: string
 	systemThemeLight?: string
 	closeAction?: 'ask' | 'tray' | 'quit'
 	defaultView?: 'home' | 'library' | 'browse' | 'downloads' | 'recent' | 'extensions'
-	windowControls: boolean
 	overlayBars?: boolean
 	tapToToggleBar?: boolean
 	automationEnabled?: boolean
-	automationEnforceGlobal?: boolean
 	automationDefaults?: Partial<MangaPrefs>
-	libraryShowAllInSaved?: boolean
-	libraryHideCompletedInSaved?: boolean
-	readerContainerized?: boolean
 	lastRunVersion?: string
 	hasOnboarded?: boolean
 	chapterViewMode?: 'list' | 'grid'
@@ -263,7 +251,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	pageGap: true,
 	optimizeContrast: false,
 	offsetDoubleSpreads: false,
-	preloadPages: 3,
 	autoMarkRead: true,
 	autoNextChapter: true,
 	libraryCropCovers: true,
@@ -278,14 +265,11 @@ export const DEFAULT_SETTINGS: Settings = {
 	chapterPageSize: 25,
 	uiZoom: 1.0,
 	compactSidebar: false,
-	gpuAcceleration: true,
 	serverUrl: 'http://localhost:6007',
 	serverAutoStart: true,
 	preferredExtensionLang: 'all',
 	uiLocale: 'system',
 	keybinds: DEFAULT_KEYBINDS,
-	idleTimeoutMin: 5,
-	splashCards: true,
 	storageLimitGb: null,
 	markReadOnNext: true,
 	readerDebounceMs: 120,
@@ -309,7 +293,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	extraScanDirs: [],
 	serverDownloadsPath: '',
 	serverLocalSourcePath: '',
-	qolAnimations: true,
 	libraryStatsAlways: false,
 	pinnedSourceIds: [],
 	readerPresets: [],
@@ -318,7 +301,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	trackerSyncBackThreshold: 20,
 	trackerRespectScanlatorFilter: true,
 	pinchZoom: false,
-	autoLinkOnOpen: false,
 	downloadToastsEnabled: true,
 	downloadAutoRetry: false,
 	hiddenLibraryTabs: [],
@@ -330,10 +312,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	preferredSubtitleLang: '',
 	videoUpscale: 'off',
 	videoUpscaleExperimental: false,
-	nethermindMode: false,
 	readerSolidChrome: false,
 	playerManualChrome: false,
-	windowControls: true,
 	hasOnboarded: false,
 	chapterViewMode: 'list',
 	libraryViewMode: 'grid',

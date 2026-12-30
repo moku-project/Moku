@@ -3,23 +3,16 @@
   import logoUrl     from '#lib/assets/moku-icon-splash.svg'
   import { platformService } from '#lib/platform-service/index.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
-  import {
-    type RenderState, buildScene, releaseScene, drawFrame,
-    devMount, devUnmount,
-  } from '#lib/components/chrome/splashCards.ts'
+  import { type RenderState, buildScene, releaseScene, drawFrame } from '#lib/components/chrome/splashCards.ts'
 
   const isTauri = platformService.platform === 'tauri'
-  const isDev   = import.meta.env.DEV
 
   interface Props {
-    mode?:           'loading' | 'idle' | 'locked' | 'auth'
+    mode?:           'loading' | 'locked' | 'auth'
     ringFull?:       boolean
     failed?:         boolean
     notConfigured?:  boolean
     authRequired?:   boolean
-    showCards?:      boolean
-    showFps?:        boolean
-    showDevOverlay?: boolean
     pinLen?:         number
     pinCorrect?:     string
     windowsHelloEnabled?: boolean
@@ -35,7 +28,6 @@
     onRetry?:        () => void
     onBypass?:       () => void
     onSkip?:         () => void
-    onDismiss?:      () => void
     onCopyLog?:      () => void
     onOpenDataDir?:  () => void
     onLogin?:        (password: string) => void
@@ -43,12 +35,12 @@
 
   let {
     mode = 'loading', ringFull = false, failed = false,
-    notConfigured = false, authRequired = false, showCards = true, showFps = false, showDevOverlay = false,
+    notConfigured = false, authRequired = false,
     pinLen = 4, pinCorrect = '', windowsHelloEnabled = false,
     errorMessage = '', errorLog = '',
     serverUrl = '', autoStart = true, onSetServerUrl,
     authBusy = false, authError = '',
-    onReady, onUnlock, onRetry, onBypass, onSkip, onDismiss, onCopyLog, onOpenDataDir, onLogin,
+    onReady, onUnlock, onRetry, onBypass, onSkip, onCopyLog, onOpenDataDir, onLogin,
   }: Props = $props()
 
   let authPassword = $state('')
@@ -69,7 +61,6 @@
     urlEditing = false
   }
 
-  let fpsEl    = $state<HTMLSpanElement | undefined>(undefined)
   let dots     = $state('')
   let ringProg = $state(0.025)
   let exiting  = $state(false)
@@ -83,7 +74,6 @@
   let helloError       = $state(false)
 
   const logoLoadingSize = 140
-  const logoIdleSize    = 128
   const ringR    = 70
   const ringPad  = 12
   const ringSize = (ringR + ringPad) * 2
@@ -207,70 +197,9 @@
   }
 
   onMount(() => {
-    // The dots only show while loading.
-    const iv = mode === 'idle' ? undefined : setInterval(() => { dots = dots.length >= 3 ? '' : dots + '.' }, 420)
-
-    if (mode === 'idle' && onDismiss) {
-      const handler = () => triggerExit(onDismiss)
-      const timer = setTimeout(() => {
-        window.addEventListener('keydown',    handler, { once: true })
-        window.addEventListener('mousedown',  handler, { once: true })
-        window.addEventListener('touchstart', handler, { once: true })
-      }, 200)
-      return () => {
-        clearTimeout(timer)
-        clearInterval(iv)
-        window.removeEventListener('keydown',    handler)
-        window.removeEventListener('mousedown',  handler)
-        window.removeEventListener('touchstart', handler)
-      }
-    }
-
+    const iv = setInterval(() => { dots = dots.length >= 3 ? '' : dots + '.' }, 420)
     return () => clearInterval(iv)
   })
-
-  let fpsFrames = 0, fpsLast = -1
-  function tickFps(now: number) {
-    if (fpsLast < 0) { fpsLast = now; return }
-    fpsFrames++
-    if (now - fpsLast >= 500) {
-      const fps = Math.round(fpsFrames / ((now - fpsLast) / 1000))
-      fpsFrames = 0
-      fpsLast   = now
-      if (fpsEl) fpsEl.textContent = `${fps} fps`
-    }
-  }
-
-  interface DevMetrics {
-    totalMounts:  number
-    resizeCount:  number
-    stampCount:   number
-    mountedAt:    number
-    lastResizeAt: number | null
-  }
-
-  let devMetrics   = $state<DevMetrics | null>(null)
-  let uptimeSecs   = $state(0)
-  let devLiveCount = $state(0)
-
-  $effect(() => {
-    if (!isDev || mode !== 'idle' || !devMetrics) return
-    const start = Date.now()
-    const iv = setInterval(() => { uptimeSecs = Math.floor((Date.now() - start) / 1000) }, 1000)
-    return () => clearInterval(iv)
-  })
-
-  function fmtUptime(s: number): string {
-    if (s < 60) return `${s}s`
-    return `${Math.floor(s / 60)}m ${s % 60}s`
-  }
-
-  function fmtAgo(ts: number | null): string {
-    if (ts === null) return '—'
-    const s = Math.floor((Date.now() - ts) / 1000)
-    if (s < 60) return `${s}s ago`
-    return `${Math.floor(s / 60)}m ago`
-  }
 
   // The drift is slow, so 30fps looks the same as 60 at half the work.
   const FRAME_MS = 1000 / 30
@@ -280,19 +209,6 @@
     let live: RenderState | null = null
     let destroyed = false
     let lastLogW = 0, lastLogH = 0, lastScale = 0, buildGen = 0
-
-    if (isDev && mode === 'idle') {
-      const dev = devMount(el)
-      devLiveCount = dev.live
-      uptimeSecs   = 0
-      devMetrics   = {
-        totalMounts:  dev.mounts,
-        resizeCount:  0,
-        stampCount:   0,
-        mountedAt:    Date.now(),
-        lastResizeAt: null,
-      }
-    }
 
     async function applySize(logW: number, logH: number, scale: number) {
       if (destroyed || logW <= 0 || logH <= 0) return
@@ -305,9 +221,6 @@
       el.width  = next.CW
       el.height = next.CH
       live = next
-      if (isDev && mode === 'idle' && devMetrics) {
-        devMetrics = { ...devMetrics, resizeCount: devMetrics.resizeCount + 1, stampCount: next.stamps.length, lastResizeAt: Date.now() }
-      }
     }
 
     let stopResize: () => void = () => {}
@@ -335,7 +248,6 @@
       if (!live || now - last < FRAME_MS - 1) return
       last = now
       if (t0 < 0) t0 = now
-      if (showFps) tickFps(now)
       drawFrame(ctx, (now - t0) / 1000, live)
     }
 
@@ -358,48 +270,15 @@
         if (live) { releaseScene(live); live = null }
         // Frees the full-window backing store now instead of at the next collection.
         el.width = 0; el.height = 0
-        if (isDev && mode === 'idle') {
-          devLiveCount = devUnmount(el)
-        }
       }
     }
   }
 </script>
 
-<div class="splash" class:exiting style="cursor:{mode === 'idle' ? 'pointer' : 'default'}">
-  {#if showCards}
-    <canvas style="position:absolute;inset:0;pointer-events:none;width:100%;height:100%" use:mountCanvas></canvas>
-    {#if showFps}
-      <span bind:this={fpsEl} style="position:absolute;top:8px;right:8px;font-family:var(--font-ui);font-size:10px;color:var(--text-faint);z-index:2;pointer-events:none"></span>
-    {/if}
-  {/if}
+<div class="splash" class:exiting>
+  <canvas style="position:absolute;inset:0;pointer-events:none;width:100%;height:100%" use:mountCanvas></canvas>
 
-  {#if isDev && mode === 'idle' && devMetrics && showDevOverlay}
-    <!-- i18n-ignore-start: developer-only metrics -->
-    <div class="dev-overlay">
-      <span class="dev-title">canvas · idle splash</span>
-      <div class="dev-grid">
-        <span class="dev-k">live</span>          <span class="dev-v" class:dev-warn={devLiveCount > 1}>{devLiveCount}</span>
-        <span class="dev-k">total mounts</span>  <span class="dev-v">{devMetrics.totalMounts}</span>
-        <span class="dev-k">stamps</span>        <span class="dev-v">{devMetrics.stampCount}</span>
-        <span class="dev-k">resizes</span>       <span class="dev-v">{devMetrics.resizeCount}</span>
-        <span class="dev-k">uptime</span>        <span class="dev-v">{fmtUptime(uptimeSecs)}</span>
-        <span class="dev-k">last resize</span>   <span class="dev-v">{fmtAgo(devMetrics.lastResizeAt)}</span>
-      </div>
-    </div>
-    <!-- i18n-ignore-end -->
-  {/if}
-
-  {#if mode === 'idle'}
-    <div style="z-index:1;display:flex;flex-direction:column;align-items:center">
-      <div style="position:relative;width:{logoIdleSize}px;height:{logoIdleSize}px;margin-bottom:32px">
-        <div class="logo-glow"></div>
-        <img src={logoUrl} alt="Moku" class="logo-breathe" style="width:{logoIdleSize}px;height:{logoIdleSize}px;border-radius:28px;display:block;position:relative" />
-      </div>
-      <p class="hint">{t('chrome.splash.pressAnyKey')}</p>
-    </div>
-
-  {:else if mode === 'locked'}
+  {#if mode === 'locked'}
     <div class="pin-card" class:pin-card--leaving={exiting}>
       <div class="logo-wrap">
         <div class="logo-glow"></div>
@@ -507,12 +386,10 @@
   @keyframes spIn        { from { opacity:0; transform:scale(1.015) } to { opacity:1; transform:scale(1) } }
   @keyframes spOut       { from { opacity:1; transform:scale(1) }     to { opacity:0; transform:scale(0.96) } }
   @keyframes logoBreathe { 0%,100% { transform:scale(1); filter:drop-shadow(0 0 0px rgba(255,255,255,0)) } 50% { transform:scale(1.04); filter:drop-shadow(0 0 18px rgba(255,255,255,0.12)) } }
-  @keyframes hintFade    { 0%,100% { opacity:0.35 } 50% { opacity:0.7 } }
   @keyframes pinShake    { 0%,100% { transform:translateX(0) } 20%,60% { transform:translateX(-6px) } 40%,80% { transform:translateX(6px) } }
 
   .logo-glow    { position:absolute; inset:-20px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%); animation:logoBreathe 4s ease-in-out infinite; }
   .logo-breathe { animation:logoBreathe 4s ease-in-out infinite; }
-  .hint         { font-family:var(--font-ui); font-size:10px; color:var(--text-faint); letter-spacing:0.22em; text-transform:uppercase; margin:0; user-select:none; animation:hintFade 3.5s ease-in-out infinite; }
 
   .logo-wrap { position:relative; width:72px; height:72px; display:flex; align-items:center; justify-content:center; }
 
@@ -557,10 +434,4 @@
   .err-btn--primary       { border-color:var(--edge-accent-dim); color:var(--accent-fg); background:var(--accent-muted); }
   .err-btn--primary:hover { border-color:var(--edge-accent); color:var(--accent-bright); }
 
-  .dev-overlay { position:absolute; top:12px; left:12px; z-index:10; background:rgba(0,0,0,0.72); border:2px solid rgba(255,255,255,0.06); border-radius:6px; padding:8px 10px; pointer-events:none; backdrop-filter:blur(6px); }
-  .dev-title   { display:block; font-family:var(--font-ui); font-size:9px; letter-spacing:0.14em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
-  .dev-grid    { display:grid; grid-template-columns:auto auto; column-gap:12px; row-gap:2px; }
-  .dev-k       { font-family:var(--font-ui); font-size:10px; color:var(--text-faint); white-space:nowrap; }
-  .dev-v       { font-family:var(--font-ui); font-size:10px; color:var(--text-secondary); text-align:right; white-space:nowrap; }
-  .dev-warn    { color:#f87171; }
 </style>

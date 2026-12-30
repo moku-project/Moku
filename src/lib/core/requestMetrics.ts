@@ -21,7 +21,6 @@ export interface RequestStat {
 }
 
 const entries = new Map<string, Entry>()
-let since = Date.now()
 
 const OPERATION_RE = /\b(?:query|mutation|subscription)\s+([_A-Za-z]\w*)/
 
@@ -65,13 +64,8 @@ export function requestStats(): RequestStat[] {
 	return out.sort((a, b) => b.totalMs - a.totalMs)
 }
 
-export function requestStatsSince(): number {
-	return since
-}
-
 export function resetRequestStats(): void {
 	entries.clear()
-	since = Date.now()
 }
 
 export function formatRequestStats(stats: RequestStat[], limit = stats.length): string {

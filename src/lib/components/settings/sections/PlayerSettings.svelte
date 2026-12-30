@@ -10,7 +10,6 @@
     <p class="s-section-title">{t('settings.player.playbackTitle')}</p>
     <div class="s-section-body">
       <SettingToggle label={t('settings.player.autoplayNext')} desc={t('settings.player.autoplayNextDesc')} checked={settingsState.settings.autoplayNextEpisode ?? true} onchange={(v) => updateSettings({ autoplayNextEpisode: v })} />
-      <SettingToggle label={t('settings.player.nethermind')} desc={t('settings.player.nethermindDesc')} checked={settingsState.settings.nethermindMode ?? false} onchange={(v) => updateSettings({ nethermindMode: v })} />
       <SettingToggle label={t('settings.player.tapToggle')} desc={t('settings.player.tapToggleDesc')} checked={settingsState.settings.playerManualChrome ?? false} onchange={(v) => updateSettings({ playerManualChrome: v })} />
     </div>
   </div>

@@ -25,9 +25,6 @@
       {#if settingsState.settings.pageStyle === 'paged'}
         <SettingToggle label={t('settings.reader.doublePage')} desc={t('settings.reader.doublePageDesc')} checked={settingsState.settings.doublePage} onchange={(v) => updateSettings({ doublePage: v })} />
       {/if}
-      {#if settingsState.settings.pageStyle === 'auto' || (settingsState.settings.pageStyle === 'paged' && settingsState.settings.doublePage)}
-        <SettingToggle label={t('settings.reader.singleCoverPage')} desc={t('settings.reader.singleCoverPageDesc')} checked={settingsState.settings.offsetDoubleSpreads} onchange={(v) => updateSettings({ offsetDoubleSpreads: v })} />
-      {/if}
       <div class="s-row">
         <div class="s-row-info"><span class="s-label">{t('settings.reader.transition')}</span><span class="s-desc">{t('settings.reader.transitionDesc')}</span></div>
         <SettingSelect value={settingsState.settings.transition ?? 'none'} options={translatedOptions(TRANSITION_OPTIONS)} onchange={(v) => updateSettings({ transition: v })} />
@@ -52,7 +49,6 @@
         <div class="s-row-info"><span class="s-label">{t('settings.reader.tapZones')}</span><span class="s-desc">{t('settings.reader.tapZonesDesc')}</span></div>
         <SettingSelect value={settingsState.settings.tapZoneLayout ?? 'default'} options={translatedOptions(TAP_ZONE_LAYOUT_OPTIONS)} onchange={(v) => updateSettings({ tapZoneLayout: v })} />
       </div>
-      <SettingToggle label={t('settings.reader.containerized')} desc={t('settings.reader.containerizedDesc')} checked={settingsState.settings.readerContainerized ?? false} aria={t('settings.reader.containerizedAria')} onchange={(v) => updateSettings({ readerContainerized: v })} />
     </div>
   </div>
 
@@ -75,14 +71,6 @@
       {#if !(settingsState.settings.autoNextChapter ?? false)}
         <SettingToggle label={t('settings.reader.markOnSkip')} desc={t('settings.reader.markOnSkipDesc')} checked={settingsState.settings.markReadOnNext ?? true} onchange={(v) => updateSettings({ markReadOnNext: v })} />
       {/if}
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.reader.preload')}</span><span class="s-desc">{t('settings.reader.preloadDesc')}</span></div>
-        <div class="s-stepper">
-          <button class="s-step-btn" onclick={() => updateSettings({ preloadPages: Math.max(0, settingsState.settings.preloadPages - 1) })} disabled={settingsState.settings.preloadPages <= 0}>−</button>
-          <span class="s-step-val">{settingsState.settings.preloadPages}</span>
-          <button class="s-step-btn" onclick={() => updateSettings({ preloadPages: Math.min(10, settingsState.settings.preloadPages + 1) })} disabled={settingsState.settings.preloadPages >= 10}>+</button>
-        </div>
-      </div>
     </div>
   </div>
 

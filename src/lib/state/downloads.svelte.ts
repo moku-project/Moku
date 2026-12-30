@@ -75,12 +75,9 @@ class DownloadStore {
   }
 
   private async syncFreeBytes() {
-    const path = settingsState.settings.serverDownloadsPath ?? "";
-    if (!path) return;
     try {
-      const info = await tsunagu.storageInfo();
-      this.freeBytes      = info.freeBytes;
-      this.storageWarning = estimateQueueBytes(this.queue) > info.freeBytes * 0.95;
+      this.freeBytes      = await tsunagu.downloadsFreeBytes();
+      this.storageWarning = estimateQueueBytes(this.queue) > this.freeBytes * 0.95;
     } catch { }
   }
 

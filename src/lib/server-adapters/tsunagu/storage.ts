@@ -15,6 +15,11 @@ export const storage = {
 		return data.storageInfo
 	},
 
+	async downloadsFreeBytes(): Promise<number> {
+		const data = await gql<{ downloadsFreeBytes: number }>(`query DownloadsFreeBytes { downloadsFreeBytes }`)
+		return data.downloadsFreeBytes
+	},
+
 	async clearStorageCategory(key: string): Promise<StorageInfo> {
 		const data = await gql<{ clearStorageCategory: StorageInfo }>(
 			`mutation ClearStorageCategory($key: String!) {

@@ -34,6 +34,9 @@ export interface SourceLibrary {
   manga: LibraryManga[];
 }
 
+// Each further language of an extension is a source named "package#sourceId".
+export const basePackage = (pkg: string) => pkg.split("#")[0];
+
 export function libraryByExtension(
   libraryManga: LibraryManga[],
   pkgNameOf:     (sourceId: string) => string | undefined,
@@ -42,7 +45,7 @@ export function libraryByExtension(
   const bySource = new Map<string, { displayName: string; manga: LibraryManga[] }>();
   for (const m of libraryManga) {
     if (!m.source) continue;
-    if (pkgNameOf(m.source.id) !== pkgName) continue;
+    if (basePackage(pkgNameOf(m.source.id) ?? "") !== pkgName) continue;
     if (!bySource.has(m.source.id)) bySource.set(m.source.id, { displayName: m.source.displayName, manga: [] });
     bySource.get(m.source.id)!.manga.push(m);
   }
@@ -59,7 +62,9 @@ export function libraryCountByPkg(
   for (const m of libraryManga) {
     if (!m.source) continue;
     const pkg = pkgNameOf(m.source.id);
-    if (pkg) counts[pkg] = (counts[pkg] ?? 0) + 1;
+    if (!pkg) continue;
+    const base = basePackage(pkg);
+    counts[base] = (counts[base] ?? 0) + 1;
   }
   return counts;
 }

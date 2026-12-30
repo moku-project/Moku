@@ -1804,11 +1804,12 @@
       "title": "Source Settings",
       "loadFailed": "Failed to load settings",
       "saveFailed": "Couldn't save setting",
-      "previousSource": "Previous source",
-      "nextSource": "Next source",
-      "chooseSource": "Choose a source",
       "empty": "No configurable settings.",
-      "resetToDefault": "Reset to default"
+      "resetToDefault": "Reset to default",
+      "languagesHint": "Switch on the languages you want to browse. Titles you already have work either way.",
+      "browseLanguage": "Browse {{name}}",
+      "languageFailed": "Couldn't change the language",
+      "languages": "Languages"
     },
     "migrate": {
       "toastComplete": "Migration complete",

@@ -55,7 +55,7 @@
   );
 
   type SourceEntry  = { id: string; displayName: string };
-  type SettingsTarget = { extensionName: string; iconUrl: string; sources: SourceEntry[] };
+  type SettingsTarget = { packageName: string; extensionName: string; iconUrl: string; sources: SourceEntry[] };
   type LibraryTarget  = { pkgName: string; extensionName: string; iconUrl: string };
 
   let settingsTarget = $state<SettingsTarget | null>(null);
@@ -127,6 +127,10 @@
     if (listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 480) loadMoreBrowse();
   }
 
+  function openSettings(packageName: string, extensionName: string, iconUrl: string) {
+    settingsTarget = { packageName, extensionName, iconUrl, sources: sourcesByPkg[packageName] ?? [] };
+  }
+
   function rebuildSources() {
     const byPkg: Record<string, SourceEntry[]> = {};
     for (const e of installedExts) {
@@ -139,7 +143,8 @@
     try { await loadInstalled(); } catch (e) { console.error(e); }
     rebuildSources();
 
-    const pkgNameOf = (sourceId: string) => installedExts.find((e) => e.id === sourceId)?.packageName;
+    await extensionsState.load();
+    const pkgNameOf = (sourceId: string) => extensionsState.installed.find((e) => e.id === sourceId)?.packageName;
     try {
       const libraryEntries = await tsunagu.library();
       libCountByPkg = libraryCountByPkg(libraryEntries.map(toLibraryManga), pkgNameOf);
@@ -405,7 +410,7 @@
     {cropCovers} {statsAlways} {anims}
     sources={sourcesByPkg[libraryTarget.pkgName] ?? []}
     onBack={() => { const wasLocal = libraryTarget?.pkgName === LOCAL_SOURCE_ID; libraryTarget = null; if (wasLocal) loadLocalManga(); }}
-    onSettings={() => { settingsTarget = { extensionName: libraryTarget!.extensionName, iconUrl: libraryTarget!.iconUrl, sources: sourcesByPkg[libraryTarget!.pkgName] ?? [] }; }}
+    onSettings={() => openSettings(libraryTarget!.pkgName, libraryTarget!.extensionName, libraryTarget!.iconUrl)}
   />
 {:else}
   <div class="root anim-screen-in">
@@ -521,6 +526,7 @@
             onToggle={toggleExpand}
             onMutate={mutate}
             onLibrary={(pkgName, extensionName, iconUrl) => libraryTarget = { pkgName, extensionName, iconUrl }}
+            onSettings={() => openSettings(primary.packageName, base, primary.iconUrl ?? '')}
           />
         {/each}
         {#if !showLocal && groups.length === 0 && !browseLoading}
@@ -538,6 +544,7 @@
 
 {#if settingsTarget}
   <ExtensionSettingsPanel
+    packageName={settingsTarget.packageName}
     extensionName={settingsTarget.extensionName}
     iconUrl={settingsTarget.iconUrl}
     sources={settingsTarget.sources}

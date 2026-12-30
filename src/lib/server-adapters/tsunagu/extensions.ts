@@ -1,4 +1,4 @@
-import { gql } from './gql'
+import { gql, withFallback } from './gql'
 import { EXTENSION_FIELDS } from './fields'
 import type { ContentType, Extension } from '#lib/server-adapters/types.ts'
 import { canonicalLang } from '#lib/core/lang.ts'
@@ -57,6 +57,28 @@ export const extensions = {
 			`query InstalledExtensions { installedExtensions { ${EXTENSION_FIELDS} } }`
 		)
 		return normExts(data.installedExtensions)
+	},
+
+	async extensionSources(packageName: string): Promise<Extension[]> {
+		return withFallback('extensionSources', async () => {
+			const data = await gql<{ extensionSources: Extension[] }>(
+				`query ExtensionSources($packageName: String!) {
+					extensionSources(packageName: $packageName) { ${EXTENSION_FIELDS} }
+				}`,
+				{ packageName }
+			)
+			return normExts(data.extensionSources)
+		}, async () => [])
+	},
+
+	async setExtensionEnabled(packageName: string, enabled: boolean): Promise<Extension> {
+		const data = await gql<{ setExtensionEnabled: Extension }>(
+			`mutation SetExtensionEnabled($packageName: String!, $enabled: Boolean!) {
+				setExtensionEnabled(packageName: $packageName, enabled: $enabled) { ${EXTENSION_FIELDS} }
+			}`,
+			{ packageName, enabled }
+		)
+		return normExt(data.setExtensionEnabled)
 	},
 
 	async installExtension(packageName: string): Promise<Extension> {

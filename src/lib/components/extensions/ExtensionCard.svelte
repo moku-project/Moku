@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CircleNotch, CaretRight, CaretDown, Books } from "phosphor-svelte";
+  import { CircleNotch, CaretRight, CaretDown, Books, GearSix } from "phosphor-svelte";
   import { contentTypeIcon } from "#lib/components/shared/contentTypes.ts";
   import ExtensionIcon from "#lib/components/extensions/ExtensionIcon.svelte";
   import SourceCheckStatus from "#lib/components/extensions/SourceCheckStatus.svelte";
@@ -27,9 +27,10 @@
     onToggle:     (base: string) => void;
     onMutate:     (pkgName: string, op: "install" | "update" | "uninstall") => void;
     onLibrary:    (pkgName: string, extensionName: string, iconUrl: string) => void;
+    onSettings:   () => void;
   }
 
-  let { base, primary, variants, expanded, working, anims, sources, libraryCount, checks, checking, onCheck, onToggle, onMutate, onLibrary }: Props = $props();
+  let { base, primary, variants, expanded, working, anims, sources, libraryCount, checks, checking, onCheck, onToggle, onMutate, onLibrary, onSettings }: Props = $props();
 
   const clickable = $derived(primary.installed);
 
@@ -39,6 +40,13 @@
 </script>
 
 <div class="group">
+  {#snippet settingsBtn()}
+    <button class="settings-btn" title={t("extensions.library.settings")} aria-label={t("extensions.library.settings")}
+      onclick={(e) => { e.stopPropagation(); onSettings(); }}>
+      <GearSix size={14} weight="bold" />
+    </button>
+  {/snippet}
+
   {#snippet rowBody()}
     <ExtensionIcon src={primary.iconUrl} alt={primary.name} class="icon" />
     <div class="info">
@@ -66,11 +74,13 @@
       <CircleNotch size={14} weight="light" class="anim-spin" style="color:var(--text-faint)" />
     {:else if primary.needsUpdate}
       <div class="row-actions">
+        {@render settingsBtn()}
         <button class="action-btn"     onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "update"); }}>{t("common.update")}</button>
         <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "uninstall"); }}>{t("common.remove")}</button>
       </div>
     {:else if primary.installed}
       <div class="row-actions">
+        {@render settingsBtn()}
         <button class="action-btn-dim" onclick={(e) => { e.stopPropagation(); onMutate(primary.packageName, "uninstall"); }}>{t("common.remove")}</button>
       </div>
     {:else}
@@ -136,6 +146,8 @@
   .lib-badge-empty { border-color: var(--edge-dim); background: var(--bg-overlay); color: var(--text-faint); }
   .update-badge-small { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--accent-fg); flex-shrink: 0; }
   .row-actions { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
+  .settings-btn { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-md); color: var(--text-faint); transition: color var(--t-base), background var(--t-base); }
+  .settings-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
   .action-btn { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 4px 10px; border-radius: var(--radius-md); background: var(--accent-muted); color: var(--accent-fg); border: 2px solid var(--edge-accent-dim); cursor: pointer; flex-shrink: 0; transition: filter var(--t-base); }
   .action-btn:hover { filter: brightness(1.1); }
   .action-btn-dim { font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 4px 10px; border-radius: var(--radius-md); background: none; color: var(--text-faint); border: 2px solid var(--edge-dim); cursor: pointer; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base); }

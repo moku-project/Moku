@@ -19,6 +19,7 @@ export function mapEntryToManga(entry: LibraryEntry): Manga {
     status:             entry.status,
     author:             entry.author,
     artist:             entry.artist,
+    year:               entry.year,
     genre:              entry.genres,
     tags:               entry.tags,
     unreadCount:        entry.unreadCount,

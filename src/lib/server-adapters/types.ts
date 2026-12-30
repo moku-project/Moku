@@ -49,6 +49,7 @@ export interface LibraryEntry {
 	status: string | null
 	author: string | null
 	artist: string | null
+	year?: number | null
 	extensionRemovedAt: string | null
 	addedAt: string
 	unreadCount: number

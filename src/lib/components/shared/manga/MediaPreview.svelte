@@ -35,6 +35,8 @@
   let loadingDetail               = $state(false);
   let togglingLib                 = $state(false);
   let descExpanded                = $state(false);
+  let tagsExpanded                = $state(false);
+  const PREVIEW_TAGS = 5;
   let folderOpen                  = $state(false);
   let newFolderName               = $state("");
   let creatingFolder              = $state(false);
@@ -69,6 +71,7 @@
   const firstUpload  = $derived(uploadDates.length ? new Date(Math.min(...uploadDates)) : null);
   const lastUpload   = $derived(uploadDates.length ? new Date(Math.max(...uploadDates)) : null);
   const statusLabel  = $derived(seriesStatusLabel(displayManga?.status));
+  const sourceLabel  = $derived(displayManga?.sourceName ?? displayManga?.source?.displayName ?? t("shared.preview.unknownSource"));
 
   const continueChapter = $derived.by(() => {
     const r = pickResume(chaptersAscending(chapters), mangaId ? seriesState.resumeFor(mangaId) : null);
@@ -93,7 +96,7 @@
   function close() {
     openedFor = null;
     seriesState.previewManga = null;
-    manga = null; descExpanded = false;
+    manga = null; descExpanded = false; tagsExpanded = false;
     folderOpen = false; creatingFolder = false; newFolderName = ""; fetchError = null;
   }
 
@@ -115,7 +118,7 @@
   async function loadDetail(focal: Manga) {
     openedFor = focal.id;
     manga = focal;
-    descExpanded = false; fetchError = null;
+    descExpanded = false; tagsExpanded = false; fetchError = null;
     loadingDetail = true;
     try {
       const full = await loadSeries(focal);
@@ -310,9 +313,9 @@
           <h2 class="title">{displayManga?.title}</h2>
           {#if loadingDetail}
             <div class="sk-byline"></div>
-          {:else if displayManga?.author || displayManga?.artist}
+          {:else if displayManga?.author || displayManga?.artist || displayManga?.year}
             <p class="byline">
-              {[displayManga?.author, displayManga?.artist]
+              {[displayManga?.author, displayManga?.artist, displayManga?.year?.toString()]
                 .filter(Boolean)
                 .filter((v, i, a) => a.indexOf(v) === i)
                 .join(" · ")}
@@ -417,12 +420,17 @@
 
         {#if !loadingDetail && displayManga?.tags?.length}
           <div class="genres">
-            {#each displayManga.tags as g}
+            {#each tagsExpanded ? displayManga.tags : displayManga.tags.slice(0, PREVIEW_TAGS) as g}
               <button
                 class="genre-tag"
                 onclick={() => { close(); goto(`/browse?genre=${encodeURIComponent(g)}`); }}
               >{g}</button>
             {/each}
+            {#if displayManga.tags.length > PREVIEW_TAGS}
+              <button class="genre-tag" onclick={() => tagsExpanded = !tagsExpanded}>
+                {tagsExpanded ? t("series.header.genresLess") : `+${displayManga.tags.length - PREVIEW_TAGS}`}
+              </button>
+            {/if}
           </div>
         {/if}
 
@@ -435,33 +443,35 @@
                   <span class="meta-val">{statusLabel ?? t("shared.preview.notAvailable")}</span>
                 </div>
                 <div class="meta-row">
-                  <span class="meta-key">{t("shared.preview.source")}</span>
-                  <span class="meta-val">{displayManga?.sourceName ?? displayManga?.source?.displayName ?? t("shared.preview.unknownSource")}</span>
+                  <span class="meta-key">{t("shared.preview.year")}</span>
+                  <span class="meta-val">{displayManga?.year ?? t("shared.preview.notAvailable")}</span>
                 </div>
                 <div class="meta-row">
-                  <span class="meta-key">{t("shared.preview.link")}</span>
+                  <span class="meta-key">{t("shared.preview.source")}</span>
                   {#if httpUrl(displayManga?.realUrl)}
                     <a href={httpUrl(displayManga?.realUrl)} target="_blank" rel="noreferrer" class="meta-link">
-                      {t("common.open")} <ArrowSquareOut size={11} weight="light" />
+                      {sourceLabel} <ArrowSquareOut size={11} weight="light" />
                     </a>
                   {:else}
-                    <span class="meta-val">{t("shared.preview.notAvailable")}</span>
+                    <span class="meta-val">{sourceLabel}</span>
                   {/if}
                 </div>
               </div>
               <div class="meta-col">
                 <div class="meta-row">
-                  <span class="meta-key">{t("shared.preview.author")}</span>
+                  <span class="meta-key">{t(mode === "watch" ? "shared.preview.studio" : "shared.preview.author")}</span>
                   <span class="meta-val">{displayManga?.author ?? t("shared.preview.notAvailable")}</span>
                 </div>
-                <div class="meta-row">
-                  <span class="meta-key">{t("shared.preview.artist")}</span>
-                  <span class="meta-val">
-                    {displayManga?.artist && displayManga.artist !== displayManga.author
-                      ? displayManga.artist
-                      : (displayManga?.author ?? t("shared.preview.notAvailable"))}
-                  </span>
-                </div>
+                {#if mode !== "watch"}
+                  <div class="meta-row">
+                    <span class="meta-key">{t("shared.preview.artist")}</span>
+                    <span class="meta-val">
+                      {displayManga?.artist && displayManga.artist !== displayManga.author
+                        ? displayManga.artist
+                        : (displayManga?.author ?? t("shared.preview.notAvailable"))}
+                    </span>
+                  </div>
+                {/if}
                 <div class="meta-row">
                   <span class="meta-key">{t("shared.preview.scanlator")}</span>
                   <span class="meta-val">

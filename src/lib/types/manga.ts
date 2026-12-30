@@ -22,6 +22,7 @@ export interface Manga {
   status?:      string | null
   author?:      string | null
   artist?:      string | null
+  year?:        number | null
   genre?:       string[]
   tags?:        string[]
   realUrl?:     string | null

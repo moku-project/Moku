@@ -2148,6 +2148,8 @@
 		"preview": {
 			"addToFolder": "加入文件夹",
 			"artist": "作画",
+			"studio": "制作公司",
+			"year": "年份",
 			"author": "作者",
 			"bookmarkedCount": "{{count}} 个书签",
 			"continueAtPage": "继续 · {{ref}} 第 {{page}} 页",
@@ -2157,7 +2159,6 @@
 			"downloadedShort": "已下载 {{count}}",
 			"downloading": "正在下载",
 			"leftCount": "剩 {{count}} 章",
-			"link": "关联",
 			"newLinksFound_one": "找到 {{count}} 条新链接",
 			"newLinksFound_other": "找到 {{count}} 条新关联",
 			"notAvailable": "暂无",

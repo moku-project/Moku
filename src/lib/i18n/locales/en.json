@@ -1693,9 +1693,10 @@
       "notAvailable": "N/A",
       "source": "Source",
       "unknownSource": "Unknown source",
-      "link": "Link",
       "author": "Author",
       "artist": "Artist",
+      "studio": "Studio",
+      "year": "Year",
       "scanlator": "Scanlator"
     }
   },

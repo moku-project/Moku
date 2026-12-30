@@ -66,7 +66,9 @@ function libraryPages(name: string, variables: Record<string, unknown>): Promise
 	return withFallback('readTimes', () => queryLibraryPages(name, variables, true), () => queryLibraryPages(name, variables, false))
 }
 
-async function queryLibraryEntry(id: string, withSources: boolean): Promise<LibraryEntry | null> {
+const TITLE_SOURCES = `sources { ${SOURCE_FIELDS} } names { name origin kind }`
+
+async function queryLibraryEntry(id: string, extra: string): Promise<LibraryEntry | null> {
 	const data = await gql<{ media: LibraryEntry | null }>(
 		`query Media($id: ID!) {
 			media(id: $id) {
@@ -81,7 +83,7 @@ async function queryLibraryEntry(id: string, withSources: boolean): Promise<Libr
 				folders { ${FOLDER_FIELDS} }
 				trackLinks { ${TRACK_LINK_FIELDS} }
 				metadata { ${METADATA_FIELDS} }
-				${withSources ? `sources { ${SOURCE_FIELDS} } names { name origin kind }` : ''}
+				${extra}
 			}
 		}`,
 		{ id }
@@ -143,7 +145,8 @@ export const library = {
 	},
 
 	libraryEntry(id: string): Promise<LibraryEntry | null> {
-		return withFallback('titleSources', () => queryLibraryEntry(id, true), () => queryLibraryEntry(id, false))
+		return withFallback('titleYear', () => queryLibraryEntry(id, `${TITLE_SOURCES} year`),
+			() => withFallback('titleSources', () => queryLibraryEntry(id, TITLE_SOURCES), () => queryLibraryEntry(id, '')))
 	},
 
 	async setInLibrary(mediaId: string, inLibrary: boolean): Promise<LibraryEntry> {

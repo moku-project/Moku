@@ -118,8 +118,8 @@
     <div class="meta">
       <button class="title" onclick={() => { if (manga) seriesState.previewManga = manga }} disabled={!manga}>{manga?.title}</button>
 
-      {#if manga?.author || manga?.artist}
-        <p class="byline">{[manga?.author, manga?.artist].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')}</p>
+      {#if manga?.author || manga?.artist || manga?.year}
+        <p class="byline">{[manga?.author, manga?.artist, manga?.year?.toString()].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' · ')}</p>
       {/if}
 
       <div class="badges">

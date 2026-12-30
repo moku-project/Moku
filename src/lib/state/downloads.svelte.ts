@@ -203,6 +203,8 @@ class DownloadStore {
 
   async deleteChapters(mediaId: string, chapterIds: string[]): Promise<void> {
     if (!chapterIds.length) return;
+    seriesState.markChaptersDeleted(mediaId, chapterIds);
+    libraryState.patchDownloadCount(mediaId, -chapterIds.length);
     try {
       await tsunagu.deleteDownloads(mediaId, chapterIds);
     } catch (e) {
@@ -211,8 +213,6 @@ class DownloadStore {
       loadLibrary(true).catch(console.error);
       throw e;
     }
-    seriesState.markChaptersDeleted(mediaId, chapterIds);
-    libraryState.patchDownloadCount(mediaId, -chapterIds.length);
   }
 
   enqueue(chapterId: string, mediaId: string): Promise<boolean> {

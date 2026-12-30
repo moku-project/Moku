@@ -37,7 +37,6 @@
     linkedIds:        string[]
     mangaFolders:     Folder[]
     inLibrary:        boolean
-    togglingLibrary:  boolean
     trackLinkCount?:  number
     onRead:           (ch: ContinueChapter) => void
     onToggleLibrary:  () => void
@@ -56,7 +55,7 @@
     manga, loadingManga, totalCount, readCount, progressPct,
     downloadedCount, deletingAll, continueChapter, hasAnyAutomation,
     linkedIds,
-    mangaFolders, inLibrary, togglingLibrary, trackLinkCount = 0,
+    mangaFolders, inLibrary, trackLinkCount = 0,
     onRead, onToggleLibrary, onDeleteAll, onMigrateOpen, onSourcesOpen,
     onAutoOpen, onTrackerOpen, onMetadataOpen, onLinkPickerOpen,
     onGenreClick, isLocal = false,
@@ -183,7 +182,7 @@
       </button>
     {/if}
     <div class="actions">
-      <button class="library-btn" class:active={inLibrary} onclick={onToggleLibrary} disabled={togglingLibrary || loadingManga}>
+      <button class="library-btn" class:active={inLibrary} onclick={onToggleLibrary} disabled={loadingManga}>
         <BookmarkSimple size={13} weight={inLibrary ? 'fill' : 'light'} />
         {inLibrary ? t('series.header.inLibrary') : t('series.header.addToLibrary')}
       </button>

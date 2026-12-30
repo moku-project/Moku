@@ -535,9 +535,12 @@ export function foldersOf(mediaId: string): Folder[] {
   return libraryState.folders.filter(f => libraryState.folderMembership[f.id]?.some(m => m.id === mediaId));
 }
 
+// Shown at once; titles the server refused flip back.
 export async function setManyInLibrary(mediaIds: readonly string[], inLibrary: boolean): Promise<BulkResult<string>> {
+  setMembership(mediaIds, inLibrary);
   const result = await runBulk(mediaIds, id => tsunagu.setInLibrary(id, inLibrary));
-  markMembership(result.ok, inLibrary);
+  setMembership(result.failed.map(f => f.item), !inLibrary);
+  afterWrite(result.ok);
   return result;
 }
 
@@ -635,12 +638,16 @@ export async function reorderTabs(tabs: string[]): Promise<void> {
   if (!reportBulkFailures(result, t("settings.folders.reorderFailed"))) void loadLibrary(true);
 }
 
-function markMembership(mediaIds: readonly string[], inLibrary: boolean) {
+function setMembership(mediaIds: readonly string[], inLibrary: boolean) {
   if (!mediaIds.length) return;
   const next = { ...libraryState.membership };
   for (const id of mediaIds) next[id] = inLibrary;
   libraryState.membership = next;
   for (const id of mediaIds) libraryState.patchItem(id, () => ({ inLibrary }));
+}
+
+function markMembership(mediaIds: readonly string[], inLibrary: boolean) {
+  setMembership(mediaIds, inLibrary);
   afterWrite(mediaIds);
 }
 

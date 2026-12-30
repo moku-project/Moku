@@ -402,7 +402,6 @@
     {linkedIds}
     {mangaFolders}
     {inLibrary}
-    {togglingLibrary}
     trackLinkCount={trackLinks.length}
     onRead={(cc) => { if (manga) seriesState.openReaderForChapter(cc.chapter, manga) }}
     onToggleLibrary={toggleLibrary}

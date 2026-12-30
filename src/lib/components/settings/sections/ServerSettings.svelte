@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { ArrowsClockwise } from 'phosphor-svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
   import { serverSettingsState } from '#lib/state/serverSettings.svelte.ts'
@@ -8,8 +9,11 @@
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
-  import { errorMessage, dateOrTime, timeAgo } from '#lib/core/util.ts'
+  import { errorMessage, dateOrTime, timeAgo, formatBytes } from '#lib/core/util.ts'
   import { trackerState, clientIdSetting, clientSecretSetting } from '#lib/state/trackers.svelte.ts'
+
+  // The developer tab shows the sandbox, diagnostics and everything read-only; the server tab the rest.
+  let { developer = false }: { developer?: boolean } = $props()
 
   const LABELS: Record<string, MessageKey> = {
     cloudflare_solver_mode:  'settings.server.labels.cloudflareSolverMode',
@@ -18,6 +22,7 @@
     metadata_backfill:       'settings.server.labels.metadataBackfill',
     source_details_fetch:    'settings.server.labels.sourceDetailsFetch',
     metadata_import_metered: 'settings.server.labels.metadataImportMetered',
+    prune_browsed:           'settings.server.labels.pruneBrowsed',
     idle_timeout_minutes:    'settings.server.labels.idleTimeoutMinutes',
     tracker_poll_hours:      'settings.server.labels.trackerPollHours',
     public_url:              'settings.server.labels.publicUrl',
@@ -57,26 +62,24 @@
   const GROUPS: { title: MessageKey; keys: string[] }[] = $derived([
     { title: 'settings.server.groups.webui',        keys: ['webui_enabled', 'webui_auto_update'] },
     { title: 'settings.server.groups.cloudflare',   keys: ['cloudflare_solver_mode', 'cloudflare_solver_url'] },
-    { title: 'settings.server.groups.features',     keys: ['novel_enabled', 'idle_timeout_minutes', 'tracker_poll_hours'] },
+    { title: 'settings.server.groups.features',     keys: ['novel_enabled', 'prune_browsed', 'idle_timeout_minutes', 'tracker_poll_hours'] },
     { title: 'settings.server.groups.metadata',     keys: ['metadata_backfill', 'source_details_fetch', 'metadata_import_metered'] },
     { title: 'settings.server.groups.integrations', keys: ['public_url', ...credentialLabels.keys()] },
     { title: 'settings.server.groups.directories',  keys: ['media_dir', 'jar_cache_dir', 'sandbox_extensions_dir', 'sandbox_storage_dir'] },
-    { title: 'settings.server.groups.sandbox',      keys: ['sandbox_heap_mb', 'sandbox_addr', 'sandbox_port'] },
-    { title: 'settings.server.groups.diagnostics',  keys: ['pprof_addr'] },
   ])
 
-  const SOLVER_MODES: [string, MessageKey][] = [['disabled', 'settings.server.solverModes.disabled'], ['external', 'settings.server.solverModes.external'], ['managed', 'settings.server.solverModes.managed']]
+  const DEV_GROUPS: { title: MessageKey; keys: string[] }[] = [
+    { title: 'settings.server.groups.sandbox',      keys: ['sandbox_heap_mb', 'sandbox_addr', 'sandbox_port'] },
+    { title: 'settings.server.groups.diagnostics',  keys: ['pprof_addr'] },
+  ]
 
-  const HINTS: Record<string, MessageKey> = {
-    cloudflare_solver_mode: 'settings.server.hints.cloudflareSolverMode',
-    cloudflare_solver_url:  'settings.server.hints.cloudflareSolverUrl',
-    idle_timeout_minutes:   'settings.server.hints.idleTimeoutMinutes',
-    tracker_poll_hours:     'settings.server.hints.trackerPollHours',
-    metadata_backfill:      'settings.server.hints.metadataBackfill',
-    source_details_fetch:   'settings.server.hints.sourceDetailsFetch',
-    metadata_import_metered: 'settings.server.hints.metadataImportMetered',
-    webui_enabled:          'settings.server.hints.webuiEnabled',
+  // A switch that only means something while another is on; it stays hidden until then.
+  const PARENT: Record<string, string> = {
+    webui_auto_update: 'webui_enabled',
   }
+
+  const SOLVER_MODES: [string, MessageKey][] = [['disabled', 'settings.server.solverModes.disabled'], ['external', 'settings.server.solverModes.external'], ['managed', 'settings.server.solverModes.managed']]
+  const STEP_LABEL: Record<string, MessageKey> = { DOWNLOAD: 'settings.server.sources.downloading', MATCH: 'settings.server.sources.matching', KEEP: 'settings.server.sources.saving' }
 
   function modeLabel(value: string): string {
     const key = SOLVER_MODES.find(([v]) => v === value)?.[1]
@@ -101,15 +104,19 @@
   let rowErrors = $state<Record<string, string>>({})
 
   const byKey    = $derived(new Map(settings.map(s => [s.key, s])))
-  const known    = $derived(new Set(GROUPS.flatMap(g => g.keys)))
+  const known    = $derived(new Set([...GROUPS, ...DEV_GROUPS].flatMap(g => g.keys)))
   const advanced = $derived(settings.filter(s => s.editable && !known.has(s.key)))
   const readOnly = $derived(settings.filter(s => !s.editable))
+  // A package's WebUI is served while the setting still reads false, so go by what's served.
+  const isOn = (key: string) => key === 'webui_enabled' && webui ? webui.enabled : byKey.get(key)?.value === 'true'
   // Tsunagu never updates a custom WebUI build, so its update switch would do nothing.
   const hidden = (s: ServerSetting) =>
+    (PARENT[s.key] !== undefined && !isOn(PARENT[s.key])) ||
     (s.key === 'webui_auto_update' && !!webui?.custom) ||
+    (s.key === 'cloudflare_solver_url' && byKey.get('cloudflare_solver_mode')?.value !== 'external') ||
     (s.key === 'metadata_import_metered' && !sources.some(src => src.enabled && src.download))
   const sections = $derived(
-    GROUPS
+    (developer ? DEV_GROUPS : GROUPS)
       .map(g => ({ title: g.title, rows: g.keys.map(k => byKey.get(k)).filter((s): s is ServerSetting => !!s && s.editable && !hidden(s)) }))
       .filter(g => g.rows.length > 0),
   )
@@ -219,21 +226,13 @@
     }
   }
 
-  function describe(src: MetadataSource): string {
-    const kinds = kindList(src.covers)
-    if (!src.download) return t('settings.server.sources.lookup', { kinds })
-    const days = src.download.everyDays
-    return src.searchable
-      ? t('settings.server.sources.lookupAndDownload', { kinds, days })
-      : t('settings.server.sources.download', { kinds, days })
-  }
-
   async function load() {
     loading = true
     error = null
     try {
       const list = await serverSettingsState.load()
       drafts = Object.fromEntries(list.map(s => [s.key, s.value]))
+      if (developer) return
       if (list.some(s => s.key === 'cloudflare_solver_mode')) loadCf()
       if (list.some(s => s.key === 'webui_enabled')) loadWebUI()
       loadSources()
@@ -244,7 +243,7 @@
     }
   }
 
-  onMount(() => { load(); void trackerState.load() })
+  onMount(() => { load(); if (!developer) void trackerState.load() })
 
   // force: send even an unchanged value, which the server records as an explicit choice.
   async function commit(s: ServerSetting, value: string, force = false) {
@@ -279,8 +278,7 @@
   {:else}
     {#snippet control(s: ServerSetting)}
       {#if s.type === 'BOOL'}
-        <!-- A package's WebUI is served while the setting still reads false, so show what's served. -->
-        {@const on = s.key === 'webui_enabled' && webui ? webui.enabled : s.value === 'true'}
+        {@const on = isOn(s.key)}
         <button role="switch" aria-checked={on} aria-label={labelFor(s.key)}
           class="s-toggle" class:on={on} disabled={busy === s.key}
           onclick={() => commit(s, on ? 'false' : 'true', true)}>
@@ -336,32 +334,34 @@
       {/if}
     {/snippet}
 
-    {#snippet downloadStatus(src: MetadataSource, d: MetadataDownload)}
-      <div class="s-row ss-cf">
-        {#if d.running}
-          <span class="s-desc">{t('settings.server.sources.running')}</span>
-        {:else if d.error}
-          <span class="s-desc"><span class="ss-err">{t(d.skipped ? 'settings.server.sources.skipped' : 'settings.server.sources.failedReason', { reason: d.error })}</span> · {t('settings.server.sources.retry', { when: dateOrTime(d.nextRunAt) })}</span>
-          <button class="s-btn" disabled={sourceBusy !== null} onclick={() => sourceAction(src, () => tsunagu.runMetadataDownload(src.key), 'settings.server.sources.failed')}>{t('settings.server.sources.updateAnyway')}</button>
-        {:else}
-          <span class="s-desc">
-            {d.lastImportedAt
-              ? t('settings.server.sources.updated', { when: timeAgo(Date.parse(d.lastImportedAt)), count: d.matched })
-              : t('settings.server.sources.never')}
-            · {t('settings.server.sources.next', { when: dateOrTime(d.nextRunAt) })}
-          </span>
-          <button class="s-btn" disabled={sourceBusy !== null} onclick={() => sourceAction(src, () => tsunagu.runMetadataDownload(src.key), 'settings.server.sources.failed')}>{t('settings.server.sources.updateNow')}</button>
-        {/if}
-      </div>
+    {#snippet downloadState(d: MetadataDownload)}
+      {#if d.running}
+        {t(STEP_LABEL[d.step ?? ''] ?? 'settings.server.sources.running')}
+      {:else if d.error}
+        <span class="ss-err" title={t('settings.server.sources.retry', { when: dateOrTime(d.nextRunAt) })}>{t(d.skipped ? 'settings.server.sources.skipped' : 'settings.server.sources.failedReason', { reason: d.error })}</span>
+      {:else if d.lastImportedAt}
+        <span title={t('settings.server.sources.detail', { count: d.matched, when: dateOrTime(d.nextRunAt) })}>{t('settings.server.sources.updated', { when: timeAgo(Date.parse(d.lastImportedAt)) })}</span>
+      {:else}
+        {t('settings.server.sources.never')}
+      {/if}
     {/snippet}
 
     {#snippet sourceRows()}
       {#each sources as src (src.key)}
+        {@const d = src.enabled ? src.download : null}
         <div class="s-row">
           <div class="s-row-info">
             <span class="s-label">{src.label}</span>
-            <span class="s-desc">{describe(src)}</span>
+            <span class="s-desc">{t('settings.server.sources.covers', { kinds: kindList(src.covers) })}{#if d} · {@render downloadState(d)}{/if}</span>
           </div>
+          {#if d}
+            <button class="s-btn-icon" disabled={sourceBusy !== null || d.running}
+              title={t(d.error ? 'settings.server.sources.updateAnyway' : 'settings.server.sources.updateNow')}
+              aria-label={t(d.error ? 'settings.server.sources.updateAnyway' : 'settings.server.sources.updateNow')}
+              onclick={() => sourceAction(src, () => tsunagu.runMetadataDownload(src.key), 'settings.server.sources.failed')}>
+              <ArrowsClockwise size={13} />
+            </button>
+          {/if}
           {#if src.optional}
             <button role="switch" aria-checked={src.enabled} aria-label={src.label}
               class="s-toggle" class:on={src.enabled} disabled={sourceBusy === src.key}
@@ -370,41 +370,75 @@
             </button>
           {/if}
         </div>
-        {#if src.enabled && src.download}{@render downloadStatus(src, src.download)}{/if}
+        {#if d?.running && d.progress != null}
+          <div class="s-row s-sub-row ss-cf">
+            <div class="ss-bar"><span style="transform:scaleX({d.progress})"></span></div>
+            <span class="s-step-val">{Math.round(d.progress * 100)}%</span>
+          </div>
+        {/if}
+        {#if d}{@render keepRow(src, d)}{/if}
       {/each}
+    {/snippet}
+
+    {#snippet keepRow(src: MetadataSource, d: MetadataDownload)}
+      <div class="s-row s-sub-row">
+        <div class="s-row-info">
+          <span class="s-label">{t('settings.server.sources.keep')}</span>
+          {#if d.kept}
+            <span class="s-desc ss-disk"><span class="ss-dot on"></span>{t('settings.server.sources.onDisk', { size: formatBytes(d.size ?? 0) })}</span>
+          {:else if d.keep}
+            <span class="s-desc ss-disk"><span class="ss-dot"></span>{t('settings.server.sources.notOnDisk')}</span>
+          {:else if d.size}
+            <span class="s-desc">{t('settings.server.sources.estimate', { size: formatBytes(d.size) })}</span>
+          {/if}
+        </div>
+        <button role="switch" aria-checked={d.keep} aria-label={t('settings.server.sources.keepFor', { name: src.label })}
+          class="s-toggle" class:on={d.keep} disabled={sourceBusy !== null}
+          onclick={() => sourceAction(src, () => tsunagu.setMetadataSourceKeep(src.key, !d.keep), 'settings.server.sources.toggleFailed')}>
+          <span class="s-toggle-thumb"></span>
+        </button>
+      </div>
     {/snippet}
 
     {#snippet rows(list: ServerSetting[])}
       {#each list as s (s.key)}
-        <div class="s-row">
+        <div class="s-row" class:s-sub-row={PARENT[s.key] !== undefined}>
           <div class="s-row-info">
             <span class="s-label" title={tip(s)}>
               {labelFor(s.key)}{#if s.scope !== 'LIVE'}<span class="ss-r" title={s.scope === 'FULL_RESTART' ? t('settings.server.fullRestartToApply') : t('settings.server.restartToApply')}>⟳</span>{/if}
             </span>
-            {#if HINTS[s.key]}<span class="s-desc">{t(HINTS[s.key])}</span>{/if}
             {#if rowErrors[s.key]}<span class="s-desc ss-err">{rowErrors[s.key]}</span>{/if}
           </div>
           {@render control(s)}
         </div>
         {#if s.key === 'cloudflare_solver_mode' && s.value === 'managed'}{@render cfStatus()}{/if}
-        {#if s.key === 'webui_enabled'}{@render webuiStatus()}{/if}
       {/each}
     {/snippet}
 
     {#each sections as g (g.title)}
       <div class="s-section">
         <p class="s-section-title">{t(g.title)}</p>
-        <div class="s-section-body">{@render rows(g.rows)}{#if g.title === 'settings.server.groups.metadata'}{@render sourceRows()}{/if}</div>
+        <div class="s-section-body">
+          {@render rows(g.rows)}
+          {#if g.title === 'settings.server.groups.webui'}{@render webuiStatus()}{/if}
+        </div>
       </div>
+      {#if g.title === 'settings.server.groups.metadata' && sources.length > 0}
+        <div class="s-section">
+          <p class="s-section-title">{t('settings.server.groups.sources')}</p>
+          <div class="s-section-body">{@render sourceRows()}</div>
+        </div>
+      {/if}
     {/each}
 
-    {#if advanced.length > 0}
+    {#if developer && advanced.length > 0}
       <div class="s-section">
         <p class="s-section-title">{t('settings.server.advancedTitle')}</p>
         <div class="s-section-body">{@render rows(advanced)}</div>
       </div>
     {/if}
 
+    {#if developer}
     <div class="s-section">
       <p class="s-section-title">{t('settings.server.readOnlyTitle')}</p>
       <div class="s-section-body">
@@ -416,6 +450,7 @@
         {/each}
       </div>
     </div>
+    {/if}
   {/if}
 </div>
 
@@ -424,6 +459,9 @@
   .ss-r { margin-left: 6px; color: var(--text-faint); cursor: help; }
   .ss-cf { gap: var(--sp-3); }
   .ss-cf .s-desc { flex: 1; }
+  .ss-disk { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .ss-dot { width: 6px; height: 6px; border-radius: var(--radius-full); border: 1px solid var(--text-faint); flex-shrink: 0; }
+  .ss-dot.on { background: var(--accent); border-color: var(--accent); }
   .ss-bar { flex: 1; height: 4px; border-radius: var(--radius-full); background: var(--bg-overlay); overflow: hidden; }
   .ss-bar span { display: block; height: 100%; background: var(--accent); transform-origin: left center; transition: transform var(--t-base); }
 </style>

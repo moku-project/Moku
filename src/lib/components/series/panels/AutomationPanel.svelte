@@ -9,6 +9,7 @@
   import type { AutomationRules, MediaAutomationInput, RefreshInterval } from "#lib/server-adapters/types.ts";
   import type { Manga }       from "#lib/types/index.ts";
   import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
+  import { mediaMode } from "#lib/core/mediaUnits.ts";
   import CloseButton from "#lib/components/shared/ui/CloseButton.svelte";
 
   let { mediaId, manga: mangaProp = null, onClose }: {
@@ -57,6 +58,7 @@
   });
 
   const manga    = $derived(libraryState.items.find(m => m.id === mediaId) ?? mangaProp);
+  const mode     = $derived(mediaMode(manga?.contentType));
   const coverSrc = $derived(manga ? resolvedCover(manga.id, manga.thumbnailUrl) : null);
 </script>
 
@@ -97,25 +99,19 @@
         <p class="section-label">{t("series.automation.sectionDownloads")}</p>
 
         <div class="auto-row">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.autoDownload")}</span>
-            <span class="auto-desc">{t("series.automation.autoDownloadDesc")}</span>
-          </div>
+          <span class="auto-label">{t(`series.automation.${mode}.autoDownload`)}</span>
           <button
             role="switch"
             aria-checked={get("autoDownload")}
-            aria-label={t("series.automation.autoDownload")}
+            aria-label={t(`series.automation.${mode}.autoDownload`)}
             class="auto-toggle"
             class:auto-toggle-on={get("autoDownload")}
             onclick={() => set("autoDownload", !get("autoDownload"))}
           ><span class="auto-toggle-thumb"></span></button>
         </div>
 
-        <div class="auto-row auto-row-col">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.downloadAhead")}</span>
-            <span class="auto-desc">{t("series.automation.downloadAheadDesc")}</span>
-          </div>
+        <div class="auto-row">
+          <span class="auto-label">{t("series.automation.downloadAhead")}</span>
           <div class="auto-chip-group">
             {#each DOWNLOAD_AHEAD_OPTIONS as opt}
               <button
@@ -127,11 +123,8 @@
           </div>
         </div>
 
-        <div class="auto-row auto-row-col">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.maxKeep")}</span>
-            <span class="auto-desc">{t("series.automation.maxKeepDesc")}</span>
-          </div>
+        <div class="auto-row">
+          <span class="auto-label">{t(`series.automation.${mode}.maxKeep`)}</span>
           <div class="auto-chip-group">
             {#each MAX_KEEP_OPTIONS as opt}
               <button
@@ -145,17 +138,14 @@
 
         <div class="divider"></div>
 
-        <p class="section-label">{t("series.automation.sectionOnRead")}</p>
+        <p class="section-label">{t(`series.automation.${mode}.sectionFinished`)}</p>
 
         <div class="auto-row">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.deleteOnRead")}</span>
-            <span class="auto-desc">{t("series.automation.deleteOnReadDesc")}</span>
-          </div>
+          <span class="auto-label">{t(`series.automation.${mode}.deleteFinished`)}</span>
           <button
             role="switch"
             aria-checked={get("deleteOnRead")}
-            aria-label={t("series.automation.deleteOnRead")}
+            aria-label={t(`series.automation.${mode}.deleteFinished`)}
             class="auto-toggle"
             class:auto-toggle-on={get("deleteOnRead")}
             onclick={() => set("deleteOnRead", !get("deleteOnRead"))}
@@ -182,10 +172,7 @@
         <p class="section-label">{t("series.automation.sectionUpdates")}</p>
 
         <div class="auto-row">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.pauseUpdates")}</span>
-            <span class="auto-desc">{t("series.automation.pauseUpdatesDesc")}</span>
-          </div>
+          <span class="auto-label">{t("series.automation.pauseUpdates")}</span>
           <button
             role="switch"
             aria-checked={get("pauseUpdates")}
@@ -196,11 +183,8 @@
           ><span class="auto-toggle-thumb"></span></button>
         </div>
 
-        <div class="auto-row auto-row-col">
-          <div class="auto-info">
-            <span class="auto-label">{t("series.automation.refreshInterval")}</span>
-            <span class="auto-desc">{t("series.automation.refreshIntervalDesc")}</span>
-          </div>
+        <div class="auto-row">
+          <span class="auto-label">{t("series.automation.refreshInterval")}</span>
           <div class="auto-chip-group">
             {#each REFRESH_INTERVAL_OPTIONS as opt}
               <button
@@ -305,19 +289,16 @@
   .divider { height: 1px; background: var(--border-dim); margin: var(--sp-1) 0; }
 
   .auto-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-  .auto-row-col { flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
   .auto-row-sub { padding-left: var(--sp-3); border-left: 2px solid var(--border-dim); }
 
-  .auto-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-  .auto-label { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); }
-  .auto-desc  { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); line-height: var(--leading-snug); }
+  .auto-label { flex: 1; min-width: 0; font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); }
 
   .auto-toggle { width: 28px; height: 16px; border-radius: var(--radius-full); border: 2px solid var(--edge-strong); background: var(--bg-overlay); cursor: pointer; padding: 0; flex-shrink: 0; position: relative; transition: background var(--t-base), border-color var(--t-base); }
   .auto-toggle-on { background: var(--accent); border-color: var(--edge-accent); }
   .auto-toggle-thumb { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--text-faint); transition: transform var(--t-base), background var(--t-base); }
   .auto-toggle-on .auto-toggle-thumb { transform: translateX(12px); background: var(--bg-base); }
 
-  .auto-chip-group { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; }
+  .auto-chip-group { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
   .auto-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 2px 7px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .auto-chip:hover { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
   .auto-chip-on { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }

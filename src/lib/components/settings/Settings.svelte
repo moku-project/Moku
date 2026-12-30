@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Icon } from '#lib/types/index.ts'
   import { tick, untrack, type Component } from 'svelte'
-  import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise } from 'phosphor-svelte'
+  import { X, Book, FilmSlate, Image, Sliders, Info, Keyboard, Gear, HardDrives, PaintBrush, ShieldCheck, Robot, Bug, Broadcast, Database, LockKey, ArrowsClockwise, Code } from 'phosphor-svelte'
   import { settingsState } from '#lib/state/settings.svelte.ts'
   import { app } from '#lib/state/app.svelte.ts'
 
@@ -50,8 +50,9 @@
     { id: 'sync',        label: 'settings.shell.tabSync',        icon: ArrowsClockwise, sections: [section(SyncSettings)] },
     { id: 'server',      label: 'settings.shell.tabServer',      icon: Database,        sections: [section(ServerSettings)] },
     { id: 'auth',        label: 'settings.shell.tabAuth',        icon: LockKey,         sections: [section(AuthSettings)] },
-    { id: 'about',       label: 'settings.shell.tabAbout',       icon: Info,            sections: [section(AboutSettings), section(DevtoolsSettings)] },
-  ] as const satisfies readonly { id: string; label: MessageKey; icon: Icon; sections: Section[] }[]
+    { id: 'about',       label: 'settings.shell.tabAbout',       icon: Info,            sections: [section(AboutSettings)] },
+    { id: 'developer',   label: 'settings.shell.tabDeveloper',   icon: Code,            sections: [section(DevtoolsSettings), section(ServerSettings, { developer: true })], secret: true },
+  ] as const satisfies readonly { id: string; label: MessageKey; icon: Icon; sections: Section[]; secret?: true }[]
   type Tab = typeof TABS[number]['id']
 
   const anims = $derived(settingsState.settings.qolAnimations ?? true)
@@ -63,6 +64,12 @@
   let modalEl: HTMLDivElement
   let bugReporterOpen    = $state(false)
   const activeTab        = $derived(TABS.find(x => x.id === tab))
+  // Developer tools have no entry in the list; double-clicking the sidebar title opens them.
+  const listedTabs       = TABS.filter(x => !('secret' in x))
+
+  function toggleDeveloper() {
+    setTab(tab === 'developer' ? 'general' : 'developer')
+  }
 
   $effect(() => { tab; tick().then(() => contentBodyEl?.scrollTo({ top: 0 })) })
 
@@ -88,9 +95,9 @@
   <div class="s-modal" role="dialog" aria-modal="true" aria-label={t('nav.settings')} bind:this={modalEl}>
 
     <div class="s-sidebar">
-      <p class="s-sidebar-title">{t('nav.settings')}</p>
+      <p class="s-sidebar-title" ondblclick={toggleDeveloper}>{t('nav.settings')}</p>
       <nav>
-        {#each TABS as item}
+        {#each listedTabs as item}
           <button class="s-nav-item" class:active={tab === item.id} class:anims data-tour={`settings-tab-${item.id}`} onclick={() => setTab(item.id)}>
             <span class="s-nav-icon"
               class:slide-down={anims && tab === item.id && tabSlideDir === 'down'}
@@ -149,6 +156,7 @@
 
 <style>
   .s-sidebar-spacer { flex: 1; }
+  .s-sidebar-title { user-select: none; }
 
   .s-bug-btn { color: var(--text-faint) !important; }
   .s-bug-btn:hover {

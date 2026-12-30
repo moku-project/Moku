@@ -37,7 +37,7 @@ export interface MigrationJob {
 const MIGRATION_JOB = `id running cancelled total done failed
 	items { mediaId title state error newMediaId fromExtensionId fromExternalId toExtensionId toExternalId }`
 
-const METADATA_FIELDS = `mediaId provider providerId url coverUrl malId malUrl confidence locked matchedAt`
+const METADATA_FIELDS = `mediaId provider providerId url coverUrl confidence locked matchedAt`
 
 const LIST_ITEM_FIELDS = `
 	id extensionId extensionName externalId contentType title inLibrary

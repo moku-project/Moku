@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte'
 	import ThreeDCard from '#lib/components/shared/manga/ThreeDCard.svelte'
 	import { appState } from '#lib/state/app.svelte.ts'
 	import { addToast, errorToast } from '#lib/state/notifications.svelte.ts'
@@ -8,7 +9,9 @@
 	import { platformService } from '#lib/platform-service/index.ts'
 	import { devTestChangelog } from '#lib/state/app.svelte.ts'
 	import { t } from '#lib/i18n/index.svelte.ts'
-	import { timeAgo, errorMessage } from '#lib/core/util.ts'
+	import { timeAgo, errorMessage, dateTime } from '#lib/core/util.ts'
+	import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+	import type { AboutServer } from '#lib/server-adapters/types.ts'
 
 	interface PerfSnapshot { cacheEntries: number; cacheKeys: string[]; oldestEntryMs: number | null; newestEntryMs: number | null }
 
@@ -20,12 +23,20 @@
 	let helloBusy       = $state(false)
 	let changelogTestVersion = $state('')
 	let changelogTestError   = $state('')
+	let serverInfo           = $state<AboutServer | null>(null)
 
-	$effect(() => {
+	onMount(() => {
 		platformService.getVersion().then(v => appVersion = v).catch(() => {})
 		refreshPerfMetrics()
 		platformService.biometricAvailable().then(v => helloAvailable = v)
+		tsunagu.about().then(v => serverInfo = v).catch(() => {})
 	})
+
+	function fmtBuildTime(iso: string) {
+		if (!iso || iso.toLowerCase() === 'unknown') return t('settings.devtools.buildUnknown')
+		const ts = Date.parse(iso)
+		return Number.isNaN(ts) ? iso : dateTime(ts)
+	}
 
 	function refreshPerfMetrics() {
 		let entries = 0, oldest: number | null = null, newest: number | null = null
@@ -205,6 +216,10 @@
 			<div class="s-dev-grid">
 				<span class="s-dev-key">{t('settings.devtools.cache')}</span>   <span class="s-dev-val">{perfSnapshot ? t('settings.devtools.entries', { count: perfSnapshot.cacheEntries }) : t('settings.devtools.entriesUnknown')}</span>
 				<span class="s-dev-key">{t('settings.devtools.version')}</span> <span class="s-dev-val">{appVersion} · {import.meta.env.MODE}</span>
+				<span class="s-dev-key">{t('settings.devtools.platform')}</span> <span class="s-dev-val">{platformService.platform}</span>
+				{#if serverInfo}
+					<span class="s-dev-key">{t('settings.devtools.server')}</span> <span class="s-dev-val">{serverInfo.version} · {fmtBuildTime(serverInfo.buildTime)}</span>
+				{/if}
 			</div>
 			<div class="s-row">
 				<div class="s-row-info">

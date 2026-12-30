@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowsClockwise, QrCode } from 'phosphor-svelte'
+  import { ArrowsClockwise, QrCode, ShieldWarning, Copy } from 'phosphor-svelte'
   import { renderSVG } from 'uqr'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import type { SyncStatus, SyncNearbyDevice, SyncPairPreview } from '#lib/server-adapters/tsunagu/sync.ts'
@@ -100,6 +100,15 @@
   }
 
   let allowing = $state(false)
+  async function copyNixosLine() {
+    try {
+      await navigator.clipboard.writeText(NIXOS_FIREWALL)
+      addToast({ kind: 'success', title: t('common.copied') })
+    } catch (e) {
+      errorToast(t('common.copyFailed'), e)
+    }
+  }
+
   async function allowFirewall() {
     if (allowing) return
     allowing = true
@@ -259,17 +268,33 @@
     <div class="s-banner s-banner-error">{status.listenProblem}</div>
   {/if}
   {#if status?.firewall?.blocked}
-    <div class="s-banner s-banner-warn sy-firewall">
-      {#if status.firewall.canAllow}
-        <span>{t('settings.sync.firewallBlocked')}</span>
-        <button class="s-btn s-btn-accent" onclick={allowFirewall} disabled={allowing}>
-          {allowing ? t('settings.sync.firewallAllowing') : t('settings.sync.firewallAllow')}
-        </button>
-      {:else if status.firewall.nixos}
-        <span>{t('settings.sync.firewallNixos')} <code>{NIXOS_FIREWALL}</code></span>
-      {:else}
-        <span>{t('settings.sync.firewallManual', { port: status.syncPort ?? 6008 })}</span>
-      {/if}
+    {@const fw = status.firewall}
+    <div class="s-section">
+      <p class="s-section-title">{t('settings.sync.firewallTitle')}</p>
+      <div class="s-section-body">
+        <div class="s-row">
+          <span class="sy-fw-icon"><ShieldWarning size={16} weight="duotone" /></span>
+          <div class="s-row-info">
+            <span class="s-label">{t('settings.sync.firewallBlocked')}</span>
+            <span class="s-desc">
+              {fw.canAllow ? t('settings.sync.firewallAllowDesc')
+                : fw.nixos ? t('settings.sync.firewallNixos')
+                : t('settings.sync.firewallManual', { port: status.syncPort ?? 6008 })}
+            </span>
+          </div>
+          {#if fw.canAllow}
+            <button class="s-btn s-btn-accent" onclick={allowFirewall} disabled={allowing}>
+              {allowing ? t('settings.sync.firewallAllowing') : t('settings.sync.firewallAllow')}
+            </button>
+          {/if}
+        </div>
+        {#if !fw.canAllow && fw.nixos}
+          <div class="s-row sy-snippet-row">
+            <code class="sy-snippet">{NIXOS_FIREWALL}</code>
+            <button class="s-btn" onclick={copyNixosLine}><Copy size={11} /> {t('common.copy')}</button>
+          </div>
+        {/if}
+      </div>
     </div>
   {/if}
   {#if !status}
@@ -514,7 +539,13 @@
 
 <style>
   .sy-err { color: var(--color-error); }
-  .sy-firewall { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+  .sy-fw-icon { display: flex; flex-shrink: 0; color: var(--color-error); }
+  .sy-snippet-row:hover { background: none; }
+  .sy-snippet {
+    flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; user-select: all;
+    font-family: monospace; font-size: var(--text-xs); color: var(--text-secondary);
+    background: var(--bg-surface); border: 2px solid var(--edge-dim); border-radius: var(--radius-md); padding: 6px 10px;
+  }
   .sy-stack { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
   .sy-stack:hover { background: none; }
   .sy-inline { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }

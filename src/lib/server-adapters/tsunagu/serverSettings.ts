@@ -5,7 +5,7 @@ const FIELDS = `key value default type kind scope source editable description`
 const CF_FIELDS = `state downloadProgress error supportedOnPlatform`
 const WEBUI_FIELDS = `enabled custom version latestVersion updating lastCheckedAt error`
 const SOURCE_FIELDS = `key label site credit creditUrl covers searchable optional enabled
-	download { running everyDays lastImportedAt nextRunAt matched error skipped }`
+	download { running step progress everyDays lastImportedAt nextRunAt matched error skipped keep kept size }`
 
 export const serverSettings = {
 	async serverSettings(): Promise<ServerSetting[]> {
@@ -77,6 +77,14 @@ export const serverSettings = {
 			{ key, enabled },
 		)
 		return data.setMetadataSourceEnabled
+	},
+
+	async setMetadataSourceKeep(key: string, keep: boolean): Promise<MetadataSource> {
+		const data = await gql<{ setMetadataSourceKeep: MetadataSource }>(
+			`mutation SetMetadataSourceKeep($key: String!, $keep: Boolean!) { setMetadataSourceKeep(key: $key, keep: $keep) { ${SOURCE_FIELDS} } }`,
+			{ key, keep },
+		)
+		return data.setMetadataSourceKeep
 	},
 
 	async runMetadataDownload(key: string): Promise<MetadataSource> {

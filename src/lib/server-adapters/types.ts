@@ -418,8 +418,6 @@ export interface MediaMetadata {
 	providerId: string
 	url: string
 	coverUrl: string | null
-	malId: number | null
-	malUrl: string | null
 	confidence: number | null
 	locked: boolean
 	matchedAt: string | null
@@ -574,10 +572,17 @@ export interface MetadataSource {
 
 export interface MetadataDownload {
 	running: boolean
+	/** What a running download is doing; older servers leave it out. */
+	step?: 'DOWNLOAD' | 'MATCH' | 'KEEP' | null
+	/** How much has arrived, 0 to 1, while the step is DOWNLOAD. */
+	progress?: number | null
 	everyDays: number
 	lastImportedAt: string | null
 	nextRunAt: string
 	matched: number
 	error: string | null
 	skipped: boolean
+	keep: boolean
+	kept: boolean
+	size: number | null
 }

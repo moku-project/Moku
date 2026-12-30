@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { ArrowCounterClockwise, LockSimple, Warning } from 'phosphor-svelte'
+  import { ArrowCounterClockwise, Warning } from 'phosphor-svelte'
   import { automationState, loadAutomation, saveAutomation, resetMediaAutomation, hasOverrides } from '#lib/state/automation.svelte.ts'
   import type { AutomationSettingsInput, RefreshInterval } from '#lib/server-adapters/types.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
@@ -43,9 +43,9 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.automation.libraryUpdatesTitle')}</p>
     <div class="s-section-body">
-      <SettingToggle label={t('settings.automation.updateOnOpen')} desc={t('settings.automation.updateOnOpenDesc', { date: lastUpdated })} checked={s.updateOnOpen} onchange={(v) => set({ updateOnOpen: v })} />
+      <SettingToggle label={t('settings.automation.updateOnOpen')} desc={t('settings.automation.lastUpdate', { date: lastUpdated })} checked={s.updateOnOpen} onchange={(v) => set({ updateOnOpen: v })} />
       <div class="s-row chip-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.refreshInterval')}</span><span class="s-desc">{t('settings.automation.refreshIntervalDesc')}</span></div>
+        <span class="s-label">{t('settings.automation.refreshInterval')}</span>
         <div class="chip-group">
           {#each REFRESH_INTERVAL_OPTIONS as opt}
             <button class="s-preset" class:active={s.refreshInterval === opt.value} onclick={() => set({ refreshInterval: opt.value })}>{t(opt.label)}</button>
@@ -58,11 +58,8 @@
   <div class="s-section">
     <p class="s-section-title">{t('settings.automation.behaviourTitle')}</p>
     <div class="s-section-body">
-      <SettingToggle label={t('settings.automation.enable')} desc={t('settings.automation.enableDesc')} checked={s.enabled} onchange={(v) => set({ enabled: v })} />
-      <SettingToggle label={t('settings.automation.enforceGlobal')} desc={t('settings.automation.enforceGlobalDesc')} checked={s.enforceGlobal} onchange={(v) => set({ enforceGlobal: v })} />
-      {#if s.enforceGlobal}
-        <div class="s-banner s-banner-info enforce-banner"><LockSimple size={12} weight="fill" /><span>{t('settings.automation.overridesPaused')}</span></div>
-      {/if}
+      <SettingToggle label={t('settings.automation.enable')} checked={s.enabled} onchange={(v) => set({ enabled: v })} />
+      <SettingToggle label={t('settings.automation.enforceGlobal')} checked={s.enforceGlobal} onchange={(v) => set({ enforceGlobal: v })} />
     </div>
   </div>
 
@@ -70,9 +67,9 @@
     <p class="s-section-title">{t('settings.automation.globalTitle')}</p>
     <div class="s-section-body">
       <p class="sub-head">{t('settings.automation.downloadsHead')}</p>
-      <SettingToggle label={t('settings.automation.autoDownload')} desc={t('settings.automation.autoDownloadDesc')} checked={s.autoDownload} onchange={(v) => set({ autoDownload: v })} />
+      <SettingToggle label={t('settings.automation.autoDownload')} checked={s.autoDownload} onchange={(v) => set({ autoDownload: v })} />
       <div class="s-row chip-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.downloadAhead')}</span><span class="s-desc">{t('settings.automation.downloadAheadDesc')}</span></div>
+        <span class="s-label">{t('settings.automation.downloadAhead')}</span>
         <div class="chip-group">
           {#each DOWNLOAD_AHEAD_OPTIONS as opt}
             <button class="s-preset" class:active={s.downloadAhead === opt.value} onclick={() => set({ downloadAhead: opt.value })}>{opt.label ? t(opt.label) : String(opt.value)}</button>
@@ -80,7 +77,7 @@
         </div>
       </div>
       <div class="s-row chip-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.maxKeep')}</span><span class="s-desc">{t('settings.automation.maxKeepDesc')}</span></div>
+        <span class="s-label">{t('settings.automation.maxKeep')}</span>
         <div class="chip-group">
           {#each MAX_KEEP_OPTIONS as opt}
             <button class="s-preset" class:active={s.maxKeepChapters === opt.value} onclick={() => set({ maxKeepChapters: opt.value })}>{opt.label ? t(opt.label) : String(opt.value)}</button>
@@ -88,9 +85,9 @@
         </div>
       </div>
       <p class="sub-head sub-head-rule">{t('settings.automation.onReadHead')}</p>
-      <SettingToggle label={t('settings.automation.deleteOnRead')} desc={t('settings.automation.deleteOnReadDesc')} checked={s.deleteOnRead} onchange={(v) => set({ deleteOnRead: v })} />
+      <SettingToggle label={t('settings.automation.deleteOnRead')} checked={s.deleteOnRead} onchange={(v) => set({ deleteOnRead: v })} />
       {#if s.deleteOnRead}
-        <div class="s-row chip-row sub-row">
+        <div class="s-row chip-row s-sub-row">
           <span class="s-label">{t('settings.automation.deleteDelay')}</span>
           <div class="chip-group">
             {#each DELETE_DELAY_OPTIONS as opt}
@@ -106,11 +103,7 @@
     <p class="s-section-title">{t('settings.automation.overridesTitle')}</p>
     <div class="s-section-body">
       <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.customSeries')}</span><span class="s-desc">{t('settings.automation.customSeriesDesc')}</span></div>
-        <span class="s-pill" class:on={customCount > 0}>{customCount}</span>
-      </div>
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.automation.resetAll')}</span><span class="s-desc">{t('settings.automation.resetAllDesc')}</span></div>
+        <div class="s-row-info"><span class="s-label">{t('settings.automation.customSeries')} <span class="s-pill" class:on={customCount > 0}>{customCount}</span></span></div>
         {#if confirmReset}
           <div class="s-btn-row">
             <button class="s-btn s-btn-danger" onclick={resetAllCustoms}><Warning size={11} weight="fill" /> {t('settings.automation.confirmReset')}</button>
@@ -127,11 +120,9 @@
 </div>
 
 <style>
-  .enforce-banner { display: flex; align-items: center; gap: var(--sp-2); }
   .sub-head { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-widest); text-transform: uppercase; color: var(--text-faint); margin: 0; padding: var(--sp-2) var(--sp-4) 0; }
   .sub-head-rule { border-top: 1px solid var(--border-dim); padding-top: var(--sp-3); margin-top: var(--sp-1); }
-  .chip-row { align-items: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .chip-row { padding-top: 8px; padding-bottom: 8px; }
   .chip-group { display: flex; flex-direction: row; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
   .s-section.disabled .s-section-body { opacity: 0.55; }
-  .sub-row { padding-left: calc(var(--sp-4) + var(--sp-2)); border-left: 2px solid var(--border-dim); }
 </style>

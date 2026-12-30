@@ -9,7 +9,7 @@
   import { kindList } from '#lib/components/settings/lib/metadataSources.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { PROJECT_LINKS } from '#lib/core/projectLinks.ts'
-  import { formatBytes, shortDate, dateTime, errorMessage } from '#lib/core/util.ts'
+  import { formatBytes, shortDate, errorMessage } from '#lib/core/util.ts'
 
   type UpdatePhase = 'idle' | 'downloading' | 'launching' | 'ready' | 'error'
 
@@ -90,13 +90,6 @@
     return compareSemver(appVersion, sorted[0].tag_name) <= 0
   })())
 
-  function fmtBuildTime(iso: string) {
-    if (!iso || iso.toLowerCase() === 'unknown') return ''
-    const ts = Date.parse(iso)
-    if (Number.isNaN(ts)) return iso
-    return dateTime(ts)
-  }
-
   function fmtProgress() {
     return dlTotal
       ? `${formatBytes(dlBytes)} / ${formatBytes(dlTotal)} (${Math.round((dlBytes / dlTotal) * 100)}%)`
@@ -152,9 +145,6 @@
           </button>
         {/if}
       </div>
-      <div class="s-row">
-        <div class="s-row-info"><span class="s-label">{t('settings.about.platform')}</span><span class="s-desc">{platformService.platform}</span></div>
-      </div>
       {#if onLatestVersion}
         <div class="s-row">
           <span class="s-desc" style="color:var(--accent-fg)">✓ {t('settings.about.onLatest')}</span>
@@ -202,14 +192,6 @@
             <span class="s-desc">{serverInfo.version}</span>
           </div>
         </div>
-        {#if fmtBuildTime(serverInfo.buildTime)}
-          <div class="s-row">
-            <div class="s-row-info">
-              <span class="s-label">{t('settings.about.built')}</span>
-              <span class="s-desc">{fmtBuildTime(serverInfo.buildTime)}</span>
-            </div>
-          </div>
-        {/if}
       </div>
     </div>
   {/if}

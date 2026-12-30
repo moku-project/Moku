@@ -2122,7 +2122,7 @@ dependencies = [
 
 [[package]]
 name = "moku"
-version = "0.16.0"
+version = "0.17.0"
 dependencies = [
  "dirs 7.0.0",
  "font-kit",

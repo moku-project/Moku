@@ -225,6 +225,7 @@
     if (clickTimer) {
       clearTimeout(clickTimer);
       clickTimer = null;
+      togglePlay();
       const zone = e.clientX / window.innerWidth;
       if (zone < 0.35) seekBy(-SKIP);
       else if (zone > 0.65) seekBy(SKIP);
@@ -232,7 +233,9 @@
       else platformService.toggleFullscreen();
       return;
     }
-    clickTimer = setTimeout(() => { clickTimer = null; togglePlay(); }, 230);
+    // Plays at once; a double click undoes it before its own action.
+    togglePlay();
+    clickTimer = setTimeout(() => { clickTimer = null; }, 230);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -838,7 +841,7 @@
   .anime { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .video { width: 100%; height: 100%; object-fit: contain; background: #000; }
   .video-dimmed { opacity: 0; }
-  .up-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; z-index: 1; opacity: 1; transition: opacity 0.15s ease; }
+  .up-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; z-index: 1; opacity: 1; transition: opacity var(--t-base); }
   .up-hidden { opacity: 0; }
   .seek-frame { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
   .seek-hidden { visibility: hidden; }
@@ -852,7 +855,7 @@
     text-align: center;
     pointer-events: none;
     z-index: var(--z-reader-overlay);
-    transition: transform 0.2s ease;
+    transition: transform var(--t-slow);
   }
   /* Lifting with transform keeps subtitles off the layout path while controls show and hide. */
   .sub-overlay.bar-up { transform: translateY(calc(-1 * (var(--sp-4) + 54px + var(--sp-3)) * var(--ui-zoom-factor, 1))); }
@@ -919,13 +922,13 @@
     height: 34px; padding: 0 14px; border-radius: 999px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     color: #fff; cursor: pointer;
-    background: var(--frost-bg); border: 2px solid var(--edge-frost);
+    background: var(--frost-bg); border: 1px solid var(--edge-frost);
     backdrop-filter: var(--frost-blur); -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
-    transition: transform 0.2s ease, background var(--t-fast), border-color var(--t-fast);
+    transition: transform var(--t-slow), background var(--t-fast), border-color var(--t-fast);
     z-index: var(--z-reader-overlay);
   }
-  .skip-btn:hover { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
+  .skip-btn:hover { background: var(--sel-bg); border-color: var(--sel-edge); }
   .skip-btn.raised { transform: translateY(calc(var(--sp-6) - (var(--sp-4) + 54px + var(--sp-3)))); }
   .flash-play, .flash-pause { left: 50%; transform: translate(-50%, -50%); }
   .flash-back { left: 22%; transform: translate(-50%, -50%); }
@@ -939,10 +942,10 @@
     padding: var(--sp-2) var(--sp-3);
     border-radius: var(--radius-lg);
     background: var(--frost-bg);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     backdrop-filter: var(--frost-blur); -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity var(--t-slow), transform var(--t-slow);
   }
   .abar.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(8px); }
 
@@ -976,7 +979,7 @@
     position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     padding: 10px 8px 12px;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-md);
     box-shadow: 0 8px 32px color-mix(in srgb, var(--bg-void) 55%, transparent);
     z-index: 1;
@@ -1022,7 +1025,7 @@
   .cc-menu {
     position: absolute; top: calc(100% + 8px); right: 0;
     width: 244px; padding: 5px;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-md);
     box-shadow: 0 8px 32px color-mix(in srgb, var(--bg-void) 55%, transparent);
     z-index: 1;
@@ -1051,7 +1054,7 @@
   .cc-step { display: flex; align-items: center; gap: 2px; }
   .cc-step button {
     width: 24px; height: 24px; border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-dim); background: var(--bg-raised);
+    border: 1px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-muted); font-size: var(--text-base); line-height: 1; cursor: pointer;
     transition: color var(--t-fast), border-color var(--t-fast);
   }
@@ -1062,7 +1065,7 @@
   }
   .cc-toggle {
     padding: 4px 12px; border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-dim); background: var(--bg-raised);
+    border: 1px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-muted); font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide); cursor: pointer;
     transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast);
@@ -1073,7 +1076,7 @@
   :global(.abar [data-tip]:hover)::after {
     content: attr(data-tip);
     position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
-    background: var(--bg-raised); border: 2px solid var(--edge-base);
+    background: var(--bg-raised); border: 1px solid var(--edge-base);
     border-radius: var(--radius-sm); padding: 3px 7px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none; z-index: 1;

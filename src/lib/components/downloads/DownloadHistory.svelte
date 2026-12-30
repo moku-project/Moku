@@ -94,7 +94,7 @@
 
   .sub-row {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-sm);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-sm);
   }
   .sub-title { flex: 1; font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub-meta { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }

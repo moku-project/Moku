@@ -199,7 +199,7 @@
 		font-variant-numeric: tabular-nums;
 		color: var(--text-faint);
 		background: var(--bg-raised);
-		border: 2px solid var(--edge-dim);
+		border: 1px solid var(--edge-dim);
 		border-radius: var(--radius-full);
 		padding: 0 6px;
 		min-width: 20px;
@@ -231,7 +231,7 @@
 		border-radius: var(--radius-md);
 		color: var(--text-muted);
 		background: none;
-		border: 2px solid transparent;
+		border: 1px solid transparent;
 		cursor: pointer;
 		transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
 	}
@@ -240,9 +240,9 @@
 		background: var(--bg-raised);
 	}
 	header button.active {
-		color: var(--accent-fg);
+		color: var(--sel-fg);
 		border-color: var(--accent-dim);
-		background: var(--accent-muted);
+		background: var(--sel-bg);
 	}
 	header button.close:hover {
 		color: var(--color-error);
@@ -267,7 +267,7 @@
 	.line {
 		min-height: 1.55em;
 		padding: 0 var(--sp-1);
-		border-left: 2px solid transparent;
+		border-left: 1px solid transparent;
 		margin-left: -2px;
 	}
 	.line:hover {

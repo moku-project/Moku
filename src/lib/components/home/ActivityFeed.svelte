@@ -96,7 +96,7 @@
   .row {
     display: flex; align-items: center; gap: var(--sp-3);
     padding: 7px var(--sp-2); border-radius: var(--radius-md);
-    border: 2px solid transparent; background: none;
+    border: 1px solid transparent; background: none;
     text-align: left; cursor: pointer; width: 100%;
     transition: background var(--t-fast), border-color var(--t-fast);
   }
@@ -108,7 +108,7 @@
 
   :where(.row) :global(.row-thumb) {
     width: 33px; height: 48px; border-radius: var(--radius-sm);
-    object-fit: cover; flex-shrink: 0; border: 2px solid var(--edge-dim);
+    object-fit: cover; flex-shrink: 0; border: 1px solid var(--edge-dim);
   }
   .row-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
   .row-title {
@@ -140,7 +140,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 6px 14px; border-radius: var(--radius-full);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     color: var(--text-muted); cursor: pointer;
     transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
   }

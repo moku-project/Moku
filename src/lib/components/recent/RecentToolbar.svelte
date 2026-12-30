@@ -125,7 +125,7 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim); background: var(--bg-raised);
+    border: 1px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-faint); cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
@@ -138,7 +138,7 @@
   .search-wrap :global(.search-icon) { position: absolute; left: 8px; color: var(--text-faint); pointer-events: none; }
 
   .search {
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: 4px 26px;
     color: var(--text-primary); font-size: var(--text-xs);
     width: 148px; outline: none;
@@ -157,7 +157,7 @@
   .clear-btn {
     display: flex; align-items: center; gap: 4px;
     height: 28px; padding: 0 var(--sp-2); border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim); background: var(--bg-raised);
+    border: 1px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-faint); cursor: pointer;
     font-family: var(--font-ui); font-size: var(--text-2xs);
     letter-spacing: var(--tracking-wide); flex-shrink: 0;

@@ -138,7 +138,7 @@
         <div class="alttitles-section">
           <button class="row-toggle" onclick={() => altOpen = !altOpen}>
             <span>{t('series.header.alsoKnownAs')}</span>
-            <CaretDown size={10} weight="light" style="transform:{altOpen ? 'rotate(180deg)' : 'rotate(0)'};transition:transform 0.15s ease;flex-shrink:0" />
+            <CaretDown size={10} weight="light" style="transform:{altOpen ? 'rotate(180deg)' : 'rotate(0)'};transition:transform var(--t-base);flex-shrink:0" />
           </button>
           {#if altOpen}
             <div class="alttitles-list">
@@ -209,7 +209,7 @@
     <div class="details-section">
       <button class="details-toggle" onclick={() => manageOpen = !manageOpen}>
         <span>{t('series.header.manage')}</span>
-        <CaretDown size={11} weight="light" style="transform:{manageOpen ? 'rotate(180deg)' : 'rotate(0)'};transition:transform 0.15s ease" />
+        <CaretDown size={11} weight="light" style="transform:{manageOpen ? 'rotate(180deg)' : 'rotate(0)'};transition:transform var(--t-base)" />
       </button>
       {#if manageOpen}
         <div class="details-body">
@@ -274,7 +274,7 @@
   .cover-wrap {
     width: 100%; aspect-ratio: 2/3; border-radius: var(--radius-md);
     overflow: hidden; background: var(--bg-raised);
-    border: 2px solid var(--edge-dim); flex-shrink: 0;
+    border: 1px solid var(--edge-dim); flex-shrink: 0;
     position: relative;
   }
   .cover-btn {
@@ -339,14 +339,14 @@
   .genres { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
   .genre {
     font-size: var(--text-2xs); font-family: var(--font-ui); color: var(--text-faint);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     border-radius: var(--radius-sm); padding: 1px 6px; letter-spacing: var(--tracking-wide);
     cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
-  .genre:hover { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
+  .genre:hover { color: var(--sel-fg); border-color: var(--sel-edge); background: var(--sel-bg); }
   .genre-toggle {
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     border-radius: var(--radius-sm); padding: 1px 6px; letter-spacing: var(--tracking-wide);
     cursor: pointer; transition: color var(--t-base), border-color var(--t-base);
   }
@@ -368,7 +368,7 @@
   .read-btn {
     display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
     width: 100%; padding: 9px var(--sp-3); border-radius: var(--radius-md);
-    background: var(--accent); border: 2px solid var(--edge-accent);
+    background: var(--accent); border: 1px solid var(--edge-accent);
     color: var(--accent-contrast, #fff); font-size: var(--text-xs); font-family: var(--font-ui);
     letter-spacing: var(--tracking-wide); cursor: pointer; transition: opacity var(--t-base);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -379,18 +379,18 @@
   .library-btn {
     display: flex; align-items: center; gap: var(--sp-2);
     font-size: var(--text-xs); font-family: var(--font-ui); letter-spacing: var(--tracking-wide);
-    padding: 5px 10px; border-radius: var(--radius-md); border: 2px solid var(--edge-strong);
+    padding: 5px 10px; border-radius: var(--radius-md); border: 1px solid var(--edge-strong);
     color: var(--text-muted); background: var(--bg-raised);
     transition: border-color var(--t-base), color var(--t-base), background var(--t-base); flex: 1;
   }
   .library-btn:hover { border-color: var(--edge-accent); color: var(--accent-fg); }
-  .library-btn.active { background: var(--accent-muted); border-color: var(--edge-accent-dim); color: var(--accent-fg); }
+  .library-btn.active { background: var(--sel-bg); border-color: var(--sel-edge); color: var(--sel-fg); }
   .library-btn:disabled { opacity: 0.4; cursor: default; }
 
   .external-link {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim); color: var(--text-faint); flex-shrink: 0;
+    border: 1px solid var(--edge-dim); color: var(--text-faint); flex-shrink: 0;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
   .external-link:hover { color: var(--text-muted); border-color: var(--edge-strong); }
@@ -416,11 +416,11 @@
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;
     padding: 6px var(--sp-2); border-radius: var(--radius-md);
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
-    color: var(--text-faint); background: none; border: 2px solid var(--edge-dim); cursor: pointer;
+    color: var(--text-faint); background: none; border: 1px solid var(--edge-dim); cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
   .detail-action-btn:hover { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
-  .detail-action-active { color: var(--accent-fg); border-color: var(--accent-dim); background: var(--accent-muted); }
+  .detail-action-active { color: var(--sel-fg); border-color: var(--accent-dim); background: var(--sel-bg); }
   .detail-action-active:hover { color: var(--accent-fg); border-color: var(--accent); }
   .detail-action-danger { color: var(--color-error); }
   .detail-action-danger:hover:not(:disabled) { background: var(--color-error-bg); border-color: var(--color-error); color: var(--color-error); }

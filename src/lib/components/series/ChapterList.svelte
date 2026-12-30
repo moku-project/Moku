@@ -301,7 +301,7 @@
   .scan-legend { display: flex; flex-wrap: wrap; max-height: 52px; overflow-y: auto; scrollbar-width: none; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) var(--sp-3) 0; }
   .scan-legend-item { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-right { display: flex; align-items: center; gap: var(--sp-1); flex-shrink: 0; }
-  .ch-versions { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 99px; border: 2px solid var(--edge-strong); font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-muted); }
+  .ch-versions { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 6px; border-radius: 99px; border: 1px solid var(--edge-strong); font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-muted); }
   .ch-versions:hover { color: var(--text-secondary); background: var(--bg-overlay); }
   .ch-versions :global(svg) { transition: transform var(--t-fast); }
   .ch-versions.open :global(svg) { transform: rotate(180deg); }
@@ -335,7 +335,7 @@
   /* The height of a real row, so the list doesn't shift when chapters arrive. */
   .row-skeleton { display: flex; flex-direction: column; justify-content: center; gap: 6px; box-sizing: border-box; height: 49px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--border-dim); }
 
-  .grid-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-raised); border: 2px solid var(--edge-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; position: relative; overflow: hidden; transition: background var(--t-fast), border-color var(--t-fast); }
+  .grid-cell { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-raised); border: 1px solid var(--edge-dim); font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; position: relative; overflow: hidden; transition: background var(--t-fast), border-color var(--t-fast); }
   .grid-cell:hover { background: var(--bg-overlay); border-color: var(--edge-strong); }
   .grid-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .grid-cell.read { background: var(--color-read); color: var(--text-faint); border-color: transparent; }
@@ -347,6 +347,6 @@
   .grid-cell-dl  { position: absolute; top: 3px; left: 3px; width: 4px; height: 4px; border-radius: var(--radius-sm); background: var(--accent-fg); }
   .grid-cell-spinner { position: absolute; top: 2px; right: 2px; }
   .grid-cell-skeleton { aspect-ratio: 1; border-radius: var(--radius-sm); }
-  .grid-selected { background: var(--accent-muted) !important; border-color: var(--accent-dim) !important; }
+  .grid-selected { background: var(--sel-bg) !important; border-color: var(--accent-dim) !important; }
   .grid-cell-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--accent-fg); pointer-events: none; }
 </style>

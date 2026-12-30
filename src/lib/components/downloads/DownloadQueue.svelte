@@ -251,7 +251,7 @@
   }
   .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-overlay) 76%, var(--text-primary) 16%), transparent); transform: translateX(-100%); animation: gpu-shimmer 1.45s ease-in-out infinite; }
 
-  .sk-row          { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md); pointer-events: none; }
+  .sk-row          { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-md); pointer-events: none; }
   .sk-thumb        { width: 36px; height: 54px; flex-shrink: 0; }
   .sk-info         { flex: 1; display: flex; flex-direction: column; gap: 5px; overflow: hidden; min-width: 0; }
   .sk-title        { height: 12px; width: clamp(120px, 55%, 280px); }

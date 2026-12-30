@@ -110,23 +110,23 @@
   .heading { font-family: var(--font-ui); font-size: var(--text-xs); font-weight: var(--weight-normal); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
   .header { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-6); border-bottom: 1px solid var(--border-dim); flex-shrink: 0; }
   .header-right { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
-  .icon-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-muted); transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .icon-btn { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: var(--radius-md); border: 1px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-muted); transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .icon-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--edge-strong); }
   .icon-btn:disabled { opacity: 0.4; }
-  .icon-btn.active { color: var(--accent-fg); background: var(--accent-muted); }
+  .icon-btn.active { color: var(--sel-fg); background: var(--sel-bg); }
   .search-wrap { position: relative; display: flex; align-items: center; }
   .search-wrap :global(.search-icon) { position: absolute; left: 9px; color: var(--text-faint); pointer-events: none; }
-  .search { background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md); padding: 5px 10px 5px 26px; color: var(--text-primary); font-size: var(--text-sm); width: 160px; outline: none; transition: border-color var(--t-base); }
+  .search { background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-md); padding: 5px 10px 5px 26px; color: var(--text-primary); font-size: var(--text-sm); width: 160px; outline: none; transition: border-color var(--t-base); }
   .search::placeholder { color: var(--text-faint); }
   .search:focus { border-color: var(--edge-strong); }
-  .problems-btn, .check-progress { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; flex-shrink: 0; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .problems-btn, .check-progress { display: flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; flex-shrink: 0; border-radius: var(--radius-md); border: 1px solid var(--edge-dim); background: var(--bg-raised); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .problems-btn { color: var(--color-error); }
   .problems-btn:hover, .check-progress:hover { border-color: var(--edge-strong); }
   .problems-btn.active { background: color-mix(in srgb, var(--color-error) 10%, var(--bg-raised)); border-color: color-mix(in srgb, color-mix(in srgb, var(--color-error) 40%, var(--border-dim)) 60%, transparent); }
   .icon-btn.update-badge { color: var(--accent-fg); }
   .icon-btn.update-badge:hover:not(:disabled) { background: var(--accent-muted); }
   .lang-bar { display: flex; align-items: center; gap: 4px; padding: var(--sp-2) var(--sp-6); flex-shrink: 0; flex-wrap: wrap; border-bottom: 1px solid var(--border-dim); }
-  .lang-pill { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
+  .lang-pill { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; padding: 3px 9px; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
   .lang-pill:hover { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
-  .lang-pill.active { background: var(--accent-muted); border-color: var(--edge-accent-dim); color: var(--accent-fg); }
+  .lang-pill.active { background: var(--sel-bg); border-color: var(--sel-edge); color: var(--sel-fg); }
 </style>

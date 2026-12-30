@@ -604,7 +604,7 @@
   .notice-title { color: var(--text-secondary); font-weight: var(--weight-medium); }
   .appending { text-align: center; opacity: 0.6; }
   .notice-btn {
-    margin-top: 0.4em; padding: 4px 12px; border-radius: var(--radius-sm); border: 2px solid color-mix(in srgb, var(--border-strong, currentColor) 60%, transparent);
+    margin-top: 0.4em; padding: 4px 12px; border-radius: var(--radius-sm); border: 1px solid color-mix(in srgb, var(--border-strong, currentColor) 60%, transparent);
     background: transparent; color: var(--text-primary); font: inherit; cursor: pointer;
   }
 

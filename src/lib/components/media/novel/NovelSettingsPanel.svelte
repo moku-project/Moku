@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from "#lib/components/shared/ui/Switch.svelte";
   import { onMount } from "svelte";
   import { seriesState } from "#lib/state/series.svelte.ts";
   import { novelReaderState, type NovelFont, type NovelTheme } from "#lib/state/novelReader.svelte.ts";
@@ -92,18 +93,12 @@
     <p class="msp-label">{t("novel.settings.scrolling")}</p>
     <div class="msp-row">
       <span>{t("novel.settings.paged")}</span>
-      <button class="msp-toggle" class:on={st.paged}
-        role="switch" aria-checked={st.paged} aria-label={t("novel.settings.pagedReading")}
-        onclick={() => st.setPaged(!st.paged)}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={st.paged} label={t("novel.settings.pagedReading")} onchange={(v) => st.setPaged(v)} />
     </div>
     {#if !st.paged}
     <div class="msp-row">
       <span>{t("novel.settings.autoScroll")}</span>
-      <button class="msp-toggle" class:on={autoScroll}
-        role="switch" aria-checked={autoScroll} aria-label={t("novel.settings.autoScroll")}
-        onclick={() => updateSettings({ autoScroll: !autoScroll })}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={autoScroll} label={t("novel.settings.autoScroll")} onchange={(v) => updateSettings({ autoScroll: v })} />
     </div>
     {#if autoScroll}
       <div class="msp-row">
@@ -121,10 +116,7 @@
     <p class="msp-label">{t("novel.settings.readingGuide")}</p>
     <div class="msp-row">
       <span>{t("novel.settings.guideBar")}</span>
-      <button class="msp-toggle" class:on={st.readingGuide}
-        role="switch" aria-checked={st.readingGuide} aria-label={t("novel.settings.readingGuide")}
-        onclick={() => st.setReadingGuide(!st.readingGuide)}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={st.readingGuide} label={t("novel.settings.readingGuide")} onchange={(v) => st.setReadingGuide(v)} />
     </div>
     {#if st.readingGuide}
       <div class="msp-row">
@@ -165,7 +157,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs);
     color: var(--text-muted); cursor: pointer;
     background-color: color-mix(in srgb, var(--bg-void) 55%, transparent);
-    border: 2px solid var(--edge-frost); border-radius: var(--radius-md);
+    border: 1px solid var(--edge-frost); border-radius: var(--radius-md);
     color-scheme: dark;
     outline: none;
     appearance: none; -webkit-appearance: none; -moz-appearance: none;
@@ -178,6 +170,6 @@
   .ns-themes { grid-template-columns: repeat(3, 1fr); }
   .ns-swatch {
     width: 20px; height: 20px; border-radius: var(--radius-sm);
-    border: 2px solid color-mix(in srgb, #fff 13.2%, transparent);
+    border: 1px solid color-mix(in srgb, #fff 13.2%, transparent);
   }
 </style>

@@ -139,7 +139,7 @@
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
     transform: translateY(-100%);
-    transition: transform 0.2s ease;
+    transition: transform var(--t-slow);
   }
   .bar.overlay-bar.revealed {
     pointer-events: auto;

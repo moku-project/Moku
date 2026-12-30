@@ -153,7 +153,7 @@
 </script>
 
 {#if tourState.active && step}
-  <div class="frame" transition:fade={{ duration: 280 }}>
+  <div class="frame" transition:fade={{ duration: 160 }}>
     {#if box}
       <div class="ring" style="left:{box.l}px; top:{box.t}px; width:{box.w}px; height:{box.h}px;"></div>
     {:else}
@@ -180,7 +180,7 @@
   .ring   {
     position: fixed; border-radius: 8px;
     border: 1.5px solid var(--accent-fg);
-    box-shadow: 0 0 0 3px rgba(107,143,107,0.18), 0 0 24px rgba(107,143,107,0.15), 0 0 0 9999px rgba(8,9,11,0.62);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 15%, transparent), 0 0 0 9999px rgba(8,9,11,0.62);
     pointer-events: none;
     will-change: left, top, width, height;
     transition: left 0.5s var(--ease-out), top 0.5s var(--ease-out),
@@ -190,7 +190,7 @@
   .tooltip {
     position: fixed;
     pointer-events: auto;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-lg); padding: var(--sp-3) var(--sp-4) var(--sp-4);
     box-shadow: 0 20px 48px rgba(0,0,0,0.55);
     will-change: left, top;
@@ -205,6 +205,6 @@
   .title { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-primary); margin: 0 0 4px; }
   .body  { font-size: var(--text-xs); color: var(--text-muted); line-height: 1.5; margin: 0 0 var(--sp-3); }
 
-  .btn       { width: 100%; padding: 7px; border-radius: var(--radius-md); background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg); font-size: var(--text-xs); font-family: var(--font-ui); cursor: pointer; transition: filter var(--t-base); }
+  .btn       { width: 100%; padding: 7px; border-radius: var(--radius-md); background: var(--accent-muted); border: 1px solid var(--edge-accent-dim); color: var(--accent-fg); font-size: var(--text-xs); font-family: var(--font-ui); cursor: pointer; transition: filter var(--t-base); }
   .btn:hover { filter: brightness(1.12); }
 </style>

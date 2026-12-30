@@ -229,7 +229,7 @@
     display: flex; align-items: center; justify-content: center;
     width: 30px; height: 30px;
     border-radius: var(--radius-md);
-    border: 2px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
     background: color-mix(in srgb, var(--color-warning) 10%, transparent);
     color: var(--color-warning);
     flex-shrink: 0;
@@ -239,7 +239,7 @@
   .tab-count.on { color: var(--accent-fg); opacity: 0.8; }
 
   .bar-wrap   { padding: var(--sp-4) var(--sp-6); flex-shrink: 0; }
-  .status-bar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--bg-surface); border: 2px solid var(--edge-strong); border-radius: var(--radius-md); box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: default; }
+  .status-bar { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--bg-surface); border: 1px solid var(--edge-strong); border-radius: var(--radius-md); box-shadow: 0 1px 4px rgba(0,0,0,0.25); cursor: default; }
   .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); flex-shrink: 0; transition: background var(--t-base); }
   .status-dot.active { background: var(--accent); animation: pulse 1.6s ease infinite; }
   .status-text { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); flex: 1; letter-spacing: var(--tracking-wide); }
@@ -249,7 +249,7 @@
 
   .sel-controls   { display: flex; align-items: center; gap: var(--sp-2); }
   .bar-sep        { width: 1px; height: 12px; background: var(--border-dim); flex-shrink: 0; }
-  .sel-action-btn { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-xs); padding: 3px 8px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: var(--bg-overlay); color: var(--text-muted); cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); white-space: nowrap; }
+  .sel-action-btn { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-xs); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: var(--bg-overlay); color: var(--text-muted); cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); white-space: nowrap; }
   .sel-action-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--edge-strong); }
   .sel-action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
   .sel-action-danger:hover:not(:disabled) { color: var(--color-error); border-color: color-mix(in srgb, var(--color-error) 40%, transparent); background: color-mix(in srgb, var(--color-error) 8%, transparent); }
@@ -257,14 +257,14 @@
   .content { flex: 1; overflow-y: auto; padding: 0 var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
   .content-padded { padding-top: var(--sp-4); }
 
-  .icon-btn { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); border: 2px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-faint); cursor: pointer; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .icon-btn { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: var(--radius-md); border: 1px solid var(--edge-dim); background: var(--bg-raised); color: var(--text-faint); cursor: pointer; flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .icon-btn:hover:not(:disabled):not(.active) { color: var(--text-primary); border-color: var(--edge-strong); }
-  .icon-btn.active:hover:not(:disabled) { border-color: var(--edge-accent); background: var(--accent-muted); }
+  .icon-btn.active:hover:not(:disabled) { border-color: var(--sel-edge); background: var(--sel-bg); }
   .icon-btn:disabled { opacity: 0.3; cursor: default; }
   .icon-btn.loading { border-color: var(--edge-accent-dim); color: var(--accent-fg); background: var(--accent-muted); }
-  .icon-btn.active  { border-color: var(--edge-accent-dim); color: var(--accent-fg); background: var(--accent-muted); }
+  .icon-btn.active  { border-color: var(--sel-edge); color: var(--sel-fg); background: var(--sel-bg); }
 
-  .move-step { display: flex; align-items: center; border: 2px solid var(--edge-dim); border-radius: var(--radius-sm); overflow: hidden; }
+  .move-step { display: flex; align-items: center; border: 1px solid var(--edge-dim); border-radius: var(--radius-sm); overflow: hidden; }
   .move-step .sel-action-btn { border: none; border-radius: 0; background: none; padding: 3px 6px; }
   .move-step .sel-action-btn:hover:not(:disabled) { background: var(--bg-overlay); border-color: transparent; }
   .move-input { width: 28px; background: none; border: none; border-left: 1px solid var(--border-dim); border-right: 1px solid var(--border-dim); color: var(--text-muted); font-family: var(--font-ui); font-size: var(--text-xs); text-align: center; padding: 2px 0; outline: none; -moz-appearance: textfield; appearance: textfield; }

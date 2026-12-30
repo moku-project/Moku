@@ -98,7 +98,7 @@
   :where(.list-row) :global(.row-thumb) {
     height: 50px; width: 35px; aspect-ratio: 1/1.42;
     border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0;
-    border: 2px solid var(--edge-dim); background: var(--bg-raised); display: block;
+    border: 1px solid var(--edge-dim); background: var(--bg-raised); display: block;
   }
   .row-info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
   .row-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

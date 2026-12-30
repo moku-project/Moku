@@ -10,6 +10,8 @@ export type PageStyle = 'auto' | 'paged' | 'strip'
 export const ZOOM_STEP = 0.05
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 3.0
+export const UI_ZOOM_MIN = 50
+export const UI_ZOOM_MAX = 200
 export type PageTransition = 'none' | 'fade' | 'slide' | 'flip'
 export type FitMode = 'width' | 'height' | 'screen' | 'original'
 export type ReadingDirection = 'ltr' | 'rtl'
@@ -60,29 +62,29 @@ export interface CustomTheme {
 }
 
 export const DEFAULT_THEME_TOKENS: ThemeTokens = {
-	'bg-void': '#080808',
-	'bg-base': '#0c0c0c',
-	'bg-surface': '#101010',
-	'bg-raised': '#151515',
-	'bg-overlay': '#1a1a1a',
-	'bg-subtle': '#202020',
-	'border-dim': '#1c1c1c',
-	'border-base': '#242424',
-	'border-strong': '#2e2e2e',
-	'border-focus': '#4a5c4a',
+	'bg-void': '#020403',
+	'bg-base': '#0a0d0b',
+	'bg-surface': '#0f1211',
+	'bg-raised': '#141715',
+	'bg-overlay': '#191d1b',
+	'bg-subtle': '#1f2321',
+	'border-dim': '#242726',
+	'border-base': '#2e312f',
+	'border-strong': '#3a3e3c',
+	'border-focus': '#418b6b',
 	'text-primary': '#f0efec',
 	'text-secondary': '#c8c6c0',
 	'text-muted': '#8a8880',
 	'text-faint': '#4e4d4a',
 	'text-disabled': '#2a2a28',
-	accent: '#6b8f6b',
-	'accent-dim': '#2a3d2a',
-	'accent-muted': '#1a251a',
-	'accent-fg': '#a8c4a8',
-	'accent-bright': '#8fb88f',
+	accent: '#6acea2',
+	'accent-dim': '#2e644d',
+	'accent-muted': '#183428',
+	'accent-fg': '#b8e8cf',
+	'accent-bright': '#86e5b9',
 	'color-error': '#c47a7a',
 	'color-error-bg': '#1f1212',
-	'color-success': '#7aab7a',
+	'color-success': '#5cc898',
 	'color-info': '#7a9ec4',
 	'color-info-bg': '#121a1f',
 }

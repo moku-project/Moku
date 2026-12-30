@@ -321,7 +321,7 @@
     padding: var(--sp-2) var(--sp-6);
     background: var(--bg-raised); border-bottom: 1px solid var(--border-dim);
     flex-shrink: 0; z-index: var(--z-raised); position: relative;
-    animation: fadeIn 0.1s ease backwards;
+    animation: fadeIn var(--t-fast) backwards;
   }
   .sel-right { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
   .sel-count {
@@ -338,7 +338,7 @@
   .sel-icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim); background: var(--bg-raised);
+    border: 1px solid var(--edge-dim); background: var(--bg-raised);
     color: var(--text-muted); cursor: pointer; flex-shrink: 0;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
@@ -354,9 +354,9 @@
 
   .move-panel {
     min-width: 180px; background: var(--bg-raised);
-    border: 2px solid var(--edge-base); border-radius: var(--radius-lg);
+    border: 1px solid var(--edge-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    animation: fadeIn 0.1s ease backwards;
+    animation: fadeIn var(--t-fast) backwards;
     position: absolute; top: calc(100% + 4px); right: 0; z-index: var(--z-dropdown);
   }
 
@@ -378,7 +378,7 @@
 
   .row {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-md);
     width: 100%; cursor: pointer; text-align: left;
     transition: border-color var(--t-fast), background var(--t-fast);
   }
@@ -389,7 +389,7 @@
 
   .thumb {
     width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden;
-    background: var(--bg-overlay); flex-shrink: 0; border: 2px solid var(--edge-dim);
+    background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--edge-dim);
   }
   :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
   .thumb.cover-contain :global(.thumb-img) { object-fit: contain; }
@@ -433,7 +433,7 @@
     transition-duration: 0.08s;
   }
   @media (prefers-reduced-motion: reduce) {
-    .cover-wrap { transition: box-shadow 0.22s ease; }
+    .cover-wrap { transition: box-shadow var(--t-slow); }
     .card:not(.select-mode):hover .cover-wrap, .card:not(.select-mode):active .cover-wrap { transform: none; }
   }
   /* A ring over the cover rather than a border, which the tracker strip couldn't cover. */
@@ -447,8 +447,8 @@
     position: absolute; top: 5px; left: 5px; z-index: 2;
     display: flex; align-items: center; justify-content: center;
     width: 20px; height: 20px; border-radius: var(--radius-sm);
-    color: #fff; background: color-mix(in srgb, var(--bg-void) 80%, transparent);
-    border: 2px solid color-mix(in srgb, #fff 7.2%, transparent);
+    color: #fff; background: rgba(0,0,0,0.62);
+    border: 1px solid color-mix(in srgb, #fff 7.2%, transparent);
   }
 
   :where(.cover-wrap) :global(.cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter var(--t-base); }
@@ -457,7 +457,7 @@
   .badges {
     position: absolute; top: 5px; right: 5px; z-index: 3;
     display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
-    opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+    opacity: 0; pointer-events: none; transition: opacity var(--t-slow);
   }
   .card:not(.select-mode):hover .badges { opacity: 1; }
   .stats-always .badges { opacity: 1; }
@@ -471,7 +471,7 @@
   .badge-done   { background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.92); border: 1px solid rgba(255,255,255,0.22); }
   .badge-icon   { display: inline-flex; padding: 3px 4px; }
   .badge-dl     { background: rgba(0,0,0,0.62); color: rgba(255,255,255,0.82); border: 1px solid rgba(255,255,255,0.18); }
-  .badge-dl-new { background: var(--color-success, #16a34a); color: #fff; border-color: transparent; }
+  .badge-dl-new { background: var(--color-success); color: var(--accent-contrast); border-color: transparent; }
 
   .track-strip {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;

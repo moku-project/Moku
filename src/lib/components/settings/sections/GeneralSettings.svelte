@@ -1,11 +1,24 @@
 <script lang="ts">
   import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
-  import type { Settings } from '#lib/types/settings.ts'
+  import { UI_ZOOM_MIN, UI_ZOOM_MAX, type Settings } from '#lib/types/settings.ts'
   import { appState } from '#lib/state/app.svelte.ts'
   import SettingSelect, { translatedOptions } from '#lib/components/settings/SettingSelect.svelte'
   import { canonicalLang, displayLang, langBadge, closestLang, KNOWN_LANGS, LANG_ALL } from '#lib/core/lang.ts'
   import { t, setLocale, resolveLocale, localeName, LOCALES, SYSTEM_LOCALE, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import SettingToggle from '#lib/components/settings/SettingToggle.svelte'
+
+  const ZOOM_PRESETS = [50, 75, 90, 100, 110, 125, 150, 175, 200]
+  const zoom = $derived(Math.round((settingsState.settings.uiZoom ?? 1) * 100))
+  // Applied on release; zooming mid-drag moves the slider under the cursor.
+  let zoomDraft = $state<number | null>(null)
+  const zoomShown = $derived(zoomDraft ?? zoom)
+
+  function setZoom(pct: number): number {
+    const v = Math.max(UI_ZOOM_MIN, Math.min(UI_ZOOM_MAX, Math.round(pct)))
+    zoomDraft = null
+    updateSettings({ uiZoom: v / 100 })
+    return v
+  }
 
   const DEFAULT_VIEW_OPTIONS: [NonNullable<Settings['defaultView']>, MessageKey][] = [
     ['home',       'nav.home'],
@@ -66,21 +79,21 @@
     <div class="s-section-body">
       <p class="s-desc" style="padding:var(--sp-2) var(--sp-4) 0">{t('settings.general.scaleDesc')}</p>
       <div class="s-slider-row">
-        <input type="range" min={50} max={200} step={5}
-          value={Math.round((settingsState.settings.uiZoom ?? 1.0) * 100)}
-          oninput={(e) => updateSettings({ uiZoom: Number(e.currentTarget.value) / 100 })}
+        <input type="range" min={UI_ZOOM_MIN} max={UI_ZOOM_MAX} step={1} value={zoomShown}
+          style:--fill="{(zoomShown - UI_ZOOM_MIN) / (UI_ZOOM_MAX - UI_ZOOM_MIN) * 100}%"
+          aria-label={t('settings.general.scaleTitle')}
+          oninput={(e) => (zoomDraft = Number(e.currentTarget.value))}
+          onchange={(e) => setZoom(Number(e.currentTarget.value))}
           class="s-slider" />
-        <input type="number" min={50} max={200} step={1} class="s-slider-val"
-          value={Math.round((settingsState.settings.uiZoom ?? 1.0) * 100)}
-          oninput={(e) => { const n = parseInt(e.currentTarget.value, 10); if (!isNaN(n) && n >= 50 && n <= 200) updateSettings({ uiZoom: n / 100 }) }}
-          onblur={(e) => { const n = parseInt(e.currentTarget.value, 10); if (isNaN(n) || n < 50) { updateSettings({ uiZoom: 0.5 }); e.currentTarget.value = '50' } else if (n > 200) { updateSettings({ uiZoom: 2.0 }); e.currentTarget.value = '200' } }}
+        <input type="number" min={UI_ZOOM_MIN} max={UI_ZOOM_MAX} step={1} class="s-slider-val" value={zoomShown}
+          onchange={(e) => { const n = parseInt(e.currentTarget.value, 10); e.currentTarget.value = String(setZoom(isNaN(n) ? zoom : n)) }}
         />
         <span class="s-slider-unit">%</span>
-        <button class="s-btn-icon" onclick={() => updateSettings({ uiZoom: 1.0 })} disabled={(settingsState.settings.uiZoom ?? 1.0) === 1.0} title={t('settings.general.scaleReset')}>↺</button>
+        <button class="s-btn-icon" onclick={() => setZoom(100)} disabled={zoomShown === 100} title={t('settings.general.scaleReset')}>↺</button>
       </div>
       <div class="s-presets">
-        {#each [50,60,70,80,90,100,110,125,150,175,200] as v}
-          <button class="s-preset" class:active={Math.round((settingsState.settings.uiZoom ?? 1.0) * 100) === v} onclick={() => updateSettings({ uiZoom: v / 100 })}>{v}%</button>
+        {#each ZOOM_PRESETS as v}
+          <button class="s-preset" class:active={zoomShown === v} onclick={() => setZoom(v)}>{v}%</button>
         {/each}
       </div>
     </div>
@@ -166,9 +179,9 @@
 </div>
 
 <style>
-  .s-seg { display: flex; border: 2px solid var(--edge-strong); border-radius: var(--radius-md); overflow: hidden; }
+  .s-seg { display: flex; border: 1px solid var(--edge-strong); border-radius: var(--radius-md); overflow: hidden; }
   .s-seg-btn { flex: 1; padding: var(--sp-1) var(--sp-3); font-family: var(--font-ui); font-size: var(--text-sm); color: var(--text-faint); background: transparent; cursor: pointer; transition: background var(--t-base), color var(--t-base); border: none; }
   .s-seg-btn:not(:last-child) { border-right: 1px solid var(--border-strong); }
-  .s-seg-btn.active { background: var(--accent-muted); color: var(--accent-fg); }
+  .s-seg-btn.active { background: var(--sel-bg); color: var(--sel-fg); }
   .s-seg-btn:not(.active):hover { background: var(--bg-raised); color: var(--text-secondary); }
 </style>

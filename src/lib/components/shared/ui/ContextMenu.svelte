@@ -205,10 +205,10 @@
 <style>
   .menu {
     position: fixed; z-index: var(--z-popover);
-    background: var(--bg-raised); border: 2px solid var(--edge-base);
+    background: var(--bg-raised); border: 1px solid var(--edge-base);
     border-radius: var(--radius-lg); padding: var(--sp-1); min-width: 190px;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.35), 0 16px 40px rgba(0,0,0,0.25);
-    animation: scaleIn 0.1s ease backwards; transform-origin: top left;
+    animation: scaleIn var(--t-fast) backwards; transform-origin: top left;
   }
   .item-wrap { position: relative; }
   .submenu {
@@ -216,7 +216,7 @@
     left: 100%;
     top: 0;
     z-index: 1;
-    animation: scaleIn 0.08s ease backwards;
+    animation: scaleIn var(--t-fast) backwards;
     transform-origin: top left;
   }
   :global(.submenu.sub-flip) {

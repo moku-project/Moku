@@ -16,7 +16,7 @@
       : '—'
   )
 
-  const TYPE_COLORS: Record<ContentType, string> = { MANGA: 'var(--accent)', NOVEL: '#7c7cf0', ANIME: '#f0a05a' }
+  const TYPE_COLORS: Record<ContentType, string> = { MANGA: 'var(--accent)', NOVEL: 'var(--color-info)', ANIME: 'var(--color-warning)' }
 
   const byType = $derived.by(() => {
     const m = Object.fromEntries(CONTENT_TYPES.map(ct => [ct.id, 0])) as Record<ContentType, number>
@@ -150,14 +150,14 @@
   .streak {
     display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--sp-3) var(--sp-4);
-    background: linear-gradient(90deg, rgba(251,146,60,0.12), rgba(251,146,60,0.03));
-    border: 2px solid rgba(251,146,60,0.132);
+    background: var(--bg-raised);
+    border: 1px solid var(--edge-dim);
     border-radius: var(--radius-md);
   }
   .streak-flame {
     display: flex; align-items: center; justify-content: center;
     width: 34px; height: 34px; border-radius: var(--radius-sm); flex-shrink: 0;
-    background: rgba(251,146,60,0.18); color: #fb923c;
+    background: color-mix(in srgb, var(--color-warning) 18%, transparent); color: var(--color-warning);
   }
   .streak-body { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
   .streak-val {
@@ -211,7 +211,7 @@
   }
   .tile {
     display: flex; align-items: center; gap: var(--sp-3);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     border-radius: var(--radius-md); padding: var(--sp-3);
     transition: border-color var(--t-fast);
   }

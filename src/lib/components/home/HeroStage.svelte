@@ -76,7 +76,7 @@
   }
 </script>
 
-<div class="hero-stage">
+<div class="hero-stage on-dark">
   {#key heroThumb}
     {#if heroThumb}
       <div class="hero-backdrop" style="background-image:url({heroThumb})"></div>
@@ -296,7 +296,7 @@
   .hero-cover-col:hover :global(.hero-cover) { filter: brightness(1.1) saturate(1.05); }
   .hero-cover-col:hover .cover-resume-hint { opacity: 1; }
   /* One layer throughout, so the hover filter doesn't add and drop one. */
-  :where(.hero-cover-col) :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.22s ease; will-change: filter; }
+  :where(.hero-cover-col) :global(.hero-cover) { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter var(--t-slow); will-change: filter; }
   .hero-cover-empty {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
@@ -306,7 +306,7 @@
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     color: #fff; background: rgba(0,0,0,0.38);
-    opacity: 0; transition: opacity 0.18s ease; pointer-events: none;
+    opacity: 0; transition: opacity var(--t-slow); pointer-events: none;
   }
 
   .hero-details {
@@ -325,11 +325,11 @@
     letter-spacing: var(--tracking-wide); text-transform: uppercase;
     padding: 3px 8px; border-radius: var(--radius-sm);
     background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6);
-    border: 2px solid rgba(255,255,255,0.078);
+    border: 1px solid rgba(255,255,255,0.078);
   }
   .hero-tag-reading { background: var(--accent-muted); color: var(--accent-fg); border-color: var(--edge-accent-dim); }
-  .hero-tag-pinned  { background: rgba(168,132,232,0.18); color: #c4a8f0; border-color: rgba(168,132,232,0.168); }
-  .hero-tag-new     { background: rgba(74,222,128,0.15); color: #86efac; border-color: rgba(74,222,128,0.15); }
+  .hero-tag-pinned  { background: color-mix(in srgb, var(--color-info) 18%, transparent); color: var(--color-info); border-color: color-mix(in srgb, var(--color-info) 17%, transparent); }
+  .hero-tag-new     { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-fg); border-color: color-mix(in srgb, var(--accent) 15%, transparent); }
   .hero-tag-genre   { cursor: pointer; transition: background 0.15s, color 0.15s; }
   .hero-tag-genre:hover { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.9); }
 
@@ -366,7 +366,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 7px 18px; border-radius: var(--radius-md);
-    background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg);
+    background: var(--accent-muted); border: 1px solid var(--edge-accent-dim); color: var(--accent-fg);
     cursor: pointer; transition: filter var(--t-base); white-space: nowrap;
   }
   .hero-cta:hover:not(:disabled) { filter: brightness(1.18); }
@@ -375,7 +375,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 7px 14px; border-radius: var(--radius-md);
-    background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.066);
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.066);
     color: rgba(255,255,255,0.48); cursor: pointer;
     transition: background var(--t-base), color var(--t-base); white-space: nowrap;
   }
@@ -389,7 +389,7 @@
   .hero-nav-btn {
     display: flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; border-radius: 50%;
-    background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.066);
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.066);
     color: rgba(255,255,255,0.55); cursor: pointer; flex-shrink: 0;
     transition: background var(--t-base), color var(--t-base);
   }
@@ -402,8 +402,8 @@
   }
   .hero-dot:hover { background: rgba(255,255,255,0.48); }
   .hero-dot.active { background: #fff; width: 14px; border-radius: 3px; }
-  .hero-dot.pinned { background: rgba(168,132,232,0.5); }
-  .hero-dot.pinned.active { background: #c4a8f0; }
+  .hero-dot.pinned { background: color-mix(in srgb, var(--color-info) 50%, transparent); }
+  .hero-dot.pinned.active { background: var(--color-info); }
   .hero-counter {
     font-family: var(--font-ui); font-size: 10px;
     color: rgba(255,255,255,0.28); letter-spacing: var(--tracking-wide); margin-left: auto;

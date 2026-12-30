@@ -111,20 +111,20 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 30px; height: 30px;
-    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
+    border-radius: var(--radius-md); border: 1px solid var(--edge-dim);
     background: var(--bg-raised); color: var(--text-faint);
     cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
   .icon-btn:hover  { color: var(--text-primary); border-color: var(--edge-strong); }
-  .icon-btn.active { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
+  .icon-btn.active { color: var(--sel-fg); border-color: var(--sel-edge); background: var(--sel-bg); }
 
   .panel {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-dropdown);
     min-width: 220px; background: var(--bg-raised);
-    border: 2px solid var(--edge-base); border-radius: var(--radius-lg);
+    border: 1px solid var(--edge-base); border-radius: var(--radius-lg);
     padding: var(--sp-1); box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-    animation: fadeIn 0.1s ease backwards;
+    animation: fadeIn var(--t-fast) backwards;
   }
 
   .panel-head {
@@ -162,12 +162,12 @@
     transition: background var(--t-base), color var(--t-base);
   }
   .item:hover        { background: var(--bg-overlay); color: var(--text-primary); }
-  .item-active       { color: var(--accent-fg); background: var(--accent-muted); font-weight: var(--weight-medium, 500); }
+  .item-active       { color: var(--sel-fg); background: var(--sel-bg); font-weight: var(--weight-medium, 500); }
   .item-active:hover { background: var(--accent-dim); }
 
   .check {
     width: 13px; height: 13px; border-radius: 2px;
-    border: 2px solid var(--edge-strong); background: transparent;
+    border: 1px solid var(--edge-strong); background: transparent;
     flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     color: var(--bg-base);
     transition: background var(--t-base), border-color var(--t-base);

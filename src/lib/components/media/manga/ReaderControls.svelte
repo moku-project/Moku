@@ -368,11 +368,11 @@
           role="presentation"
           onclick={(e) => e.stopPropagation()}
           in:fly={isVertical
-            ? (barPosition === "left" ? { x: -8, duration: 160, easing: cubicOut } : { x: 8, duration: 160, easing: cubicOut })
-            : { y: -6, duration: 160, easing: cubicOut }}
+            ? (barPosition === "left" ? { x: -8, duration: 120, easing: cubicOut } : { x: 8, duration: 120, easing: cubicOut })
+            : { y: -6, duration: 120, easing: cubicOut }}
           out:fly={isVertical
-            ? (barPosition === "left" ? { x: -8, duration: 120, easing: cubicIn } : { x: 8, duration: 120, easing: cubicIn })
-            : { y: -6, duration: 120, easing: cubicIn }}
+            ? (barPosition === "left" ? { x: -8, duration: 80, easing: cubicIn } : { x: 8, duration: 80, easing: cubicIn })
+            : { y: -6, duration: 80, easing: cubicIn }}
         >
           <button class="action-row" onclick={() => { readerState.bmOpen = true; readerState.actionsOpen = false; }}>
             <BookmarksSimple size={13} weight="regular" />
@@ -457,7 +457,7 @@
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition: opacity 0.2s ease, transform 0.2s ease, top 0.2s ease;
+    transition: opacity var(--t-slow), transform var(--t-slow), top var(--t-slow);
     overflow: visible;
     user-select: none;
   }
@@ -468,7 +468,7 @@
     z-index: -1;
     border-radius: inherit;
     background: var(--frost-bg);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     box-shadow: var(--frost-shadow);
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
@@ -484,7 +484,7 @@
     right: var(--sp-3);
     padding: 0 var(--sp-2);
     height: 44px;
-    transition: opacity 0.2s ease, transform 0.2s ease, top 0.2s ease;
+    transition: opacity var(--t-slow), transform var(--t-slow), top var(--t-slow);
   }
   .bar-top.hidden { transform: translateY(-8px); }
 
@@ -561,7 +561,7 @@
   .ch-title-btn, .ch-name-btn {
     background: none; border: none; cursor: pointer; padding: 3px 6px;
     font-size: var(--text-sm); font-family: inherit;
-    border-radius: var(--radius-md); border: 2px solid transparent;
+    border-radius: var(--radius-md); border: 1px solid transparent;
     min-width: 0;
     transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
   }
@@ -634,7 +634,7 @@
     display: flex;
     align-items: center;
     background: var(--bg-overlay);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     border-radius: var(--radius-md);
     overflow: visible;
     flex-shrink: 0;
@@ -678,11 +678,11 @@
   .popover {
     position: absolute;
     background: var(--bg-raised);
-    border: 2px solid var(--edge-base);
+    border: 1px solid var(--edge-base);
     border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgba(0,0,0,0.55);
     z-index: 1;
-    animation: scaleIn 0.12s ease backwards;
+    animation: scaleIn var(--t-base) backwards;
   }
   .popover-bottom { top: calc(100% + 8px); left: 50%; translate: -50% 0; transform-origin: top center; }
   .popover-right  { left: calc(100% + 8px); top: 50%; translate: 0 -50%; transform-origin: left center; }
@@ -700,7 +700,7 @@
     display: flex; align-items: center; justify-content: center;
     width: 24px; height: 24px; flex-shrink: 0;
     border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     background: var(--bg-overlay);
     color: var(--text-muted);
     font-size: var(--text-base); line-height: 1;
@@ -712,7 +712,7 @@
   .zoom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-fg); cursor: pointer; }
   .zoom-footer { display: flex; align-items: center; justify-content: space-between; }
   .zoom-readout { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); font-variant-numeric: tabular-nums; }
-  .zoom-reset { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); padding: 3px var(--sp-2); border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
+  .zoom-reset { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); padding: 3px var(--sp-2); border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); }
   .zoom-reset:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--edge-strong); }
   .zoom-reset:disabled { opacity: 0.3; cursor: default; }
 
@@ -754,7 +754,7 @@
   .dl-option:disabled { opacity: 0.3; cursor: default; }
   .dl-sub { font-size: var(--text-xs); color: var(--text-faint); }
   .dl-row { display: flex; align-items: center; gap: var(--sp-2); }
-  .dl-stepper { display: flex; align-items: center; gap: 2px; background: var(--bg-overlay); border: 2px solid var(--edge-strong); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
+  .dl-stepper { display: flex; align-items: center; gap: 2px; background: var(--bg-overlay); border: 1px solid var(--edge-strong); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
   .dl-step-btn { display: flex; align-items: center; justify-content: center; width: 22px; height: 28px; font-size: var(--text-base); color: var(--text-muted); background: none; border: none; cursor: pointer; line-height: 1; transition: color var(--t-fast), background var(--t-fast); }
   .dl-step-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-raised); }
   .dl-step-btn:disabled { opacity: 0.25; cursor: default; }

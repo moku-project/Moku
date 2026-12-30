@@ -23,7 +23,7 @@
 
 <div class="msp-backdrop" role="button" tabindex="-1" aria-label={t("media.settings.close")}
   onclick={onClose} onkeydown={(e) => e.key === "Enter" && onClose()}
-  transition:fade={{ duration: 140 }}></div>
+  transition:fade={{ duration: 100 }}></div>
 
 <div
   class="msp"
@@ -32,7 +32,7 @@
   class:pos-right={barPosition === "right"}
   role="dialog"
   aria-label={title}
-  transition:fly={{ x: 28, duration: 200, easing: cubicOut }}
+  transition:fly={{ x: 20, duration: 150, easing: cubicOut }}
 >
   <header class="msp-header">
     <span class="msp-title">{title}</span>
@@ -62,7 +62,7 @@
     flex-direction: column;
     border-radius: var(--radius-lg);
     background: var(--frost-bg);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
     box-shadow: var(--frost-shadow);
@@ -132,14 +132,14 @@
   :global(.msp-badge) {
     font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
     text-transform: uppercase; color: var(--text-muted);
-    border: 2px solid var(--edge-frost); border-radius: 3px;
+    border: 1px solid var(--edge-frost); border-radius: 3px;
     padding: 1px 4px; margin-left: 6px; vertical-align: middle;
   }
 
   :global(.msp-seg) {
     display: flex; gap: 3px; padding: 3px;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 2px solid var(--edge-frost); border-radius: var(--radius-md);
+    border: 1px solid var(--edge-frost); border-radius: var(--radius-md);
   }
   :global(.msp-seg-btn) {
     flex: 1; padding: 5px 8px; border-radius: var(--radius-sm);
@@ -149,43 +149,30 @@
     transition: color var(--t-fast), background var(--t-fast);
   }
   :global(.msp-seg-btn:hover) { color: var(--text-primary); }
-  :global(.msp-seg-btn.on) { background: var(--accent-muted); color: var(--accent-fg); }
+  :global(.msp-seg-btn.on) { background: var(--sel-bg); color: var(--sel-fg); }
 
   :global(.msp-tiles) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   :global(.msp-tile) {
     display: flex; flex-direction: column; align-items: center; gap: 5px;
     min-width: 0;
     padding: 9px 4px; border-radius: var(--radius-md);
-    border: 2px solid var(--edge-frost); background: none;
+    border: 1px solid var(--edge-frost); background: none;
     color: var(--text-muted); cursor: pointer;
     transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
   }
   :global(.msp-tile:hover) { color: var(--text-secondary); border-color: var(--border-base); }
   :global(.msp-tile.on) {
-    color: var(--accent-fg); background: var(--accent-muted); border-color: var(--accent-dim);
+    color: var(--sel-fg); background: var(--sel-bg); border-color: var(--accent-dim);
   }
   :global(.msp-tile-label) {
     font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide);
     text-transform: capitalize; line-height: 1;
   }
 
-  :global(.msp-toggle) {
-    position: relative; width: 34px; height: 19px; border-radius: 10px;
-    background: var(--border-strong); border: none; cursor: pointer; flex-shrink: 0;
-    transition: background var(--t-base);
-  }
-  :global(.msp-toggle.on) { background: var(--accent); }
-  :global(.msp-toggle-knob) {
-    position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
-    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: transform var(--t-base);
-  }
-  :global(.msp-toggle.on .msp-toggle-knob) { transform: translateX(15px); }
-
   :global(.msp-stepper) { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
   :global(.msp-stepper button) {
     width: 24px; height: 24px; border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
     color: var(--text-muted); font-size: var(--text-base); line-height: 1; cursor: pointer;
     transition: color var(--t-fast), border-color var(--t-fast);

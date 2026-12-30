@@ -6,6 +6,7 @@
 	import { boot, registerPlatformAdapter, initApp, startProbe, retryBoot, bypassBoot, subscribeBackend, openBackendDataDir, maybeStartBackend, setServerUrl, submitLogin } from '#lib/state/boot.svelte.ts'
 	import { notifications } from '#lib/state/notifications.svelte.ts'
 	import { settingsState, loadStoredSettings, updateSettings } from '#lib/state/settings.svelte.ts'
+	import { UI_ZOOM_MIN, UI_ZOOM_MAX } from '#lib/types/settings.ts'
 	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
 	import { setLocale } from '#lib/i18n/index.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
@@ -188,7 +189,7 @@
 	})
 
 	const uiZoomFactor = $derived(
-		Math.max(0.6, Math.min(4, settingsState.settings.uiZoom ?? 1.0)),
+		Math.max(UI_ZOOM_MIN / 100, Math.min(UI_ZOOM_MAX / 100, settingsState.settings.uiZoom ?? 1.0)),
 	)
 	$effect(() => {
 		document.documentElement.style.zoom = String(uiZoomFactor)
@@ -365,7 +366,7 @@
 		flex: 1;
 		border-radius: var(--radius-2xl);
 		overflow: hidden;
-		border: 2px solid var(--edge-dim);
+		border: 1px solid var(--edge-dim);
 		background: var(--bg-base);
 		min-height: 0;
 		min-width: 0;

@@ -271,7 +271,7 @@
     position: absolute;
     left: 8px; right: 8px;
     height: 2px;
-    background: var(--color-success, #4ade80);
+    background: var(--color-success);
     border-radius: 2px;
     pointer-events: none;
     z-index: 10;
@@ -316,7 +316,7 @@
     letter-spacing: 0.04em;
     color: var(--text-faint);
     background: var(--bg-subtle);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     border-radius: 3px;
     padding: 1px 5px;
     flex-shrink: 0;

@@ -562,7 +562,7 @@
   .root { display: flex; height: 100%; overflow: hidden; animation: screenIn 0.24s var(--ease-out) backwards; }
   .list-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
   .filter-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2); font-size: var(--text-sm); color: var(--text-faint); }
-  .filter-empty-clear { font-size: var(--text-xs); color: var(--text-muted); padding: 4px 10px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); transition: color var(--t-base), border-color var(--t-base); }
+  .filter-empty-clear { font-size: var(--text-xs); color: var(--text-muted); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); transition: color var(--t-base), border-color var(--t-base); }
   .filter-empty-clear:hover { color: var(--text-primary); border-color: var(--edge-strong); }
   @keyframes drawerIn { from { opacity: 0; transform: translateX(-12px) } to { opacity: 1; transform: translateX(0) } }
 </style>

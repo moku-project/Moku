@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from "#lib/components/shared/ui/Switch.svelte";
   import { onMount }    from "svelte";
   import { ArrowCounterClockwise } from "phosphor-svelte";
   import { automationState, loadAutomation, loadMediaAutomation, setMediaOverride, resetMediaAutomation, hasOverrides } from "#lib/state/automation.svelte.ts";
@@ -97,14 +98,7 @@
 
         <div class="auto-row">
           <span class="auto-label">{t(`series.automation.${mode}.autoDownload`)}</span>
-          <button
-            role="switch"
-            aria-checked={get("autoDownload")}
-            aria-label={t(`series.automation.${mode}.autoDownload`)}
-            class="auto-toggle"
-            class:auto-toggle-on={get("autoDownload")}
-            onclick={() => set("autoDownload", !get("autoDownload"))}
-          ><span class="auto-toggle-thumb"></span></button>
+          <Switch checked={get("autoDownload") ?? false} label={t(`series.automation.${mode}.autoDownload`)} onchange={(v) => set("autoDownload", v)} />
         </div>
 
         <div class="auto-row">
@@ -139,14 +133,7 @@
 
         <div class="auto-row">
           <span class="auto-label">{t(`series.automation.${mode}.deleteFinished`)}</span>
-          <button
-            role="switch"
-            aria-checked={get("deleteOnRead")}
-            aria-label={t(`series.automation.${mode}.deleteFinished`)}
-            class="auto-toggle"
-            class:auto-toggle-on={get("deleteOnRead")}
-            onclick={() => set("deleteOnRead", !get("deleteOnRead"))}
-          ><span class="auto-toggle-thumb"></span></button>
+          <Switch checked={get("deleteOnRead") ?? false} label={t(`series.automation.${mode}.deleteFinished`)} onchange={(v) => set("deleteOnRead", v)} />
         </div>
 
         {#if get("deleteOnRead")}
@@ -170,14 +157,7 @@
 
         <div class="auto-row">
           <span class="auto-label">{t("series.automation.pauseUpdates")}</span>
-          <button
-            role="switch"
-            aria-checked={get("pauseUpdates")}
-            aria-label={t("series.automation.pauseUpdates")}
-            class="auto-toggle"
-            class:auto-toggle-on={get("pauseUpdates")}
-            onclick={() => set("pauseUpdates", !get("pauseUpdates"))}
-          ><span class="auto-toggle-thumb"></span></button>
+          <Switch checked={get("pauseUpdates") ?? false} label={t("series.automation.pauseUpdates")} onchange={(v) => set("pauseUpdates", v)} />
         </div>
 
         <div class="auto-row">
@@ -205,10 +185,10 @@
     display: flex; flex-direction: row;
     width: 600px; max-width: calc(100% - var(--sp-6));
     height: 480px; max-height: calc(100% - var(--sp-8));
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-xl); overflow: hidden;
     box-shadow: 0 0 0 1px var(--border-dim), 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.15s ease backwards;
+    animation: scaleIn var(--t-base) backwards;
   }
 
   .cover-col {
@@ -227,7 +207,7 @@
     width: 100%; height: 100%;
     object-fit: cover; object-position: center top;
     border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     display: block;
   }
 
@@ -279,25 +259,21 @@
     text-transform: uppercase; margin: 0;
   }
 
-  .reset-btn { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 8px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: none; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
+  .reset-btn { display: flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 3px 8px; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: none; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
   .reset-btn:hover { color: var(--text-primary); border-color: var(--edge-strong); background: var(--bg-raised); }
-  .notice { margin: 0; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-muted); background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); line-height: var(--leading-snug); }
+  .notice { margin: 0; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-muted); background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); line-height: var(--leading-snug); }
 
   .divider { height: 1px; background: var(--border-dim); margin: var(--sp-1) 0; }
 
   .auto-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-  .auto-row-sub { padding-left: var(--sp-3); border-left: 2px solid var(--border-dim); }
+  .auto-row-sub { padding-left: var(--sp-3); border-left: 1px solid var(--border-dim); }
 
   .auto-label { flex: 1; min-width: 0; font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted); letter-spacing: var(--tracking-wide); }
 
-  .auto-toggle { width: 28px; height: 16px; border-radius: var(--radius-full); border: 2px solid var(--edge-strong); background: var(--bg-overlay); cursor: pointer; padding: 0; flex-shrink: 0; position: relative; transition: background var(--t-base), border-color var(--t-base); }
-  .auto-toggle-on { background: var(--accent); border-color: var(--edge-accent); }
-  .auto-toggle-thumb { position: absolute; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--text-faint); transition: transform var(--t-base), background var(--t-base); }
-  .auto-toggle-on .auto-toggle-thumb { transform: translateX(12px); background: var(--bg-base); }
 
   .auto-chip-group { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-  .auto-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 2px 7px; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  .auto-chip { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); padding: 2px 7px; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; white-space: nowrap; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   .auto-chip:hover { color: var(--text-muted); border-color: var(--edge-strong); background: var(--bg-raised); }
-  .auto-chip-on { color: var(--accent-fg); border-color: var(--edge-accent-dim); background: var(--accent-muted); }
+  .auto-chip-on { color: var(--sel-fg); border-color: var(--sel-edge); background: var(--sel-bg); }
 
 </style>

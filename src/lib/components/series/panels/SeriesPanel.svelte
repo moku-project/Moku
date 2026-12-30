@@ -31,10 +31,10 @@
     width: min(540px, calc(100vw - 40px));
     max-height: min(var(--max-h), calc(100vh - 72px));
     display: flex; flex-direction: column;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-xl); overflow: hidden;
     box-shadow: 0 0 0 1px rgba(255,255,255,0.04) inset, 0 24px 64px rgba(0,0,0,0.6);
-    animation: scaleIn 0.15s ease backwards;
+    animation: scaleIn var(--t-base) backwards;
   }
   .modal-header {
     display: flex; align-items: center; justify-content: space-between;

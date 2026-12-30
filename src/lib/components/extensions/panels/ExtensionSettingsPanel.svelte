@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from "#lib/components/shared/ui/Switch.svelte";
   import { onMount, untrack } from "svelte";
   import { CircleNotch, CaretUpDown, Check, ArrowCounterClockwise } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
@@ -144,7 +145,7 @@
 
   function dismiss() {
     closing = true;
-    setTimeout(onClose, 200);
+    setTimeout(onClose, 170);
   }
 
   // Escape closes an open list before the modal.
@@ -207,20 +208,7 @@
                 {#if src.lang}<span class="rail-lang">{langBadge(src.lang)}</span>{/if}
               </button>
               {#if isLanguage(src)}
-                <button
-                  class="toggle" class:toggle-on={src.enabled}
-                  disabled={toggling !== null}
-                  role="switch" aria-checked={src.enabled}
-                  aria-label={t("extensions.sourceSettings.browseLanguage", { name: src.displayName })}
-                  title={t("extensions.sourceSettings.browseLanguage", { name: src.displayName })}
-                  onclick={() => setEnabled(src, !src.enabled)}
-                >
-                  {#if toggling === src.id}
-                    <CircleNotch size={9} weight="light" class="anim-spin" />
-                  {:else}
-                    <span class="toggle-thumb"></span>
-                  {/if}
-                </button>
+                <Switch checked={src.enabled ?? false} label={t("extensions.sourceSettings.browseLanguage", { name: src.displayName })} title={t("extensions.sourceSettings.browseLanguage", { name: src.displayName })} disabled={toggling !== null} busy={toggling === src.id} onchange={(v) => setEnabled(src, v)} />
               {/if}
             </div>
           {/each}
@@ -247,18 +235,7 @@
                 {@const checked = pref.currentValue === "true"}
                 <li class="pref-row">
                   {@render prefText(pref, summary)}
-                  <button
-                    class="toggle" class:toggle-on={checked}
-                    disabled={isSaving}
-                    role="switch" aria-checked={checked}
-                    onclick={() => send(pref.key, String(!checked))}
-                  >
-                    {#if isSaving}
-                      <CircleNotch size={9} weight="light" class="anim-spin" />
-                    {:else}
-                      <span class="toggle-thumb"></span>
-                    {/if}
-                  </button>
+                  <Switch {checked} label={pref.title} busy={isSaving} onchange={(v) => send(pref.key, String(v))} />
                 </li>
 
               {:else if pref.type === "LIST"}
@@ -348,7 +325,7 @@
   .modal {
     width: 460px; height: min(560px, calc(100% - var(--sp-8))); max-width: calc(100% - var(--sp-6));
     display: flex; flex-direction: column; overflow: hidden;
-    background: var(--bg-base); border: 2px solid var(--edge-base); border-radius: var(--radius-xl);
+    background: var(--bg-base); border: 1px solid var(--edge-base); border-radius: var(--radius-xl);
     box-shadow: 0 8px 40px rgba(0,0,0,0.5);
   }
   .modal-wide { width: 720px; }
@@ -461,27 +438,12 @@
   }
   .reset-btn:hover { color: var(--text-primary); background: var(--bg-overlay); }
 
-  .toggle {
-    position: relative; width: 30px; height: 17px; border-radius: 9px;
-    background: var(--bg-overlay); border: 2px solid var(--edge-strong);
-    flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    transition: background var(--t-base), border-color var(--t-base);
-  }
-  .toggle-on { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
-  .toggle-thumb {
-    position: absolute; left: 1px; width: 11px; height: 11px;
-    border-radius: 50%; background: var(--text-faint);
-    transition: transform var(--t-base), background var(--t-base); pointer-events: none;
-  }
-  .toggle-on .toggle-thumb { transform: translateX(13px); background: var(--accent-fg); }
-  .toggle:disabled { opacity: 0.4; cursor: default; }
 
   .select-wrap { position: relative; }
   .select-btn {
     display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2);
     width: 100%; padding: 6px var(--sp-3);
-    background: var(--bg-base); border: 2px solid var(--edge-strong);
+    background: var(--bg-base); border: 1px solid var(--edge-strong);
     border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--text-sm);
     transition: border-color var(--t-base);
   }
@@ -491,7 +453,7 @@
   .select-val { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dropdown {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
-    background: var(--bg-surface); border: 2px solid var(--edge-strong);
+    background: var(--bg-surface); border: 1px solid var(--edge-strong);
     border-radius: var(--radius-md); overflow: hidden;
     box-shadow: var(--shadow-lg); z-index: 10;
     max-height: 240px; overflow-y: auto;
@@ -509,7 +471,7 @@
 
   .edit-row { display: flex; gap: var(--sp-2); }
   .edit-input {
-    flex: 1; background: var(--bg-base); border: 2px solid var(--edge-strong);
+    flex: 1; background: var(--bg-base); border: 1px solid var(--edge-strong);
     border-radius: var(--radius-md); padding: 6px var(--sp-3);
     color: var(--text-primary); font-size: var(--text-sm);
     outline: none; transition: border-color var(--t-base);
@@ -518,7 +480,7 @@
   .action-btn {
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 5px 11px; border-radius: var(--radius-md);
-    background: var(--accent-muted); color: var(--accent-fg); border: 2px solid var(--edge-accent-dim);
+    background: var(--accent-muted); color: var(--accent-fg); border: 1px solid var(--edge-accent-dim);
     flex-shrink: 0; display: flex; align-items: center; gap: var(--sp-1);
     transition: filter var(--t-base);
   }
@@ -527,7 +489,7 @@
   .action-dim {
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     padding: 5px 11px; border-radius: var(--radius-md);
-    background: none; color: var(--text-faint); border: 2px solid var(--edge-dim);
+    background: none; color: var(--text-faint); border: 1px solid var(--edge-dim);
     flex-shrink: 0; transition: color var(--t-base), border-color var(--t-base);
   }
   .action-dim:hover { color: var(--text-secondary); border-color: var(--edge-strong); }
@@ -536,17 +498,17 @@
   .multi-item {
     display: flex; align-items: center; gap: var(--sp-2);
     padding: 6px var(--sp-2); border-radius: var(--radius-md);
-    font-size: var(--text-sm); color: var(--text-muted); border: 2px solid transparent;
+    font-size: var(--text-sm); color: var(--text-muted); border: 1px solid transparent;
     transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
   }
   .multi-item:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-secondary); }
-  .multi-item-on { color: var(--accent-fg); background: var(--accent-muted); border-color: var(--edge-accent-dim); }
+  .multi-item-on { color: var(--sel-fg); background: var(--sel-bg); border-color: var(--sel-edge); }
   .multi-check {
     width: 13px; height: 13px; border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-strong); background: var(--bg-base);
+    border: 1px solid var(--edge-strong); background: var(--bg-base);
     display: flex; align-items: center; justify-content: center;
     flex-shrink: 0; color: var(--accent-fg);
     transition: background var(--t-fast), border-color var(--t-fast);
   }
-  .multi-item-on .multi-check { background: var(--accent-muted); border-color: var(--edge-accent-dim); }
+  .multi-item-on .multi-check { background: var(--sel-bg); border-color: var(--sel-edge); }
 </style>

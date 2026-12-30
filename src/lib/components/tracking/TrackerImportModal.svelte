@@ -82,7 +82,7 @@
 </Modal>
 
 <style>
-  .modal { background: var(--bg-base); border: 2px solid var(--edge-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
+  .modal { background: var(--bg-base); border: 1px solid var(--edge-base); border-radius: var(--radius-xl); width: 560px; max-width: calc(100% - var(--sp-6)); max-height: calc(100% - var(--sp-8)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.5); }
   .modal-wide { width: min(860px, 100%); }
   .modal-fill { align-self: stretch; }
 
@@ -98,33 +98,33 @@
     letter-spacing: var(--tracking-wide); line-height: 1.4;
   }
   .modal-sub :global(svg) { flex-shrink: 0; margin-top: 1px; color: var(--text-faint); }
-  .header-nav-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: 2px solid transparent; cursor: pointer; transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease, transform 0.08s ease; flex-shrink: 0; margin-top: 2px; }
+  .header-nav-btn { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-md); color: var(--text-faint); background: none; border: 1px solid transparent; cursor: pointer; transition: color var(--t-base), background var(--t-base), border-color var(--t-base), transform var(--t-fast); flex-shrink: 0; margin-top: 2px; }
   .header-nav-btn:hover { color: var(--text-muted); background: var(--bg-raised); border-color: var(--edge-dim); }
   .header-nav-btn:active { transform: scale(0.9); background: var(--bg-overlay); }
 
   .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 
   /* Shared by the phase components; :where keeps these weaker than each phase's own rules. */
-  :where(.modal) :global(.source-icon-wrap) { width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-raised); border: 2px solid var(--edge-dim); }
+  :where(.modal) :global(.source-icon-wrap) { width: 36px; height: 36px; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0; background: var(--bg-raised); border: 1px solid var(--edge-dim); }
   :where(.modal) :global(.source-icon-wrap.logo) { display: flex; align-items: center; justify-content: center; }
   :where(.modal) :global(.source-icon-wrap.small) { width: 20px; height: 20px; border-radius: var(--radius-sm); }
   :where(.modal) :global(:where(.source-icon-wrap) .source-icon) { width: 100%; height: 100%; object-fit: cover; }
 
-  :where(.modal) :global(.entry-cover-wrap) { width: 28px; height: 42px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 2px solid var(--edge-dim); flex-shrink: 0; }
+  :where(.modal) :global(.entry-cover-wrap) { width: 28px; height: 42px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-raised); border: 1px solid var(--edge-dim); flex-shrink: 0; }
   :where(.modal) :global(:where(.entry-cover-wrap) .entry-cover) { width: 100%; height: 100%; object-fit: cover; }
   :where(.modal) :global(.entry-info) { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow: hidden; }
   :where(.modal) :global(.entry-title) { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--text-sm); color: var(--text-secondary); }
   :where(.modal) :global(.entry-title-text) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  :where(.modal) :global(.new-pill) { flex-shrink: 0; font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 0 5px; border-radius: var(--radius-sm); color: var(--accent-fg); border: 2px solid var(--edge-accent-dim); background: var(--accent-muted); }
+  :where(.modal) :global(.new-pill) { flex-shrink: 0; font-family: var(--font-ui); font-size: 9px; letter-spacing: var(--tracking-wide); text-transform: uppercase; padding: 0 5px; border-radius: var(--radius-sm); color: var(--accent-fg); border: 1px solid var(--edge-accent-dim); background: var(--accent-muted); }
   :where(.modal) :global(.entry-sub) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :where(.modal) :global(.entry-no-match), :where(.modal) :global(.entry-searching), :where(.modal) :global(.entry-already-label) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   :where(.modal) :global(.entry-done) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-success); letter-spacing: var(--tracking-wide); }
   :where(.modal) :global(.entry-fail) { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--color-error); letter-spacing: var(--tracking-wide); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   :where(.modal) :global(.review-actions) { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--border-dim); flex-shrink: 0; }
-  :where(.modal) :global(.back-btn) { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 6px 10px; border-radius: var(--radius-md); background: none; color: var(--text-muted); border: 2px solid var(--edge-dim); cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
+  :where(.modal) :global(.back-btn) { display: flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 6px 10px; border-radius: var(--radius-md); background: none; color: var(--text-muted); border: 1px solid var(--edge-dim); cursor: pointer; transition: color var(--t-base), border-color var(--t-base), background var(--t-base); }
   :where(.modal) :global(.back-btn:hover:not(:disabled)) { color: var(--text-secondary); border-color: var(--border-strong); background: var(--bg-raised); }
-  :where(.modal) :global(.migrate-btn) { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 2px solid var(--edge-accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
-  :where(.modal) :global(.migrate-btn:hover:not(:disabled)) { background: var(--accent-muted); border-color: var(--accent-bright); }
+  :where(.modal) :global(.migrate-btn) { display: flex; align-items: center; gap: var(--sp-2); font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide); padding: 7px 16px; border-radius: var(--radius-md); background: var(--accent-dim); border: 1px solid var(--edge-accent); color: var(--accent-fg); cursor: pointer; transition: background var(--t-base), border-color var(--t-base); }
+  :where(.modal) :global(.migrate-btn:hover:not(:disabled)) { background: var(--sel-bg); border-color: var(--accent-bright); }
   :where(.modal) :global(.migrate-btn:disabled) { opacity: 0.4; cursor: default; }
 </style>

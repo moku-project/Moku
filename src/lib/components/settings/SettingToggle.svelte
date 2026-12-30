@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from '#lib/components/shared/ui/Switch.svelte'
   interface Props {
     label:     string
     desc?:     string
@@ -12,5 +13,5 @@
 
 <label class="s-row">
   <div class="s-row-info"><span class="s-label">{label}</span>{#if desc}<span class="s-desc">{desc}</span>{/if}</div>
-  <button role="switch" aria-checked={checked} aria-label={aria ?? label} class="s-toggle" class:on={checked} {disabled} onclick={() => onchange(!checked)}><span class="s-toggle-thumb"></span></button>
+  <Switch {checked} label={aria ?? label} {disabled} {onchange} />
 </label>

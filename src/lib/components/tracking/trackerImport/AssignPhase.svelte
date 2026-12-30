@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from "#lib/components/shared/ui/Switch.svelte";
   import { X, CircleNotch, Check, Warning, ArrowsClockwise, Play, TrayArrowDown } from "phosphor-svelte";
   import Thumbnail from "#lib/components/shared/manga/Thumbnail.svelte";
   import { settingsState } from "#lib/state/settings.svelte.ts";
@@ -189,15 +190,7 @@
 <div class="review-actions">
   <div class="dry-run">
     <span>{t('trackerImport.dryRun')}</span>
-    <button
-      type="button"
-      class="s-toggle"
-      class:on={session.dryRun}
-      role="switch"
-      aria-checked={session.dryRun}
-      aria-label={t('trackerImport.dryRun')}
-      onclick={() => (session.dryRun = !session.dryRun)}
-    ><span class="s-toggle-thumb"></span></button>
+    <Switch checked={session.dryRun} label={t('trackerImport.dryRun')} onchange={(v) => (session.dryRun = v)} />
   </div>
   {#if session.pendingCount > 0 && !session.stubImport}
     <button class="back-btn" onclick={() => void session.continueMatching()}>
@@ -224,7 +217,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     color: var(--text-secondary);
     background-color: var(--bg-raised);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     border-radius: var(--radius-sm);
     padding: 4px 22px 4px 8px;
     min-width: 0; max-width: 220px; cursor: pointer;

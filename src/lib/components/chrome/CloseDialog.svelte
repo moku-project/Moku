@@ -39,7 +39,7 @@
   .close-dialog {
     font-family: var(--font-ui);
     background: var(--bg-surface);
-    border: 2px solid var(--edge-base);
+    border: 1px solid var(--edge-base);
     border-radius: var(--radius-2xl);
     padding: var(--sp-5);
     display: flex; flex-direction: column; gap: var(--sp-3);
@@ -63,11 +63,11 @@
     display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
     width: 100%; padding: 10px var(--sp-3);
     border-radius: var(--radius-lg);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     background: var(--bg-raised);
     cursor: pointer; text-align: left;
     font-family: var(--font-ui);
-    transition: background var(--t-base), border-color var(--t-base), transform 80ms ease;
+    transition: background var(--t-base), border-color var(--t-base), transform var(--t-fast);
   }
   .close-btn:hover  { background: var(--bg-overlay); border-color: var(--edge-strong); }
   .close-btn:active { transform: scale(0.985); }
@@ -94,7 +94,7 @@
     position: relative; flex-shrink: 0;
     width: 28px; height: 16px;
     border-radius: var(--radius-full);
-    border: 2px solid var(--edge-strong);
+    border: 1px solid var(--edge-strong);
     background: var(--bg-overlay);
     transition: background var(--t-base), border-color var(--t-base);
   }

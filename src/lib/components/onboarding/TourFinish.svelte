@@ -4,7 +4,7 @@
   import { t } from '#lib/i18n/index.svelte.ts'
   import { DISCORD_URL } from '#lib/core/projectLinks.ts'
 
-  const COLORS = ['#6b8f6b', '#a8e0a8', '#e8d78a', '#e0a8a8', '#a8c8e0']
+  const COLORS = ['#3dbb85', '#a3e8c8', '#e8d78a', '#e0a8a8', '#a8c8e0']
 
   let canvasEl = $state<HTMLCanvasElement | undefined>(undefined)
 
@@ -107,7 +107,7 @@
   .confetti { position:fixed; inset:0; z-index:var(--z-tour); pointer-events:none; width:100vw; height:100vh; }
   .card-wrap { position:fixed; inset:0; z-index:var(--z-tour); display:flex; align-items:center; justify-content:center; pointer-events:none; }
 
-  .card { pointer-events:auto; width:min(320px, calc(100vw - 48px)); background:var(--bg-surface); border:2px solid var(--edge-base); border-radius:var(--radius-xl); padding:var(--sp-6) var(--sp-5); display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); box-shadow:0 32px 80px rgba(0,0,0,0.75); text-align:center; animation: cardIn 0.38s var(--ease-out) 0.06s backwards; }
+  .card { pointer-events:auto; width:min(320px, calc(100vw - 48px)); background:var(--bg-surface); border:1px solid var(--edge-base); border-radius:var(--radius-xl); padding:var(--sp-6) var(--sp-5); display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); box-shadow:0 32px 80px rgba(0,0,0,0.75); text-align:center; animation: cardIn 0.38s var(--ease-out) 0.06s backwards; }
 
   .logo  { width:56px; height:56px; border-radius:14px; display:block; }
   .title { font-family:var(--font-ui); font-size:11px; font-weight:500; letter-spacing:0.26em; text-transform:uppercase; color:var(--text-secondary); margin:-6px 0 0; user-select:none; }
@@ -115,13 +115,13 @@
 
   .discord {
     width:100%; padding:9px; border-radius:var(--radius-md);
-    background:var(--bg-raised); border:2px solid var(--edge-dim);
+    background:var(--bg-raised); border:1px solid var(--edge-dim);
     color:var(--text-secondary); font-size:var(--text-sm); font-family:var(--font-ui);
     text-decoration:none; transition:border-color var(--t-base), color var(--t-base);
   }
   .discord:hover { border-color:var(--edge-strong); color:var(--text-primary); }
 
-  .btn                              { width:100%; padding:9px; border-radius:var(--radius-md); background:var(--accent-muted); border:2px solid var(--edge-accent-dim); color:var(--accent-fg); font-size:var(--text-sm); font-family:var(--font-ui); letter-spacing:var(--tracking-wide); cursor:pointer; transition:filter var(--t-base); }
+  .btn                              { width:100%; padding:9px; border-radius:var(--radius-md); background:var(--accent-muted); border:1px solid var(--edge-accent-dim); color:var(--accent-fg); font-size:var(--text-sm); font-family:var(--font-ui); letter-spacing:var(--tracking-wide); cursor:pointer; transition:filter var(--t-base); }
   .btn:hover                        { filter:brightness(1.12); }
 
   @keyframes overlayIn { from { opacity:0 } to { opacity:1 } }

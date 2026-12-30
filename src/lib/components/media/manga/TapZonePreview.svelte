@@ -39,7 +39,7 @@
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 180ms ease, visibility 180ms ease;
+    transition: opacity var(--t-slow), visibility var(--t-slow);
   }
 
   .tap-zone-preview.visible {

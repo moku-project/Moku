@@ -210,13 +210,13 @@
   .same-work {
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
     padding: 1px 6px; border-radius: var(--radius-full);
-    background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); color: var(--accent-fg);
+    background: var(--accent-muted); border: 1px solid var(--edge-accent-dim); color: var(--accent-fg);
   }
   .not-same {
     flex-shrink: 0; margin-right: var(--sp-3);
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); white-space: nowrap;
     padding: 3px 8px; border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer;
+    border: 1px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer;
   }
   .not-same:hover { color: var(--text-primary); border-color: var(--edge-strong); }
   .modal {
@@ -248,7 +248,7 @@
   }
   .search {
     width: 100%; background: var(--bg-raised);
-    border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
+    border: 1px solid var(--edge-dim); border-radius: var(--radius-md);
     padding: 6px 10px; color: var(--text-primary);
     font-size: var(--text-sm); outline: none;
     transition: border-color var(--t-base);
@@ -280,8 +280,8 @@
     transition: background var(--t-fast);
   }
   .row:hover { background: var(--bg-raised); }
-  .row-linked { background: var(--accent-muted) !important; }
-  :where(.row) :global(.thumb) { width: 34px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; border: 2px solid var(--edge-dim); }
+  .row-linked { background: var(--sel-bg) !important; }
+  :where(.row) :global(.thumb) { width: 34px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; flex-shrink: 0; border: 1px solid var(--edge-dim); }
   .info { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; min-width: 0; }
   .manga-title { font-size: var(--text-sm); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .source { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }

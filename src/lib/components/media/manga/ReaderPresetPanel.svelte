@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from "#lib/components/shared/ui/Switch.svelte";
   import type { Icon } from "#lib/types/index.ts";
   import { onDestroy } from "svelte";
   import {
@@ -172,42 +173,27 @@
     {#if rawStyle === "paged"}
       <div class="msp-row">
         <span>{t("reader.settings.doublePage")}</span>
-        <button class="msp-toggle" class:on={effectiveSettings.doublePage ?? false}
-          role="switch" aria-checked={effectiveSettings.doublePage ?? false} aria-label={t("reader.settings.doublePage")}
-          onclick={() => onApplySettings({ doublePage: !(effectiveSettings.doublePage ?? false) })}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={effectiveSettings.doublePage ?? false} label={t("reader.settings.doublePage")} onchange={(v) => onApplySettings({ doublePage: v })} />
       </div>
     {/if}
     {#if style === "double"}
       <div class="msp-row">
         <span>{t("reader.settings.singleCoverPage")}</span>
-        <button class="msp-toggle" class:on={effectiveSettings.offsetDoubleSpreads}
-          role="switch" aria-checked={effectiveSettings.offsetDoubleSpreads} aria-label={t("reader.settings.singleCoverPage")}
-          onclick={() => onApplySettings({ offsetDoubleSpreads: !effectiveSettings.offsetDoubleSpreads })}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={effectiveSettings.offsetDoubleSpreads} label={t("reader.settings.singleCoverPage")} onchange={(v) => onApplySettings({ offsetDoubleSpreads: v })} />
       </div>
     {/if}
     {#if style === "longstrip"}
       <div class="msp-row">
         <span>{t("reader.settings.pageGap")}</span>
-        <button class="msp-toggle" class:on={effectiveSettings.pageGap ?? true}
-          role="switch" aria-checked={effectiveSettings.pageGap ?? true} aria-label={t("reader.settings.gapBetweenPages")}
-          onclick={() => onApplySettings({ pageGap: !(effectiveSettings.pageGap ?? true) })}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={effectiveSettings.pageGap ?? true} label={t("reader.settings.gapBetweenPages")} onchange={(v) => onApplySettings({ pageGap: v })} />
       </div>
       <div class="msp-row">
         <span>{t("reader.settings.autoNextChapter")}</span>
-        <button class="msp-toggle" class:on={settingsState.settings.autoNextChapter ?? false}
-          role="switch" aria-checked={settingsState.settings.autoNextChapter ?? false} aria-label={t("reader.settings.autoNextChapter")}
-          onclick={() => updateSettings({ autoNextChapter: !(settingsState.settings.autoNextChapter ?? false) })}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={settingsState.settings.autoNextChapter ?? false} label={t("reader.settings.autoNextChapter")} onchange={(v) => updateSettings({ autoNextChapter: v })} />
       </div>
       <div class="msp-row">
         <span>{t("reader.settings.autoScroll")}</span>
-        <button class="msp-toggle" class:on={autoScroll}
-          role="switch" aria-checked={autoScroll} aria-label={t("reader.settings.autoScroll")}
-          onclick={() => updateSettings({ autoScroll: !autoScroll })}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={autoScroll} label={t("reader.settings.autoScroll")} onchange={(v) => updateSettings({ autoScroll: v })} />
       </div>
       {#if autoScroll}
         <div class="msp-row">
@@ -299,10 +285,7 @@
     </div>
     <div class="msp-row">
       <span>{t("reader.settings.minimumZoomFit")}</span>
-      <button class="msp-toggle" class:on={effectiveSettings.readerZoomMinFit ?? false}
-        role="switch" aria-checked={effectiveSettings.readerZoomMinFit ?? false} aria-label={t("reader.settings.minimumZoomFit")}
-        onclick={toggleZoomMinFit}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={effectiveSettings.readerZoomMinFit ?? false} label={t("reader.settings.minimumZoomFit")} onchange={toggleZoomMinFit} />
     </div>
   </div>
 
@@ -310,24 +293,15 @@
     <p class="msp-label">{t("reader.settings.image")}</p>
     <div class="msp-row">
       <span>{t("reader.settings.optimizeContrast")}</span>
-      <button class="msp-toggle" class:on={effectiveSettings.optimizeContrast}
-        role="switch" aria-checked={effectiveSettings.optimizeContrast} aria-label={t("reader.settings.optimizeContrast")}
-        onclick={() => onApplySettings({ optimizeContrast: !effectiveSettings.optimizeContrast })}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={effectiveSettings.optimizeContrast} label={t("reader.settings.optimizeContrast")} onchange={(v) => onApplySettings({ optimizeContrast: v })} />
     </div>
     <div class="msp-row">
       <span>{t("reader.settings.pinchZoom")}<span class="msp-badge">{t("reader.settings.beta")}</span></span>
-      <button class="msp-toggle" class:on={settingsState.settings.pinchZoom ?? false}
-        role="switch" aria-checked={settingsState.settings.pinchZoom ?? false} aria-label={t("reader.settings.pinchZoom")}
-        onclick={() => updateSettings({ pinchZoom: !(settingsState.settings.pinchZoom ?? false) })}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={settingsState.settings.pinchZoom ?? false} label={t("reader.settings.pinchZoom")} onchange={(v) => updateSettings({ pinchZoom: v })} />
     </div>
     <div class="msp-row">
       <span>{t("reader.settings.markReadOnAdvance")}</span>
-      <button class="msp-toggle" class:on={settingsState.settings.markReadOnNext ?? true}
-        role="switch" aria-checked={settingsState.settings.markReadOnNext ?? true} aria-label={t("reader.settings.markReadOnChapterAdvance")}
-        onclick={() => updateSettings({ markReadOnNext: !(settingsState.settings.markReadOnNext ?? true) })}
-      ><span class="msp-toggle-knob"></span></button>
+      <Switch checked={settingsState.settings.markReadOnNext ?? true} label={t("reader.settings.markReadOnChapterAdvance")} onchange={(v) => updateSettings({ markReadOnNext: v })} />
     </div>
   </div>
 
@@ -335,10 +309,7 @@
     <div class="msp-group">
       <div class="msp-row">
         <span>{t("reader.settings.perManga")}</span>
-        <button class="msp-toggle" class:on={perMangaEnabled}
-          role="switch" aria-checked={perMangaEnabled} aria-label={t("reader.settings.perManga")}
-          onclick={onTogglePerManga}
-        ><span class="msp-toggle-knob"></span></button>
+        <Switch checked={perMangaEnabled} label={t("reader.settings.perManga")} onchange={onTogglePerManga} />
       </div>
       <p class="msp-hint">{t("reader.settings.perMangaDesc")}</p>
     </div>
@@ -402,7 +373,7 @@
     gap: 3px;
     padding: 3px;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     border-radius: var(--radius-md);
   }
   .msp-zone-grid .msp-seg-btn { min-width: 0; min-height: 28px; padding: 5px 3px; line-height: 1.2; }
@@ -420,7 +391,7 @@
   .rp-input {
     flex: 1; min-width: 0;
     background: color-mix(in srgb, var(--bg-void) 45%, transparent);
-    border: 2px solid var(--edge-frost); border-radius: var(--radius-sm);
+    border: 1px solid var(--edge-frost); border-radius: var(--radius-sm);
     padding: 5px 8px; font-family: inherit; font-size: var(--text-xs);
     color: var(--text-primary); outline: none;
     transition: border-color var(--t-base);

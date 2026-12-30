@@ -34,7 +34,7 @@
   .icon-btn {
     display: flex; align-items: center; justify-content: center;
     width: 28px; height: 28px; border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim); color: var(--text-muted);
+    border: 1px solid var(--edge-dim); color: var(--text-muted);
     background: none; cursor: pointer;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }

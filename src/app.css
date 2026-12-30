@@ -4,17 +4,17 @@
 
 :root {
   color-scheme: dark;
-  --bg-void:      #080808;
-  --bg-base:      #0c0c0c;
-  --bg-surface:   #101010;
-  --bg-raised:    #151515;
-  --bg-overlay:   #1a1a1a;
-  --bg-subtle:    #202020;
+  --bg-void:      #020403;
+  --bg-base:      #0a0d0b;
+  --bg-surface:   #0f1211;
+  --bg-raised:    #141715;
+  --bg-overlay:   #191d1b;
+  --bg-subtle:    #1f2321;
 
-  --border-dim:    #1c1c1c;
-  --border-base:   #242424;
-  --border-strong: #2e2e2e;
-  --border-focus:  #4a5c4a;
+  --border-dim:    #242726;
+  --border-base:   #2e312f;
+  --border-strong: #3a3e3c;
+  --border-focus:  #418b6b;
 
   --text-primary:   #f0efec;
   --text-secondary: #c8c6c0;
@@ -22,15 +22,18 @@
   --text-faint:     #4e4d4a;
   --text-disabled:  #2a2a28;
 
-  --accent:        #6b8f6b;
-  --accent-dim:    #2a3d2a;
-  --accent-muted:  #1a251a;
-  --accent-fg:     #a8c4a8;
-  --accent-bright: #8fb88f;
+  --accent:        #6acea2;
+  --accent-dim:    #2e644d;
+  --accent-muted:  #183428;
+  --accent-fg:     #b8e8cf;
+  --accent-bright: #86e5b9;
+  --accent-contrast: #081a12;
 
   --color-error:    #c47a7a;
   --color-error-bg: #1f1212;
-  --color-success:  #7aab7a;
+  --color-success:  #5cc898;
+  --color-warning:  #d9a248;
+  --color-warning-bg: #241b0e;
   --color-info:     #7a9ec4;
   --color-info-bg:  #121a1f;
   --color-read:     #2e2e2c;
@@ -38,15 +41,16 @@
   --dot-active:   var(--accent);
   --dot-inactive: var(--text-faint);
 
-  --frost-bg:     rgba(15, 15, 15, 0.72);
+  --frost-bg:     rgba(15, 18, 17, 0.72);
   --frost-border: rgba(60, 60, 60, 0.55);
   --frost-blur:   blur(20px) saturate(180%);
   --frost-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 28px rgba(0, 0, 0, 0.5);
 
-  --t-fast: 0.08s ease;
-  --t-base: 0.14s ease;
-  --t-slow: 0.22s ease;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.25, 1, 0.5, 1);
+  --t-fast: 60ms var(--ease-snap);
+  --t-base: 110ms var(--ease-snap);
+  --t-slow: 170ms var(--ease-snap);
 
   --radius-sm:   3px;
   --radius-md:   5px;
@@ -135,16 +139,18 @@ body.frost-off {
   --frost-blur:   none;
 }
 
-/* Rounded boxes use 2px at 60% so curves don't look thinner. */
-:root, body {
-  --edge-dim:        color-mix(in srgb, var(--border-dim) 60%, transparent);
-  --edge-base:       color-mix(in srgb, var(--border-base) 60%, transparent);
-  --edge-strong:     color-mix(in srgb, var(--border-strong) 60%, transparent);
+:root, body, .on-dark {
+  --edge-dim:        var(--border-dim);
+  --edge-base:       var(--border-base);
+  --edge-strong:     var(--border-strong);
   --edge-focus:      color-mix(in srgb, var(--border-focus) 60%, transparent);
   --edge-accent:     color-mix(in srgb, var(--accent) 60%, transparent);
   --edge-accent-dim: color-mix(in srgb, var(--accent-dim) 60%, transparent);
   --edge-error:      color-mix(in srgb, var(--color-error) 60%, transparent);
-  --edge-frost:      color-mix(in srgb, var(--frost-border) 60%, transparent);
+  --edge-frost:      var(--frost-border);
+  --sel-bg:          color-mix(in srgb, var(--text-primary) 7%, transparent);
+  --sel-edge:        color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --sel-fg:          var(--text-primary);
 }
 
 .ui-unzoom { zoom: calc(1 / var(--ui-zoom-factor, 1)); }
@@ -237,12 +243,12 @@ body {
   to   { transform: translateX(100%); }
 }
 
-.anim-fade-in   { animation: fadeIn   0.14s ease backwards; }
+.anim-fade-in   { animation: fadeIn   var(--t-base) backwards; }
 @keyframes screenIn { from { opacity: 0; transform: translateY(4px); } }
 .anim-screen-in { animation: screenIn 0.24s var(--ease-out) backwards; }
-.anim-fade-up   { animation: fadeUp   0.18s ease backwards; }
-.anim-fade-down { animation: fadeDown 0.18s ease backwards; }
-.anim-scale-in  { animation: scaleIn  0.14s ease backwards; }
+.anim-fade-up   { animation: fadeUp   var(--t-slow) backwards; }
+.anim-fade-down { animation: fadeDown var(--t-slow) backwards; }
+.anim-scale-in  { animation: scaleIn  var(--t-base) backwards; }
 .anim-pulse     { animation: pulse    1.6s  ease infinite; }
 .anim-spin      { animation: spin     0.7s  linear infinite; }
 
@@ -258,10 +264,10 @@ body {
 }
 
 .dialog-card {
-  background: var(--bg-surface); border: 2px solid var(--edge-base);
+  background: var(--bg-surface); border: 1px solid var(--edge-base);
   border-radius: var(--radius-xl); overflow: hidden;
   box-shadow: 0 24px 64px rgba(0,0,0,0.6);
-  animation: scaleIn 0.14s ease backwards;
+  animation: scaleIn var(--t-base) backwards;
 }
 
 .skeleton {
@@ -276,7 +282,7 @@ body {
 .md > * + * { margin-top: 0.6em; }
 .md :is(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: var(--weight-medium); }
 .md :is(ul, ol) { padding-left: 1.4em; }
-.md blockquote { padding-left: var(--sp-3); border-left: 2px solid var(--border-base); }
+.md blockquote { padding-left: var(--sp-3); border-left: 1px solid var(--border-base); }
 .md :is(code, pre) { font-family: var(--font-ui); }
 .md pre { white-space: pre-wrap; }
 .md hr { border: none; border-top: 1px solid var(--border-dim); }

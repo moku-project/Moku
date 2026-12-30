@@ -294,7 +294,7 @@
     display: flex; align-items: center; gap: var(--sp-3);
     padding: var(--sp-3) var(--sp-4);
     background: var(--bg-surface, var(--bg-raised));
-    border: 2px solid color-mix(in srgb, var(--border-strong, var(--border-dim)) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-strong, var(--border-dim)) 60%, transparent);
     border-radius: var(--radius-md);
     box-shadow: 0 1px 4px rgba(0,0,0,0.25);
   }
@@ -344,7 +344,7 @@
 
   .update-row {
     display: flex; align-items: stretch;
-    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
+    border-radius: var(--radius-md); border: 1px solid var(--edge-dim);
     background: var(--bg-raised); overflow: hidden;
     transition: border-color var(--t-fast), opacity var(--t-base), background var(--t-fast);
   }
@@ -375,7 +375,7 @@
   .meta-row { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wide); }
   .pill {
     width: 6px; height: 6px; border-radius: 50%;
-    background: var(--color-success, #22c55e); flex-shrink: 0;
+    background: var(--color-success); flex-shrink: 0;
   }
   .row-end { color: var(--text-faint); display: flex; align-items: center; gap: var(--sp-1); justify-content: center; flex-shrink: 0; }
   .row-dl  { display: flex; align-items: center; flex-shrink: 0; padding-right: var(--sp-2); }
@@ -392,7 +392,7 @@
 
   .bundle {
     border-radius: var(--radius-md);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     background: var(--bg-raised);
     overflow: hidden;
     transition: border-color var(--t-fast), background var(--t-fast);
@@ -439,7 +439,7 @@
   .empty-icon-wrap {
     width: 44px; height: 44px; border-radius: var(--radius-lg);
     display: flex; align-items: center; justify-content: center;
-    background: var(--bg-raised); border: 2px solid var(--edge-dim);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim);
     color: var(--text-faint); opacity: 0.5; margin-bottom: var(--sp-1);
   }
   .empty-text { margin: 0; font-family: var(--font-ui); font-size: var(--text-sm); color: var(--text-secondary); }

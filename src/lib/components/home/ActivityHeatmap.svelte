@@ -249,7 +249,7 @@
   :global(.moku-heatmap-tip) {
     position: fixed; left: 0; top: 0;
     opacity: 0; will-change: transform, opacity;
-    background: var(--bg-overlay); border: 2px solid var(--edge-base);
+    background: var(--bg-overlay); border: 1px solid var(--edge-base);
     border-radius: var(--radius-sm); padding: 4px 8px;
     font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;

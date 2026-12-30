@@ -127,7 +127,7 @@
     width: 36px;
     height: 36px;
     border-radius: var(--radius-md);
-    background: var(--accent-muted);
+    background: var(--sel-bg);
     pointer-events: none;
     top: 0;
     left: 50%;
@@ -151,7 +151,7 @@
   .tab:hover          { color: var(--text-muted); background: var(--bg-raised); }
   .tab:active         { transform: scale(0.88); }
   .tab:focus-visible  { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .tab.active         { color: var(--accent-fg); }
+  .tab.active         { color: var(--sel-fg); }
   .tab.active:hover   { background: transparent; }
 
   .bottom {
@@ -184,5 +184,5 @@
   .ct-pill:hover { color: var(--text-muted); background: var(--bg-raised); }
   .ct-pill:active { transform: scale(0.88); }
   .ct-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .ct-pill.active { color: var(--accent-fg); background: var(--accent-muted); }
+  .ct-pill.active { color: var(--sel-fg); background: var(--sel-bg); }
 </style>

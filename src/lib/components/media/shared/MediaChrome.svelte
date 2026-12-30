@@ -115,8 +115,8 @@
           </button>
           {#if pickerOpen}
             <div class="ch-picker-pop" role="presentation" onclick={(e) => e.stopPropagation()}
-              in:fly={{ y: -6, duration: 150, easing: cubicOut }}
-              out:fly={{ y: -6, duration: 110, easing: cubicIn }}>
+              in:fly={{ y: -6, duration: 120, easing: cubicOut }}
+              out:fly={{ y: -6, duration: 80, easing: cubicIn }}>
               <ChapterPicker
                 {chapters}
                 currentId={currentChapterId}
@@ -152,8 +152,8 @@
 
       {#if menuOpen}
         <div class="actions-popover" role="presentation" onclick={(e) => e.stopPropagation()}
-          in:fly={{ y: -6, duration: 150, easing: cubicOut }}
-          out:fly={{ y: -6, duration: 110, easing: cubicIn }}>
+          in:fly={{ y: -6, duration: 120, easing: cubicOut }}
+          out:fly={{ y: -6, duration: 80, easing: cubicIn }}>
           <button class="action-row" onclick={() => { closeMenu(); app.setSettingsOpen(true); }}>
             <GearSix size={13} weight="regular" /><span>{t("nav.settings")}</span>
           </button>
@@ -198,7 +198,7 @@
     display: flex; align-items: center;
     border-radius: var(--radius-lg);
     user-select: none;
-    transition: opacity 0.2s ease, transform 0.2s ease;
+    transition: opacity var(--t-slow), transform var(--t-slow);
   }
   .bar {
     isolation: isolate;
@@ -214,7 +214,7 @@
     z-index: -1;
     border-radius: inherit;
     background: var(--frost-bg);
-    border: 2px solid var(--edge-frost);
+    border: 1px solid var(--edge-frost);
     box-shadow: var(--frost-shadow);
     backdrop-filter: var(--frost-blur);
     -webkit-backdrop-filter: var(--frost-blur);
@@ -229,7 +229,7 @@
   .bar-top {
     top: calc(var(--sp-3) + var(--titlebar-slide)); left: var(--sp-3); right: var(--sp-3);
     flex-direction: row; gap: 2px; padding: 0 var(--sp-2); height: 44px;
-    transition: opacity 0.2s ease, transform 0.2s ease, top 0.2s ease;
+    transition: opacity var(--t-slow), transform var(--t-slow), top var(--t-slow);
   }
   .bar.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px); }
 
@@ -257,10 +257,10 @@
   :global(.bottombar [data-tip]:hover)::after {
     content: attr(data-tip);
     position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-    background: var(--bg-raised); border: 2px solid var(--edge-base); border-radius: var(--radius-sm);
+    background: var(--bg-raised); border: 1px solid var(--edge-base); border-radius: var(--radius-sm);
     padding: 3px 7px; font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-secondary);
     letter-spacing: var(--tracking-wide); white-space: nowrap; pointer-events: none;
-    z-index: 1; animation: tip-in 0.1s ease backwards;
+    z-index: 1; animation: tip-in var(--t-fast) backwards;
   }
   :global(.bottombar [data-tip]:hover)::after { top: auto; bottom: calc(100% + 6px); }
   @keyframes tip-in { from { opacity: 0; transform: translate(-50%, 2px) } to { opacity: 1; transform: translate(-50%, 0) } }
@@ -269,7 +269,7 @@
   .ch-title-btn, .ch-name-btn {
     background: none; border: none; cursor: pointer; padding: 3px 6px;
     font-size: inherit; font-family: inherit;
-    border-radius: var(--radius-md); border: 2px solid transparent;
+    border-radius: var(--radius-md); border: 1px solid transparent;
     min-width: 0;
     transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast), opacity var(--t-fast);
   }
@@ -301,7 +301,7 @@
   .ch-pick-wrap { position: relative; min-width: 0; display: flex; align-items: center; overflow: visible; }
   .ch-picker-pop {
     position: absolute; top: calc(100% + 6px); left: 0;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-md); box-shadow: 0 8px 32px rgba(0,0,0,0.45);
     overflow: hidden; z-index: 1;
   }
@@ -310,7 +310,7 @@
   .actions-popover {
     position: absolute; top: calc(100% + 6px); right: 0;
     min-width: 168px; padding: 4px;
-    background: var(--bg-surface); border: 2px solid var(--edge-base);
+    background: var(--bg-surface); border: 1px solid var(--edge-base);
     border-radius: var(--radius-md); box-shadow: 0 8px 32px rgba(0,0,0,0.45);
     z-index: 1;
   }

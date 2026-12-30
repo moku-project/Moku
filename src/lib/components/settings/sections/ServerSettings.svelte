@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Switch from '#lib/components/shared/ui/Switch.svelte'
   import { onMount } from 'svelte'
   import { ArrowsClockwise } from 'phosphor-svelte'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
@@ -279,11 +280,7 @@
     {#snippet control(s: ServerSetting)}
       {#if s.type === 'BOOL'}
         {@const on = isOn(s.key)}
-        <button role="switch" aria-checked={on} aria-label={labelFor(s.key)}
-          class="s-toggle" class:on={on} disabled={busy === s.key}
-          onclick={() => commit(s, on ? 'false' : 'true', true)}>
-          <span class="s-toggle-thumb"></span>
-        </button>
+        <Switch checked={on} label={labelFor(s.key)} disabled={busy === s.key} onchange={(v) => commit(s, String(v), true)} />
       {:else if s.key === 'cloudflare_solver_mode'}
         <SettingSelect value={s.value} options={translatedOptions(modeOptions)} label={modeLabel(s.value)} onchange={(v) => commit(s, v)} />
       {:else}
@@ -363,11 +360,7 @@
             </button>
           {/if}
           {#if src.optional}
-            <button role="switch" aria-checked={src.enabled} aria-label={src.label}
-              class="s-toggle" class:on={src.enabled} disabled={sourceBusy === src.key}
-              onclick={() => sourceAction(src, () => tsunagu.setMetadataSourceEnabled(src.key, !src.enabled), 'settings.server.sources.toggleFailed')}>
-              <span class="s-toggle-thumb"></span>
-            </button>
+            <Switch checked={src.enabled} label={src.label} disabled={sourceBusy === src.key} onchange={(v) => sourceAction(src, () => tsunagu.setMetadataSourceEnabled(src.key, v), 'settings.server.sources.toggleFailed')} />
           {/if}
         </div>
         {#if d?.running && d.progress != null}
@@ -392,11 +385,7 @@
             <span class="s-desc">{t('settings.server.sources.estimate', { size: formatBytes(d.size) })}</span>
           {/if}
         </div>
-        <button role="switch" aria-checked={d.keep} aria-label={t('settings.server.sources.keepFor', { name: src.label })}
-          class="s-toggle" class:on={d.keep} disabled={sourceBusy !== null}
-          onclick={() => sourceAction(src, () => tsunagu.setMetadataSourceKeep(src.key, !d.keep), 'settings.server.sources.toggleFailed')}>
-          <span class="s-toggle-thumb"></span>
-        </button>
+        <Switch checked={d.keep} label={t('settings.server.sources.keepFor', { name: src.label })} disabled={sourceBusy !== null} onchange={(v) => sourceAction(src, () => tsunagu.setMetadataSourceKeep(src.key, v), 'settings.server.sources.toggleFailed')} />
       </div>
     {/snippet}
 

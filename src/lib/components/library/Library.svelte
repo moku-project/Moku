@@ -427,7 +427,7 @@
   .error-detail { color: var(--text-faint);  font-size: var(--text-sm); }
   .retry-btn {
     margin-top: var(--sp-3); padding: 6px 16px;
-    border-radius: var(--radius-md); border: 2px solid var(--edge-dim);
+    border-radius: var(--radius-md); border: 1px solid var(--edge-dim);
     background: var(--bg-raised); color: var(--text-muted);
     cursor: pointer; font-family: var(--font-ui);
     font-size: var(--text-xs); letter-spacing: var(--tracking-wide);

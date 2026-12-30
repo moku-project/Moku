@@ -446,7 +446,7 @@
     z-index: var(--z-reader-overlay); display: flex; flex-direction: column; align-items: center;
     gap: 8px; padding: 10px 6px;
     background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
-    border: 2px solid var(--edge-base); border-radius: 10px;
+    border: 1px solid var(--edge-base); border-radius: 10px;
     box-shadow: 0 4px 16px rgba(0,0,0,0.45);
     pointer-events: auto; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   }
@@ -455,8 +455,8 @@
 
   .midscroll-segments   { display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .midscroll-origin-dot { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--accent-fg); opacity: 0.6; flex-shrink: 0; margin: 2px 0; }
-  .midscroll-seg        { width: 4px; height: 14px; border-radius: 2px; background: var(--border-strong); transition: background 0.06s ease; flex-shrink: 0; }
+  .midscroll-seg        { width: 4px; height: 14px; border-radius: 2px; background: var(--border-strong); transition: background var(--t-fast); flex-shrink: 0; }
   .midscroll-seg-lit    { background: var(--accent-fg); }
-  .midscroll-stop       { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 2px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); flex-shrink: 0; }
+  .midscroll-stop       { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); border: 1px solid var(--edge-dim); background: none; color: var(--text-faint); cursor: pointer; transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast); flex-shrink: 0; }
   .midscroll-stop:hover { color: var(--text-primary); background: var(--bg-overlay); border-color: var(--edge-strong); }
 </style>

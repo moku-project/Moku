@@ -90,7 +90,7 @@
 <style>
   .row {
     display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3);
-    background: var(--bg-raised); border: 2px solid var(--edge-dim); border-radius: var(--radius-md);
+    background: var(--bg-raised); border: 1px solid var(--edge-dim); border-radius: var(--radius-md);
     transition: border-color var(--t-fast), opacity var(--t-base), background var(--t-fast);
     cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
@@ -100,7 +100,7 @@
   .row.row-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); border-color: var(--accent-dim); }
   .row.row-removing { opacity: 0.4; pointer-events: none; }
 
-  .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 2px solid var(--edge-dim); }
+  .thumb { width: 36px; height: 54px; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-overlay); flex-shrink: 0; border: 1px solid var(--edge-dim); }
   :where(.thumb) :global(.thumb-img) { width: 100%; height: 100%; object-fit: cover; }
 
   .info { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; min-width: 0; }

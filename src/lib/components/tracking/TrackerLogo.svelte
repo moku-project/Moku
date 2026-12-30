@@ -41,7 +41,7 @@
   .trk-logo-generic {
     border-radius: var(--radius-sm);
     background: var(--bg-raised);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     color: var(--text-muted);
     font-family: var(--font-ui);
     font-weight: 600;

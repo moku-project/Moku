@@ -271,7 +271,7 @@
     height: min(calc(100vw - var(--sp-10)), calc(100vh - var(--sp-10)), 820px);
     display: flex; flex-direction: column; min-height: 0;
     background: var(--bg-base);
-    border: 2px solid var(--edge-base);
+    border: 1px solid var(--edge-base);
     border-radius: var(--radius-xl);
     overflow: hidden;
     animation: shellIn 0.2s var(--ease-out) backwards;
@@ -322,7 +322,7 @@
     display: flex; align-items: center; gap: var(--sp-1);
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     padding: 4px var(--sp-2); border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     background: none; color: var(--text-muted);
     cursor: pointer; flex-shrink: 0;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
@@ -337,7 +337,7 @@
     display: flex; align-items: center; gap: var(--sp-1);
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     padding: 5px var(--sp-3); border-radius: var(--radius-sm);
-    border: 2px solid var(--edge-accent-dim);
+    border: 1px solid var(--edge-accent-dim);
     background: var(--accent-muted); color: var(--accent-fg);
     cursor: pointer; flex-shrink: 0;
     transition: filter var(--t-base), background var(--t-base);
@@ -364,7 +364,7 @@
   .preview-ui {
     flex: 1; min-height: 0;
     border-radius: var(--radius-lg); overflow: hidden;
-    border: 2px solid var(--edge-base);
+    border: 1px solid var(--edge-base);
     display: flex; background: var(--bg-void);
   }
 
@@ -405,7 +405,7 @@
 
   .prv-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: var(--sp-1); flex-shrink: 0; }
   .prv-card {
-    border-radius: var(--radius-sm); border: 2px solid var(--edge-dim);
+    border-radius: var(--radius-sm); border: 1px solid var(--edge-dim);
     background: var(--bg-raised); overflow: hidden;
     transition: border-color var(--t-base);
   }
@@ -415,7 +415,7 @@
 
   .prv-reader {
     flex: 1; min-height: 0;
-    border-radius: var(--radius-sm); border: 2px solid var(--edge-dim);
+    border-radius: var(--radius-sm); border: 1px solid var(--edge-dim);
     background: var(--bg-overlay);
     display: flex; align-items: center; justify-content: center;
   }
@@ -426,13 +426,13 @@
     display: flex; align-items: center; gap: var(--sp-2);
     padding: var(--sp-2);
     border-radius: var(--radius-md);
-    background: var(--bg-overlay); border: 2px solid var(--edge-accent-dim);
+    background: var(--bg-overlay); border: 1px solid var(--edge-accent-dim);
   }
   .prv-toast-dot   { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
   .prv-toast-lines { flex: 1; }
 
   .swatches { display: flex; gap: var(--sp-1); flex-wrap: wrap; flex-shrink: 0; }
-  .swatch   { width: 22px; height: 22px; border-radius: var(--radius-sm); border: 2px solid rgba(255,255,255,0.042); flex-shrink: 0; }
+  .swatch   { width: 22px; height: 22px; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.042); flex-shrink: 0; }
 
   .editor-pane {
     flex: 1; overflow-y: auto;
@@ -460,7 +460,7 @@
   .color-swatch {
     width: 36px; height: 18px; border-radius: var(--radius-md);
     flex-shrink: 0;
-    border: 2px solid rgba(255,255,255,0.072);
+    border: 1px solid rgba(255,255,255,0.072);
     box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
     cursor: pointer; position: relative; overflow: hidden; display: block;
   }
@@ -484,7 +484,7 @@
     font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide);
     color: var(--text-muted);
     background: var(--bg-overlay);
-    border: 2px solid var(--edge-dim);
+    border: 1px solid var(--edge-dim);
     border-radius: var(--radius-sm); padding: 3px var(--sp-2);
     outline: none;
     transition: border-color var(--t-base), color var(--t-base);

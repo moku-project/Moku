@@ -12,6 +12,8 @@
     DownloadSimple, PuzzlePiece, GearSix,
   } from 'phosphor-svelte'
   import { CONTENT_FILTERS } from '#lib/components/shared/contentTypes.ts'
+  import { PAGE_BINDS } from '#lib/core/keybinds/appKeys.ts'
+  import { keybindLabel } from '#lib/core/keybinds/keybindEngine.ts'
 
   function setContentType(type: ContentTypeFilter) {
     if (type === settingsState.settings.contentTypeFilter) return
@@ -54,7 +56,7 @@
         class="tab"
         class:active={activeIndex === i}
         data-tour={tab.path === '/browse' ? 'global-search' : 'sidebar-nav'}
-        title={t(tab.label)}
+        title="{t(tab.label)} ({keybindLabel(settingsState.settings.keybinds[PAGE_BINDS[tab.path]])})"
         onclick={() => goto(tab.path)}
       >
         <tab.icon size={18} weight="light" />
@@ -79,7 +81,7 @@
   </div>
 
   <div class="bottom">
-    <button class="settings-btn" data-tour="settings-btn" onclick={() => app.setSettingsOpen(true)} title={t('nav.settings')}>
+    <button class="settings-btn" data-tour="settings-btn" onclick={() => app.setSettingsOpen(true)} title="{t('nav.settings')} ({keybindLabel(settingsState.settings.keybinds.appSettings)})">
       <GearSix size={18} weight="light" />
     </button>
   </div>

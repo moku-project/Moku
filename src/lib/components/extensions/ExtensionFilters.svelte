@@ -61,7 +61,7 @@
   <div class="header-right">
     <div class="search-wrap">
       <MagnifyingGlass size={12} class="search-icon" weight="light" />
-      <input class="search" placeholder={t("common.search")} value={search} {...onText(onSearch)} />
+      <input class="search" data-page-search placeholder={t("common.search")} value={search} {...onText(onSearch)} />
     </div>
     <button class="icon-btn" class:active={panel === "repos"} data-tour="add-source" onclick={() => onPanel("repos")} title={t("extensions.filters.manageRepos")}>
       <Plus size={14} weight="light" />

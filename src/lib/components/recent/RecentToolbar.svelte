@@ -51,6 +51,7 @@
         <MagnifyingGlass size={11} class="search-icon" weight="light" />
         <input
           class="search"
+          data-page-search
           placeholder={t('recent.toolbar.searchPlaceholder')}
           value={updatesSearch}
           {...onText(onUpdatesSearchChange)}
@@ -78,6 +79,7 @@
         <MagnifyingGlass size={11} class="search-icon" weight="light" />
         <input
           class="search"
+          data-page-search
           placeholder={t('recent.toolbar.searchPlaceholder')}
           value={historySearch}
           {...onText(onHistorySearchChange)}

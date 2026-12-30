@@ -143,7 +143,7 @@
   <div class="header-right">
     <div class="search-wrap">
       <MagnifyingGlass size={13} class="search-icon" weight="light" />
-      <input class="search" placeholder={t("common.search")} value={search} {...onText(onSearchChange)} />
+      <input class="search" data-page-search placeholder={t("common.search")} value={search} {...onText(onSearchChange)} />
     </div>
 
     <button

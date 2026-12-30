@@ -1,12 +1,23 @@
 import type { MessageKey } from '#lib/i18n/index.svelte.ts'
 
-// Reader and library binds never overlap, so they can share keys.
+// Reader binds work only in the reader and the rest only outside it, so they can share keys.
 const GROUPS = {
+  app:     "settings.keybinds.groupApp",
   reader:  "settings.keybinds.groupReader",
   library: "settings.keybinds.groupLibrary",
 } satisfies Record<string, MessageKey>
 
 const BINDS = {
+  goHome:                 { key: "ctrl+1",          group: "app",     label: "keybinds.goHome" },
+  goLibrary:              { key: "ctrl+2",          group: "app",     label: "keybinds.goLibrary" },
+  goBrowse:               { key: "ctrl+3",          group: "app",     label: "keybinds.goBrowse" },
+  goDownloads:            { key: "ctrl+4",          group: "app",     label: "keybinds.goDownloads" },
+  goRecent:               { key: "ctrl+5",          group: "app",     label: "keybinds.goRecent" },
+  goExtensions:           { key: "ctrl+6",          group: "app",     label: "keybinds.goExtensions" },
+  appSettings:            { key: "ctrl+,",          group: "app",     label: "keybinds.appSettings" },
+  focusSearch:            { key: "/",               group: "app",     label: "keybinds.focusSearch" },
+  goBack:                 { key: "alt+ArrowLeft",   group: "app",     label: "keybinds.goBack" },
+  goForward:              { key: "alt+ArrowRight",  group: "app",     label: "keybinds.goForward" },
   turnPageRight:          { key: "ArrowRight",      group: "reader",  label: "keybinds.turnPageRight" },
   turnPageLeft:           { key: "ArrowLeft",       group: "reader",  label: "keybinds.turnPageLeft" },
   scrollUp:               { key: "ArrowUp",         group: "reader",  label: "keybinds.scrollUp" },

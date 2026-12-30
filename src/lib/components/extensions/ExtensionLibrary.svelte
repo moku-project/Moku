@@ -238,9 +238,9 @@
       <div class="search-wrap">
         <MagnifyingGlass size={12} class="search-icon" weight="light" />
         {#if isLocal}
-          <input class="search" placeholder={t("common.search")} bind:value={searchInput} autocomplete="off" onkeydown={onSearchKeydown} />
+          <input class="search" data-page-search placeholder={t("common.search")} bind:value={searchInput} autocomplete="off" onkeydown={onSearchKeydown} />
         {:else}
-          <input class="search" placeholder={t("common.search")} bind:value={search} autocomplete="off" />
+          <input class="search" data-page-search placeholder={t("common.search")} bind:value={search} autocomplete="off" />
         {/if}
       </div>
 

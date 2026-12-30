@@ -455,8 +455,18 @@
 		}
 	},
 	"keybinds": {
+		"appSettings": "打开设置",
 		"exitReader": "退出阅读器",
 		"firstPage": "跳到第一页",
+		"focusSearch": "搜索当前页面",
+		"goBack": "后退",
+		"goBrowse": "前往浏览",
+		"goDownloads": "前往下载",
+		"goExtensions": "前往扩展",
+		"goForward": "前进",
+		"goHome": "前往首页",
+		"goLibrary": "前往书库",
+		"goRecent": "前往最近",
 		"lastPage": "跳到最后一页",
 		"libraryMenu": "打开所选标题的菜单",
 		"openSettings": "打开设置",
@@ -1533,6 +1543,7 @@
 			"windowTitle": "窗口"
 		},
 		"keybinds": {
+			"groupApp": "应用",
 			"groupLibrary": "书库与浏览",
 			"groupReader": "阅读器",
 			"hint": "点击绑定项后按下新按键组合即可重新绑定。",

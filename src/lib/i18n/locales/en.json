@@ -226,7 +226,8 @@
       "hint": "Click a binding to rebind, then press the new key combination.",
       "groupReader": "Reader",
       "groupLibrary": "Library and browse",
-      "listening": "Press key…"
+      "listening": "Press key…",
+      "groupApp": "App"
     },
     "library": {
       "displayTitle": "Display",
@@ -903,7 +904,17 @@
     "openSettings": "Open settings",
     "toggleBookmark": "Toggle bookmark",
     "toggleAutoScroll": "Toggle auto scroll",
-    "libraryMenu": "Open the focused title's menu"
+    "libraryMenu": "Open the focused title's menu",
+    "goHome": "Go to Home",
+    "goLibrary": "Go to Library",
+    "goBrowse": "Go to Browse",
+    "goDownloads": "Go to Downloads",
+    "goRecent": "Go to Recent",
+    "goExtensions": "Go to Extensions",
+    "appSettings": "Open settings",
+    "focusSearch": "Search this page",
+    "goBack": "Go back",
+    "goForward": "Go forward"
   },
   "backup": {
     "missingFile": "Backup is missing {{name}}",

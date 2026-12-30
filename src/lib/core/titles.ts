@@ -104,3 +104,22 @@ export function dedupeMangaById<T extends { id: string }>(items: T[]): T[] {
   }
   return out;
 }
+// Remembers listed titles by id and by name, so paging skips one already shown, even from another source.
+export class SeenTitles {
+  #ids    = new Set<string>();
+  #titles = new Set<string>();
+
+  // True the first time a title is offered.
+  add(m: { id: string; title: string }): boolean {
+    const key = normalizeTitle(m.title);
+    if (this.#ids.has(m.id) || (key && this.#titles.has(key))) return false;
+    this.#ids.add(m.id);
+    if (key) this.#titles.add(key);
+    return true;
+  }
+
+  clear() {
+    this.#ids.clear();
+    this.#titles.clear();
+  }
+}

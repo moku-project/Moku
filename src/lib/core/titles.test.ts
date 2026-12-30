@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dedupeMangaByTitle, normalizeTitle, titleSimilarity } from "#lib/core/titles.ts";
+import { dedupeMangaByTitle, normalizeTitle, SeenTitles, titleSimilarity } from "#lib/core/titles.ts";
 
 test("titles match across case, width, punctuation and leading articles", () => {
   assert.equal(normalizeTitle("The Beginning After the End!"), normalizeTitle("beginning after the end"));
@@ -45,4 +45,15 @@ test("title similarity works for titles in any script", () => {
   assert.equal(titleSimilarity("나 혼자만 레벨업", "나 혼자만 레벨업"), 1);
   assert.equal(titleSimilarity("Solo Leveling", "solo leveling!"), 1);
   assert.equal(titleSimilarity("???", "Solo Leveling"), 0);
+});
+
+test("a title already listed is skipped by id or by name, and a nameless one only by id", () => {
+  const seen = new SeenTitles();
+  assert.equal(seen.add({ id: "1", title: "The Solo Leveling" }), true);
+  assert.equal(seen.add({ id: "1", title: "Other" }), false);
+  assert.equal(seen.add({ id: "2", title: "solo leveling!" }), false);
+  assert.equal(seen.add({ id: "3", title: "???" }), true);
+  assert.equal(seen.add({ id: "4", title: "???" }), true);
+  seen.clear();
+  assert.equal(seen.add({ id: "1", title: "The Solo Leveling" }), true);
 });

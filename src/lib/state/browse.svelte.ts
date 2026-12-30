@@ -3,7 +3,7 @@ import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState } from "#lib/state/settings.svelte.ts";
 import { errorToast } from "#lib/state/notifications.svelte.ts";
 import { shouldHideNsfw, shouldHideSource } from "#lib/core/contentFilter.ts";
-import { dedupeMangaById, dedupeMangaByTitle, normalizeTitle } from "#lib/core/titles.ts";
+import { dedupeMangaById, dedupeMangaByTitle, SeenTitles } from "#lib/core/titles.ts";
 import { sourceErrorInfo } from "#lib/core/sourceErrors.ts";
 import { errorMessage } from "#lib/core/util.ts";
 import { LANG_ALL } from "#lib/core/lang.ts";
@@ -34,8 +34,7 @@ class PopularResults {
   results   = $derived(visible(this.raw));
   loading   = $derived(this.paging.loading || this.paging.loadingMore);
   exhausted = $derived(!this.paging.hasMore || this.raw.length >= POPULAR_CEILING);
-  #seenIds    = new Set<string>();
-  #seenTitles = new Set<string>();
+  #seen = new SeenTitles();
   #contentType: string | null = null;
 
   #pager = new SourcePager<Source, Manga>({
@@ -52,15 +51,7 @@ class PopularResults {
 
   #push(incoming: Manga[]) {
     if (this.raw.length >= POPULAR_CEILING) return;
-    const toAdd: Manga[] = [];
-    for (const m of incoming) {
-      if (this.#seenIds.has(m.id)) continue;
-      const key = normalizeTitle(m.title);
-      if (key && this.#seenTitles.has(key)) continue;
-      this.#seenIds.add(m.id);
-      if (key) this.#seenTitles.add(key);
-      toAdd.push(m);
-    }
+    const toAdd = incoming.filter((m) => this.#seen.add(m));
     if (toAdd.length) this.raw = [...this.raw, ...coverFirst(toAdd)];
   }
 
@@ -76,8 +67,7 @@ class PopularResults {
 
   start(sources: Source[]) {
     if (this.raw.length > 0 || this.paging.loading) return;
-    this.#seenIds.clear();
-    this.#seenTitles.clear();
+    this.#seen.clear();
     void this.#pager.start(sources);
   }
 
@@ -289,8 +279,7 @@ class GenreResults {
   #sourcesKey: string | null = null;
   #storedOffset = 0;
   #storedRun    = 0;
-  #seenIds    = new Set<string>();
-  #seenTitles = new Set<string>();
+  #seen = new SeenTitles();
   #searchSource = genreSourceSearch();
   #resetScroll: () => void;
 
@@ -308,12 +297,7 @@ class GenreResults {
         if (!matchesStatus(m, statuses)) continue;
         // The source filtered by these genres, so a title listing none is trusted.
         if ((m.genre ?? []).length > 0 && !matchesAllTags(m, tags)) continue;
-        if (this.#seenIds.has(m.id)) continue;
-        const key = normalizeTitle(m.title);
-        if (key && this.#seenTitles.has(key)) continue;
-        this.#seenIds.add(m.id);
-        if (key) this.#seenTitles.add(key);
-        toAdd.push(m);
+        if (this.#seen.add(m)) toAdd.push(m);
       }
       if (toAdd.length) this.#fanOut = [...this.#fanOut, ...coverFirst(toAdd)].slice(0, GENRE_SOURCE_CEILING);
     },
@@ -363,8 +347,7 @@ class GenreResults {
     this.#pager.cancel();
     this.#fanOut = [];
     this.#moreFailed = false;
-    this.#seenIds = new Set();
-    this.#seenTitles = new Set();
+    this.#seen.clear();
     // Only a genre narrows a source's search; statuses alone are answered from what's stored.
     if (filter.tags.length) void this.#pager.start(sources.filter((s) => !shouldHideSource(s, settingsState.settings)));
   }

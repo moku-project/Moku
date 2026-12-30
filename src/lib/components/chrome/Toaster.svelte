@@ -4,13 +4,12 @@
   import { dismissToast } from '#lib/state/notifications.svelte.ts'
   import { t, type MessageKey } from '#lib/i18n/index.svelte.ts'
   import type { Toast } from '#lib/state/notifications.svelte.ts'
+  import { ms } from '#lib/core/ui/motion.ts'
 
   let { toasts }: { toasts: Toast[] } = $props()
 
-  // Svelte's transitions run in script, so the reduced-motion rule in app.css doesn't reach them.
-  const motion = typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const EXIT_MS = motion ? 160 : 0
-  const MOVE_MS = motion ? 220 : 0
+  const EXIT_MS = ms(160)
+  const MOVE_MS = ms(220)
   const timers  = new Map<string, ReturnType<typeof setTimeout>>()
 
   let detail = $state<Toast | null>(null)

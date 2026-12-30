@@ -170,6 +170,8 @@ button {
   border: none;
   padding: 0;
 }
+/* scale, not transform, so it adds to a button's own transform. */
+:where(button):not(:disabled):active { scale: 0.97; }
 
 input, textarea, select {
   font: inherit;

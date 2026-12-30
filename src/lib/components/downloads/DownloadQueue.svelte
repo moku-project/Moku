@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { slide } from "svelte/transition";
+  import { ms } from "#lib/core/ui/motion.ts";
   import { CaretUp, CaretDown, Trash, ArrowClockwise, ArrowLineUp, ArrowLineDown, ArrowsDownUp } from "phosphor-svelte";
   import SeriesGroupCard from "#lib/components/downloads/SeriesGroupCard.svelte";
   import DownloadItem    from "#lib/components/downloads/DownloadItem.svelte";
@@ -164,53 +166,57 @@
 {:else}
   <div class="list">
     {#each shownGroups as group (group.mangaId)}
-      <SeriesGroupCard
-        title={group.mangaTitle} thumbnailUrl={group.thumbnailUrl} contentType={group.contentType} count={group.items.length}
-        active={group.isDownloading} oncontextmenu={(e) => openSeriesCtx(e, group)}
-      >
-        {#snippet info()}
-          {#if group.activeChapter}
-            <div class="series-prog-container">
-              <div class="prog-item">
-                <span class="prog-label" title={t("downloads.currentChapterTitle", { name: group.activeChapterName })}>
-                  {t("downloads.currentChapter", { name: group.activeChapterName })}
-                </span>
-                <div class="prog-track">
-                  <div class="prog-fill" style="transform: scaleX({group.activeChapterPct / 100})"></div>
+      <div transition:slide={{ duration: ms(160) }}>
+        <SeriesGroupCard
+          title={group.mangaTitle} thumbnailUrl={group.thumbnailUrl} contentType={group.contentType} count={group.items.length}
+          active={group.isDownloading} oncontextmenu={(e) => openSeriesCtx(e, group)}
+        >
+          {#snippet info()}
+            {#if group.activeChapter}
+              <div class="series-prog-container">
+                <div class="prog-item">
+                  <span class="prog-label" title={t("downloads.currentChapterTitle", { name: group.activeChapterName })}>
+                    {t("downloads.currentChapter", { name: group.activeChapterName })}
+                  </span>
+                  <div class="prog-track">
+                    <div class="prog-fill" style="transform: scaleX({group.activeChapterPct / 100})"></div>
+                  </div>
+                  <span class="prog-pct">{group.activeChapterPct}%</span>
                 </div>
-                <span class="prog-pct">{group.activeChapterPct}%</span>
               </div>
-            </div>
-          {/if}
-        {/snippet}
-        {#snippet actions()}
-          <div class="series-actions">
-            {#if group.hasError}
-              <button class="action-btn retry" onclick={(e) => retrySeries(group.items, e)} title={t("downloads.retryErrors")}>
-                <ArrowClockwise size={12} weight="bold" />
-              </button>
             {/if}
-            <button
-              class="action-btn remove"
-              onclick={(e) => { e.stopPropagation(); confirmRemoveSeries(group); }}
-              title={t("downloads.removeSeriesDownloads")}
-            >
-              <Trash size={13} weight="light" />
-            </button>
-          </div>
-        {/snippet}
-        {#each group.items as item (item.chapterId)}
-          <DownloadItem
-            {item}
-            isActive={isRunning && item.status === "DOWNLOADING"}
-            isRemoving={dequeueing.has(item.chapterId)}
-            isSelected={selected.has(item.chapterId)}
-            {onRemove}
-            {onRetry}
-            {onSelect}
-          />
-        {/each}
-      </SeriesGroupCard>
+          {/snippet}
+          {#snippet actions()}
+            <div class="series-actions">
+              {#if group.hasError}
+                <button class="action-btn retry" onclick={(e) => retrySeries(group.items, e)} title={t("downloads.retryErrors")}>
+                  <ArrowClockwise size={12} weight="bold" />
+                </button>
+              {/if}
+              <button
+                class="action-btn remove"
+                onclick={(e) => { e.stopPropagation(); confirmRemoveSeries(group); }}
+                title={t("downloads.removeSeriesDownloads")}
+              >
+                <Trash size={13} weight="light" />
+              </button>
+            </div>
+          {/snippet}
+          {#each group.items as item (item.chapterId)}
+            <div transition:slide={{ duration: ms(160) }}>
+              <DownloadItem
+                {item}
+                isActive={isRunning && item.status === "DOWNLOADING"}
+                isRemoving={dequeueing.has(item.chapterId)}
+                isSelected={selected.has(item.chapterId)}
+                {onRemove}
+                {onRetry}
+                {onSelect}
+              />
+            </div>
+          {/each}
+        </SeriesGroupCard>
+      </div>
     {/each}
   </div>
 {/if}

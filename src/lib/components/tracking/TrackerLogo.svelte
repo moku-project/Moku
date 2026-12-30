@@ -16,7 +16,7 @@
 
 {#if iconUrl && !imgFailed}
   <span class="trk-logo trk-logo-img {cls}" style="width:{size}px;height:{size}px">
-    <Thumbnail src={iconUrl} alt="" class="trk-logo-img-el" onerror={() => (imgFailed = true)} />
+    <Thumbnail src={iconUrl} alt="" class="trk-logo-img-el" width={size} onerror={() => (imgFailed = true)} />
   </span>
 {:else}
   <span

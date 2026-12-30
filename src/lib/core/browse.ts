@@ -5,6 +5,7 @@ import type { ContentTypeFilter } from "#lib/types/settings.ts";
 import { canonicalLang } from "#lib/core/lang.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { t } from "#lib/i18n/index.svelte.ts";
+import { statusKey } from "#lib/core/util.ts";
 
 // The type to ask the server for, or every type.
 export function typeOf(filter: ContentTypeFilter): ContentType | undefined {
@@ -20,8 +21,6 @@ export function tagsLabel(tags: string[]): string {
   return t("browse.genre.tagList", { list: tags.slice(0, -1).join(", "), last: tags[tags.length - 1] });
 }
 
-export type TagMode = "AND" | "OR";
-
 export const COMMON_GENRES = [
   "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Romance",
   "Sci-Fi", "Slice of Life", "Horror", "Mystery", "Thriller", "Sports",
@@ -30,17 +29,14 @@ export const COMMON_GENRES = [
   "Magic", "Music", "Cooking", "Medical", "Military", "Harem", "Ecchi",
 ] as const;
 
-export function matchesTagMode(m: { genre?: string[] }, tags: string[], mode: TagMode): boolean {
-  if (tags.length === 0) return true;
+export function matchesAllTags(m: { genre?: string[] }, tags: string[]): boolean {
   const g = (m.genre ?? []).map((x) => x.toLowerCase());
-  if (g.length === 0) return false;
-  const hit = (tag: string) => g.some((x) => x.includes(tag.toLowerCase()));
-  return mode === "AND" ? tags.every(hit) : tags.some(hit);
+  return tags.every((tag) => g.some((x) => x.includes(tag.toLowerCase())));
 }
 
 export function matchesStatus(m: { status?: string | null }, statuses: string[]): boolean {
   if (statuses.length === 0) return true;
-  return !!m.status && statuses.includes(m.status);
+  return !!m.status && statuses.includes(statusKey(m.status));
 }
 
 export function buildGenreFilterInputs(

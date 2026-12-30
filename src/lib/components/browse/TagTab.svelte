@@ -25,7 +25,7 @@
   const hasFilters = $derived(F.tags.length > 0 || F.statuses.length > 0);
 
   $effect(() => {
-    const filter  = { tags: F.tags, mode: "AND" as const, statuses: F.statuses, contentType: typeOf(settingsState.settings.contentTypeFilter) };
+    const filter  = { tags: F.tags, statuses: F.statuses, contentType: typeOf(settingsState.settings.contentTypeFilter) };
     const sources = allSources;
     untrack(() => T.run(filter, sources));
   });

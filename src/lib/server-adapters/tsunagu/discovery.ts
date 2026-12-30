@@ -4,7 +4,6 @@ import type { ContentType, SearchResponse, SeasonResult, StoredTitlePage, Source
 
 export interface GenreQuery {
 	genres: string[]
-	matchAll: boolean
 	statuses: string[]
 	// Unset for every type.
 	contentType?: ContentType
@@ -68,16 +67,16 @@ export const discovery = {
 	},
 
 	// Titles Tsunagu has stored with these genres, library first; older servers have none to give.
-	async titlesByGenre({ genres, matchAll, statuses, contentType }: GenreQuery, offset = 0, limit = 100, signal?: AbortSignal): Promise<StoredTitlePage> {
+	async titlesByGenre({ genres, statuses, contentType }: GenreQuery, offset = 0, limit = 100, signal?: AbortSignal): Promise<StoredTitlePage> {
 		return withFallback('titlesByGenre', async () => {
 			const data = await gql<{ titlesByGenre: StoredTitlePage }>(
-				`query TitlesByGenre($genres: [String!]!, $matchAll: Boolean, $statuses: [String!], $contentType: ContentType, $limit: Int, $offset: Int) {
-					titlesByGenre(genres: $genres, matchAll: $matchAll, statuses: $statuses, contentType: $contentType, limit: $limit, offset: $offset) {
+				`query TitlesByGenre($genres: [String!]!, $statuses: [String!], $contentType: ContentType, $limit: Int, $offset: Int) {
+					titlesByGenre(genres: $genres, matchAll: true, statuses: $statuses, contentType: $contentType, limit: $limit, offset: $offset) {
 						total hasMore
 						items { id extensionId externalId contentType title thumbnailUrl inLibrary status genres metadata { coverUrl } source { id name displayName isNsfw } }
 					}
 				}`,
-				{ genres, matchAll, statuses, contentType, limit, offset },
+				{ genres, statuses, contentType, limit, offset },
 				signal
 			)
 			return data.titlesByGenre

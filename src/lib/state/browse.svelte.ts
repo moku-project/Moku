@@ -9,7 +9,7 @@ import { errorMessage } from "#lib/core/util.ts";
 import { LANG_ALL } from "#lib/core/lang.ts";
 import { SourcePager, type PagerState } from "#lib/core/paging/sourcePager.ts";
 import type { GridAnchor } from "#lib/core/grid/layout.ts";
-import { toBrowseManga, coverFirst, genreSourceSearch, storedToManga, matchesTagMode, matchesStatus, type TagMode } from "#lib/core/browse.ts";
+import { toBrowseManga, coverFirst, genreSourceSearch, storedToManga, matchesAllTags, matchesStatus } from "#lib/core/browse.ts";
 import type { Manga, Source } from "#lib/types/index.ts";
 import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
 import type { ContentType } from "#lib/server-adapters/types.ts";
@@ -264,7 +264,6 @@ const STORED_PAGE          = 100;
 
 export interface GenreFilter {
   tags:        string[];
-  mode:        TagMode;
   statuses:    string[];
   contentType: ContentType | undefined;
 }
@@ -285,7 +284,7 @@ class GenreResults {
     visible(dedupeMangaById(this.#storedHasMore ? this.#stored : [...this.#stored, ...this.#fanOut])),
     settingsState.settings.mangaLinks,
   ));
-  #filter: GenreFilter = { tags: [], mode: "AND", statuses: [], contentType: undefined };
+  #filter: GenreFilter = { tags: [], statuses: [], contentType: undefined };
   #filterKey: string | null = null;
   #sourcesKey: string | null = null;
   #storedOffset = 0;
@@ -303,12 +302,12 @@ class GenreResults {
     fetch: (src, page, signal) => this.#searchSource(src, this.#filter.tags, page, signal),
     key: (m) => m.id,
     onItems: (items) => {
-      const { tags, mode, statuses } = this.#filter;
+      const { tags, statuses } = this.#filter;
       const toAdd: Manga[] = [];
       for (const m of items) {
         if (!matchesStatus(m, statuses)) continue;
         // The source filtered by these genres, so a title listing none is trusted.
-        if ((m.genre ?? []).length > 0 && !matchesTagMode(m, tags, mode)) continue;
+        if ((m.genre ?? []).length > 0 && !matchesAllTags(m, tags)) continue;
         if (this.#seenIds.has(m.id)) continue;
         const key = normalizeTitle(m.title);
         if (key && this.#seenTitles.has(key)) continue;
@@ -326,10 +325,10 @@ class GenreResults {
 
   async #loadStored(offset: number) {
     const run = this.#storedRun;
-    const { tags, mode, statuses, contentType } = this.#filter;
+    const { tags, statuses, contentType } = this.#filter;
     this.#storedLoading = true;
     try {
-      const page = await tsunagu.titlesByGenre({ genres: tags, matchAll: mode === "AND", statuses, contentType }, offset, STORED_PAGE);
+      const page = await tsunagu.titlesByGenre({ genres: tags, statuses, contentType }, offset, STORED_PAGE);
       if (run !== this.#storedRun) return;
       const items = coverFirst(page.items.map(storedToManga));
       this.#stored = offset === 0 ? items : [...this.#stored, ...items];

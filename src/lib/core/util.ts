@@ -13,9 +13,12 @@ const STATUS_LABELS: Record<string, MessageKey> = {
   UNKNOWN:   "common.unknown",
 };
 
+// Tsunagu stores "Hiatus" and filters take "HIATUS", so the two are compared through this.
+export const statusKey = (status: string) => status.trim().toUpperCase().replace(/\s+/g, "_");
+
 export function seriesStatusLabel(status: string | null | undefined): string | null {
   if (!status) return null;
-  const key = STATUS_LABELS[status.trim().toUpperCase().replace(/\s+/g, "_")];
+  const key = STATUS_LABELS[statusKey(status)];
   return key ? t(key) : status.charAt(0) + status.slice(1).toLowerCase();
 }
 

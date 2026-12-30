@@ -25,7 +25,7 @@
 
   // Before render, so a newly opened genre never draws the last one's results first.
   $effect.pre(() => {
-    const filter = { tags, mode: "AND" as const, statuses: [], contentType };
+    const filter = { tags, statuses: [], contentType };
     const srcs = sources;
     untrack(() => G.run(filter, srcs));
   });

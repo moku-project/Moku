@@ -1887,15 +1887,18 @@
       "noResultsHint": "Try a different spelling or fewer words"
     },
     "tag": {
-      "filterPlaceholder": "Filter genres…",
+      "filterPlaceholder": "Search genres and tags…",
       "status": "Status",
       "genre": "Genre",
+      "themes": "Themes",
+      "matches": "Matches",
       "noMatchingGenres": "No matching genres",
       "emptyTitle": "Browse by tag",
       "emptyHint": "Select a status or genre to find matching titles.",
       "removeFilter": "Remove {{name}}",
       "resultCount": "{{shown}} results",
       "storedFailed": "Couldn't load saved titles in these genres",
+      "tagsFailed": "Couldn't load tags",
       "noResultsHintAnd": "Nothing has every one of these genres. Try fewer.",
       "noResultsHint": "Try a different genre or status."
     },

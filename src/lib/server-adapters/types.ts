@@ -202,6 +202,15 @@ export interface StoredTitle extends SeasonResult {
 	source: { id: string; name: string; displayName: string; isNsfw: boolean } | null
 }
 
+export type TagKind = 'GENRE' | 'THEME' | 'DEMOGRAPHIC' | 'FORMAT' | 'CONTENT'
+
+// A genre or tag name and how many stored titles carry it; kind is null for names outside the vocabulary.
+export interface TitleTag {
+	name:  string
+	kind:  TagKind | null
+	count: number
+}
+
 export interface StoredTitlePage {
 	items: StoredTitle[]
 	total: number

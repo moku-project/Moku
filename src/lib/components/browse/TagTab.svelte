@@ -1,10 +1,13 @@
 <script lang="ts">
   import { untrack }             from "svelte";
   import { settingsState }       from "#lib/state/settings.svelte.ts";
-  import { COMMON_GENRES, typeOf } from "#lib/core/browse.ts";
+  import { typeOf }              from "#lib/core/browse.ts";
   import { browseTag, browseScroll, tagFilter } from "#lib/state/browse.svelte.ts";
+  import { errorToast }          from "#lib/state/notifications.svelte.ts";
+  import { tsunagu }             from "#lib/server-adapters/tsunagu/index.ts";
   import ResultsGrid             from "#lib/components/browse/ResultsGrid.svelte";
   import type { Manga, Source }  from "#lib/types/index.ts";
+  import type { ContentType, TitleTag } from "#lib/server-adapters/types.ts";
   import { t }                   from "#lib/i18n/index.svelte.ts";
   import { SERIES_STATUSES, seriesStatusLabel } from "#lib/core/util.ts";
 
@@ -16,16 +19,36 @@
 
   const T = browseTag;
   const F = tagFilter;
-  let genreQuery = $state("");
+  const THEMES_SHOWN = 12;
+  let tagQuery = $state("");
+  let allTags  = $state<TitleTag[]>([]);
+  let found    = $state<TitleTag[] | null>(null);
 
-  const genres = $derived.by(() => {
-    const q = genreQuery.trim().toLowerCase();
-    return q ? COMMON_GENRES.filter((g) => g.toLowerCase().includes(q)) : [...COMMON_GENRES];
-  });
+  const contentType = $derived(typeOf(settingsState.settings.contentTypeFilter));
+  const genres = $derived(allTags.filter((g) => g.kind === "GENRE" || g.kind === "DEMOGRAPHIC"));
+  const themes = $derived(allTags.filter((g) => g.kind === "THEME").slice(0, THEMES_SHOWN));
   const hasFilters = $derived(F.tags.length > 0 || F.statuses.length > 0);
 
+  function loadTags(type: ContentType | undefined, search: string, limit: number, set: (tags: TitleTag[]) => void, delay = 0) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
+      tsunagu.titleTags(type, search, limit, ac.signal).then(set, (e) => {
+        if (!ac.signal.aborted) errorToast(t("browse.tag.tagsFailed"), e);
+      });
+    }, delay);
+    return () => { clearTimeout(timer); ac.abort(); };
+  }
+
+  $effect(() => loadTags(contentType, "", 500, (tags) => allTags = tags));
+
   $effect(() => {
-    const filter  = { tags: F.tags, statuses: F.statuses, contentType: typeOf(settingsState.settings.contentTypeFilter) };
+    const q = tagQuery.trim();
+    if (!q) { found = null; return; }
+    return loadTags(contentType, q, 40, (tags) => found = tags, 200);
+  });
+
+  $effect(() => {
+    const filter  = { tags: F.tags, statuses: F.statuses, contentType };
     const sources = allSources;
     untrack(() => T.run(filter, sources));
   });
@@ -33,11 +56,22 @@
   const toggle = (list: string[], value: string) => list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
 </script>
 
-{#snippet option(label: string, on: boolean, onclick: () => void)}
+{#snippet option(label: string, on: boolean, onclick: () => void, count = 0)}
   <button class="splitItem" class:splitItemActive={on} {onclick}>
     <span class="splitItemLabel">{label}</span>
-    {#if on}<span class="tagCheckMark">✓</span>{/if}
+    {#if on}<span class="tagCheckMark">✓</span>{:else if count > 0}<span class="tagCount">{count}</span>{/if}
   </button>
+{/snippet}
+
+{#snippet tagList(label: string, tags: TitleTag[])}
+  <div class="splitDivider"></div>
+  <p class="splitSectionLabel">{label}</p>
+  {#each tags as tag (tag.name)}
+    {@render option(tag.name, F.tags.includes(tag.name), () => F.tags = toggle(F.tags, tag.name), tag.count)}
+  {/each}
+  {#if tags.length === 0}
+    <p class="splitEmpty">{t("browse.tag.noMatchingGenres")}</p>
+  {/if}
 {/snippet}
 
 {#snippet pill(label: string, onremove: () => void)}
@@ -53,9 +87,9 @@
       <svg width="12" height="12" viewBox="0 0 256 256" fill="currentColor" class="splitSearchIcon" aria-hidden="true">
         <path d="M229.66,218.34l-50.07-50.07a88,88,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>
       </svg>
-      <input bind:value={genreQuery} class="splitSearchInput" placeholder={t("browse.tag.filterPlaceholder")} />
-      {#if genreQuery}
-        <button class="splitSearchClear" title={t("common.clear")} onclick={() => (genreQuery = "")}>×</button>
+      <input bind:value={tagQuery} class="splitSearchInput" placeholder={t("browse.tag.filterPlaceholder")} />
+      {#if tagQuery}
+        <button class="splitSearchClear" title={t("common.clear")} onclick={() => (tagQuery = "")}>×</button>
       {/if}
     </div>
     <div class="splitList">
@@ -63,13 +97,11 @@
       {#each SERIES_STATUSES as value (value)}
         {@render option(seriesStatusLabel(value) ?? value, F.statuses.includes(value), () => F.statuses = toggle(F.statuses, value))}
       {/each}
-      <div class="splitDivider"></div>
-      <p class="splitSectionLabel">{t("browse.tag.genre")}</p>
-      {#each genres as genre (genre)}
-        {@render option(genre, F.tags.includes(genre), () => F.tags = toggle(F.tags, genre))}
-      {/each}
-      {#if genres.length === 0}
-        <p class="splitEmpty">{t("browse.tag.noMatchingGenres")}</p>
+      {#if found}
+        {@render tagList(t("browse.tag.matches"), found)}
+      {:else}
+        {@render tagList(t("browse.tag.genre"), genres)}
+        {#if themes.length}{@render tagList(t("browse.tag.themes"), themes)}{/if}
       {/if}
     </div>
   </div>
@@ -132,6 +164,7 @@
   .splitSearchClear:hover { color: var(--text-muted); }
   .splitSectionLabel    { font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wider); text-transform: uppercase; color: var(--text-faint); padding: var(--sp-2) var(--sp-3) var(--sp-1); margin: 0; user-select: none; }
   .splitDivider         { height: 1px; background: var(--border-dim); margin: var(--sp-2) var(--sp-2) var(--sp-1); }
+  .tagCount             { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); margin-left: auto; font-variant-numeric: tabular-nums; }
   .tagCheckMark         { font-size: var(--text-xs); color: var(--accent-fg); margin-left: auto; }
   .tagPillRow           { display: flex; flex-wrap: wrap; gap: var(--sp-1); flex: 1; min-width: 0; }
   .tagPill              { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; background: var(--accent-muted); border: 2px solid var(--edge-accent-dim); border-radius: var(--radius-sm); font-family: var(--font-ui); font-size: var(--text-2xs); letter-spacing: var(--tracking-wide); color: var(--accent-fg); }

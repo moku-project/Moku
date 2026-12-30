@@ -1,6 +1,7 @@
 import { gql, withFallback } from './gql'
 import { CHAPTER_FIELDS } from './fields'
-import type { ContentType, SearchResponse, SeasonResult, StoredTitlePage, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
+import { COMMON_GENRES } from '#lib/core/browse.ts'
+import type { ContentType, SearchResponse, SeasonResult, StoredTitlePage, TitleTag, SourceDetails, PreviewChapter, RecentChapter, FilterNode, FilterInput, SourcePreference, MangaInfo, LibraryUpdateStatus, LibraryUpdateTrigger } from '#lib/server-adapters/types.ts'
 
 export interface GenreQuery {
 	genres: string[]
@@ -81,6 +82,23 @@ export const discovery = {
 			)
 			return data.titlesByGenre
 		}, async () => ({ items: [], total: 0, hasMore: false }))
+	},
+
+	// Every genre and tag of stored titles, most common first; older servers only know the common genres.
+	async titleTags(contentType?: ContentType, search = '', limit = 500, signal?: AbortSignal): Promise<TitleTag[]> {
+		return withFallback('titleTags', async () => {
+			const data = await gql<{ titleTags: TitleTag[] }>(
+				`query TitleTags($contentType: ContentType, $search: String, $limit: Int) {
+					titleTags(contentType: $contentType, search: $search, limit: $limit) { name kind count }
+				}`,
+				{ contentType, search, limit },
+				signal
+			)
+			return data.titleTags
+		}, async () => {
+			const q = search.toLowerCase()
+			return COMMON_GENRES.filter((g) => g.toLowerCase().includes(q)).map((name) => ({ name, kind: 'GENRE' as const, count: 0 }))
+		})
 	},
 
 	// The seasons of a series, each a title of its own; empty unless its source splits it into seasons.

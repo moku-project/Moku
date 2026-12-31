@@ -14,8 +14,25 @@ import { t, type MessageKey } from "#lib/i18n/index.svelte.ts";
 import { seriesState } from "#lib/state/series.svelte.ts";
 import { KeyRange, idsBetween } from "#lib/core/selection.ts";
 import { defaultSortDir, type LibrarySortOption, type LibrarySortDir } from "#lib/core/librarySort.ts";
+import { linksOf } from "#lib/state/links.ts";
 
 const titleCollator = new Intl.Collator();
+
+// Linked titles are one series, so only the first of each linked group gets a card.
+function onePerLinkedGroup(items: Manga[]): Manga[] {
+  const covered = new Set<string>();
+  return items.filter(m => {
+    if (covered.has(m.id)) return false;
+    const stack = [m.id];
+    covered.add(m.id);
+    while (stack.length) {
+      for (const id of linksOf(stack.pop()!)) {
+        if (!covered.has(id)) { covered.add(id); stack.push(id); }
+      }
+    }
+    return true;
+  });
+}
 
 export type LibraryContentFilter = "unread" | "started" | "downloaded" | "bookmarked" | "tracked";
 
@@ -124,7 +141,7 @@ class LibraryState {
   };
 
   counts = $derived.by(() => {
-    const inType = (arr: Manga[]) => arr.filter(this.matchesContentType);
+    const inType = (arr: Manga[]) => onePerLinkedGroup(arr.filter(this.matchesContentType));
     const m: Record<string, number> = {
       library:    inType(this.items.filter(x => x.inLibrary)).length,
       downloaded: inType(this.items.filter(x => (x.downloadCount ?? 0) > 0)).length,
@@ -135,17 +152,17 @@ class LibraryState {
     return m;
   });
 
+  // The open tab before any type, search or filter narrows it.
+  tabItems = $derived.by((): Manga[] => {
+    const tab = this.tab;
+    if (tab === "library") return this.items.filter(m => m.inLibrary);
+    if (tab === "downloaded") return this.items.filter(m => (m.downloadCount ?? 0) > 0);
+    return this.folderMangaMap.get(tab) ?? [];
+  });
+
   filteredItems = $derived.by(() => {
     const tab = this.tab;
-
-    let items: Manga[];
-    if (tab === "library") {
-      items = this.items.filter(m => m.inLibrary);
-    } else if (tab === "downloaded") {
-      items = this.items.filter(m => (m.downloadCount ?? 0) > 0);
-    } else {
-      items = this.folderMangaMap.get(tab) ?? [];
-    }
+    let items = this.tabItems;
 
     const ct = settingsState.settings.contentTypeFilter;
     if (ct && ct !== "all") items = items.filter(m => m.contentType === ct);
@@ -180,7 +197,7 @@ class LibraryState {
     const { mode, dir } = this.tabSort[tab] ?? { mode: "az" as LibrarySortOption, dir: "asc" as LibrarySortDir };
 
     const sign = dir === "desc" ? -1 : 1;
-    return [...items].sort((a, b) => {
+    return onePerLinkedGroup([...items].sort((a, b) => {
       let d: number;
       switch (mode) {
         case "unreadCount":    d = (a.unreadCount ?? 0) - (b.unreadCount ?? 0); break;
@@ -193,7 +210,7 @@ class LibraryState {
       }
       // Ties sort A-Z for a stable order.
       return d ? sign * d : titleCollator.compare(a.title, b.title);
-    });
+    }));
   });
 
   get hasActiveFilters(): boolean {

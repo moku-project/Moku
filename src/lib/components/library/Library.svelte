@@ -21,13 +21,16 @@
   import {
     Books, Folder as FolderIcon, FolderSimple, FolderSimplePlus,
     Trash, CheckSquare, ArrowSquareOut, ArrowsClockwise,
-    PencilSimple, Star, Eye, EyeSlash, FolderMinus, Square, X,
+    PencilSimple, Star, Eye, EyeSlash, FolderMinus, Square, X, Checks,
   } from 'phosphor-svelte'
   import { openMangaFolder } from '#lib/core/filesystem.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { askConfirm } from '#lib/state/ask.svelte.ts'
   import { toggleInLibrary, askFolderName } from '#lib/components/shared/manga/lib/libraryAsk.ts'
   import { reportBulkFailures } from '#lib/core/runBulk.ts'
+  import { matchesKeybind } from '#lib/core/keybinds/keybindEngine.ts'
+  import { isTyping } from '#lib/core/keybinds/appKeys.ts'
+  import { app } from '#lib/state/app.svelte.ts'
 
   const CTX_FOLDER_CAP = 4
   const SEARCH_DEBOUNCE_MS = 150
@@ -74,14 +77,26 @@
     goto(seriesHref(m))
   }
 
-  function toggleSelectAll() {
+  function selectAllVisible() {
     const ids = libraryState.filteredItems.map(m => m.id)
-    if (ids.length > 0 && ids.every(id => libraryState.selected.has(id))) libraryState.clearSelection()
-    else libraryState.selectAll(ids)
+    if (!ids.length) return
+    libraryState.enterSelect()
+    libraryState.selectAll(ids)
+  }
+
+  function toggleSelectAll() {
+    const items = libraryState.filteredItems
+    if (items.length && items.every(m => libraryState.selected.has(m.id))) libraryState.clearSelection()
+    else selectAllVisible()
   }
 
   function onWindowKey(e: KeyboardEvent) {
-    if (e.key === 'Escape' && libraryState.selectMode && !ctx && !e.defaultPrevented) libraryState.exitSelect()
+    if (e.defaultPrevented) return
+    if (e.key === 'Escape' && libraryState.selectMode && !ctx) libraryState.exitSelect()
+    else if (matchesKeybind(e, settingsState.settings.keybinds.librarySelectAll) && !isTyping(e.target) && !app.settingsOpen) {
+      e.preventDefault()
+      selectAllVisible()
+    }
   }
 
   function closeMenus() {
@@ -194,6 +209,7 @@
         disabled: !(m.downloadCount && m.downloadCount > 0), onClick: () => doDeleteDownloads(m) },
       { separator: true },
       { label: t('library.menu.select'), icon: CheckSquare, onClick: () => libraryState.enterSelect(m.id) },
+      { label: t('library.grid.selectAll'), icon: Checks, onClick: selectAllVisible },
       ...(pinned.length ? [{ separator: true } as MenuEntry, ...pinned.map(makeFolderEntry)] : []),
       ...(overflow.length ? [{ label: t('library.menu.moreFolders', { count: overflow.length }), icon: FolderSimple, onClick: () => {}, children: overflow.map(makeFolderEntry) } as MenuEntry] : []),
       { separator: true },
@@ -210,21 +226,25 @@
       ...(inFolderTab ? [{ label: t('library.grid.removeFromFolder'), icon: FolderMinus, disabled: bulkWorking, onClick: bulkRemoveFromFolder }] : []),
       { label: t('library.menu.removeSelected', { count: libraryState.selected.size }), icon: Trash, danger: true, disabled: bulkWorking, onClick: onBulkRemove },
       { separator: true },
+      { label: t('library.grid.selectAll'), icon: Checks, onClick: selectAllVisible },
       { label: t('library.menu.deselect'), icon: Square, onClick: () => libraryState.toggleSelect(m.id) },
       { label: t('library.grid.exitSelect'), icon: X, onClick: () => libraryState.exitSelect() },
     ]
   }
 
   function buildEmptyCtx(): MenuEntry[] {
-    return [{
-      label: t('library.menu.newFolder'), icon: FolderSimplePlus,
-      onClick: async () => {
-        const name = await askFolderName()
-        if (!name) return
-        try { await createFolder(name) }
-        catch (e) { folderFailed(e) }
+    return [
+      { label: t('library.grid.selectAll'), icon: Checks, disabled: !libraryState.filteredItems.length, onClick: selectAllVisible },
+      {
+        label: t('library.menu.newFolder'), icon: FolderSimplePlus,
+        onClick: async () => {
+          const name = await askFolderName()
+          if (!name) return
+          try { await createFolder(name) }
+          catch (e) { folderFailed(e) }
+        },
       },
-    }]
+    ]
   }
 
   function openTabCtx(e: MouseEvent, id: string) {

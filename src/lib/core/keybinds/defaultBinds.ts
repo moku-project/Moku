@@ -36,6 +36,7 @@ const BINDS = {
   toggleBookmark:         { key: "m",               group: "reader",  label: "keybinds.toggleBookmark" },
   toggleAutoScroll:       { key: "s",               group: "reader",  label: "keybinds.toggleAutoScroll" },
   libraryMenu:            { key: "m",               group: "library", label: "keybinds.libraryMenu" },
+  librarySelectAll:       { key: "ctrl+a",          group: "library", label: "keybinds.librarySelectAll" },
 } satisfies Record<string, { key: string; group: keyof typeof GROUPS; label: MessageKey }>
 
 export type KeybindId = keyof typeof BINDS

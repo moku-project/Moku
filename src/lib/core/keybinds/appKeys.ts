@@ -13,7 +13,7 @@ export const PAGE_BINDS: Record<string, KeybindId> = {
   '/extensions': 'goExtensions',
 }
 
-const typing = (el: EventTarget | null) =>
+export const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
 
 function focusSearch(): boolean {
@@ -37,7 +37,7 @@ export function onAppKey(e: KeyboardEvent) {
   } else if (is('appSettings')) {
     e.preventDefault()
     app.setSettingsOpen(!app.settingsOpen)
-  } else if (typing(e.target) || app.settingsOpen) {
+  } else if (isTyping(e.target) || app.settingsOpen) {
     return
   } else if (is('focusSearch')) {
     if (focusSearch()) e.preventDefault()

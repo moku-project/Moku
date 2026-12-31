@@ -895,6 +895,7 @@
     "toggleBookmark": "Toggle bookmark",
     "toggleAutoScroll": "Toggle auto scroll",
     "libraryMenu": "Open the focused title's menu",
+    "librarySelectAll": "Select all titles",
     "goHome": "Go to Home",
     "goLibrary": "Go to Library",
     "goBrowse": "Go to Browse",

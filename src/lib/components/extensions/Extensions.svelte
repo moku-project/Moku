@@ -6,13 +6,15 @@
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
   import { addToast }      from "#lib/state/notifications.svelte.ts";
-  import { settingsState } from "#lib/state/settings.svelte.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { sourceChecks } from "#lib/state/sourceChecks.svelte.ts";
   import type { Extension } from "#lib/server-adapters/types.ts";
   import { matchesFilter, groupExtensions, validateUrl, type Filter, type Panel } from "#lib/components/extensions/lib/extensionHelpers.ts";
   import { libraryCountByPkg, toLibraryManga } from "#lib/components/extensions/lib/extensionLibrary.ts";
   import { LOCAL_SOURCE_ID } from "#lib/types/extension.ts";
-  import { LANG_ALL } from "#lib/core/lang.ts";
+  import { LANG_ALL, displayLang } from "#lib/core/lang.ts";
+  import { contentTypeLabel } from "#lib/components/shared/contentTypes.ts";
+  import EmptyState from "#lib/components/shared/ui/EmptyState.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
   import ExtensionFilters       from "#lib/components/extensions/ExtensionFilters.svelte";
   import ExtensionCard          from "#lib/components/extensions/ExtensionCard.svelte";
@@ -69,6 +71,7 @@
 
   let repos        = $state<string[]>([]);
   let reposLoading = $state(false);
+  let reposLoaded  = $state(false);
   let newRepoUrl   = $state("");
   let repoError    = $state<string | null>(null);
   let savingRepos  = $state(false);
@@ -161,6 +164,7 @@
 
   async function fetchFromRepo() {
     if (refreshing) return;
+    if (newRepoUrl.trim()) return addRepo();
     refreshing = true;
     try {
       await tsunagu.syncRepositories();
@@ -183,6 +187,7 @@
     try {
       repoObjs = await tsunagu.repositories();
       repos = repoObjs.map(r => r.indexUrl);
+      reposLoaded = true;
     } catch (e) { console.error(e); }
     finally { reposLoading = false; }
   }
@@ -205,7 +210,7 @@
         filter = "available";
         langFilter = null;
         await resetBrowse();
-      } catch (e) { console.error(e); }
+      } catch (e) { errorToast(t("extensions.toast.repoSyncFailed"), e); }
     } catch (e) {
       repoError = e instanceof Error ? e.message : t("extensions.repos.saveFailed");
     } finally { savingRepos = false; }
@@ -369,6 +374,24 @@
   const problemCount = $derived(sourceChecks.problems(installedExts.filter((e) => matchesType(e.contentType)).map((e) => e.id)));
   $effect(() => { if (problemCount === 0) onlyProblems = false; });
 
+  const emptyState = $derived.by(() => {
+    if (loading || browseLoading || groups.length > 0) return null;
+    if (serverTab && reposLoaded && !repos.some((u) => !u.startsWith("local:")))
+      return { title: t("extensions.empty.noRepos"), hint: t("extensions.empty.noReposHint"), actions: [{ label: t("extensions.empty.addRepo"), onclick: () => openPanel("repos") }] };
+    if (filter === "installed" && installedExts.length === 0)
+      return { title: t("extensions.empty.noneInstalled"), actions: [{ label: t("extensions.empty.browseAvailable"), onclick: () => setFilter("available") }] };
+    if (search.trim())
+      return { title: t("extensions.empty.noMatch", { query: search.trim() }), actions: [{ label: t("extensions.empty.clearSearch"), onclick: () => { search = ""; } }] };
+    if (langFilter)
+      return { title: t("extensions.empty.noLang", { lang: displayLang(langFilter) }), actions: [{ label: t("extensions.empty.allLangs"), onclick: () => { langFilter = null; } }] };
+    if (contentTypeFilter !== "all") {
+      const type = t(contentTypeLabel(contentTypeFilter));
+      return { title: t("extensions.empty.noType", { type }), hint: t("extensions.empty.noTypeHint", { type }), actions: [{ label: t("extensions.empty.showAll"), onclick: () => updateSettings({ contentTypeFilter: "all" }) }] };
+    }
+    if (filter === "updates") return { title: t("extensions.empty.upToDate") };
+    return { title: t("extensions.list.empty"), actions: serverTab ? [{ label: t("extensions.empty.refresh"), onclick: fetchFromRepo }] : [] };
+  });
+
   const pendingUpdates = $derived(installedExts.filter((e) => e.needsUpdate && matchesType(e.contentType)));
   const updateCount    = $derived(pendingUpdates.length);
 
@@ -384,6 +407,7 @@
   $effect(() => {
     untrack(async () => {
       loadLocalManga();
+      loadRepos();
       await load();
       loading = false;
     });
@@ -528,9 +552,7 @@
             onSettings={() => openSettings(primary.packageName, base, primary.iconUrl ?? '')}
           />
         {/each}
-        {#if !showLocal && groups.length === 0 && !browseLoading}
-          <div class="empty" style="flex:1">{t("extensions.list.empty")}</div>
-        {/if}
+        {#if emptyState}<EmptyState {...emptyState} />{/if}
         {#if serverTab && browseLoading}
           <div class="more-row"><CircleNotch size={14} weight="light" class="anim-spin" style="color:var(--text-faint)" /></div>
         {:else if serverTab && browse.length > 0 && browse.length >= browseTotal}

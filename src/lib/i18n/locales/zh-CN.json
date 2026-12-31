@@ -367,7 +367,8 @@
 			"upToDate": "全部都是最新",
 			"updated": "扩展已更新",
 			"updatesAvailable_one": "{{count}} 个更新可用",
-			"updatesAvailable_other": "有 {{count}} 个可用更新"
+			"updatesAvailable_other": "有 {{count}} 个可用更新",
+			"repoSyncFailed": "无法加载该仓库的扩展"
 		},
 		"validation": {
 			"urlFileType": "URL 必须指向 {{ext}} 文件",
@@ -382,6 +383,22 @@
 			"showProblems": "只显示无法使用的来源",
 			"notWorking_one": "{{count}} 个无法使用",
 			"notWorking_other": "{{count}} 个无法使用"
+		},
+		"empty": {
+			"noRepos": "还没有添加仓库",
+			"noReposHint": "Moku 没有内置源。添加一个仓库链接即可看到它提供的扩展。",
+			"addRepo": "添加仓库",
+			"noneInstalled": "还没有安装扩展",
+			"browseAvailable": "浏览可用扩展",
+			"noMatch": "没有与“{{query}}”匹配的结果",
+			"clearSearch": "清除搜索",
+			"noLang": "这里没有{{lang}}扩展",
+			"allLangs": "所有语言",
+			"noType": "这里没有{{type}}扩展",
+			"noTypeHint": "Moku 目前只显示{{type}}，其他扩展已隐藏。",
+			"showAll": "显示全部类型",
+			"upToDate": "全部已是最新",
+			"refresh": "刷新仓库"
 		}
 	},
 	"home": {

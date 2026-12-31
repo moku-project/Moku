@@ -1587,7 +1587,8 @@
       "allUpdatedBody_other": "{{count}} extensions updated",
       "installFailed": "Install failed",
       "someUpdated": "Some extensions didn't update",
-      "someUpdatedBody": "Updated {{updated}} of {{total}}."
+      "someUpdatedBody": "Updated {{updated}} of {{total}}.",
+      "repoSyncFailed": "Couldn't load the repo's extensions"
     },
     "repos": {
       "title": "Extension Repositories",
@@ -1696,6 +1697,22 @@
       "showProblems": "Show only sources that aren’t working",
       "notWorking_one": "{{count}} not working",
       "notWorking_other": "{{count}} not working"
+    },
+    "empty": {
+      "noRepos": "No repos added yet",
+      "noReposHint": "Moku has no built-in sources. Add a repo link to see the extensions it offers.",
+      "addRepo": "Add a repo",
+      "noneInstalled": "No extensions installed",
+      "browseAvailable": "Browse available",
+      "noMatch": "Nothing matches “{{query}}”",
+      "clearSearch": "Clear search",
+      "noLang": "No {{lang}} extensions here",
+      "allLangs": "All languages",
+      "noType": "No {{type}} extensions here",
+      "noTypeHint": "Moku is showing {{type}} only. Your other extensions are hidden.",
+      "showAll": "Show all types",
+      "upToDate": "Everything is up to date",
+      "refresh": "Refresh repos"
     }
   },
   "browse": {

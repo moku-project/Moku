@@ -82,7 +82,6 @@ pub fn run() {
         .plugin(tauri_plugin_discord_rpc::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_os::init())
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_fs::init())
@@ -97,6 +96,7 @@ pub fn run() {
             commands::system::exit_app,
             commands::system::clear_moku_cache,
             commands::system::open_path,
+            commands::system::open_url,
             commands::system::pick_downloads_folder,
             commands::system::list_system_fonts,
             commands::backup::export_app_data,

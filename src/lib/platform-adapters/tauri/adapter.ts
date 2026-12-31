@@ -7,7 +7,6 @@ import { open }                                            from '@tauri-apps/plu
 import { readFile, writeFile, readDir }                    from '@tauri-apps/plugin-fs'
 import { platform }                                        from '@tauri-apps/plugin-os'
 import { fetch as tauriFetch }                             from '@tauri-apps/plugin-http'
-import { open as openUrl }                                 from '@tauri-apps/plugin-shell'
 import { getVersion }                                      from '@tauri-apps/api/app'
 import { connect, disconnect, setActivity, clearActivity } from 'tauri-plugin-discord-rpc-api'
 import { compareVersions, isPrerelease }                  from '#lib/core/version.ts'
@@ -308,7 +307,7 @@ export class TauriAdapter implements PlatformAdapter {
   }
 
   async openExternal(url: string): Promise<void> {
-    await openUrl(url)
+    await invoke('open_url', { url })
   }
 
   async checkForAppUpdate(): Promise<AppUpdateInfo | null> {

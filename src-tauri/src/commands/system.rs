@@ -76,17 +76,31 @@ pub async fn restart_app(app: tauri::AppHandle) -> Result<(), String> {
 // async: canonicalize on a network drive or a sleeping disk can block for seconds.
 #[tauri::command(async)]
 pub fn open_path(path: String) -> Result<(), String> {
-    let p = openable_dir(&path)?;
+    launch(openable_dir(&path)?.as_os_str())
+}
+
+#[tauri::command]
+pub fn open_url(url: String) -> Result<(), String> {
+    let scheme = url.split_once(':').map(|(s, _)| s.to_ascii_lowercase());
+    if !matches!(scheme.as_deref(), Some("http" | "https" | "mailto")) {
+        return Err("only web and mail links can be opened".into());
+    }
+    launch(std::ffi::OsStr::new(&url))
+}
+
+fn launch(target: &std::ffi::OsStr) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     let opener = "explorer";
     #[cfg(target_os = "macos")]
     let opener = "open";
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let opener = "xdg-open";
-    let mut child = std::process::Command::new(opener)
-        .arg(p)
-        .spawn()
-        .map_err(|e| e.to_string())?;
+    let mut cmd = std::process::Command::new(opener);
+    cmd.arg(target);
+    // Our bundled libraries (Nix wrapper, AppImage) crash host apps like the browser.
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    cmd.env_remove("LD_LIBRARY_PATH");
+    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     // Some openers run as long as the window they open, so reap off this thread.
     std::thread::spawn(move || child.wait());
     Ok(())

@@ -66,10 +66,5 @@
         "installerHooks": "installer-hooks.nsh"
       }
     }
-  },
-  "plugins": {
-    "shell": {
-      "open": true
-    }
   }
 }

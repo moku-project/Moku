@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState, { type EmptyStateProps } from '#lib/components/shared/ui/EmptyState.svelte'
   import { Books, ClockCounterClockwise, Clock, BookOpen, Fire, TrendUp, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import { mediaMode } from '#lib/core/mediaUnits.ts'
@@ -16,6 +17,8 @@
 
   interface Props {
     groups:               HistoryGroup[]
+    notice:               EmptyStateProps | null
+    loaded:               boolean
     hasHistory:           boolean
     historySearch:        string
     stats:                Stats
@@ -24,7 +27,7 @@
     onDeleteMangaHistory: (mangaId: string) => void
   }
 
-  let { groups, hasHistory, historySearch, stats, thumbFor, onOpenChapter, onDeleteMangaHistory }: Props = $props()
+  let { groups, notice, loaded, hasHistory, historySearch, stats, thumbFor, onOpenChapter, onDeleteMangaHistory }: Props = $props()
 
   async function confirmClear(mangaId: string, title: string) {
     const ok = await askConfirm({
@@ -69,12 +72,15 @@
 </script>
 
 <div class="root">
-  {#if !hasHistory}
-    <div class="empty">
+  {#if notice}
+    <div class="empty"><EmptyState {...notice} /></div>
+
+  {:else if !hasHistory}
+    {#if loaded}<div class="empty">
       <div class="empty-icon-wrap"><ClockCounterClockwise size={24} weight="light" /></div>
       <p class="empty-text">{t('recent.history.empty')}</p>
       <p class="empty-hint">{t('recent.history.emptyHint')}</p>
-    </div>
+    </div>{/if}
 
   {:else if groups.length === 0}
     <div class="empty">

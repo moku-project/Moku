@@ -31,6 +31,8 @@
   import { matchesKeybind } from '#lib/core/keybinds/keybindEngine.ts'
   import { isTyping } from '#lib/core/keybinds/appKeys.ts'
   import { app } from '#lib/state/app.svelte.ts'
+  import { contentTypeLabel } from '#lib/components/shared/contentTypes.ts'
+  import type { EmptyStateProps } from '#lib/components/shared/ui/EmptyState.svelte'
 
   const CTX_FOLDER_CAP = 4
   const SEARCH_DEBOUNCE_MS = 150
@@ -98,6 +100,29 @@
       selectAllVisible()
     }
   }
+
+  // Says why the tab shows nothing, and offers the way back.
+  const empty = $derived.by((): EmptyStateProps | null => {
+    if (libraryState.loading || libraryState.filteredItems.length) return null
+    const tab = libraryState.tab
+    const ct = settingsState.settings.contentTypeFilter ?? 'all'
+    const inType = libraryState.tabItems.filter(m => ct === 'all' || m.contentType === ct)
+    const query = libraryState.filter.query.trim()
+    if (query && inType.length)
+      return { title: t('library.empty.noMatch', { query }), actions: [{ label: t('library.empty.clearSearch'), onclick: () => libraryState.setQuery('') }] }
+    if (libraryState.hasActiveFilters && inType.length)
+      return { title: t('library.empty.filtered'), hint: t('library.empty.filteredHint', { count: inType.length }),
+        actions: [{ label: t('library.empty.clearFilters'), onclick: () => libraryState.clearTabFilters(tab) }] }
+    if (inType.length < libraryState.tabItems.length) {
+      const type = t(contentTypeLabel(ct))
+      return { title: t('library.empty.noType', { type }), hint: t('library.empty.noTypeHint', { type, count: libraryState.tabItems.length }),
+        actions: [{ label: t('library.empty.showAll'), onclick: () => updateSettings({ contentTypeFilter: 'all' }) }] }
+    }
+    if (tab === 'downloaded') return { title: t('library.grid.emptyDownloaded'), hint: t('library.grid.emptyDownloadedHint') }
+    if (tab !== 'library') return { title: t('library.grid.emptyFolder') }
+    return { title: t('library.grid.emptyLibrary'), hint: t('library.grid.emptyLibraryHint'),
+      actions: [{ label: t('library.empty.browse'), onclick: () => goto('/browse') }] }
+  })
 
   function closeMenus() {
     ctx = null; emptyCtx = null; tabCtx = null
@@ -407,6 +432,7 @@
     <LibraryGrid
       items={libraryState.filteredItems}
       loading={libraryState.loading}
+      {empty}
       selectMode={libraryState.selectMode}
       selected={libraryState.selected}
       tab={libraryState.tab}

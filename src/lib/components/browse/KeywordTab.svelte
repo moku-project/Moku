@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from "#lib/components/shared/ui/EmptyState.svelte";
   import { onText } from "#lib/core/ui/ime.ts";
   import { onDestroy, untrack } from "svelte";
   import { settingsState }      from "#lib/state/settings.svelte.ts";
@@ -200,6 +201,7 @@
   {#if !kw_pending && kw.shown.length > 0}
     <div class="searchHeader">
       <span class="searchLabel">{t("browse.keyword.resultsFor", { count: kw.shown.length, query: kw.localQuery.trim() })}</span>
+      {#if kw.failed > 0}<span class="searchFailed" title={kw.firstError ?? ""}>{t("browse.keyword.someFailed", { count: kw.failed })}</span>{/if}
     </div>
   {/if}
   <ResultsGrid
@@ -212,7 +214,10 @@
     {onPreview}
   >
     {#snippet empty()}
-      {#if kw_allDone && !kw_hasResults}
+      {#if kw_allDone && !kw_hasResults && kw.failed > 0 && kw.failed === kw.searched}
+        <EmptyState title={t("browse.keyword.allFailed")} hint={kw.firstError ?? undefined}
+          actions={[{ label: t("common.retry"), onclick: () => kwDoSearch(kw.localQuery) }]} />
+      {:else if kw_allDone && !kw_hasResults}
         <div class="emptyState">
         <svg width="36" height="36" viewBox="0 0 256 256" fill="currentColor" class="emptyIcon" aria-hidden="true">
         <path d="M229.66,218.34l-50.07-50.07a88,88,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>
@@ -251,4 +256,5 @@
   .advancedFooter { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); }
   .searchHeader  { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4) var(--sp-1); flex-shrink: 0; }
   .searchLabel   { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; }
+  .searchFailed  { margin-left: auto; font-size: var(--text-xs); color: var(--color-warning); }
 </style>

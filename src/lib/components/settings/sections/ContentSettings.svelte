@@ -101,6 +101,7 @@
   }
 
   let rules        = $state<ContentFilterRule[]>([])
+  let rulesFailed  = $state(false)
   let rulesOpen    = $state(false)
   let rulesBusy    = $state(false)
   let confirmReset = $state(false)
@@ -117,7 +118,7 @@
   onMount(() => { loadServerLevel(); loadRules() })
 
   async function loadRules() {
-    try { rules = await tsunagu.contentFilterRules() } catch { rules = [] }
+    try { rules = await tsunagu.contentFilterRules(); rulesFailed = false } catch { rulesFailed = true }
   }
 
   // The server answers once titles are re-ranked, so reload right away.
@@ -206,7 +207,12 @@
       </button>
       {#if rulesOpen}
         <div class="s-section-body">
-          {#if rules.length === 0}
+          {#if rulesFailed && rules.length === 0}
+            <div class="s-row">
+              <span class="s-desc ss-err">{t('settings.content.rulesFailed')}</span>
+              <button class="s-btn" onclick={loadRules}>{t('common.retry')}</button>
+            </div>
+          {:else if rules.length === 0}
             <div class="s-row"><span class="s-desc">{t('settings.content.noRules')}</span></div>
           {:else}
             {#each groupedRules as [category, list] (category)}
@@ -332,6 +338,7 @@
   .cf-default { font-family: var(--font-ui); font-size: var(--text-2xs); color: var(--text-faint); border: 1px solid var(--edge-dim); border-radius: var(--radius-sm); padding: 0 5px; }
   .cf-x { border: none; background: none; color: var(--text-faint); cursor: pointer; padding: 2px 4px; }
   .cf-x:hover { color: var(--color-error); }
+  .ss-err { color: var(--color-error); }
 
   .cf-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
   .cf-in { width: auto; min-width: 92px; flex: 0 0 auto; padding: 5px 8px; }

@@ -88,6 +88,7 @@
 
   let heroLoadedFor: string | null = $state(null)
   let loadingHeroChapters = $state(false)
+  let heroFailedFor: string | null = $state(null)
   let heroChaptersFor: string | null = null
 
   const heroAllChapters = $derived(heroMangaId && heroLoadedFor === heroMangaId
@@ -108,11 +109,12 @@
   async function loadHeroChapters(mangaId: string) {
     heroChaptersFor     = mangaId
     loadingHeroChapters = true
+    heroFailedFor       = null
     try {
       await seriesState.loadChapters(mangaId)
       if (heroChaptersFor === mangaId) heroLoadedFor = mangaId
     } catch {
-      // The hero shows no chapters.
+      if (heroChaptersFor === mangaId) heroFailedFor = mangaId
     } finally {
       if (heroChaptersFor === mangaId) loadingHeroChapters = false
     }
@@ -170,6 +172,8 @@
       {heroChapters}
       {heroUnread}
       {loadingHeroChapters}
+      heroChaptersFailed={!!heroMangaId && heroFailedFor === heroMangaId}
+      onretrychapters={() => { if (heroMangaId) void loadHeroChapters(heroMangaId) }}
       {resuming}
       onresume={resumeActive}
       onviewseries={viewSeries}

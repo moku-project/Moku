@@ -2,7 +2,7 @@
   import { untrack }            from "svelte";
   import { page }               from "$app/state";
   import { goto }               from "$app/navigation";
-  import { settingsState }      from "#lib/state/settings.svelte.ts";
+  import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { seriesState }    from "#lib/state/series.svelte.ts";
   import { toSource }           from "#lib/core/browse.ts";
   import { browsePopular }      from "#lib/state/browse.svelte.ts";
@@ -16,6 +16,8 @@
   import SourceTab  from "#lib/components/browse/SourceTab.svelte";
   import TabBar     from "#lib/components/shared/ui/TabBar.svelte";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
+  import { contentTypeLabel } from "#lib/components/shared/contentTypes.ts";
+  import EmptyState, { type EmptyStateProps } from "#lib/components/shared/ui/EmptyState.svelte";
 
   interface Props {
     initialTab?:          "keyword" | "tag" | "source";
@@ -66,6 +68,20 @@
       : allSourcesRaw.filter((s) => s.contentType === contentTypeFilter)
   );
 
+  // Searching needs sources, so with none for this type say why instead of showing a blank tab.
+  const noSources = $derived.by((): EmptyStateProps | null => {
+    if (extensionsState.loading || allSources.length) return null;
+    if (extensionsState.error)
+      return { title: t("browse.empty.loadFailed"), hint: extensionsState.error, actions: [{ label: t("common.retry"), onclick: () => extensionsState.load(true) }] };
+    const getExtensions = { label: t("browse.empty.getExtensions"), onclick: () => goto("/extensions") };
+    if (allSourcesRaw.length) {
+      const type = t(contentTypeLabel(contentTypeFilter));
+      return { title: t("browse.empty.noType", { type }), hint: t("browse.empty.noTypeHint", { count: allSourcesRaw.length }),
+        actions: [{ label: t("browse.empty.showAll"), onclick: () => updateSettings({ contentTypeFilter: "all" }) }, getExtensions] };
+    }
+    return { title: t("browse.empty.none"), hint: t("browse.empty.noneHint"), actions: [getExtensions] };
+  });
+
   const preferredLang    = $derived(canonicalLang(settingsState.settings.preferredExtensionLang ?? LANG_ALL));
   const availableLangs   = $derived(Array.from(new Set<string>(allSources.map((s) => s.lang))).sort());
   const hasMultipleLangs = $derived(availableLangs.length > 1);
@@ -112,7 +128,9 @@
     </TabBar>
   </div>
 
-  {#if urlTab === "keyword"}
+  {#if noSources && urlTab !== "source"}
+    <div class="empty"><EmptyState {...noSources} /></div>
+  {:else if urlTab === "keyword"}
     <KeywordTab
       {allSources}
       {availableLangs}
@@ -147,5 +165,6 @@
 <style>
   .root   { display: flex; flex-direction: column; height: 100%; overflow: hidden; animation: screenIn 0.24s var(--ease-out) backwards; }
   .header { position: relative; z-index: var(--z-header); display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-6); flex-shrink: 0; border-bottom: 1px solid var(--border-dim); }
+  .empty  { flex: 1; display: flex; }
   .heading { font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-faint); letter-spacing: var(--tracking-wider); text-transform: uppercase; flex-shrink: 0; margin-right: auto; }
 </style>

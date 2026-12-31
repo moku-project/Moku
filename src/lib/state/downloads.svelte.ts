@@ -2,7 +2,7 @@ import type { Download, DownloaderStatus, Chapter } from "#lib/server-adapters/t
 import { errorMessage } from "#lib/core/util.ts";
 import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
 import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
-import { addToast }                      from "#lib/state/notifications.svelte.ts";
+import { addToast, errorToast }          from "#lib/state/notifications.svelte.ts";
 import { t }                             from "#lib/i18n/index.svelte.ts";
 import { libraryState, loadLibrary }     from "#lib/state/library.svelte.ts";
 import { seriesState }                   from "#lib/state/series.svelte.ts";
@@ -13,6 +13,8 @@ import {
 import { startAutoRetry, type AutoRetryHandle } from "#lib/core/autoRetry.ts";
 import { runBulk, reportBulkFailures }           from "#lib/core/runBulk.ts";
 import { askConfirm }                            from "#lib/state/ask.svelte.ts";
+
+type QueuedToast = { title: string; body?: string };
 
 const FULL_FETCH_IDLE_MS = 10_000;
 const HISTORY_PAGE = 300;
@@ -215,11 +217,11 @@ class DownloadStore {
     }
   }
 
-  enqueue(chapterId: string, mediaId: string): Promise<boolean> {
-    return this.enqueueMany([chapterId], mediaId);
+  enqueue(chapterId: string, mediaId: string, toast?: QueuedToast): Promise<boolean> {
+    return this.enqueueMany([chapterId], mediaId, toast);
   }
 
-  async enqueueMany(chapterIds: string[], mediaId: string): Promise<boolean> {
+  async enqueueMany(chapterIds: string[], mediaId: string, toast?: QueuedToast): Promise<boolean> {
     if (!chapterIds.length) return true;
     const queued = new Set(this.queue.map(i => i.chapterId));
     const projected: Download[] = [...this.queue, ...chapterIds.filter(id => !queued.has(id)).map(chapterId => ({
@@ -235,6 +237,8 @@ class DownloadStore {
       return false;
     }
     await this.poll().catch(() => {});
+    if (!this.isRunning) addToast({ kind: "info", title: t("notices.downloads.queuedPaused"), body: t("notices.downloads.clickToResume"), onclick: () => this.togglePlay() });
+    else if (toast) addToast({ kind: "download", ...toast });
     return true;
   }
 
@@ -271,7 +275,10 @@ class DownloadStore {
     try {
       if (wasRunning) await tsunagu.stopDownloader(); else await tsunagu.startDownloader();
       await this.poll();
-    } catch { await this.poll(); }
+    } catch (e) {
+      errorToast(t(wasRunning ? "notices.downloads.pauseFailed" : "notices.downloads.resumeFailed"), e);
+      await this.poll();
+    }
     finally { this.togglingPlay = false; }
   }
 
@@ -283,7 +290,7 @@ class DownloadStore {
     try {
       await tsunagu.clearDownloads(["QUEUED", "DOWNLOADING", "FAILED"]);
       addToast({ kind: "info", title: t("notices.downloads.queueCleared"), duration: 2500 });
-    } catch { await this.poll(); }
+    } catch (e) { errorToast(t("notices.downloads.clearFailed"), e); await this.poll(); }
     finally { this.clearing = false; }
   }
 
@@ -296,7 +303,7 @@ class DownloadStore {
     try {
       await tsunagu.clearDownloads(["DONE"]);
       addToast({ kind: "info", title: t("notices.downloads.historyCleared"), duration: 2500 });
-    } catch { this.completed = prev; await this.poll(); }
+    } catch (e) { errorToast(t("notices.downloads.clearFailed"), e); this.completed = prev; await this.poll(); }
     finally { this.clearing = false; }
   }
 
@@ -307,7 +314,7 @@ class DownloadStore {
     this.setQueue(this.queue.filter(i => i.chapterId !== chapterId));
     const next = new Set(this.selected); next.delete(chapterId); this.selected = next;
     try { await tsunagu.dequeueDownload(mediaId, chapterId); await this.poll(); }
-    catch { await this.poll(); }
+    catch (e) { errorToast(t("notices.downloads.removeFailed"), e); await this.poll(); }
     finally { const s = new Set(this.dequeueing); s.delete(chapterId); this.dequeueing = s; }
   }
 
@@ -367,7 +374,7 @@ class DownloadStore {
   private async sendOrder(moves: [Download, number][]) {
     try {
       for (const [d, to] of moves) await tsunagu.reorderDownload(d.mediaId, d.chapterId, to);
-    } catch { }
+    } catch (e) { errorToast(t("notices.downloads.reorderFailed"), e); }
     await this.poll();
   }
 

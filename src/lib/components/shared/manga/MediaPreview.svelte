@@ -17,7 +17,6 @@
   import { renderMarkdown, externalLinks } from "#lib/core/markdown.ts";
   import { libraryState, loadLibrary, isInLibrary, foldersOf, setInFolder, createFolder } from "#lib/state/library.svelte.ts";
   import { linksOf }           from "#lib/state/links.ts";
-  import { addToast }          from "#lib/state/notifications.svelte.ts";
   import { downloadStore }     from "#lib/state/downloads.svelte.ts";
   import { seriesState, seriesHref, loadSeries } from "#lib/state/series.svelte.ts";
   import { toggleInLibrary } from "#lib/components/shared/manga/lib/libraryAsk.ts";
@@ -127,7 +126,7 @@
     if (!ids.length || !mangaId) return;
     queueingAll = true;
     try {
-      if (await downloadStore.enqueueMany(ids, mangaId)) addToast({ kind: "download", title: t("shared.preview.downloading"), body: t(`media.${mode}.queued`, { count: ids.length }) });
+      await downloadStore.enqueueMany(ids, mangaId, { title: t("shared.preview.downloading"), body: t(`media.${mode}.queued`, { count: ids.length }) });
     } finally {
       queueingAll = false;
     }

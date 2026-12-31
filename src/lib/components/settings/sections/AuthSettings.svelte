@@ -13,15 +13,18 @@
 
   let passwordSet   = $state(false)
   let authLoading   = $state(true)
+  let statusError   = $state('')
   let password      = $state('')
   let authBusy      = $state(false)
   let authError     = $state('')
 
   async function loadAuth() {
     authLoading = true
+    statusError = ''
     try {
       passwordSet = (await tsunagu.authStatus()).passwordSet
-    } catch {
+    } catch (e) {
+      statusError = errorMessage(e)
     } finally {
       authLoading = false
     }
@@ -91,6 +94,11 @@
     <div class="s-section-body">
       {#if authLoading}
         <div class="s-row"><span class="s-desc">{t('common.loading')}</span></div>
+      {:else if statusError}
+        <div class="s-row">
+          <span class="s-desc ss-err">{t('settings.auth.statusFailed')}</span>
+          <button class="s-btn" onclick={loadAuth}>{t('common.retry')}</button>
+        </div>
       {:else}
         <SettingToggle label={t('settings.auth.requirePassword')} desc={t('settings.auth.requirePasswordDesc')} checked={passwordSet} disabled={authBusy} onchange={toggleServerAuth} />
         {#if !passwordSet}

@@ -1,6 +1,9 @@
+<script module lang="ts">
+  export type EmptyStateProps = { title: string; hint?: string; actions?: { label: string; onclick: () => void }[] };
+</script>
+
 <script lang="ts">
-  type Action = { label: string; onclick: () => void };
-  let { title, hint, actions = [] }: { title: string; hint?: string; actions?: Action[] } = $props();
+  let { title, hint, actions = [] }: EmptyStateProps = $props();
 </script>
 
 <div class="empty-state">

@@ -37,12 +37,15 @@
 			"placeholder": "跨源搜索…",
 			"popular": "当前热门",
 			"resultsFor_one": "“{{query}}”的 {{count}} 条结果",
-			"resultsFor_other": "与“{{count}}”匹配的 {{query}} 个结果",
+			"resultsFor_other": "与“{{query}}”匹配的 {{count}} 个结果",
 			"searchingSources_one": "正在搜索 {{count}} 个源",
 			"searchingSources_other": "正在搜索 {{count}} 个源",
 			"sourceCount_one": "{{count}} 个源",
 			"sourceCount_other": "{{count}} 个源",
-			"sourcesAndLanguages": "{{sources}} · {{languages}}"
+			"sourcesAndLanguages": "{{sources}} · {{languages}}",
+			"allFailed": "无法连接到你的来源",
+			"someFailed_one": "{{count}} 个来源失败",
+			"someFailed_other": "{{count}} 个来源失败"
 		},
 		"search": {
 			"localSource": "本地源",
@@ -87,7 +90,17 @@
 			"resultCount": "{{shown}} 条结果",
 			"status": "状态"
 		},
-		"resultsLabel": "结果"
+		"resultsLabel": "结果",
+		"empty": {
+			"loadFailed": "无法加载来源",
+			"getExtensions": "获取扩展",
+			"noType": "未安装{{type}}来源",
+			"noTypeHint_one": "你有 {{count}} 个其他类型的来源。",
+			"noTypeHint_other": "你有 {{count}} 个其他类型的来源。",
+			"showAll": "显示所有类型",
+			"none": "未安装来源",
+			"noneHint": "来源由扩展提供。添加仓库并安装扩展即可开始搜索。"
+		}
 	},
 	"chrome": {
 		"backendLog": {
@@ -402,7 +415,8 @@
 			"noTypeHint": "Moku 目前只显示{{type}}，其他扩展已隐藏。",
 			"showAll": "显示全部类型",
 			"upToDate": "全部已是最新",
-			"refresh": "刷新仓库"
+			"refresh": "刷新仓库",
+			"loadFailed": "无法加载扩展"
 		}
 	},
 	"home": {
@@ -450,7 +464,8 @@
 			"unread_other": "{{count}} 章未读",
 			"upNext": "接下来",
 			"viewManga": "查看作品",
-			"viewTitle": "查看 {{title}}"
+			"viewTitle": "查看 {{title}}",
+			"chaptersFailed": "无法加载章节"
 		},
 		"picker": {
 			"noResults": "没有结果",
@@ -603,6 +618,19 @@
 			"tabSaved": "已保存",
 			"updateLibrary": "更新库中的所有作品",
 			"updatingLibrary": "正在更新库…"
+		},
+		"empty": {
+			"noMatch": "没有标题匹配“{{query}}”",
+			"clearSearch": "清除搜索",
+			"filtered": "没有标题符合这些筛选条件",
+			"filteredHint_one": "此标签页的筛选隐藏了 {{count}} 个标题。",
+			"filteredHint_other": "此标签页的筛选隐藏了 {{count}} 个标题。",
+			"clearFilters": "清除筛选",
+			"noType": "这里没有{{type}}",
+			"noTypeHint_one": "Moku 只显示{{type}}。此标签页有 {{count}} 个其他类型的标题。",
+			"noTypeHint_other": "Moku 只显示{{type}}。此标签页有 {{count}} 个其他类型的标题。",
+			"showAll": "显示所有类型",
+			"browse": "浏览来源"
 		}
 	},
 	"media": {
@@ -723,7 +751,13 @@
 			"retrying_other": "正在重试 {{count}} 个失败的下载",
 			"toastsEnabled": "通知已启用",
 			"toastsMuted": "通知已静音",
-			"unknownSeries": "未知作品"
+			"unknownSeries": "未知作品",
+			"pauseFailed": "无法暂停下载",
+			"resumeFailed": "无法继续下载",
+			"clearFailed": "无法清除下载",
+			"reorderFailed": "无法调整队列顺序",
+			"queuedPaused": "已加入队列，但下载已暂停",
+			"clickToResume": "点击继续"
 		},
 		"files": {
 			"desktopOnlyBody": "打开文件夹需要桌面应用。",
@@ -1008,7 +1042,9 @@
 			"statChapters": "章节 / 集数",
 			"statReadTime": "阅读时长",
 			"statSeries": "阅读作品数",
-			"statStreak": "连续天数"
+			"statStreak": "连续天数",
+			"loadFailed": "无法加载历史记录",
+			"noType": "没有{{type}}阅读历史"
 		},
 		"noResults": "没有与“{{query}}”匹配的结果",
 		"toast": {
@@ -1048,8 +1084,10 @@
 			"unread": "未读",
 			"unreadCount": "{{count}} 章未读",
 			"upToDate": "已是最新",
-			"viewSeries": "查看作品"
-		}
+			"viewSeries": "查看作品",
+			"noType": "没有{{type}}更新"
+		},
+		"showAllTypes": "显示所有类型"
 	},
 	"series": {
 		"seasons": {
@@ -1171,7 +1209,8 @@
 			"refreshNotInLibrary": "未入库的作品会自动刷新章节。",
 			"removeFailed": "移除失败",
 			"removedFromLibrary": "已移出库",
-			"unknownError": "未知错误"
+			"unknownError": "未知错误",
+			"nothingToDownload": "没有可下载的内容"
 		},
 		"errors": {
 			"cloudflare": "此源受 Cloudflare 防护。"
@@ -1278,7 +1317,14 @@
 			"unlinkTitle": "取消与 {{name}} 的关联？",
 			"unlinkTitleGeneric": "解除追踪绑定？",
 			"unlinked": "已取消关联",
-			"updateFailed": "更新失败"
+			"updateFailed": "更新失败",
+			"noneSupport": "你的追踪服务都不支持{{type}}"
+		},
+		"empty": {
+			"chaptersFailed": "无法加载章节",
+			"noChapters": "此来源没有列出章节",
+			"noChaptersHint": "加入书架后即可重新检查来源。",
+			"refresh": "重新检查来源"
 		}
 	},
 	"settings": {
@@ -1349,7 +1395,8 @@
 			"requirePasswordDesc": "从你本机以外的设备访问该服务器时需要。",
 			"saving": "保存中…",
 			"serverPasswordTitle": "服务器密码",
-			"biometricDesc": "使用 {{method}} 代替输入 PIN。"
+			"biometricDesc": "使用 {{method}} 代替输入 PIN。",
+			"statusFailed": "无法检查服务器密码"
 		},
 		"automation": {
 			"autoDownload": "自动下载新内容",
@@ -1463,7 +1510,8 @@
 			"resetConfirmTitle": "重置内容过滤规则？",
 			"resetRulesToast": "重置规则",
 			"resetToDefaults": "恢复默认",
-			"rulesTitle": "过滤规则"
+			"rulesTitle": "过滤规则",
+			"rulesFailed": "无法加载过滤规则"
 		},
 		"devtools": {
 			"biometricsTitle": "生物识别",
@@ -2091,7 +2139,9 @@
 			"title": "追踪服务",
 			"tokenPlaceholder": "粘贴令牌或跳转 URL",
 			"trackerFallback": "追踪源",
-			"waitingCancel": "等待中… 点击取消"
+			"waitingCancel": "等待中… 点击取消",
+			"noReply": "未收到 {{name}} 的回应",
+			"noReplyHint": "请在浏览器中完成登录，或在下方粘贴令牌。"
 		}
 	},
 	"shared": {

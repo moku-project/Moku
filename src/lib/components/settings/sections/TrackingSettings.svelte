@@ -68,6 +68,9 @@
         break;
       }
     }
+    if (alive && polling[key] && !trackerState.byKey(key)?.isLoggedIn) {
+      addToast({ kind: "info", title: t("settings.tracking.noReply", { name: trackerState.byKey(key)?.name ?? t("settings.tracking.trackerFallback") }), body: t("settings.tracking.noReplyHint"), duration: 8000 });
+    }
     polling = { ...polling, [key]: false };
   }
 

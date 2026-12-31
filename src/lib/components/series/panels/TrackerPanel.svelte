@@ -51,6 +51,7 @@
   // Trackers that don't keep this kind can't track it, unless already tracking.
   const connected = $derived(trackerState.list.filter((tr) =>
     tr.isLoggedIn && (!manga?.contentType || tr.contentTypes.includes(manga.contentType) || !!linkFor(tr.key))));
+  const anyLoggedIn = $derived(trackerState.list.some((tr) => tr.isLoggedIn));
 
   onMount(() => {
     trackerState.load();
@@ -195,7 +196,7 @@
 
   function openSettings() {
     onClose();
-    app.setSettingsOpen(true);
+    app.setSettingsOpen(true, "tracking");
   }
 </script>
 
@@ -208,7 +209,11 @@
 
   {:else if connected.length === 0}
     <div class="state-body">
-      <p class="state-text">{t("series.tracker.noneConnected")}</p>
+      <p class="state-text">
+        {anyLoggedIn && manga?.contentType
+          ? t("series.tracker.noneSupport", { type: t(contentTypeLabel(manga.contentType)) })
+          : t("series.tracker.noneConnected")}
+      </p>
       <button class="link-btn" onclick={openSettings}><GearSix size={12} weight="regular" /> {t("series.tracker.openSettings")}</button>
     </div>
 

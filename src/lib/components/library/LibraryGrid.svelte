@@ -2,11 +2,12 @@
   import { onIntent } from '#lib/core/ui/intent.ts'
   import { prefetchSeries } from '#lib/state/series.svelte.ts'
   import { cardWidth } from '#lib/core/ui/cardSize.ts'
-  import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, ImageSquare, X } from 'phosphor-svelte'
+  import { Check, CheckSquare, Trash, Folder, FolderPlus, FolderMinus, X } from 'phosphor-svelte'
   import { contentTypeIcon } from '#lib/components/shared/contentTypes.ts'
   import { pressOnKey } from '#lib/core/ui/pressable.ts'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import VirtualGrid from '#lib/components/shared/ui/VirtualGrid.svelte'
+  import EmptyState, { type EmptyStateProps } from '#lib/components/shared/ui/EmptyState.svelte'
   import TrackerLogo from '#lib/components/tracking/TrackerLogo.svelte'
   import TrackerPanel from '#lib/components/series/panels/TrackerPanel.svelte'
   import { resolvedCover } from '#lib/core/cover/coverResolver.ts'
@@ -25,6 +26,7 @@
   interface Props {
     items:                  Manga[]
     loading:                boolean
+    empty:                  EmptyStateProps | null
     selectMode:             boolean
     selected:               Set<string>
     tab:                    string
@@ -45,7 +47,7 @@
   }
 
   let {
-    items, loading, selectMode, selected, tab,
+    items, loading, empty, selectMode, selected, tab,
     visibleFolders, bulkWorking, viewMode,
     onCardClick, onSelectKey, onExtendSelection, onCardContextMenu, onSelectAll, onExitSelect,
     onBulkRemove, onBulkRemoveFromFolder, onBulkMove, onViewModeChange,
@@ -269,24 +271,8 @@
     {/if}
   </div>
 
-{:else if items.length === 0}
-  <div class="content">
-    <div class="empty">
-      <ImageSquare size={26} weight="light" />
-      <span class="empty-title">
-        {tab === 'downloaded'
-          ? t('library.grid.emptyDownloaded')
-          : isFolderTab
-            ? t('library.grid.emptyFolder')
-            : t('library.grid.emptyLibrary')}
-      </span>
-      <span class="empty-sub">
-        {tab === 'downloaded'
-          ? t('library.grid.emptyDownloadedHint')
-          : t('library.grid.emptyLibraryHint')}
-      </span>
-    </div>
-  </div>
+{:else if empty}
+  <div class="content empty"><EmptyState {...empty} /></div>
 
 {:else}
   <!-- One instance for both views, so switching keeps the same titles in view. -->
@@ -527,13 +513,7 @@
   .line-skeleton { height: 12px; border-radius: var(--radius-sm); }
   .skeleton { background: var(--bg-raised); animation: pulse 1.4s ease infinite; }
 
-  .empty {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: var(--sp-2); min-height: 50vh; padding: var(--sp-8);
-    color: var(--text-faint); text-align: center;
-  }
-  .empty-title { font-size: var(--text-base); color: var(--text-secondary); }
-  .empty-sub { font-family: var(--font-ui); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); }
+  .empty { display: flex; min-height: 50vh; }
 
   @keyframes pulse  { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
   .dim :is(:global(.cover), :global(.thumb-img)) { opacity: 0.35; transition: opacity var(--t-base); }

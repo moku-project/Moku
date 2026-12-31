@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState, { type EmptyStateProps } from '#lib/components/shared/ui/EmptyState.svelte'
   import { BookOpen, CircleNotch, Download, Trash, CaretDown, CaretRight } from 'phosphor-svelte'
   import Thumbnail from '#lib/components/shared/manga/Thumbnail.svelte'
   import type { RecentUpdate, UpdateGroup } from './lib/recentUpdates'
@@ -10,6 +11,7 @@
     loading:              boolean
     error:                string | null
     groups:               UpdateGroup[]
+    notice:               EmptyStateProps | null
     updatesSearch:        string
     totalCount:           number
     openingId:            string | null
@@ -24,7 +26,7 @@
   }
 
   let {
-    loading, error, groups, updatesSearch, totalCount, openingId, enqueueing,
+    loading, error, groups, notice, updatesSearch, totalCount, openingId, enqueueing,
     updaterRunning, lastUpdatedLabel, updaterProgressLabel,
     onOpenUpdate, onOpenSeries, onEnqueue, onDeleteDownload,
   }: Props = $props()
@@ -191,6 +193,9 @@
       <p class="empty-text">{t('recent.updates.loadFailed')}</p>
       <p class="empty-hint">{error}</p>
     </div>
+
+  {:else if notice}
+    <div class="empty"><EmptyState {...notice} /></div>
 
   {:else if groups.length === 0}
     <div class="empty">

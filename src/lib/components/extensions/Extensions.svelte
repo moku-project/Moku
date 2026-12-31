@@ -1,11 +1,11 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { errorToast } from "#lib/state/notifications.svelte.ts";
   import { CircleNotch, X, Check, HardDrives, FileArrowUp } from "phosphor-svelte";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
   import { extensionsState } from "#lib/state/extensions.svelte.ts";
   import { platformService } from "#lib/platform-service/index.ts";
-  import { addToast }      from "#lib/state/notifications.svelte.ts";
+  import { errorMessage } from "#lib/core/util.ts";
+  import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { sourceChecks } from "#lib/state/sourceChecks.svelte.ts";
   import type { Extension } from "#lib/server-adapters/types.ts";
@@ -26,6 +26,7 @@
 
   const PAGE = 60;
   let installedExts: Extension[] = $state([]);
+  let installedError = $state<string | null>(null);
   let browse:        Extension[] = $state([]);
   let browseTotal   = $state(0);
   let browseLanguages = $state<string[]>([]);
@@ -142,7 +143,7 @@
   }
 
   async function load() {
-    try { await loadInstalled(); } catch (e) { console.error(e); }
+    try { await loadInstalled(); installedError = null; } catch (e) { installedError = errorMessage(e); }
     rebuildSources();
 
     await extensionsState.load();
@@ -378,6 +379,8 @@
     if (loading || browseLoading || groups.length > 0) return null;
     if (serverTab && reposLoaded && !repos.some((u) => !u.startsWith("local:")))
       return { title: t("extensions.empty.noRepos"), hint: t("extensions.empty.noReposHint"), actions: [{ label: t("extensions.empty.addRepo"), onclick: () => openPanel("repos") }] };
+    if (filter === "installed" && installedError && installedExts.length === 0)
+      return { title: t("extensions.empty.loadFailed"), hint: installedError, actions: [{ label: t("common.retry"), onclick: () => void load() }] };
     if (filter === "installed" && installedExts.length === 0)
       return { title: t("extensions.empty.noneInstalled"), actions: [{ label: t("extensions.empty.browseAvailable"), onclick: () => setFilter("available") }] };
     if (search.trim())

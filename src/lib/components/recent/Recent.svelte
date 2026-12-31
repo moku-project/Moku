@@ -7,7 +7,9 @@
   import { clearHistory }             from '#lib/state/home.svelte.ts'
   import { historyState }            from '#lib/state/history.svelte.ts'
   import { libraryState, loadLibrary, runLibraryUpdate, followLibraryUpdate } from '#lib/state/library.svelte.ts'
-  import { settingsState }             from '#lib/state/settings.svelte.ts'
+  import { settingsState, updateSettings } from '#lib/state/settings.svelte.ts'
+  import { contentTypeLabel } from '#lib/components/shared/contentTypes.ts'
+  import type { EmptyStateProps } from '#lib/components/shared/ui/EmptyState.svelte'
   import { seriesState, loadSeries } from '#lib/state/series.svelte.ts'
   import { addToast }           from '#lib/state/notifications.svelte.ts'
   import { downloadStore }      from '#lib/state/downloads.svelte.ts'
@@ -85,6 +87,18 @@
 
   const historyGroups = $derived(collapseAndGroupByDay(filteredHistory))
 
+  function hiddenByType(title: 'recent.history.noType' | 'recent.updates.noType'): EmptyStateProps {
+    return { title: t(title, { type: t(contentTypeLabel(ctFilter)) }), actions: [{ label: t('recent.showAllTypes'), onclick: () => updateSettings({ contentTypeFilter: 'all' }) }] }
+  }
+  const typeFiltered = $derived(!!ctFilter && ctFilter !== 'all')
+  const historyNotice = $derived.by((): EmptyStateProps | null => {
+    if (historyState.error && !historyState.sessions.length)
+      return { title: t('recent.history.loadFailed'), hint: historyState.error, actions: [{ label: t('common.retry'), onclick: () => historyState.refresh() }] }
+    if (typeFiltered && !historySearch.trim() && historyState.sessions.length && !filteredHistory.length) return hiddenByType('recent.history.noType')
+    return null
+  })
+  const updatesNotice = $derived(typeFiltered && updates.length && !visibleUpdates.length ? hiddenByType('recent.updates.noType') : null)
+
   async function loadUpdates(force = false) {
     ctrl?.abort()
     const nextCtrl = new AbortController()
@@ -158,7 +172,7 @@
     if (enqueueing.has(item.id)) return
     enqueueing = new Set(enqueueing).add(item.id)
     try {
-      if (await downloadStore.enqueue(item.id, item.mangaId)) addToast({ kind: 'download', title: t('recent.toast.downloadQueued'), body: item.name ?? t('recent.chapter') })
+      await downloadStore.enqueue(item.id, item.mangaId, { title: t('recent.toast.downloadQueued'), body: item.name ?? t('recent.chapter') })
     } finally {
       enqueueing.delete(item.id)
       enqueueing = new Set(enqueueing)
@@ -198,6 +212,7 @@
         loading={updatesLoading}
         error={updatesError}
         groups={updateGroups}
+        notice={updatesNotice}
         {updatesSearch}
         totalCount={visibleUpdates.filter(u => !u.isRead).length}
         {openingId}
@@ -213,6 +228,8 @@
     {:else}
       <HistoryTab
         groups={historyGroups}
+        notice={historyNotice}
+        loaded={historyState.loaded}
         hasHistory={historyState.sessions.length > 0}
         {historySearch}
         stats={historyState.stats}

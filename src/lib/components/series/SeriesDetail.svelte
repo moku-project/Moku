@@ -3,6 +3,7 @@
   import { errorToast } from '#lib/state/notifications.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
   import { errorMessage } from '#lib/core/util.ts'
+  import EmptyState from '#lib/components/shared/ui/EmptyState.svelte'
   import { goto }         from '$app/navigation'
   import SeriesHeader     from '#lib/components/series/SeriesHeader.svelte'
   import SeriesActions    from '#lib/components/series/SeriesActions.svelte'
@@ -43,6 +44,7 @@
 
   let mediaId = $state<string | null>(null)
   let manga   = $state<Manga | null>(null)
+  let loadError = $state<string | null>(null)
 
   const isLocal      = $derived(manga != null && !manga.extensionId)
   const inLibrary    = $derived(manga ? isInLibrary(manga) : false)
@@ -73,6 +75,7 @@
 
   const chapters        = $derived(mediaId ? seriesState.chaptersFor(mediaId) : [])
   const loadingChapters = $derived(mediaId ? seriesState.isLoadingChapters(mediaId) : false)
+  const chapterError    = $derived(mediaId ? seriesState.chapterError(mediaId) : null)
 
   const sortedChapters  = $derived(seriesState.activeChapterList)
   // Show filters affect the list only; counts and continue use every chapter.
@@ -162,6 +165,7 @@
     const ctrl = new AbortController()
     openAbort = ctrl
     loadingManga = !manga
+    loadError = null
     try {
       const id = await routeMediaId()
       if (ctrl.signal.aborted) return null
@@ -180,7 +184,7 @@
     } catch (e) {
       if (e instanceof Error && e.name === 'AbortError') return null
       console.error('series: load failed', e)
-      if (!manga) errorToast(t('series.detail.loadFailed'), e)
+      if (!manga) loadError = errorMessage(e)
       return null
     } finally {
       if (!ctrl.signal.aborted) loadingManga = false
@@ -262,16 +266,15 @@
     e.stopPropagation()
     if (!mediaId) return
     enqueueing = new Set(enqueueing).add(ch.id)
-    const allowed = await downloadStore.enqueue(ch.id, mediaId)
-    if (allowed) addToast({ kind: 'download', title: t('series.detail.downloadQueued'), body: ch.name })
+    await downloadStore.enqueue(ch.id, mediaId, { title: t('series.detail.downloadQueued'), body: ch.name })
     enqueueing.delete(ch.id); enqueueing = new Set(enqueueing)
     seriesState.loadChapters(mediaId, true)
   }
 
   async function enqueueMultiple(chapterIds: string[]) {
-    if (!chapterIds.length || !mediaId) return
-    if (!(await downloadStore.enqueueMany(chapterIds, mediaId))) return
-    addToast({ kind: 'download', title: t('series.detail.downloadQueued'), body: t('series.detail.chaptersAdded', { count: chapterIds.length }) })
+    if (!mediaId) return
+    if (!chapterIds.length) { addToast({ kind: 'info', title: t('series.detail.nothingToDownload'), duration: 3000 }); return }
+    if (!(await downloadStore.enqueueMany(chapterIds, mediaId, { title: t('series.detail.downloadQueued'), body: t('series.detail.chaptersAdded', { count: chapterIds.length }) }))) return
     seriesState.loadChapters(mediaId, true)
   }
 
@@ -387,6 +390,9 @@
 </script>
 
 <div class="root" role="presentation">
+  {#if loadError && !manga}
+    <EmptyState title={t('series.detail.loadFailed')} hint={loadError} actions={[{ label: t('common.retry'), onclick: () => open(true) }]} />
+  {:else}
 
   <SeriesHeader
     {isLocal}
@@ -465,7 +471,13 @@
         onOpenBookmark={(ch, page) => { if (!manga) return; readerState.jumpTo = { chapterId: ch.id, page }; seriesState.openReaderForChapter(ch, manga) }}
       />
 
-      {#if shownChapters.length === 0 && sortedChapters.length > 0}
+      {#if sortedChapters.length === 0 && chapterError && !loadingChapters}
+        <EmptyState title={t('series.empty.chaptersFailed')} hint={chapterError}
+          actions={[{ label: t('common.retry'), onclick: () => { if (mediaId) seriesState.loadChapters(mediaId, true) } }]} />
+      {:else if sortedChapters.length === 0 && !loadingChapters && !loadingSeasons && mediaId && !isLocal}
+        <EmptyState title={t('series.empty.noChapters')} hint={inLibrary ? undefined : t('series.empty.noChaptersHint')}
+          actions={inLibrary ? [{ label: t('series.empty.refresh'), onclick: refreshChapters }] : []} />
+      {:else if shownChapters.length === 0 && sortedChapters.length > 0}
         <div class="filter-empty">
           <span>{t('series.actions.noFilterMatches')}</span>
           <button class="filter-empty-clear" onclick={() => set('chapterShow', {})}>{t('series.actions.clearFilters')}</button>
@@ -494,6 +506,7 @@
       {/if}
     {/if}
   </div>
+  {/if}
 </div>
 
 {#if autoOpen && manga}

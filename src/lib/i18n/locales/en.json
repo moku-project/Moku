@@ -415,7 +415,9 @@
       "copyLink": "Copy link",
       "copyAuthLink": "Copy authorization link",
       "tokenPlaceholder": "Paste token or redirect URL",
-      "connect": "Connect"
+      "connect": "Connect",
+      "noReply": "Didn't hear back from {{name}}",
+      "noReplyHint": "Finish signing in in your browser, or paste the token below."
     },
     "auth": {
       "passwordSetTitle": "Server password set",
@@ -432,7 +434,8 @@
       "pin": "PIN",
       "pinDesc": "Ask for a PIN when Moku starts. Leave empty to disable.",
       "pinPlaceholder": "No PIN",
-      "biometricDesc": "Use {{method}} instead of typing the PIN."
+      "biometricDesc": "Use {{method}} instead of typing the PIN.",
+      "statusFailed": "Couldn't check the server password"
     },
     "about": {
       "requestTimedOut": "Request timed out after 10s",
@@ -647,7 +650,8 @@
       "allow": "Allow",
       "block": "Block",
       "resetConfirmTitle": "Reset content filter rules?",
-      "resetConfirmBody": "Removes your custom rules and restores the seeded defaults."
+      "resetConfirmBody": "Removes your custom rules and restores the seeded defaults.",
+      "rulesFailed": "Couldn't load the filter rules"
     },
     "sync": {
       "codeErrorToast": "Couldn’t make a pairing code",
@@ -1319,7 +1323,8 @@
       "deleteFailed_one": "Couldn't delete {{count}} download",
       "deleteFailed_other": "Couldn't delete {{count}} downloads",
       "folderFailed": "Couldn't update folders",
-      "bookmarkFailed": "Couldn't update bookmarks"
+      "bookmarkFailed": "Couldn't update bookmarks",
+      "nothingToDownload": "Nothing to download"
     },
     "menu": {
       "markRead": "Mark as read",
@@ -1429,7 +1434,8 @@
       "unlinkTitle": "Unlink from {{name}}?",
       "unlinkTitleGeneric": "Unlink from tracker?",
       "unlinkBody": "Your progress on {{name}} is unaffected.",
-      "unlinkBodyGeneric": "Your progress on the service is unaffected."
+      "unlinkBodyGeneric": "Your progress on the service is unaffected.",
+      "noneSupport": "None of your trackers support {{type}}"
     },
     "sources": {
       "title": "Sources",
@@ -1477,6 +1483,12 @@
       "allowAutomatic": "Match automatically",
       "findMatch": "Find match",
       "searchOn": "Search {{name}}…"
+    },
+    "empty": {
+      "chaptersFailed": "Couldn't load chapters",
+      "noChapters": "This source lists no chapters",
+      "noChaptersHint": "Add it to your library to check the source again.",
+      "refresh": "Check source again"
     }
   },
   "shared": {
@@ -1712,7 +1724,8 @@
       "noTypeHint": "Moku is showing {{type}} only. Your other extensions are hidden.",
       "showAll": "Show all types",
       "upToDate": "Everything is up to date",
-      "refresh": "Refresh repos"
+      "refresh": "Refresh repos",
+      "loadFailed": "Couldn't load extensions"
     }
   },
   "browse": {
@@ -1753,7 +1766,10 @@
       "resultsFor_one": "{{count}} result for \"{{query}}\"",
       "resultsFor_other": "{{count}} results for \"{{query}}\"",
       "noResults": "No results for \"{{query}}\"",
-      "noResultsHint": "Try a different spelling or fewer words"
+      "noResultsHint": "Try a different spelling or fewer words",
+      "allFailed": "Couldn't reach your sources",
+      "someFailed_one": "{{count}} source failed",
+      "someFailed_other": "{{count}} sources failed"
     },
     "tag": {
       "filterPlaceholder": "Search genres and tags…",
@@ -1792,7 +1808,17 @@
       "unpin": "Unpin source",
       "browse": "Browse source"
     },
-    "resultsLabel": "Results"
+    "resultsLabel": "Results",
+    "empty": {
+      "loadFailed": "Couldn't load sources",
+      "getExtensions": "Get extensions",
+      "noType": "No {{type}} sources installed",
+      "noTypeHint_one": "You have {{count}} source for other types.",
+      "noTypeHint_other": "You have {{count}} sources for other types.",
+      "showAll": "Show all types",
+      "none": "No sources installed",
+      "noneHint": "Sources come from extensions. Add a repo and install one to start searching."
+    }
   },
   "chrome": {
     "splash": {
@@ -1934,7 +1960,8 @@
       "chapterNumber": "Ch.{{number}}",
       "pageInProgress": "p.{{page}} · in progress",
       "read": "Read",
-      "allChapters": "All chapters"
+      "allChapters": "All chapters",
+      "chaptersFailed": "Couldn't load chapters"
     },
     "stats": {
       "title": "Your Stats",
@@ -2013,7 +2040,13 @@
       "retrying_one": "Retrying {{count}} failed download",
       "retrying_other": "Retrying {{count}} failed downloads",
       "retryFailed": "Couldn't retry some downloads",
-      "removeFailed": "Couldn't remove some downloads"
+      "removeFailed": "Couldn't remove some downloads",
+      "pauseFailed": "Couldn't pause downloads",
+      "resumeFailed": "Couldn't resume downloads",
+      "clearFailed": "Couldn't clear downloads",
+      "reorderFailed": "Couldn't reorder the queue",
+      "queuedPaused": "Queued, but downloads are paused",
+      "clickToResume": "Click to resume"
     },
     "trackStatus": {
       "reading": "Reading",
@@ -2153,6 +2186,19 @@
       "caughtUp": "Caught up",
       "trackStatus": "{{status}} · {{read}}/{{total}}",
       "trackStatusMore": "{{status}} · {{read}}/{{total}} · +{{more}} more"
+    },
+    "empty": {
+      "noMatch": "No titles match “{{query}}”",
+      "clearSearch": "Clear search",
+      "filtered": "No titles match these filters",
+      "filteredHint_one": "Filters on this tab are hiding {{count}} title.",
+      "filteredHint_other": "Filters on this tab are hiding {{count}} titles.",
+      "clearFilters": "Clear filters",
+      "noType": "No {{type}} here",
+      "noTypeHint_one": "Moku is showing {{type}} only. This tab has {{count}} title of other types.",
+      "noTypeHint_other": "Moku is showing {{type}} only. This tab has {{count}} titles of other types.",
+      "showAll": "Show all types",
+      "browse": "Browse sources"
     }
   },
   "recent": {
@@ -2196,7 +2242,8 @@
       "unread": "Unread",
       "resumePage": "Resume p.{{page}}",
       "deleteDownload": "Delete download",
-      "download": "Download"
+      "download": "Download",
+      "noType": "No {{type}} updates"
     },
     "history": {
       "durationUnderMinute": "< 1 min",
@@ -2213,8 +2260,11 @@
       "expandChapters": "Expand chapters",
       "clearSeriesHistory": "Clear history for this series",
       "clearConfirmTitle": "Clear history?",
-      "clearConfirmBody": "Remove all reading history for {{title}}?"
-    }
+      "clearConfirmBody": "Remove all reading history for {{title}}?",
+      "loadFailed": "Couldn't load history",
+      "noType": "No {{type}} reading history"
+    },
+    "showAllTypes": "Show all types"
   },
   "downloads": {
     "tabQueue": "Queue",

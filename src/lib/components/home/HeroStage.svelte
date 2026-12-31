@@ -30,6 +30,7 @@
     heroChapters,
     heroUnread,
     loadingHeroChapters,
+    heroChaptersFailed,
     resuming,
     onresume,
     onviewseries,
@@ -38,6 +39,7 @@
     oncycleprev,
     ongotoslot,
     onopenpicker,
+    onretrychapters,
     onunpin,
     onviewall,
   }: {
@@ -52,6 +54,7 @@
     heroChapters:        Chapter[]
     heroUnread:          number
     loadingHeroChapters: boolean
+    heroChaptersFailed:  boolean
     resuming:            boolean
     onresume:            () => void
     onviewseries:        () => void
@@ -60,6 +63,7 @@
     oncycleprev:         () => void
     ongotoslot:          (i: number) => void
     onopenpicker:        (i: 1 | 2 | 3) => void
+    onretrychapters:     () => void
     onunpin:             (i: 1 | 2 | 3) => void
     onviewall:           () => void
   } = $props()
@@ -212,6 +216,11 @@
           </div>
         </div>
       {/each}
+    {:else if heroChaptersFailed}
+      <p class="hero-chapters-empty">
+        {t('home.hero.chaptersFailed')}
+        <button class="hero-retry" onclick={onretrychapters}>{t('common.retry')}</button>
+      </p>
     {:else if heroChapters.length === 0}
       <p class="hero-chapters-empty">{t('home.hero.noChaptersAvailable')}</p>
     {:else}
@@ -426,6 +435,11 @@
     font-family: var(--font-ui); font-size: var(--text-xs);
     color: rgba(255,255,255,0.22); letter-spacing: var(--tracking-wide); padding: var(--sp-3) 0;
   }
+  .hero-retry {
+    margin-left: var(--sp-2); color: rgba(255,255,255,0.6);
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .hero-retry:hover { color: rgba(255,255,255,0.9); }
 
   .chapter-row {
     display: flex; align-items: center; gap: var(--sp-2); width: 100%;

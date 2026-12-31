@@ -1,4 +1,5 @@
 import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
+import { errorMessage } from '#lib/core/util.ts'
 import { historyUnsupported } from '#lib/server-adapters/tsunagu/history.ts'
 import { GraphQLError } from '#lib/graphql/client.ts'
 import { clearLegacyLibrary, loadLegacyLibrary } from '#lib/core/persistence/persist.ts'
@@ -46,6 +47,7 @@ class HistoryStore {
   supported       = $state(true)
   // False until the first fetch settles, to tell empty from loading.
   loaded          = $state(false)
+  error           = $state<string | null>(null)
 
   #unsent: ReadSession[] = []
   #sending = new Set<string>()
@@ -80,6 +82,7 @@ class HistoryStore {
     if (gen !== this.#generation) return
     this.loaded = true
     if (sessions.status === 'rejected' && historyUnsupported(sessions.reason)) { this.supported = false; return }
+    this.error = sessions.status === 'rejected' ? errorMessage(sessions.reason) : null
     if (sessions.status === 'fulfilled') {
       this.supported = true
       const onServer = new Set(sessions.value.map(s => s.id))

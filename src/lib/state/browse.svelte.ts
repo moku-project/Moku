@@ -89,6 +89,9 @@ class KeywordResults {
   shown   = $derived(dedupeMangaByTitle(dedupeMangaById(visible(this.items)), settingsState.settings.mangaLinks) as KeywordManga[]);
   started = $state(false);
   paging  = $state<PagerState>(idle());
+  searched   = $state(0);
+  failed     = $state(0);
+  firstError = $state<string | null>(null);
   langsKey = "";
   #query      = "";
   #sourcesKey = "";
@@ -103,8 +106,20 @@ class KeywordResults {
       this.items = [...this.items, ...coverFirst(items).map((m) => ({ ...m, _sourceName: src.displayName }))];
     },
     onChange: (s) => { this.paging = s; },
+    onError: (e, _src, page) => {
+      if (page !== 1) return;
+      this.failed++;
+      const info = sourceErrorInfo(e);
+      this.firstError ??= info ? (info.cloudflare ? t("series.errors.cloudflare") : `${info.label}: ${info.message}`) : errorMessage(e);
+    },
     concurrency: Infinity,
   });
+
+  #resetFailures(searched: number) {
+    this.searched = searched;
+    this.failed = 0;
+    this.firstError = null;
+  }
 
   searchedFor(q: string, allSources: Source[]): boolean {
     return this.started && this.#query === q.trim() && this.#sourcesKey === sourcesKey(allSources);
@@ -117,6 +132,7 @@ class KeywordResults {
     this.#sourcesKey = sourcesKey(allSources);
     this.items = [];
     this.started = true;
+    this.#resetFailures(visible.length);
     browseScroll.keyword = null;
     void this.#pager.start(visible);
   }
@@ -130,6 +146,7 @@ class KeywordResults {
     this.#query = "";
     this.items = [];
     this.started = false;
+    this.#resetFailures(0);
     browseScroll.keyword = null;
   }
 

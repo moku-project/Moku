@@ -242,9 +242,18 @@
 		themeEditorId = id ?? null
 		themeEditorOpen = true
 	}
+
+	// A webview ignores target=_blank, so links off the app go to the system browser.
+	function onLinkClick(e: MouseEvent) {
+		if (e.defaultPrevented || e.button !== 0) return
+		const link = (e.target as Element).closest?.('a[href]')
+		if (!(link instanceof HTMLAnchorElement) || !/^https?:$/.test(link.protocol) || link.origin === location.origin) return
+		e.preventDefault()
+		void platformService.openExternal(link.href)
+	}
 </script>
 
-<svelte:window onkeydowncapture={swallowImeKeys} onkeydown={onAppKey} />
+<svelte:window onkeydowncapture={swallowImeKeys} onkeydown={onAppKey} onclick={onLinkClick} />
 
 {#if splashVisible}
 	<SplashScreen

@@ -283,12 +283,41 @@ export interface DatabaseBackup {
 	kind: string
 }
 
-export interface BackupImportResult {
-	mangaImported: number
-	mangaSkipped: number
-	categoriesImported: number
-	trackingImported: number
-	warnings: string[]
+export type ImportKind    = 'MIHON' | 'TRACKER'
+export type ImportState   = 'REVIEW' | 'RUNNING' | 'DONE' | 'CANCELLED'
+export type ImportPlan    = 'READY' | 'LIBRARY' | 'EXTENSION' | 'SEARCH' | 'SKIP'
+export type ImportOutcome = 'IMPORTED' | 'MERGED' | 'TRACKER_ONLY' | 'SKIPPED' | 'FAILED'
+
+export interface ImportJob {
+	id: string
+	kind: ImportKind
+	label: string
+	state: ImportState
+	error: string | null
+	createdAt: string
+	finishedAt: string | null
+	total: number
+	done: number
+	plans: { ready: number; library: number; extension: number; search: number; skip: number }
+	outcomes: { imported: number; merged: number; trackerOnly: number; skipped: number; failed: number }
+	missingRepos: string[]
+	missingExtensions: { packageName: string; name: string; titles: number }[]
+	missingTrackers: { trackerKey: string; name: string; titles: number }[]
+	searchSources: Extension[]
+	keepUnmatched: boolean
+}
+
+export interface ImportItem {
+	index: number
+	title: string
+	contentType: ContentType
+	coverUrl: string | null
+	plan: ImportPlan
+	planDetail: string | null
+	outcome: ImportOutcome | null
+	error: string | null
+	note: string | null
+	mediaId: string | null
 }
 
 export interface Folder {
@@ -385,24 +414,6 @@ export interface TrackSearchResult {
 	totalChapters: number | null
 	publishingStatus: string | null
 	mediaType?: string | null
-}
-
-export interface TrackerLibraryEntry {
-	remoteId: string
-	title: string
-	titleRomaji: string | null
-	titleEnglish: string | null
-	// The title in its original script, such as Japanese.
-	titleNative: string | null
-	// Other names the tracker lists. Empty from servers that don't send them.
-	synonyms: string[]
-	statusValue: number
-	progress: number
-	score: number
-	coverUrl: string | null
-	mediaType: string | null
-	url: string | null
-	totalChapters: number | null
 }
 
 export interface TrackLink {

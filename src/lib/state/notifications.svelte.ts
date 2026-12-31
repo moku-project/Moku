@@ -6,6 +6,7 @@ export interface Toast {
   title:     string;
   body?:     string;
   duration?: number;
+  onclick?:  () => void;
 }
 
 class NotificationStore {

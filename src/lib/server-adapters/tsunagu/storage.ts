@@ -1,5 +1,5 @@
 import { gql } from './gql'
-import type { StorageInfo, DatabaseBackup, BackupImportResult } from '#lib/server-adapters/types.ts'
+import type { StorageInfo, DatabaseBackup } from '#lib/server-adapters/types.ts'
 
 const STORAGE_FIELDS = `
 	usedBytes totalBytes freeBytes dataDir mediaDir databasePath
@@ -99,15 +99,5 @@ export const storage = {
 			`mutation ExportMihonBackup { exportMihonBackup { ${BACKUP_FIELDS} } }`,
 		)
 		return data.exportMihonBackup
-	},
-
-	async importMihonBackup(name: string): Promise<BackupImportResult> {
-		const data = await gql<{ importMihonBackup: BackupImportResult }>(
-			`mutation ImportMihonBackup($name: String!) {
-				importMihonBackup(name: $name) { mangaImported mangaSkipped categoriesImported trackingImported warnings }
-			}`,
-			{ name },
-		)
-		return data.importMihonBackup
 	},
 }

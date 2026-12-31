@@ -78,7 +78,7 @@
       animate:flip={{ duration: MOVE_MS, easing: quintOut }}
       out:toastOut
       aria-label="{toast.title}{toast.body ? ': ' + toast.body : ''}"
-      onclick={() => dismiss(toast.id)}
+      onclick={() => { toast.onclick?.(); dismiss(toast.id) }}
       oncontextmenu={(e) => openDetail(e, toast)}
     >
       <div class="accent-bar"></div>

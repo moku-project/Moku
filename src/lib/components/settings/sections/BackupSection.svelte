@@ -7,14 +7,13 @@
   import { exportAppData, importAppData } from '#lib/core/backup.ts'
   import { tsunagu } from '#lib/server-adapters/tsunagu/index.ts'
   import { managesBackend } from '#lib/state/boot.svelte.ts'
+  import { app } from '#lib/state/app.svelte.ts'
+  import { importFlow } from '#lib/state/imports.svelte.ts'
   import { openCustomFolder, revealFile } from '#lib/core/filesystem.ts'
-  import { serverFetch } from '#lib/core/net/serverFetch.ts'
-  import { t, tSplit } from '#lib/i18n/index.svelte.ts'
+  import { t } from '#lib/i18n/index.svelte.ts'
   import { formatBytes, dateTime, errorMessage } from '#lib/core/util.ts'
-  import type { BackupImportResult, DatabaseBackup } from '#lib/server-adapters/types.ts'
-  import CloseButton from '#lib/components/shared/ui/CloseButton.svelte'
+  import type { DatabaseBackup } from '#lib/server-adapters/types.ts'
 
-  const importPick = $derived(tSplit('settings.storage.importBackupPick', 'file'))
   const supportsFilesystem = platformService.isSupported('filesystem')
   let backupSectionOpen = $state(false)
 
@@ -24,8 +23,6 @@
   let deletingBk       = $state<string | null>(null)
   let exportingMihon   = $state(false)
   let importingMihon   = $state<string | null>(null)
-  let importingFile    = $state(false)
-  let importWarnings   = $state<string[]>([])
 
   let autoBackupIntervalHours = $state<number | null>(null)
   let autoBackupRetention     = $state<number | null>(null)
@@ -117,45 +114,19 @@
     } finally { exportingMihon = false }
   }
 
-  async function showImportResult(res: BackupImportResult) {
-    const parts = [t('settings.storage.importedCount', { count: res.mangaImported })]
-    if (res.mangaSkipped) parts.push(t('settings.storage.skippedCount', { count: res.mangaSkipped }))
-    if (res.trackingImported) parts.push(t('settings.storage.trackingLinksCount', { count: res.trackingImported }))
-    addToast({ kind: res.mangaSkipped ? 'error' : 'success', title: t('settings.storage.importedToast'), body: parts.join(' · ') })
-    importWarnings = res.warnings ?? []
-    const { loadLibrary } = await import('#lib/state/library.svelte.ts')
-    await loadLibrary(true)
+  function openImport(id?: string) {
+    app.setSettingsOpen(false)
+    importFlow.show({ jobId: id })
   }
 
   async function importMihon(name: string) {
     if (importingMihon) return
     importingMihon = name
     try {
-      await showImportResult(await tsunagu.importMihonBackup(name))
+      openImport((await tsunagu.startMihonImport(name)).id)
     } catch (e) {
-      errorToast(t('settings.storage.importFailedToast'), e)
+      errorToast(t('import.backupFailed'), e)
     } finally { importingMihon = null }
-  }
-
-
-  async function importBackupFile() {
-    if (importingFile) return
-    try {
-      const bytes = await platformService.importMihonBackupFile()
-      if (!bytes) return
-      importingFile = true
-      const form = new FormData()
-      form.append('file', new Blob([bytes as Uint8Array<ArrayBuffer>]), 'backup.tachibk')
-      const res = await serverFetch('/api/backups/import-file', {
-        method:  'POST',
-        body:    form,
-      })
-      if (!res.ok) throw new Error(await res.text())
-      await loadDbBackups()
-      await showImportResult(await res.json())
-    } catch (e) {
-      errorToast(t('settings.storage.importFailedToast'), e)
-    } finally { importingFile = false }
   }
 
   let appDataExporting = $state(false)
@@ -301,25 +272,11 @@
 
         <div class="s-row">
           <div class="s-row-info">
-            <span class="s-label">{t('settings.storage.importBackup')}</span>
-            <span class="s-desc">{importPick[0]}<span style="font-family:monospace">.tachibk</span>{importPick[1]}</span>
+            <span class="s-label">{t('settings.storage.importLibrary')}</span>
+            <span class="s-desc">{t('settings.storage.importLibraryDesc')}</span>
           </div>
-          <button class="s-btn s-btn-accent" disabled={importingFile} onclick={importBackupFile}>
-            {importingFile ? t('settings.storage.importing') : t('settings.storage.importFile')}
-          </button>
+          <button class="s-btn s-btn-accent" onclick={() => openImport()}>{t('settings.storage.importOpen')}</button>
         </div>
-
-        {#if importWarnings.length}
-          <div class="import-report">
-            <div class="import-report-head">
-              <span class="s-label">{t('settings.storage.importReport', { count: importWarnings.length })}</span>
-              <CloseButton onclick={() => importWarnings = []} />
-            </div>
-            <ul class="import-report-list">
-              {#each importWarnings as w, i (i)}<li>{w}</li>{/each}
-            </ul>
-          </div>
-        {/if}
 
         {#each dbBackups.filter(b => b.kind === 'mihon') as b (b.name)}
           {@render backupRow(b, false)}
@@ -370,10 +327,3 @@
       </div>
     {/if}
   </div>
-
-<style>
-  .import-report { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-raised); }
-  .import-report-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
-  .import-report-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; user-select: text; }
-  .import-report-list li { font-family: var(--font-ui); font-size: var(--text-xs); line-height: var(--leading-snug); color: var(--text-muted); overflow-wrap: anywhere; }
-</style>

@@ -1,11 +1,9 @@
 import { gql, allLibraryPages, withFallback } from './gql'
 import { TRACK_LINK_FIELDS } from './fields'
-import { legacyStatusValue, legacyStatusWord } from '#lib/core/trackerStatus.ts'
-import { ALL_CONTENT_TYPES, type Tracker, type TrackSearchResult, type TrackLink, type ContentType, type TrackerLibraryEntry } from '#lib/server-adapters/types.ts'
+import { ALL_CONTENT_TYPES, type Tracker, type TrackSearchResult, type TrackLink, type ContentType } from '#lib/server-adapters/types.ts'
 
 const OLD_TRACKER_FIELDS = `key name configured isLoggedIn authUrl iconUrl username scoreOptions statusOptions { value name animeName }`
 const TRACKER_FIELDS = `${OLD_TRACKER_FIELDS} supportsLibraryImport contentTypes`
-const LIBRARY_ENTRY_FIELDS = `remoteId title titleRomaji titleEnglish progress score coverUrl mediaType url totalChapters`
 
 type OldTracker = Omit<Tracker, 'supportsLibraryImport' | 'contentTypes'>
 
@@ -81,43 +79,6 @@ export const trackers = {
 		return data.trackSearch
 	},
 
-	async trackerLibrary(
-		trackerKey: string,
-		contentType: ContentType,
-		statuses?: number[],
-	): Promise<TrackerLibraryEntry[]> {
-		const wanted = statuses && statuses.length ? statuses : undefined
-		type Unnamed = Omit<TrackerLibraryEntry, 'titleNative' | 'synonyms'>
-		const byValue = async <T>(fields: string) => (await gql<{ trackerLibrary: T[] }>(
-			`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statusValues: [Int!]) {
-				trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statusValues: $statusValues) {
-					${fields} statusValue
-				}
-			}`,
-			{ trackerKey, contentType, statusValues: wanted },
-		)).trackerLibrary
-		const unnamed = (rows: Unnamed[]): TrackerLibraryEntry[] => rows.map(e => ({ ...e, titleNative: null, synonyms: [] }))
-		return withFallback(
-			'trackerEntryNames',
-			() => byValue<TrackerLibraryEntry>(`${LIBRARY_ENTRY_FIELDS} titleNative synonyms`),
-			async () => unnamed(await withFallback(
-				'trackerStatusValues',
-				() => byValue<Unnamed>(LIBRARY_ENTRY_FIELDS),
-				async () => {
-					const data = await gql<{ trackerLibrary: (Omit<Unnamed, 'statusValue'> & { status: string })[] }>(
-						`query TrackerLibrary($trackerKey: String!, $contentType: ContentType!, $statuses: [String!]) {
-							trackerLibrary(trackerKey: $trackerKey, contentType: $contentType, statuses: $statuses) {
-								${LIBRARY_ENTRY_FIELDS} status
-							}
-						}`,
-						{ trackerKey, contentType, statuses: wanted?.map(legacyStatusWord) },
-					)
-					return data.trackerLibrary.map(({ status, ...e }) => ({ ...e, statusValue: legacyStatusValue(status) }))
-				},
-			)),
-		)
-	},
-
 	async trackerLogin(trackerKey: string, token: string): Promise<Tracker> {
 		return withFallback(
 			'trackerCapabilities',
@@ -132,24 +93,6 @@ export const trackers = {
 			{ trackerKey },
 		)
 		return data.trackerLogout
-	},
-
-	async createTrackerStub(
-		trackerKey: string,
-		remoteId: string,
-		contentType: ContentType,
-		title: string,
-		coverUrl?: string | null,
-	): Promise<{ id: string }> {
-		const data = await gql<{ createTrackerStub: { id: string } }>(
-			`mutation CreateTrackerStub($trackerKey: String!, $remoteId: String!, $contentType: ContentType!, $title: String!, $coverUrl: String) {
-				createTrackerStub(trackerKey: $trackerKey, remoteId: $remoteId, contentType: $contentType, title: $title, coverUrl: $coverUrl) {
-					id
-				}
-			}`,
-			{ trackerKey, remoteId, contentType, title, coverUrl: coverUrl || null },
-		)
-		return data.createTrackerStub
 	},
 
 	async bindTrack(mediaId: string, trackerKey: string, remoteId: string): Promise<TrackLink> {

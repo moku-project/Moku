@@ -102,7 +102,7 @@ pub fn run() {
             commands::backup::export_app_data,
             commands::backup::save_image,
             commands::backup::import_app_data,
-            commands::backup::import_mihon_backup,
+            commands::backup::pick_mihon_backup,
             commands::backup::auto_backup_app_data,
             commands::backup::get_auto_backup_dir,
             commands::extension::pick_extension_file,

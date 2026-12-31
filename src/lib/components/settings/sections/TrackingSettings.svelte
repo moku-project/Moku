@@ -5,11 +5,15 @@
   import { addToast, errorToast } from "#lib/state/notifications.svelte.ts";
   import { trackerState, clientIdSetting } from "#lib/state/trackers.svelte.ts";
   import { tsunagu } from "#lib/server-adapters/tsunagu/index.ts";
+  import { app } from "#lib/state/app.svelte.ts";
+  import { importFlow } from "#lib/state/imports.svelte.ts";
   import TrackerLogo from "#lib/components/tracking/TrackerLogo.svelte";
   import { t } from "#lib/i18n/index.svelte.ts";
 
-  interface Props { onImport?: (trackerKey: string) => void }
-  let { onImport }: Props = $props();
+  function openImport(trackerKey: string) {
+    app.setSettingsOpen(false);
+    importFlow.show({ tracker: trackerKey });
+  }
 
   let drafts  = $state<Record<string, string>>({});
   let busy    = $state<Record<string, boolean>>({});
@@ -128,7 +132,7 @@
             {:else if tr.isLoggedIn}
               <div class="trk-actions">
                 {#if tr.supportsLibraryImport}
-                  <button class="s-btn s-btn-accent" onclick={() => onImport?.(tr.key)}>
+                  <button class="s-btn s-btn-accent" onclick={() => openImport(tr.key)}>
                     <TrayArrowDown size={12} weight="light" /> {t("settings.tracking.importFrom", { name: tr.name })}
                   </button>
                 {/if}

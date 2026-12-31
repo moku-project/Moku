@@ -24,11 +24,9 @@
   import SyncSettings        from './sections/SyncSettings.svelte'
   import Modal               from '#lib/components/shared/ui/Modal.svelte'
   import BugReporter         from './BugReporter.svelte'
-  import TrackerImportModal  from '#lib/components/tracking/TrackerImportModal.svelte'
 
   interface Props { onclose?: () => void; onOpenThemeEditor?: (id?: string | null) => void }
   let { onclose, onOpenThemeEditor }: Props = $props()
-  let importKey = $state<string | null>(null)
 
   type Section = { component: Component<any>; props?: Record<string, unknown> }
   const section = <P extends Record<string, any>>(component: Component<P>, props?: P): Section => ({ component, props })
@@ -40,7 +38,7 @@
     { id: 'player',      label: 'settings.shell.tabPlayer',      icon: FilmSlate,       sections: [section(PlayerSettings)] },
     { id: 'library',     label: 'settings.shell.tabLibrary',     icon: Image,           sections: [section(LibrarySettings), section(FoldersSettings)] },
     { id: 'automation',  label: 'settings.shell.tabAutomation',  icon: Robot,           sections: [section(AutomationSettings)] },
-    { id: 'tracking',    label: 'settings.shell.tabTracking',    icon: Broadcast,       sections: [section(TrackingSettings, { onImport: (key: string) => (importKey = key) })] },
+    { id: 'tracking',    label: 'settings.shell.tabTracking',    icon: Broadcast,       sections: [section(TrackingSettings)] },
     { id: 'keybinds',    label: 'settings.shell.tabKeybinds',    icon: Keyboard,        sections: [section(KeybindsSettings)] },
     { id: 'storage',     label: 'settings.shell.tabStorage',     icon: HardDrives,      sections: [section(StorageSettings)] },
     { id: 'content',     label: 'settings.shell.tabContent',     icon: ShieldCheck,     sections: [section(ContentSettings)] },
@@ -138,14 +136,6 @@
 
 {#if bugReporterOpen}
   <BugReporter onClose={() => (bugReporterOpen = false)} />
-{/if}
-
-{#if importKey}
-  <TrackerImportModal
-    trackerKey={importKey}
-    onClose={() => (importKey = null)}
-    onDone={() => (importKey = null)}
-  />
 {/if}
 
 <style>

@@ -70,8 +70,8 @@ export class WebAdapter implements PlatformAdapter {
   async writeFile(_path: string, _data: Uint8Array): Promise<void> {}
   async pickFolder(): Promise<string | null> { return null }
   async pickFile(_extensions?: string[]): Promise<string | null> { return null }
-  async importMihonBackupFile(): Promise<Uint8Array | null> {
-    return (await pickBrowserBytes('.tachibk'))?.bytes ?? null
+  async pickMihonBackup(): Promise<{ name: string; bytes: Uint8Array } | null> {
+    return pickBrowserBytes('.tachibk')
   }
   async pickExtensionFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
     return pickBrowserBytes('.apk')

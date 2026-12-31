@@ -20,6 +20,19 @@ import type {
 
 const DISCORD_APP_ID = '1487894643613106298'
 
+// Raw response: [name length: u32 LE][name UTF-8][file bytes].
+async function pickNamedFile(command: string): Promise<{ name: string; bytes: Uint8Array } | null> {
+  try {
+    const buf     = new Uint8Array(await invoke<ArrayBuffer>(command))
+    const nameLen = new DataView(buf.buffer, buf.byteOffset, 4).getUint32(0, true)
+    const name    = new TextDecoder().decode(buf.subarray(4, 4 + nameLen))
+    return { name, bytes: buf.subarray(4 + nameLen) }
+  } catch (e) {
+    if (String(e).includes('Cancelled')) return null
+    throw e
+  }
+}
+
 export class TauriAdapter implements PlatformAdapter {
   readonly platform: Platform = 'tauri'
 
@@ -90,27 +103,12 @@ export class TauriAdapter implements PlatformAdapter {
     return typeof result === 'string' ? result : null
   }
 
-  async importMihonBackupFile(): Promise<Uint8Array | null> {
-    try {
-      const bytes = await invoke<ArrayBuffer>('import_mihon_backup')
-      return new Uint8Array(bytes)
-    } catch (e) {
-      if (String(e).includes('Cancelled')) return null
-      throw e
-    }
+  pickMihonBackup(): Promise<{ name: string; bytes: Uint8Array } | null> {
+    return pickNamedFile('pick_mihon_backup')
   }
 
-  async pickExtensionFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
-    try {
-      // Raw response: [name length: u32 LE][name UTF-8][file bytes].
-      const buf     = new Uint8Array(await invoke<ArrayBuffer>('pick_extension_file'))
-      const nameLen = new DataView(buf.buffer, buf.byteOffset, 4).getUint32(0, true)
-      const name    = new TextDecoder().decode(buf.subarray(4, 4 + nameLen))
-      return { name, bytes: buf.subarray(4 + nameLen) }
-    } catch (e) {
-      if (String(e).includes('Cancelled')) return null
-      throw e
-    }
+  pickExtensionFile(): Promise<{ name: string; bytes: Uint8Array } | null> {
+    return pickNamedFile('pick_extension_file')
   }
 
   async autoBackup(bytes: Uint8Array): Promise<void> {

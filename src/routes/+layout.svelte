@@ -20,6 +20,7 @@
 	import ChangelogModal from '#lib/components/chrome/ChangelogModal.svelte'
 	import AskDialog from '#lib/components/shared/ui/AskDialog.svelte'
 	import { maybeStartOnboarding } from '#lib/state/onboarding.svelte.ts'
+	import { importFlow } from '#lib/state/imports.svelte.ts'
 	import Sidebar from '#lib/components/chrome/Sidebar.svelte'
 	import TitleBar from '#lib/components/chrome/TitleBar.svelte'
 	import CloseDialog from '#lib/components/chrome/CloseDialog.svelte'
@@ -220,6 +221,10 @@
 	})
 
 	$effect(() => {
+		if (appState.status === 'ready') void importFlow.watchRunning()
+	})
+
+	$effect(() => {
 		if (appState.status === 'booting') splashDismissed = false
 	})
 
@@ -303,6 +308,12 @@
 			</div>
 		{/if}
 	</div>
+{/if}
+
+{#if importFlow.open}
+	{#await import('#lib/components/import/ImportModal.svelte') then { default: ImportModal }}
+		<ImportModal />
+	{/await}
 {/if}
 
 {#if app.settingsOpen}

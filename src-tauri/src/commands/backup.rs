@@ -112,10 +112,9 @@ pub async fn import_app_data(app: tauri::AppHandle) -> Result<tauri::ipc::Respon
 }
 
 #[tauri::command]
-pub async fn import_mihon_backup(app: tauri::AppHandle) -> Result<tauri::ipc::Response, String> {
+pub async fn pick_mihon_backup(app: tauri::AppHandle) -> Result<tauri::ipc::Response, String> {
     use tauri_plugin_dialog::DialogExt;
 
-    // Pick + read in one round trip — a separate JS readFile() call hit fs scope errors.
     let path = app
         .dialog()
         .file()
@@ -124,7 +123,7 @@ pub async fn import_mihon_backup(app: tauri::AppHandle) -> Result<tauri::ipc::Re
         .blocking_pick_file()
         .ok_or("Cancelled")?;
 
-    read_file(path.to_string())
+    super::named_file(path.to_string().into())
 }
 
 #[tauri::command(async)]

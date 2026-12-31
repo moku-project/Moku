@@ -95,7 +95,7 @@ export interface PlatformAdapter {
   writeFile(path: string, data: Uint8Array): Promise<void>
   pickFolder():                            Promise<string | null>
   pickFile(extensions?: string[]):         Promise<string | null>
-  importMihonBackupFile():                 Promise<Uint8Array | null>
+  pickMihonBackup():                       Promise<{ name: string; bytes: Uint8Array } | null>
   pickExtensionFile():                     Promise<{ name: string; bytes: Uint8Array } | null>
   saveAppBackup(name: string, bytes: Uint8Array): Promise<boolean>
   saveImage(name: string, bytes: Uint8Array):     Promise<boolean>

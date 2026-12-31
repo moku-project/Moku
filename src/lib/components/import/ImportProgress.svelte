@@ -34,6 +34,7 @@
   function tag(it: ImportItem): ImportTag {
     switch (it.outcome) {
       case null:           return { text: t("import.result.waiting"), tone: "quiet" };
+      case "IMPORTED":     return it.foundOn ? { text: t("import.result.foundOn", { name: it.foundOn }), tone: "quiet" } : null;
       case "MERGED":       return { text: t("import.result.mergedTag"), tone: "quiet" };
       case "TRACKER_ONLY": return { text: t("import.result.trackerOnlyTag"), tone: "quiet" };
       case "SKIPPED":      return { text: t(it.plan === "SKIP" ? SKIP_REASONS[it.planDetail ?? ""] ?? "import.result.skipped" : "import.result.notFound"), tone: "bad" };

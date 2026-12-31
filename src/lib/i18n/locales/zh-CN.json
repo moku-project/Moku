@@ -2254,6 +2254,7 @@
 			"failed": "失败",
 			"waiting": "等待中",
 			"notFound": "在任何来源中都找不到",
+			"foundOn": "在 {{name}} 找到",
 			"mergedTag": "已加入你的现有作品",
 			"trackerOnlyTag": "保留但无来源"
 		}

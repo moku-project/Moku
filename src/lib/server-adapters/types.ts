@@ -316,7 +316,7 @@ export interface ImportItem {
 	planDetail: string | null
 	outcome: ImportOutcome | null
 	error: string | null
-	note: string | null
+	foundOn: string | null
 	mediaId: string | null
 }
 

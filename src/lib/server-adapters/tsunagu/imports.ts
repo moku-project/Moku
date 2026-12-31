@@ -13,7 +13,7 @@ const JOB_FIELDS = `
 	searchSources { ${EXTENSION_FIELDS} }
 	keepUnmatched
 `
-const ITEM_FIELDS = `index title contentType coverUrl plan planDetail outcome error note mediaId`
+const ITEM_FIELDS = `index title contentType coverUrl plan planDetail outcome error foundOn mediaId`
 
 function jobMutation(name: string, args = '$id: ID!', pass = 'id: $id') {
 	return async (variables: Record<string, unknown>): Promise<ImportJob> => {

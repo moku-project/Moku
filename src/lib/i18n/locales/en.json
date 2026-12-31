@@ -2354,6 +2354,7 @@
       "failed": "Failed",
       "waiting": "Waiting",
       "notFound": "Not found on any source",
+      "foundOn": "Found on {{name}}",
       "mergedTag": "Added to your copy",
       "trackerOnlyTag": "Kept without a source"
     }

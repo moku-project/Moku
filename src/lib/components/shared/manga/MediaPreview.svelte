@@ -188,19 +188,28 @@
       </div>
 
       <div class="cover-actions">
-        <button
-          class="action-btn"
-          class:active={inLibrary}
-          onclick={toggleLibrary}
-          disabled={togglingLib || loadingDetail}
-        >
-          <span class="action-icon">
-            <BookmarkSimple size={13} weight={inLibrary ? "fill" : "light"} />
-          </span>
-          <span class="action-label">
-            {togglingLib ? "…" : inLibrary ? t("series.header.inLibrary") : t("series.header.addToLibrary")}
-          </span>
-        </button>
+        <div class="action-row">
+          <button
+            class="action-btn"
+            class:active={inLibrary}
+            onclick={toggleLibrary}
+            disabled={togglingLib || loadingDetail}
+          >
+            <span class="action-icon">
+              <BookmarkSimple size={13} weight={inLibrary ? "fill" : "light"} />
+            </span>
+            <span class="action-label">
+              {togglingLib ? "…" : inLibrary ? t("series.header.inLibrary") : t("series.header.addToLibrary")}
+            </span>
+          </button>
+
+          {#if httpUrl(displayManga?.realUrl)}
+            <a class="action-btn action-square" href={httpUrl(displayManga?.realUrl)} target="_blank" rel="noreferrer"
+              title={t("shared.preview.openSource")} aria-label={t("shared.preview.openSource")}>
+              <ArrowSquareOut size={14} weight="light" />
+            </a>
+          {/if}
+        </div>
 
         <button class="action-btn" onclick={openSeriesDetail}>
           <span class="action-icon"><Books size={13} weight="light" /></span>
@@ -526,6 +535,9 @@
     color: var(--text-faint);
   }
   .cover-actions { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .action-row { display: flex; gap: var(--sp-2); }
+  .action-row .action-btn:not(.action-square) { flex: 1; min-width: 0; }
+  .action-btn.action-square { width: auto; flex-shrink: 0; aspect-ratio: 1; padding: 0; justify-content: center; }
 
   .action-btn {
     display: flex; align-items: center; gap: var(--sp-2);
@@ -533,7 +545,7 @@
     border-radius: var(--radius-md);
     font-family: var(--font-ui); font-size: var(--text-xs); letter-spacing: var(--tracking-wide);
     border: 1px solid var(--edge-strong); background: none; color: var(--text-muted);
-    cursor: pointer; text-align: left;
+    cursor: pointer; text-align: left; text-decoration: none; box-sizing: border-box;
     transition: color var(--t-base), border-color var(--t-base), background var(--t-base);
   }
   .action-btn:hover:not(:disabled) { color: var(--sel-fg); border-color: var(--sel-edge); background: var(--sel-bg); }

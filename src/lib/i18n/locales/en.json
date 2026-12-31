@@ -1529,6 +1529,7 @@
       "downloading": "Downloading",
       "dialogLabel": "Media preview",
       "seriesDetail": "Series Detail",
+      "openSource": "Open Source",
       "addToFolder": "Add to folder",
       "unreadCount": "{{count}} unread",
       "bookmarkedCount": "{{count}} bookmarked",

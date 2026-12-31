@@ -84,12 +84,17 @@
     if (e.key === 'Escape' && libraryState.selectMode && !ctx && !e.defaultPrevented) libraryState.exitSelect()
   }
 
+  function closeMenus() {
+    ctx = null; emptyCtx = null; tabCtx = null
+  }
+
   function openCtx(e: MouseEvent, m: Manga) {
     // Cards are div[role=button], which the empty-space handler on .root doesn't skip.
     e.preventDefault()
     e.stopPropagation()
     // While selecting, the menu acts on the whole selection.
     if (libraryState.selectMode && !libraryState.selected.has(m.id)) libraryState.toggleSelect(m.id)
+    closeMenus()
     ctx = { x: e.clientX, y: e.clientY, manga: m }
   }
 
@@ -224,6 +229,7 @@
 
   function openTabCtx(e: MouseEvent, id: string) {
     e.preventDefault()
+    closeMenus()
     tabCtx = { x: e.clientX, y: e.clientY + 8, id }
   }
 
@@ -327,8 +333,9 @@
   class="root"
   role="presentation"
   oncontextmenu={(e) => {
-    if ((e.target as HTMLElement).closest('button')) return
+    if (e.defaultPrevented || (e.target as HTMLElement).closest('button')) return
     e.preventDefault()
+    closeMenus()
     emptyCtx = { x: e.clientX, y: e.clientY }
   }}
 >

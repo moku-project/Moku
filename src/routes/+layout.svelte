@@ -10,7 +10,7 @@
 	import { settingsState, loadStoredSettings, updateSettings } from '#lib/state/settings.svelte.ts'
 	import { UI_ZOOM_MIN, UI_ZOOM_MAX } from '#lib/types/settings.ts'
 	import { applyTheme, mountSystemThemeSync } from '#lib/core/theme.ts'
-	import { setLocale } from '#lib/i18n/index.svelte.ts'
+	import { setLocale, t } from '#lib/i18n/index.svelte.ts'
 	import { platformService } from '#lib/platform-service/index.ts'
 	import * as discord from '#lib/core/discord.ts'
 	import SplashScreen from '#lib/components/chrome/SplashScreen.svelte'
@@ -300,7 +300,14 @@
 						<div class="body">
 							<Sidebar />
 							<main class="main">
-								{@render children()}
+								{#if boot.skipped}
+									<div class="offline" role="status">
+										<span>{t('chrome.offline.title')}</span>
+										<button class="offline-btn" onclick={retryBoot}>{t('common.retry')}</button>
+										<button class="offline-btn" onclick={() => app.setSettingsOpen(true, 'server')}>{t('chrome.offline.settings')}</button>
+									</div>
+								{/if}
+								<div class="page">{@render children()}</div>
 							</main>
 						</div>
 					</div>
@@ -403,8 +410,24 @@
 		min-width: 0;
 	}
 
+	.offline {
+		display: flex; align-items: center; gap: var(--sp-2);
+		padding: var(--sp-2) var(--sp-4);
+		font-size: var(--text-xs); color: var(--color-warning);
+		background: var(--bg-raised); border-bottom: 1px solid var(--edge-dim);
+	}
+	.offline span { margin-right: auto; }
+	.offline-btn {
+		font-family: var(--font-ui); font-size: var(--text-xs); color: var(--text-muted);
+		background: none; border: 1px solid var(--edge-dim); border-radius: var(--radius-md);
+		padding: 2px 10px; cursor: pointer;
+	}
+	.offline-btn:hover { color: var(--text-primary); border-color: var(--edge-strong); }
+	.page { flex: 1; min-height: 0; position: relative; }
 	.main {
 		flex: 1;
+		display: flex;
+		flex-direction: column;
 		overflow: hidden;
 		background: var(--bg-surface);
 		transform: translateZ(0);

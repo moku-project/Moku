@@ -148,6 +148,10 @@
 			"kindError": "错误",
 			"kindInfo": "提示",
 			"kindSuccess": "成功"
+		},
+		"offline": {
+			"title": "未连接到服务器。书架、来源和下载暂不可用。",
+			"settings": "服务器设置"
 		}
 	},
 	"common": {

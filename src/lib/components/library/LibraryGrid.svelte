@@ -18,6 +18,7 @@
   import type { Folder as FolderType } from '#lib/server-adapters/types.ts'
   import type { LibraryViewMode } from '#lib/state/library.svelte.ts'
   import { t } from '#lib/i18n/index.svelte.ts'
+  import { statusKey } from '#lib/core/util.ts'
   import { holdForMenu } from '#lib/core/ui/touchscreen.ts'
   import { onOutside } from '#lib/core/ui/outside.ts'
 
@@ -64,6 +65,10 @@
 
   const statsAlways = $derived(settingsState.settings.libraryStatsAlways ?? false)
   const cropCovers  = $derived(settingsState.settings.libraryCropCovers  ?? true)
+  const dimFinished = $derived(settingsState.settings.libraryDimFinished ?? false)
+  const caughtUp   = (m: Manga) => !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0
+  const statusOf   = (m: Manga) => statusKey(m.status ?? '')
+  const finished   = (m: Manga) => caughtUp(m) && (statusOf(m) === 'COMPLETED' || statusOf(m) === 'CANCELLED')
 
   const showTypeTag = $derived(
     !settingsState.settings.contentTypeFilter || settingsState.settings.contentTypeFilter === 'all',
@@ -135,10 +140,10 @@
 
 {#snippet listRow(m: Manga, _i: number, tabindex: number, _w: number, onScreen: boolean)}
   {@const isSelected  = selected.has(m.id)}
-  {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
     class="row"
     class:row-selected={isSelected}
+    class:dim={dimFinished && finished(m)}
     class:select-mode={selectMode}
     onclick={(e) => onCardClick(e, m)}
     {@attach onIntent(() => prefetchSeries(m))}
@@ -157,8 +162,8 @@
             <TrackerLogo trackerKey={m.trackLinks[0].trackerKey} size={13} />
           </button>
         {/if}
-        {#if m.status === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
-        {#if caughtUp}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
+        {#if statusOf(m) === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
+        {#if caughtUp(m)}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
         {#if m.downloadCount}
           <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
         {/if}
@@ -180,10 +185,10 @@
 
 {#snippet gridCard(m: Manga, _i: number, tabindex: number, width: number, onScreen: boolean)}
   {@const isSelected  = selected.has(m.id)}
-  {@const caughtUp    = !m.unreadCount && (m.chapters?.totalCount ?? 0) > 0}
   <div role="button" {tabindex}
     class="card"
     class:card-selected={isSelected}
+    class:dim={dimFinished && finished(m)}
     class:select-mode={selectMode}
     class:stats-always={statsAlways}
     onclick={(e) => onCardClick(e, m)}
@@ -201,8 +206,8 @@
         </span>
       {/if}
       <div class="badges">
-        {#if m.status === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
-        {#if caughtUp}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
+        {#if statusOf(m) === 'COMPLETED'}<span class="badge badge-done">{t('library.grid.badgeCompleted')}</span>{/if}
+        {#if caughtUp(m)}<span class="badge badge-done badge-icon" title={t('library.grid.caughtUp')}><Check size={10} weight="bold" /></span>{/if}
         {#if m.downloadCount}
           <span class="badge badge-dl" class:badge-dl-new={m.unreadCount}>↓ {m.downloadCount}</span>
         {/if}
@@ -531,4 +536,6 @@
   .empty-sub { font-family: var(--font-ui); font-size: var(--text-sm); letter-spacing: var(--tracking-wide); }
 
   @keyframes pulse  { 0%, 100% { opacity: 1 } 50% { opacity: 0.4 } }
+  .dim :is(:global(.cover), :global(.thumb-img)) { opacity: 0.35; transition: opacity var(--t-base); }
+  .dim:is(:hover, :focus-visible, .card-selected, .row-selected) :is(:global(.cover), :global(.thumb-img)) { opacity: 1; }
 </style>

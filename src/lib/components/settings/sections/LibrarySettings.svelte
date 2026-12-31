@@ -30,6 +30,7 @@
       </div>
       <SettingToggle label={t('settings.library.statsAlways')} desc={t('settings.library.statsAlwaysDesc')} checked={settingsState.settings.libraryStatsAlways ?? false} onchange={(v) => updateSettings({ libraryStatsAlways: v })} />
       <SettingToggle label={t('settings.library.cropCovers')} desc={t('settings.library.cropCoversDesc')} checked={settingsState.settings.libraryCropCovers} onchange={(v) => updateSettings({ libraryCropCovers: v })} />
+      <SettingToggle label={t('settings.library.dimFinished')} desc={t('settings.library.dimFinishedDesc')} checked={settingsState.settings.libraryDimFinished} onchange={(v) => updateSettings({ libraryDimFinished: v })} />
     </div>
   </div>
 

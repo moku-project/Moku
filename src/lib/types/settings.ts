@@ -202,6 +202,7 @@ export interface Settings {
 	serverDownloadsPath: string
 	serverLocalSourcePath: string
 	libraryStatsAlways: boolean
+	libraryDimFinished: boolean
 	pinnedSourceIds: string[]
 	readerPresets: ReaderPreset[]
 	mangaReaderSettings: Record<string, ReaderSettings>
@@ -296,6 +297,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	serverDownloadsPath: '',
 	serverLocalSourcePath: '',
 	libraryStatsAlways: false,
+	libraryDimFinished: false,
 	pinnedSourceIds: [],
 	readerPresets: [],
 	mangaReaderSettings: {},

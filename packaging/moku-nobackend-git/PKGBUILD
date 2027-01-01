@@ -5,7 +5,7 @@ pkgver=0.15.1.r0.g0000000
 pkgrel=1
 pkgdesc='Reader and player for manga, light novels, and anime, without a bundled Tsunagu backend (latest commit)'
 arch=('x86_64' 'aarch64')
-url='https://github.com/moku-project/Moku'
+url='https://moku-project.github.io'
 license=('MIT')
 depends=(
   'webkit2gtk-4.1' 'gtk3' 'glib-networking' 'libappindicator-gtk3' 'openssl'

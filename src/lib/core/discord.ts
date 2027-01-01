@@ -4,7 +4,7 @@ import type { Manga }       from '#lib/types/manga.ts'
 import { t }              from '#lib/i18n/index.svelte.ts'
 import type { Chapter }     from '#lib/types/chapter.ts'
 import { mediaMode }        from '#lib/core/mediaUnits.ts'
-import { REPO_URL, LOGO_URL, PROJECT_LINKS } from '#lib/core/projectLinks.ts'
+import { LOGO_URL, WEBSITE_URL, PRESENCE_LINKS } from '#lib/core/projectLinks.ts'
 
 
 const FALLBACK_IMAGE = 'moku_logo'
@@ -43,9 +43,9 @@ function buildReadingPresence(manga: Manga, chapter: Chapter, cover: string) {
       largeText:  trunc(manga.title),
       smallImage: LOGO_URL,
       smallText:  'Moku',
-      smallUrl:   REPO_URL,
+      smallUrl:   WEBSITE_URL,
     },
-    buttons: PROJECT_LINKS,
+    buttons: PRESENCE_LINKS,
     activityType:      ACTIVITY_TYPE,
     statusDisplayType: STATUS_DISPLAY_DETAILS,
   }
@@ -83,7 +83,7 @@ export async function setIdle(): Promise<void> {
     details:    t('notices.discord.browsing'),
     timestamps: { start: sessionStart ?? Date.now() },
     assets: { largeImage: FALLBACK_IMAGE, largeText: 'Moku' },
-    buttons: PROJECT_LINKS,
+    buttons: PRESENCE_LINKS,
     activityType: ACTIVITY_TYPE,
   })
 }

@@ -23,7 +23,8 @@
 
   <launchable type="desktop-id">io.github.MokuProject.Moku.desktop</launchable>
 
-  <url type="homepage">https://github.com/moku-project/Moku</url>
+  <url type="homepage">https://moku-project.github.io</url>
+  <url type="vcs-browser">https://github.com/moku-project/Moku</url>
   <url type="bugtracker">https://github.com/moku-project/Moku/issues</url>
 
   <provides>

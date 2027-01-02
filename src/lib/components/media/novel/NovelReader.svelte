@@ -4,6 +4,7 @@
   import { goto } from "$app/navigation";
   import { TextT, BookmarkSimple } from "phosphor-svelte";
   import { seriesState } from "#lib/state/series.svelte.ts";
+  import { stepChapter } from "#lib/core/chapterList.ts";
   import { settingsState, updateSettings } from "#lib/state/settings.svelte.ts";
   import { novelReaderState, resolvedNovelFont, type NovelSegment } from "#lib/state/novelReader.svelte.ts";
   import { mediaViewState } from "#lib/state/mediaView.svelte.ts";
@@ -144,8 +145,8 @@
     const list = seriesState.readerChapterList;
     const last = st.segments[st.segments.length - 1];
     if (!last) return;
-    const i = list.findIndex(c => c.id === last.chapterId);
-    const next = i >= 0 ? list[i + 1] : null;
+    const lastCh = list.find(c => c.id === last.chapterId);
+    const next = lastCh ? stepChapter(list, lastCh, 1) : null;
     if (!next || st.hasSegment(next.id)) return;
     const gen = segGen;
     st.appending = true;
@@ -170,8 +171,8 @@
     const list = seriesState.readerChapterList;
     const first = st.segments[0];
     if (!first) return;
-    const i = list.findIndex(c => c.id === first.chapterId);
-    const prev = i > 0 ? list[i - 1] : null;
+    const firstCh = list.find(c => c.id === first.chapterId);
+    const prev = firstCh ? stepChapter(list, firstCh, -1) : null;
     if (!prev || st.hasSegment(prev.id)) return;
     const el = scrollEl;
     const gen = segGen;

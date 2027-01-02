@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Chapter } from "#lib/types/index.ts";
-import { buildChapterList, deriveChapterNumber, filterChapters, pickResume, readProgress } from "#lib/core/chapterList.ts";
+import { buildChapterList, chaptersAfter, deriveChapterNumber, filterChapters, pickResume, readProgress, stepChapter } from "#lib/core/chapterList.ts";
 
 function ch(n: number, over: Partial<Chapter> = {}): Chapter {
   return {
@@ -121,4 +121,25 @@ test("show filters keep only, hide, or ignore each kind of chapter", () => {
 test("a chapter read in one copy isn't unread in another", () => {
   const list = [ch(1, { id: "a1", read: true }), ch(1, { id: "b1" }), ch(2)];
   assert.deepEqual(filterChapters(list, { unread: "only" }).map(c => c.id), ["c2"]);
+});
+
+test("next chapter skips other groups' copies of the one just read", () => {
+  const list = [ch(1, { id: "a1", scanlator: "A" }), ch(1, { id: "b1", scanlator: "B" }), ch(2, { id: "a2", scanlator: "A" })];
+  assert.equal(stepChapter(list, list[0], 1)?.id, "a2");
+  assert.equal(stepChapter(list, list[2], -1)?.id, "a1");
+});
+
+test("next chapter stays with the group being read", () => {
+  const list = [
+    ch(1, { id: "a1", scanlator: "A" }), ch(1, { id: "b1", scanlator: "B" }),
+    ch(2, { id: "a2", scanlator: "A" }), ch(2, { id: "b2", scanlator: "B" }), ch(3, { id: "a3", scanlator: "A" }),
+  ];
+  assert.equal(stepChapter(list, list[1], 1)?.id, "b2");
+  assert.deepEqual(chaptersAfter(list, list[1]).map(c => c.id), ["b2", "a3"]);
+});
+
+test("unnumbered chapters step by list order", () => {
+  const list = [ch(-1, { id: "x" }), ch(-1, { id: "y" })];
+  assert.equal(stepChapter(list, list[0], 1)?.id, "y");
+  assert.equal(stepChapter(list, list[1], 1), null);
 });

@@ -1,15 +1,14 @@
 import { goto } from "$app/navigation";
 import { seriesState } from "#lib/state/series.svelte.ts";
 import type { Chapter } from "#lib/types/index.ts";
+import { stepChapter } from "#lib/core/chapterList.ts";
 
 export function chapterNav() {
   function adjacent(): { prev: Chapter | null; next: Chapter | null } {
     const list = seriesState.readerChapterList;
     const cur  = seriesState.activeChapter;
     if (!cur) return { prev: null, next: null };
-    const i = list.findIndex((c) => c.id === cur.id);
-    if (i === -1) return { prev: null, next: null };
-    return { prev: list[i - 1] ?? null, next: list[i + 1] ?? null };
+    return { prev: stepChapter(list, cur, -1), next: stepChapter(list, cur, 1) };
   }
 
   function open(ch: Chapter | null) {

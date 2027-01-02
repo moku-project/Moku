@@ -97,6 +97,24 @@ export function buildChapterList(chapters: Chapter[], prefs: ChapterDisplayPrefs
   return sortDir === 'desc' ? base.reverse() : base
 }
 
+// Other groups' copies of the chapter just read are skipped, and the next chapter comes from the same group when it has one.
+export function stepChapter(list: Chapter[], from: Chapter, dir: 1 | -1): Chapter | null {
+  let i = list.findIndex(c => c.id === from.id)
+  if (i === -1) return null
+  const num = from.chapterNumber
+  do i += dir
+  while (num > 0 && list[i]?.chapterNumber === num)
+  const hit = list[i]
+  if (!hit || hit.chapterNumber <= 0 || !from.scanlator) return hit ?? null
+  return list.find(c => c.chapterNumber === hit.chapterNumber && c.scanlator === from.scanlator) ?? hit
+}
+
+export function chaptersAfter(list: Chapter[], from: Chapter): Chapter[] {
+  const out: Chapter[] = []
+  for (let c = stepChapter(list, from, 1); c && !out.includes(c); c = stepChapter(list, c, 1)) out.push(c)
+  return out
+}
+
 export function chaptersAscending(chapters: Chapter[]): Chapter[] {
   return [...chapters].sort((a, b) => a.sourceOrder - b.sourceOrder)
 }

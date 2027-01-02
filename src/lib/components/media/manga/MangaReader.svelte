@@ -18,6 +18,7 @@
   import { historyState }                                    from "#lib/state/history.svelte.ts";
   import { beforeQuit }                                      from "#lib/state/quit.svelte.ts";
   import { seriesState } from "#lib/state/series.svelte.ts";
+  import { chaptersAfter, stepChapter } from "#lib/core/chapterList.ts";
   import { ProgressSaver }                                   from "#lib/components/media/manga/lib/progressSaver.ts";
   import { setReading }                                      from "#lib/core/discord.ts";
   import { cancelQueuedFetches, preloadBlobUrls } from "#lib/core/cache/imageCache.ts";
@@ -140,13 +141,8 @@
   const adjacent = $derived.by(() => {
     const ref = displayChapter ?? readerState.activeChapter;
     if (!ref || !readerState.activeChapterList.length) return { prev: null, next: null, remaining: [] };
-    const idx = readerState.activeChapterList.findIndex(c => c.id === ref.id);
-    if (idx === -1) return { prev: null, next: null, remaining: [] };
-    return {
-      prev:      idx > 0                                        ? readerState.activeChapterList[idx - 1] : null,
-      next:      idx < readerState.activeChapterList.length - 1 ? readerState.activeChapterList[idx + 1] : null,
-      remaining: readerState.activeChapterList.slice(idx + 1),
-    };
+    const list = readerState.activeChapterList;
+    return { prev: stepChapter(list, ref, -1), next: stepChapter(list, ref, 1), remaining: chaptersAfter(list, ref) };
   });
 
   const visibleChunkLastPage = $derived.by(() => {
@@ -794,9 +790,8 @@
       if (!chunks.length) return;
       const lastChunk = chunks[chunks.length - 1];
       const list      = readerState.activeChapterList;
-      const lastIdx   = list.findIndex(c => c.id === lastChunk.chapterId);
-      if (lastIdx < 0 || lastIdx >= list.length - 1) return;
-      const next = list[lastIdx + 1];
+      const last      = list.find(c => c.id === lastChunk.chapterId);
+      const next      = last && stepChapter(list, last, 1);
       if (!next || chunks.some(c => c.chapterId === next.id)) return;
       const ctrl = appendCtrl = new AbortController();
       getPagesForChapter(readerState.activeManga?.id ?? next.mangaId, next.id, useBlob, ctrl.signal)
